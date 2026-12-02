@@ -27,6 +27,7 @@
    3. Card images: the private submodule `pkg/card_db/images`, 600 px WebP.
    4. The tools repo writes those images (`FourSoulsRepo/tools`).
    5. `site.yml` builds from a plain checkout, without the submodule.
+   6. `ci.yml` and `release.yml` already check it out with `CARD_DB_DEPLOY_KEY`.
 5. Sizes, measured 2026-12-02:
    1. English `b2`: 340 files, 17 MB at 600 px.
    2. Thumbnails, `cwebp -q 70`, 200 px wide: 3.6 MB, 2.9 MB gzip.
@@ -80,11 +81,12 @@ Use options 1, 5 and 7.
    3. `make site` picks the budget by the tag; CI fails above it.
    4. The page shows load progress, as today.
 5. Hosting
-   1. `site.yml` checks out the submodule with a deploy key.
-   2. Secret `CARD_DB_DEPLOY_KEY`: read-only key on `FourSoulsRepo/card_db`.
-   3. The owner adds the key and the secret.
-   4. Without the secret the deploy fails; the public site never drops images silently.
-   5. The footer says whether the build has images.
+   1. `site.yml` checks out the submodule with `CARD_DB_DEPLOY_KEY`.
+   2. The same secret `ci.yml` and `release.yml` use.
+   3. Without the submodule the deploy fails; the public site never drops images silently.
+   4. The footer says whether the build has images.
+   5. CI builds the `.wasm`; it is never committed to the repo.
+   6. Images stay only in the private submodule.
 6. Route
    1. `#/<lang>/build/<step>/<data>`.
    2. `<step>`: the wizard step's id.
@@ -138,11 +140,11 @@ Use options 1, 5 and 7.
 
 ### Negative and risks
 
-1. The public site now carries the publisher's artwork, as thumbnails.
+1. The site embeds thumbnails of the publisher's artwork, as the app does.
    1. The fan-game notice stays on every page (ADR 026 item 12.1).
 2. The first visit downloads about 5 MB instead of 2 MB.
    1. The rules pages wait for it too.
-3. The site deploy needs a secret; a lost key stops deploys.
+3. The site deploy now needs the submodule, as CI and releases do.
 4. Every set added to the constructor grows the `.wasm` by about 3 MB.
    1. The 6 MB budget holds only `b2`; the next set needs a new decision.
 5. A draft link is longer than a payload link.

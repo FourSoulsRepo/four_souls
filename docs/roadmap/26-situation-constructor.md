@@ -60,14 +60,13 @@ Order: 26.1 to 26.12.
 2. Tasks:
    1. Wasm `image(path)`; `cards()` gains the image path.
    2. `make site` picks the budget by the tag: 3 MB or 6 MB gzip.
-   3. `site.yml` checks out the submodule with `CARD_DB_DEPLOY_KEY`.
+   3. `site.yml` checks out the submodule with `CARD_DB_DEPLOY_KEY`, as `ci.yml` does.
    4. Footer: whether the build has images.
    5. The smoke test reads one thumbnail when the build has them.
-   6. Wiki `Website-wasm`: images, budgets, the secret.
+   6. Wiki `Website-wasm`: images, budgets.
 3. Done when:
    1. A local `cardimages` site build shows a `b2` thumbnail.
    2. A build without the submodule still passes `make site` and `make e2e`.
-4. **Owner**: add the deploy key and the secret (wiki steps).
 
 ### [ ] 26.4 Wizard frame
 
