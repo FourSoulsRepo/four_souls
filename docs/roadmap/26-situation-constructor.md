@@ -42,7 +42,7 @@ Order: 26.1 to 26.12.
    1. ADR 038; ADR 026 items 5, 3.3, 12.3 point to it.
    2. Roadmap row and section 26; idea LR-11; 12.4 moved to 26.10.
 
-### [ ] 26.2 Thumbnails in the submodule
+### [x] 26.2 Thumbnails in the submodule
 
 1. Goal: English `b2` thumbnails in `thumbs/en/b2/` (ADR 038 item 1).
 2. Tasks:
@@ -58,6 +58,16 @@ Order: 26.1 to 26.12.
 4. Pushes: the agent pushes nothing.
    1. The submodule's single commit is amended; its push is a force-push.
    2. The owner pushes the tools repo and the submodule.
+5. Result (2026-12-02)
+   1. Tools: `scraper thumbs -origin b2 -game <dir>`; reads only local images.
+   2. 340 thumbnails, 2.5 MB; gzip saves under 0.1 %.
+   3. ADR 038 Context 5.2 measured 3.6 MB; the tools' cwebp settings give less.
+   4. Submodule: package `thumbs`; the same `go generate` prepares it.
+   5. Its `TestNames`: every `en/b2` image has a thumbnail, none extra.
+   6. App, `-tags cardimages`: 13 784 706 bytes before and after.
+   7. App, `-tags "embed cardimages"`: 76 561 538 before, 76 561 762 after.
+   8. The 224 bytes are a longer Go package path; no thumbnail is embedded.
+   9. Not pushed: tools repo and submodule (a force-push) wait for the owner.
 
 ### [ ] 26.3 Images on the site
 

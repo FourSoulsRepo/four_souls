@@ -11,6 +11,7 @@ What the tools do, in short:
 5. `scraper images -game <this repo>` writes WebP images to `pkg/card_db/images/en/<set>/`, one per copy when copies differ: 600 px on the short side, so a portrait card is 600×818 and a room 818×600 (14.16).
 6. `scraper fonts -game <this repo>` writes the game's fonts to `pkg/card_db/images/assets/fonts/`.
 7. `scraper ru-names -migrations <dir> -game <this repo>` writes Russian card names and their translators (16.5); see below.
+8. `scraper thumbs -origin <set> -game <this repo>` writes English thumbnails for the website to `pkg/card_db/images/thumbs/en/<set>/` (ADR 038, 26.2): one per image of `en/<set>/`, same file names, 200 px on the short side, `cwebp -q 70`. It reads only the submodule's 600 px images; nothing is downloaded. `b2` only for now: 340 files, 2.5 MB.
 
 Sets are built oldest first (Base Game, Gold Box, Four Souls+, …), because `build` looks at the older sets' files: a card with the same name, type, stats and text becomes a reprint entry that adds copies and images to the older card, and a different card whose ID is taken gets the set code as a suffix (`isaac_fsp2`). See ADR 010.
 
@@ -51,6 +52,7 @@ For every card it writes `text.ru.name` and `translators.ru` (Alchba, Mitboy, d0
 * Without access (public clones, forks): the folder stays empty, everything still builds, and cards show as text.
 * Release builds pack images with `-tags "embed cardimages"`; plain `-tags embed` packs only card data.
 * The submodule embeds its own files (a Go package inside it, 8.29). Run `go generate ./pkg/card_db/images` before a `cardimages` build or test; `make internal` and CI do it.
+* The thumbnails have a Go package of their own, `pkg/card_db/images/thumbs` (`-tags cardimages`), which gives them as an `fs.FS` for the website (26.3). The app's image package leaves `thumbs/` out, so the app binary does not grow. The same `go generate` prepares both packages. A test there checks that every `en/b2` image has a thumbnail with the same name.
 * CI: `.github/actions/card-images` checks the images out at the pinned submodule commit, using the secret `CARD_DB_DEPLOY_KEY` (a read-only deploy key of `FourSoulsRepo/card_db`). Every app build runs twice, text-only and with images; without the secret (e.g. pull requests from forks) the image builds skip themselves.
 * Its history is a single commit: after regenerating images, commit inside the submodule with `git commit --amend`, force-push it, then commit the new submodule pointer here.
 
