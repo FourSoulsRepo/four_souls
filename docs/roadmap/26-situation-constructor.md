@@ -46,13 +46,18 @@ Order: 26.1 to 26.12.
 
 1. Goal: English `b2` thumbnails in `thumbs/en/b2/` (ADR 038 item 1).
 2. Tasks:
-   1. The tools repo writes them: 200 px wide, `cwebp -q 70`.
-   2. Commit them to the submodule as its README says.
-   3. The images package gives them as an `fs.FS`.
-   4. Wiki `Card-data-tools`: the thumbnails.
+   1. The tools repo writes them from the submodule's `en/b2/`: short side 200 px, `cwebp -q 70`.
+   2. A new tools command; no download; commit in the tools repo.
+   3. A Go package of their own in the submodule: `thumbs/`, `-tags cardimages`.
+   4. The full images' generator skips `thumbs/`; the app binary does not grow.
+   5. Commit them to the submodule as its README says.
+   6. Wiki `Card-data-tools`: the thumbnails.
 3. Done when:
-   1. Every `b2` image has a thumbnail; a test checks the count.
-4. **Owner**: run the tools repo and push the submodule, if the agent can't.
+   1. Every `en/b2` image has a thumbnail; a test checks the names match.
+   2. `go build -tags cardimages` of the app is not bigger than before.
+4. Pushes: the agent pushes nothing.
+   1. The submodule's single commit is amended; its push is a force-push.
+   2. The owner pushes the tools repo and the submodule.
 
 ### [ ] 26.3 Images on the site
 

@@ -65,11 +65,15 @@ Use options 1, 5 and 7.
    2. The tools repo writes them to `thumbs/en/<set>/<id>.webp` in the submodule.
    3. Same file names as the 600 px images, copies included.
    4. `b2` first; another set gets thumbnails when the constructor offers it.
+   5. Made from the submodule's 600 px images; nothing is downloaded.
+   6. The short side is 200 px, as the tools size every card (rooms are landscape).
 2. Site build with images
    1. `cmd/website` built with `-tags cardimages` embeds the thumbnails.
-   2. The images package gives them as an `fs.FS`.
-   3. Without the tag the site builds as today: text cards.
-   4. Public clones and forks build without the submodule (CLAUDE.md 6.7).
+   2. A package of their own in the submodule gives them as an `fs.FS`.
+   3. The site imports only that package; the full images never reach the `.wasm`.
+   4. The full images' embed leaves the thumbnails out; the app gains nothing.
+   5. Without the tag the site builds as today: text cards.
+   6. Public clones and forks build without the submodule (CLAUDE.md 6.7).
 3. Wasm functions, added to ADR 026 item 2
    1. `image(path)`: the thumbnail's bytes, or `null` when missing.
    2. `path` as in `CardInfo.image`: `b2/<id>.webp`.
