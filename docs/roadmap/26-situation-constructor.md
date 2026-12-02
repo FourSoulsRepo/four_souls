@@ -1,0 +1,172 @@
+# Step 26. Situation constructor
+
+Goal: build a situation on the website step by step, with card images.
+
+Ideas: LR-11, LR-10.
+
+Order: 26.1 to 26.12.
+
+## Owner request (2026-12-02)
+
+1. A wizard: players, characters, stage, stack, and so on.
+2. A step back keeps what the user entered on later steps.
+3. Breadcrumbs on every step.
+4. The end: a question about one move, or the stack step by step.
+5. English images only, embedded in the `.wasm`.
+6. The base set (`b2`) first.
+
+## Owner answers (2026-12-02)
+
+1. The public site shows the images too.
+2. Thumbnails embedded in the `.wasm`, not full images.
+3. 12.4 moves here (26.10), after the question ending (26.9).
+
+## Rules for this step
+
+1. Branch: `step-26-situation-constructor`, from `main`.
+2. Design: ADR 038; site basics: ADR 026.
+3. Sub-steps run in fresh subagents, one at a time (CLAUDE.md 5.21).
+4. Every build and test also passes without the private images (CLAUDE.md 6).
+5. A UI sub-step's report links its screenshots (`make screenshots`).
+6. Gates: `make lint test`, `make site`, `make frontend e2e`.
+7. Cards in the constructor: `b2` only until the owner adds a set.
+
+---
+
+### [x] 26.1 Plan and ADR
+
+1. Goal: this file, idea LR-11, ADR 038.
+2. Done when:
+   1. The ADR is Accepted and its row is in `INDEX.md`.
+3. Result (2026-12-02)
+   1. ADR 038; ADR 026 items 5, 3.3, 12.3 point to it.
+   2. Roadmap row and section 26; idea LR-11; 12.4 moved to 26.10.
+
+### [ ] 26.2 Thumbnails in the submodule
+
+1. Goal: English `b2` thumbnails in `thumbs/en/b2/` (ADR 038 item 1).
+2. Tasks:
+   1. The tools repo writes them: 200 px wide, `cwebp -q 70`.
+   2. Commit them to the submodule as its README says.
+   3. The images package gives them as an `fs.FS`.
+   4. Wiki `Card-data-tools`: the thumbnails.
+3. Done when:
+   1. Every `b2` image has a thumbnail; a test checks the count.
+4. **Owner**: run the tools repo and push the submodule, if the agent can't.
+
+### [ ] 26.3 Images on the site
+
+1. Goal: the site build with `cardimages` serves thumbnails (ADR 038 items 2–5).
+2. Tasks:
+   1. Wasm `image(path)`; `cards()` gains the image path.
+   2. `make site` picks the budget by the tag: 3 MB or 6 MB gzip.
+   3. `site.yml` checks out the submodule with `CARD_DB_DEPLOY_KEY`.
+   4. Footer: whether the build has images.
+   5. The smoke test reads one thumbnail when the build has them.
+   6. Wiki `Website-wasm`: images, budgets, the secret.
+3. Done when:
+   1. A local `cardimages` site build shows a `b2` thumbnail.
+   2. A build without the submodule still passes `make site` and `make e2e`.
+4. **Owner**: add the deploy key and the secret (wiki steps).
+
+### [ ] 26.4 Wizard frame
+
+1. Goal: the route, the draft, breadcrumbs, and the Players step (ADR 038 items 6–9).
+2. Tasks:
+   1. Route `#/<lang>/build/<step>/<data>`; a link from the site's menu.
+   2. Draft type; payload built from it, void parts left out.
+   3. Breadcrumbs: every step, current marked, closed until its needs are done.
+   4. Back and Next buttons; browser back works.
+   5. Players step: 2–4.
+   6. Vitest: draft encode and decode, payload building, step needs.
+   7. e2e: 4 players, back to 3, forward to 4: seat 4 is kept.
+   8. Use case: build a situation on the website.
+3. Done when:
+   1. A reload on any step keeps every answer.
+
+### [ ] 26.5 Characters and the card picker
+
+1. Goal: one character per seat, picked from thumbnails (ADR 038 item 10).
+2. Tasks:
+   1. Card picker: type filter, name search, thumbnail or text card.
+   2. Characters step: one per seat; no character twice.
+   3. Its starting item goes in as an eternal item; the user may remove it.
+3. Done when:
+   1. A 3-player draft with three characters builds a valid payload.
+
+### [ ] 26.6 Stage
+
+1. Goal: the active player and the turn's window.
+2. Tasks:
+   1. Active player.
+   2. `phase`: start, loot, action, end.
+   3. `declared`: none, attack, purchase.
+   4. Loot plays, attacks and purchases left.
+   5. Attack duties: only when the owner asks; not in the first version.
+3. Done when:
+   1. Each window's payload matches the wiki `Situation-payload` Windows table.
+
+### [ ] 26.7 Players' cards
+
+1. Goal: what each player has.
+2. Tasks:
+   1. Items, hand, souls, from the picker.
+   2. Cents, damage, dead.
+   3. Deactivated cards, counters on cards.
+3. Done when:
+   1. Each field's payload matches wiki `Situation-payload` Fields.
+
+### [ ] 26.8 Table
+
+1. Goal: the cards no player controls.
+2. Tasks:
+   1. Monster slots, shop slots, rooms, bonus souls.
+   2. Damage and counters on slot cards.
+   3. Deck tops, top first; dice rolls.
+3. Done when:
+   1. Each field's payload matches wiki `Situation-payload` Fields.
+
+### [ ] 26.9 Stack, goal, review
+
+1. Goal: the stack and the question ending (ADR 038 items 8, 11, 12).
+2. Tasks:
+   1. Stack items, bottom first: loot, ability, trigger, dice roll, attack roll.
+   2. Priority holder.
+   3. Goal: question; the action, its choices, an optional `expect`.
+   4. Review: payload, copy link, copy payload, run.
+   5. Run opens the check view; an engine error links to its step.
+3. Done when:
+   1. A situation built from scratch gets the same answer as a test file.
+   2. Pick one simple `b2` test file; rebuild it in the wizard in e2e.
+
+### [ ] 26.10 Step-by-step stack (was 12.4)
+
+1. Goal: users learn how the stack resolves (LR-10).
+2. Tasks:
+   1. Wasm function: resolve one step, return the new state.
+   2. Each step shows what happened and why, with rule links.
+   3. User may add a response between steps.
+   4. Step back to the previous state.
+   5. Route `#/<lang>/stack/<data>` (ADR 026 item 6.4).
+3. Done when:
+   1. A three-event stack resolves step by step and back.
+   2. Use case: solve a stack step by step.
+4. Design of the step state: an ADR sub-step first, in the main conversation.
+
+### [ ] 26.11 Goal: step by step
+
+1. Goal: the wizard's second ending opens 26.10's view.
+2. Tasks:
+   1. Goal step offers "resolve the stack step by step" when the stack has items.
+   2. It opens `#/<lang>/stack/<data>`.
+3. Done when:
+   1. e2e: a wizard-built stack of two items resolves step by step.
+
+### [ ] 26.12 Report
+
+1. Goal: what the step built, and what is left for other sets.
+2. Tasks:
+   1. Size of `site.wasm.gz` with and without images.
+   2. Fields of the payload the wizard can't set yet.
+3. Done when:
+   1. The report is in this file; stop for the owner's review.

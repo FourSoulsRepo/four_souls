@@ -92,7 +92,7 @@ Rules of this step (owner, 2026-11-06):
    9. Live; the owner checked it (2026-11-06).
    10. Pages sends `site.wasm.gz` as `application/gzip`, no `Content-Encoding`.
 
-### [ ] 12.4 Step-by-step stack
+### [~] 12.4 Step-by-step stack
 
 1. Goal: users learn how the stack resolves (LR-10).
 2. Tasks:
@@ -104,6 +104,7 @@ Rules of this step (owner, 2026-11-06):
 3. Done when:
    1. A three-event stack resolves step by step and back.
    2. Use case: solve a stack step by step.
+4. Moved to 26.10 (owner, 2026-12-02).
 
 ### [x] 12.5 Any event on the stack
 
