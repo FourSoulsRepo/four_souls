@@ -299,6 +299,14 @@ button.example {
   font-size: 0.9rem;
 }
 
+/* A card's thumbnail in an event (ADR 038): small, after its name. */
+.event-thumb {
+  display: block;
+  height: 5rem;
+  margin: 0.25rem 0 0.5rem;
+  border-radius: 0.25rem;
+}
+
 /* Rules view. */
 .topics ul {
   display: flex;

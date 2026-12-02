@@ -2,20 +2,24 @@
 
 // Command website exposes the rules engine to the rules website.
 // It runs in the browser as WebAssembly; there is no web server.
-// Build it with -tags embed, so the card data is inside (make site).
+// Build it with -tags embed, so the card data is inside (make site);
+// with -tags "embed cardimages" it has the card thumbnails too (ADR 038).
 package main
 
 import (
+	"io/fs"
 	"syscall/js"
 
 	"github.com/FourSoulsRepo/four_souls/internal/website"
 )
 
 func main() {
+	thumbs := thumbnails()
 	api := map[string]any{
 		"version": export(func(js.Value) string { return website.Version() }),
 		"sets":    export(func(js.Value) string { return website.SetsJSON() }),
-		"cards":   export(func(js.Value) string { return website.EmbeddedCards() }),
+		"cards":   export(func(js.Value) string { return website.EmbeddedCards(thumbs) }),
+		"image":   image(thumbs),
 		"check": export(func(args js.Value) string {
 			if args.Length() < 1 || args.Index(0).Type() != js.TypeString {
 				return `{"error":"check needs the payload as a string"}`
@@ -44,5 +48,29 @@ func export(f func(args js.Value) string) js.Func {
 			out = f(js.ValueOf(list))
 		}()
 		return out
+	})
+}
+
+// image is fourSouls.image(path): the thumbnail's bytes as a Uint8Array,
+// or null when the build has no images or the path names none. It
+// answers bytes, not JSON: the page makes an object URL of them.
+func image(thumbs fs.FS) js.Func {
+	return js.FuncOf(func(_ js.Value, args []js.Value) (out any) {
+		out = js.Null()
+		defer func() {
+			if recover() != nil {
+				out = js.Null()
+			}
+		}()
+		if len(args) < 1 || args[0].Type() != js.TypeString {
+			return out
+		}
+		b := website.Image(thumbs, args[0].String())
+		if b == nil {
+			return out
+		}
+		arr := js.Global().Get("Uint8Array").New(len(b))
+		js.CopyBytesToJS(arr, b)
+		return arr
 	})
 }

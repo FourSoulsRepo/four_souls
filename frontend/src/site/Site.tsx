@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { setLanguage, shownLanguage, t } from '../i18n';
 import { CheckView } from './CheckView';
 import { LoadError, loadEngine, type Loaded, type NoticeLine } from './engine';
+import { hasImages } from './images';
 import { checkHash, parseRoute, routeHash, rulesHash } from './route';
 import { RulesView } from './RulesView';
 
@@ -108,6 +109,7 @@ export function Site() {
               ))}
             </div>
             <p className="version">{t('site.footer.version', { engine: loaded.version.engine, app: loaded.version.app })}</p>
+            <p className="images">{hasImages(loaded.cards) ? t('site.footer.images') : t('site.footer.no_images')}</p>
           </>
         )}
       </footer>

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -92,10 +93,10 @@ func TestRecover(t *testing.T) {
 	}
 }
 
-// The site shows cards of its sets only, as text: no image URL.
+// The site shows cards of its sets only; without thumbnails, as text.
 func TestCards(t *testing.T) {
 	var got []cardinfo.CardInfo
-	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"))), &got); err != nil {
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), nil)), &got); err != nil {
 		t.Fatal(err)
 	}
 	seen := map[string]bool{}
@@ -112,6 +113,48 @@ func TestCards(t *testing.T) {
 	}
 	if len(seen) != len(Sets) {
 		t.Errorf("sets %v; want only %v", seen, Sets)
+	}
+}
+
+// With thumbnails, a card that has one gets its path, as image() takes
+// it (ADR 038 item 3.2); the others stay text cards.
+func TestCardsWithThumbnails(t *testing.T) {
+	webp := []byte("RIFF\x00\x00\x00\x00WEBP")
+	thumbs := fstest.MapFS{"en/b2/a_penny.webp": {Data: webp}}
+	var got []cardinfo.CardInfo
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), thumbs)), &got); err != nil {
+		t.Fatal(err)
+	}
+	with := 0
+	for _, c := range got {
+		if len(c.Images) != 0 {
+			t.Errorf("%s: images %v; want none", c.Ref, c.Images)
+		}
+		if c.Image == "" {
+			continue
+		}
+		with++
+		if c.Ref != "a_penny" || c.Image != "b2/a_penny.webp" {
+			t.Errorf("%s: image %q; want only a_penny with b2/a_penny.webp", c.Ref, c.Image)
+		}
+		if b := Image(thumbs, c.Image); string(b) != string(webp) {
+			t.Errorf("Image(%q) = %q", c.Image, b)
+		}
+	}
+	if with != 1 {
+		t.Errorf("%d cards with a thumbnail; want 1", with)
+	}
+}
+
+func TestImageMissing(t *testing.T) {
+	thumbs := fstest.MapFS{"en/b2/a_penny.webp": {Data: []byte("x")}, "go.mod": {Data: []byte("x")}}
+	for _, p := range []string{"b2/nope.webp", "../go.mod", "/b2/a_penny.webp", ""} {
+		if b := Image(thumbs, p); b != nil {
+			t.Errorf("Image(%q) = %q; want nil", p, b)
+		}
+	}
+	if b := Image(nil, "b2/a_penny.webp"); b != nil {
+		t.Errorf("Image without thumbnails = %q; want nil", b)
 	}
 }
 

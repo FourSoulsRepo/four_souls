@@ -4287,6 +4287,14 @@
     "text": "The answer shows once the rules engine has loaded.",
     "note": "Rules website, check page: a situation waits for the engine to finish loading."
   },
+  "site.footer.images": {
+    "text": "Card images: English thumbnails",
+    "note": "Rules website footer: this build has small English card pictures; cards show with their art."
+  },
+  "site.footer.no_images": {
+    "text": "Card images: not in this build",
+    "note": "Rules website footer: this build has no card pictures (built without the private images); cards show as text."
+  },
   "site.footer.version": {
     "text": "Rules engine {engine} · app {app}",
     "note": "Rules website footer: the versions. engine: e.g. 0.5.1; app: the release, e.g. 0.4.0, or dev."

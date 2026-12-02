@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strings"
 
 	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
@@ -29,20 +30,64 @@ func Version() string { return encode(version.Get()) }
 // SetsJSON is Sets as JSON.
 func SetsJSON() string { return encode(Sets) }
 
-// Cards is every card of Sets, as JSON, without images: the site shows
-// cards as text. fsys is the card data (card_db's data/ folder).
-func Cards(fsys fs.FS) string {
-	all, err := cardinfo.List(fsys, nil)
+// Cards is every card of Sets, as JSON. fsys is the card data (card_db's
+// data/ folder). thumbs is the thumbnails, en/<set>/<file> (ADR 038);
+// nil in a build without images, and every card shows as text.
+// A card with a thumbnail has image "<set>/<file>", the path Image
+// takes; images is always empty: the site has English thumbnails only.
+func Cards(fsys, thumbs fs.FS) string {
+	var langs []carddb.Lang
+	if thumbs != nil {
+		fsys = withThumbs{data: fsys, thumbs: thumbs}
+		langs = []carddb.Lang{carddb.English}
+	}
+	all, err := cardinfo.List(fsys, langs)
 	if err != nil {
 		return failure(err)
 	}
 	out := make([]cardinfo.CardInfo, 0, len(all))
 	for _, c := range all {
-		if slices.Contains(Sets, c.Set) {
-			out = append(out, c)
+		if !slices.Contains(Sets, c.Set) {
+			continue
 		}
+		c.Image = strings.TrimPrefix(c.Image, cardinfo.ImagePrefix+string(carddb.English)+"/")
+		c.Images = map[string]string{}
+		out = append(out, c)
 	}
 	return encode(out)
+}
+
+// Image is the thumbnail at path, as in a card's image: "b2/<id>.webp".
+// It is nil when the build has no images or the path names none.
+func Image(thumbs fs.FS, path string) []byte {
+	name := string(carddb.English) + "/" + path
+	if thumbs == nil || !fs.ValidPath(name) {
+		return nil
+	}
+	b, err := fs.ReadFile(thumbs, name)
+	if err != nil {
+		return nil
+	}
+	return b
+}
+
+// withThumbs is card data whose images/ folder is the thumbnails, so
+// cardinfo finds a card's thumbnail where it looks for its image.
+type withThumbs struct{ data, thumbs fs.FS }
+
+func (w withThumbs) Open(name string) (fs.File, error) {
+	if rest, ok := strings.CutPrefix(name, carddb.ImagesDir+"/"); ok {
+		f, err := w.thumbs.Open(rest)
+		if err != nil {
+			return nil, fmt.Errorf("thumbnail: %w", err)
+		}
+		return f, nil
+	}
+	f, err := w.data.Open(name)
+	if err != nil {
+		return nil, fmt.Errorf("card data: %w", err)
+	}
+	return f, nil
 }
 
 // Check answers a situation payload (LR-04) with the site's card sets.
@@ -90,10 +135,10 @@ func encode(v any) string {
 
 // EmbeddedCards is Cards of the card data built into the binary, or an
 // error answer when the build has none (built without -tags embed).
-func EmbeddedCards() string {
+func EmbeddedCards(thumbs fs.FS) string {
 	fsys, ok := carddb.Embedded()
 	if !ok {
 		return failure(errors.New("no card data: build with -tags embed"))
 	}
-	return Cards(fsys)
+	return Cards(fsys, thumbs)
 }

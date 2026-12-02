@@ -6,13 +6,15 @@ import type { CardInfo } from '../cards';
 import type { Msg } from '../locale';
 
 // Engine is globalThis.fourSouls; every function answers a JSON string
-// (docs/wiki/Website-wasm.md).
+// (docs/wiki/Website-wasm.md), except image: a thumbnail's bytes, or
+// null when the build has no images or the path names none (ADR 038).
 export interface Engine {
   version(): string;
   sets(): string;
   cards(): string;
   check(payload: string): string;
   notice(): string;
+  image(path: string): Uint8Array<ArrayBuffer> | null;
 }
 
 // NoticeLine is one line of the fan-game notice; a part with a url is a

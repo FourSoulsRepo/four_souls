@@ -1,16 +1,17 @@
 // Smoke test of the rules website's .wasm (12.1): loads site.wasm.gz the
 // way the page will, then calls every exported function. make site runs it.
 //
-// Usage: node cmd/website/smoke.mjs <wasm_exec.js> <site.wasm.gz>
+// Usage: node cmd/website/smoke.mjs <wasm_exec.js> <site.wasm.gz> [images]
+// With "images" (make site TAGS=cardimages), b2 cards must have thumbnails.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
-const [execJS, wasmGz] = process.argv.slice(2);
-if (!execJS || !wasmGz) {
-  console.error('usage: node smoke.mjs <wasm_exec.js> <site.wasm.gz>');
+const [execJS, wasmGz, images] = process.argv.slice(2);
+if (!execJS || !wasmGz || (images && images !== 'images')) {
+  console.error('usage: node smoke.mjs <wasm_exec.js> <site.wasm.gz> [images]');
   process.exit(2);
 }
 
@@ -33,7 +34,24 @@ assert.ok(sets.includes('b2'), `sets: ${sets}`);
 
 const cards = JSON.parse(api.cards());
 assert.ok(Array.isArray(cards) && cards.length > 0, `cards: ${JSON.stringify(cards).slice(0, 200)}`);
-assert.ok(cards.every((c) => sets.includes(c.set) && c.image === '' && Object.keys(c.images).length === 0));
+assert.ok(cards.every((c) => sets.includes(c.set) && Object.keys(c.images).length === 0));
+
+// Thumbnails (ADR 038): image paths only in a build with images; read one.
+const withImage = cards.filter((c) => c.image !== '');
+if (images) {
+  assert.ok(withImage.some((c) => c.set === 'b2'), 'no b2 card has a thumbnail');
+} else {
+  assert.equal(withImage.length, 0, `cards with images: ${withImage.map((c) => c.ref).join(' ')}`);
+}
+if (withImage.length > 0) {
+  const thumb = api.image(withImage[0].image);
+  assert.ok(thumb instanceof Uint8Array, `image(${withImage[0].image}): ${thumb}`);
+  const head = Buffer.from(thumb).toString('latin1', 0, 12);
+  assert.ok(head.startsWith('RIFF') && head.slice(8) === 'WEBP', `${withImage[0].image} is no WebP`);
+}
+assert.equal(api.image('b2/no-such-card.webp'), null);
+assert.equal(api.image('../go.mod'), null);
+assert.equal(api.image(), null);
 
 const notice = JSON.parse(api.notice());
 assert.ok(notice.length > 0 && notice[0].parts.length > 0);
@@ -58,5 +76,5 @@ assert.equal(steps.matches, true, JSON.stringify(steps.mismatch));
 assert.ok(JSON.parse(api.check('not json')).error);
 assert.ok(JSON.parse(api.check()).error);
 
-console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, sets ${sets.join(' ')}: ok`);
+console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, ${withImage.length} thumbnails, sets ${sets.join(' ')}: ok`);
 process.exit(0);

@@ -112,3 +112,25 @@ test('a copied link opens the same situation, on a phone too', async ({ browser 
   expect(await other.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(other, 'site-rules-phone');
 });
+
+// Card thumbnails (ADR 038, 26.3): the footer says whether the build has
+// them. make site TAGS=cardimages has them; then a card's event shows
+// its thumbnail. A plain make site has none and shows no picture.
+test('the footer says whether cards have images; an event shows its thumbnail', async ({ page }) => {
+  await page.goto(await checkLink('penny-gives-a-cent.json'));
+  await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+  const footer = page.locator('.site-footer .images');
+  await expect(footer).toHaveText(new RegExp(`^(${en('site.footer.images')}|${en('site.footer.no_images')})$`));
+  const images = (await footer.textContent()) === en('site.footer.images');
+  await page.locator('.events summary').click();
+  const thumbs = page.locator('.event-thumb');
+  if (!images) {
+    await expect(page.locator('.events li').first()).toBeVisible();
+    await expect(thumbs).toHaveCount(0);
+    return;
+  }
+  // A Penny! is a b2 card, and b2 has thumbnails.
+  await expect(thumbs.first()).toBeVisible();
+  await expect.poll(() => thumbs.first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await shot(page, 'site-thumbs');
+});

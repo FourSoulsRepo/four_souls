@@ -7,6 +7,7 @@ import { language, say, t } from '../i18n';
 import { plainNames, type MsgNames } from '../protocol';
 import { parse, type Answer, type Loaded } from './engine';
 import { compact, decodePayload, encodePayload, linkWarnAt } from './link';
+import { thumbnailURL } from './images';
 import { checkHash, rulesHash } from './route';
 
 // examples are the payloads internal/website's tests check, by title.
@@ -94,6 +95,12 @@ export function CheckView({ lang, data, loaded }: Props) {
       const card = loaded?.cards.find((c) => c.ref === ref);
       return card ? inLanguage(card, language()).name : ref;
     },
+  };
+
+  // thumb is a card's thumbnail URL, null in a build without images.
+  const thumb = (ref: string): string | null => {
+    const card = loaded?.cards.find((c) => c.ref === ref);
+    return loaded && card ? thumbnailURL(loaded.engine, card.image) : null;
   };
 
   const check = (payload: string) => {
@@ -193,12 +200,20 @@ export function CheckView({ lang, data, loaded }: Props) {
         </div>
       )}
       {checked !== undefined && result === undefined && <p className="note">{t('site.check.waiting')}</p>}
-      {result && <Answered result={result} title={title} lang={lang} names={names} />}
+      {result && <Answered result={result} title={title} lang={lang} names={names} thumb={thumb} />}
     </div>
   );
 }
 
-function Answered({ result, title, lang, names }: { result: Result; title: string; lang: string; names: MsgNames }) {
+interface AnsweredProps {
+  result: Result;
+  title: string;
+  lang: string;
+  names: MsgNames;
+  thumb: (ref: string) => string | null;
+}
+
+function Answered({ result, title, lang, names, thumb }: AnsweredProps) {
   if ('error' in result) {
     return (
       <section className="answer error" aria-live="polite">
@@ -248,6 +263,7 @@ function Answered({ result, title, lang, names }: { result: Result; title: strin
                 {e.label?.key ? ` · ${say(e.label, names)}` : ''}
                 {e.card ? ` · ${names.card(e.card)}` : ''}
                 {e.amount ? ` · ${String(e.amount)}` : ''}
+                <Thumb url={e.card ? thumb(e.card) : null} />
               </li>
             ))}
           </ol>
@@ -255,4 +271,10 @@ function Answered({ result, title, lang, names }: { result: Result; title: strin
       )}
     </section>
   );
+}
+
+// Thumb is a card's thumbnail after its name in an event (ADR 038);
+// nothing in a build without images. The name stays as its text.
+function Thumb({ url }: { url: string | null }) {
+  return url ? <img className="event-thumb" src={url} alt="" /> : null;
 }

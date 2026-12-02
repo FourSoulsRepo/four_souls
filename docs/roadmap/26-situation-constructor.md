@@ -69,7 +69,7 @@ Order: 26.1 to 26.12.
    8. The 224 bytes are a longer Go package path; no thumbnail is embedded.
    9. Not pushed: tools repo and submodule (a force-push) wait for the owner.
 
-### [ ] 26.3 Images on the site
+### [x] 26.3 Images on the site
 
 1. Goal: the site build with `cardimages` serves thumbnails (ADR 038 items 2–5).
 2. Tasks:
@@ -82,6 +82,19 @@ Order: 26.1 to 26.12.
 3. Done when:
    1. A local `cardimages` site build shows a `b2` thumbnail.
    2. A build without the submodule still passes `make site` and `make e2e`.
+4. Result (2026-12-02)
+   1. `make site TAGS=cardimages`: thumbnails, 6 MB budget; plain `make site`: text cards, 3 MB.
+   2. Without images: 9 558 065 bytes raw, 2 329 233 gzip.
+   3. With `b2` thumbnails: 12 174 365 raw, 4 903 720 gzip; 287 cards have one.
+   4. `cmd/website/images.go` imports only `thumbs`; `noimages.go` without the tag.
+   5. card_db's `embed_images.go` has `!js`: no `js/wasm` build has the full images.
+   6. `make site` fails if `go list -deps` names the full-image package.
+   7. `fourSouls.image(path)`: bytes or `null`; `cards()` gives `image: "b2/<id>.webp"`.
+   8. Page: `images.ts` reuses object URLs; footer says whether images are in.
+   9. Check view: a thumbnail under the card's name in the event list.
+   10. Smoke test reads one thumbnail; e2e checks the footer and, with images, the thumbnail.
+   11. `site.yml`: the `card-images` action with `CARD_DB_DEPLOY_KEY`; no key fails the deploy.
+   12. Wiki `Website-wasm`: Card images, budgets, deploy; `Build-modes`: the `!js` rule.
 
 ### [ ] 26.4 Wizard frame
 

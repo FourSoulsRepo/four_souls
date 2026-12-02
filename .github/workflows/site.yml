@@ -3,7 +3,8 @@ name: Rules website
 # The rules website on GitHub Pages (ADR 026, 12.3): every push to main
 # deploys it (owner, 2026-11-06); a release tag may take over later.
 # make site gates the deploy on the size budget and the smoke test.
-# No card images: the site never has them.
+# It embeds the English card thumbnails (ADR 038): without the private
+# images submodule the deploy fails, never ships without images.
 
 on:
   push:
@@ -30,6 +31,16 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - name: Check out card images
+        id: images
+        uses: ./.github/actions/card-images
+        with:
+          ssh-key: ${{ secrets.CARD_DB_DEPLOY_KEY }}
+      - name: Require card images
+        if: steps.images.outputs.available != 'true'
+        run: |
+          echo "::error::No CARD_DB_DEPLOY_KEY secret: the site is not deployed without card images (ADR 038)."
+          exit 1
       - name: Tool versions
         shell: bash
         run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
@@ -47,7 +58,7 @@ jobs:
         run: npm ci
       - name: Build the site
         shell: bash
-        run: make site VERSION="main-${GITHUB_SHA::7}"
+        run: make site TAGS=cardimages VERSION="main-${GITHUB_SHA::7}"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: frontend/dist-site
