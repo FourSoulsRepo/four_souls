@@ -7547,7 +7547,7 @@ Totals by system (236 items):
    6. Not checked yet on the branch without 26.4.
    7. 26.4 adds site e2e tests only; it does not touch the app.
    8. Evidence: `.cache/e2e-evidence/19.246-1/` and `19.246-2/` (not tracked).
-   9. Both logs also show a vite `InvalidStateError`; not yet linked to the failure.
+   9. Run 1's log also shows a vite `InvalidStateError`; not linked (see Cause).
 3. Cause
    1. Test timing; the app is right.
    2. The turn's view is drawn 1 s into the banner (`feel.turn.wait`).
