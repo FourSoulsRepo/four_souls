@@ -87,6 +87,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    5. A refusal reason goes out as `Say`, a key with values.
    6. `notice()`: the fan-game notice from `internal/legal`.
    7. 12.4 adds `step(state)` and sets its shape.
+      1. It is `stack(data)`, set by [039](039-step-by-step-stack.md).
    8. Errors come back as `{"error": "…"}`; nothing panics into the page.
 3. Card data
    1. `cardInfo` moves from `cards.go` to `internal/cardinfo`.

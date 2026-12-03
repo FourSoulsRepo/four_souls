@@ -4,7 +4,7 @@ Goal: build a situation on the website step by step, with card images.
 
 Ideas: LR-11, LR-10.
 
-Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
+Order: 26.1 to 26.7, 26.13, 26.8, 26.9, 26.14, 26.10 to 26.12.
 
 ## Owner request (2026-12-02)
 
@@ -291,6 +291,7 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    1. A three-event stack resolves step by step and back.
    2. Use case: solve a stack step by step.
 4. Design of the step state: an ADR sub-step first, in the main conversation.
+   1. Done in 26.14: ADR 039.
 
 ### [ ] 26.11 Goal: step by step
 
@@ -334,3 +335,14 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    9. e2e: Bloody Penny (trinket) and Breakfast; `fourSouls.check` accepts the payload.
    10. e2e: Breakfast raises Isaac's limit from 1 to 2; removed, the damage drops to 1.
    11. Screenshot `screen-site-build-cards-hp`; UC-50 items 14.5, 15.2, 15b, 15c.
+
+### [x] 26.14 Step-by-step stack: ADR
+
+1. Goal: the design 26.10 needs, written in the main conversation (CLAUDE.md 5.21.2).
+2. Done when:
+   1. ADR 039 is Accepted and its row is in `INDEX.md`.
+3. Result (2026-12-03)
+   1. ADR 039: the payload plus moves, replayed; `engine.Explore`; wasm `stack(data)`.
+   2. Moves: `resolve`, `pass`, `throw`, `choose`, a `play` or `activate` response.
+   3. Why: an event-kind-to-rule map in `internal/website`.
+   4. ADR 026 item 2.7 points to it.
