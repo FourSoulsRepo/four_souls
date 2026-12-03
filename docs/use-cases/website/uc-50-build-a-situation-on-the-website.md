@@ -71,6 +71,29 @@
     1. Top first; Up and Down change the order.
     2. Each deck offers only its own cards.
 22. The player adds the next dice rolls, in order, each 1 to 6.
+23. On Stack, the player adds the items already on the stack, bottom first.
+    1. A dice roll, a loot card, an activated ability, a trigger or an attack roll.
+    2. Each has an owner; an attack roll's is the active player.
+    3. An ability offers only cards the owner has in play, with that kind of ability.
+    4. A trigger may also be a monster's in a slot, for the active player.
+    5. A loot card and an ability take choices: option labels, in order.
+    6. Higher, Lower and Remove change the stack.
+24. The player picks who holds priority, or keeps the rules' default.
+    1. The default: the top item's owner, or the active player.
+    2. Open action phase, empty stack: only the active player (R-TURN-09).
+25. On Goal, the player writes the question and picks the move.
+    1. Who acts: the priority holder unless the player picks another.
+    2. Play, use an ability, attack, purchase, end the turn or pass.
+    3. A card and an ability where the move needs one; then choices.
+    4. "Resolve the stack step by step" shows as coming later.
+26. The player may say what should happen.
+    1. Allowed or refused; a refusal's rule ID.
+    2. Checks per player: cents, damage, cards in hand, souls, dead.
+    3. The page never fills them from the engine.
+27. On Review, the page shows the payload and the engine's short answer.
+    1. Run opens the check page with this payload.
+    2. Copy link copies a check link; Copy payload the JSON.
+    3. Copy constructor link copies this wizard with every answer.
 
 ## Alternative scenarios and errors
 
@@ -80,6 +103,7 @@
 * **2c. The link's draft is cut or broken:** the page says so and starts empty.
 * **4a. A step not built yet:** a page says it comes in a later version.
   * Built so far: Players (26.4), Characters (26.5), Stage (26.6), Players' cards (26.7), Table (26.8).
+  * Stack, Goal and Review (26.9); the step-by-step ending comes later (26.11).
 * **7a. The engine still loads:** the step says the cards are loading.
 * **7b. The search matches no card:** the picker says so.
 * **7c. A raised count shows a character twice:** that seat says so.
@@ -109,6 +133,17 @@
 * **18c. A monster or bonus soul is removed:** its damage and counters leave the payload.
   * The draft keeps them; the card back brings them back.
 * **19a. The engine can't count a monster's HP:** the step uses the printed HP and says why.
+* **15d. A living player's damage is at or above the HP:** Players' cards says so.
+  * E.g. a link from before, or a new character with less HP.
+  * Its breadcrumb says it needs an answer.
+* **23a. An item lacks its card, or its card or owner is gone:** the item says so.
+  * The payload leaves it out; Stack's breadcrumb says it needs an answer.
+* **24a. A picked priority seat can't hold priority now:** Stack says so.
+  * The payload leaves it out.
+* **25a. The move has no kind, or no card where it needs one:** Goal says so.
+  * Its breadcrumb says it needs an answer; the payload has no action.
+* **27a. The engine can't run the payload:** Review shows the error.
+  * A link opens the step the error's field belongs to.
 
 ## Postconditions
 

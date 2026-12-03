@@ -90,6 +90,8 @@ assert.deepEqual(JSON.parse(api.monsterHP(JSON.stringify({ sets: ['b2', 'r'], se
 assert.ok(JSON.parse(api.monsterHP('not json')).error);
 assert.ok(JSON.parse(api.monsterHP()).error);
 assert.ok(cards.some((c) => c.ref === 'fly' && c.deck === 'monster'));
+// Abilities (26.9): Lucky Foot's one ↷ ability.
+assert.ok(cards.some((c) => c.ref === 'lucky_foot' && c.abilities?.length === 1 && c.abilities[0].kind === 'activated'));
 
 console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, ${withImage.length} thumbnails, sets ${sets.join(' ')}: ok`);
 process.exit(0);

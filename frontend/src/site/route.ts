@@ -64,3 +64,8 @@ export function checkHash(lang: string, data: string): string {
 export function buildHash(lang: string, step: StepId, data: string): string {
   return routeHash({ lang, view: 'build', step, data });
 }
+
+// linkOf is the full address of a route's hash on this page.
+export function linkOf(hash: string): string {
+  return `${window.location.href.split('#')[0] ?? ''}${hash}`;
+}

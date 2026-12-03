@@ -38,13 +38,31 @@ export interface Answer {
   mismatch?: string[];
 }
 
+// AbilityKind is how a card's ability is used (engine AbilityKind).
+export type AbilityKind = 'activated' | 'loot' | 'triggered';
+
+// CardAbility is one of a card's abilities, in the engine's order: a
+// payload's "ability" is its index (26.9).
+export interface CardAbility {
+  kind: AbilityKind;
+  text: string;
+}
+
 // SiteCard is a card as cards() gives it: a character also names its
 // starting item (internal/website Card, 26.5), a card its copies in its
-// own set (26.7), and the deck it is shuffled into (26.8).
+// own set (26.7), the deck it is shuffled into (26.8), and its
+// abilities (26.9).
 export interface SiteCard extends CardInfo {
   startingItem?: string;
   copies?: number;
   deck?: string;
+  abilities?: CardAbility[];
+}
+
+// abilitiesOf lists a card's abilities of a kind with their index, the
+// payload's "ability" (26.9).
+export function abilitiesOf(card: SiteCard | undefined, kind: AbilityKind): { index: number; text: string }[] {
+  return (card?.abilities ?? []).flatMap((a, index) => (a.kind === kind ? [{ index, text: a.text }] : []));
 }
 
 // Loaded is what the page reads from the engine once, at start.
@@ -120,6 +138,19 @@ export function parse(json: string): unknown {
     throw new Error(v.error);
   }
   return v;
+}
+
+// Checked is what check() answered: the engine's answer, or its error.
+export type Checked = { answer: Answer } | { error: string };
+
+// checkPayload asks the engine for a payload's answer; an engine error
+// comes back as the error, never as an exception.
+export function checkPayload(engine: Engine, payload: string): Checked {
+  try {
+    return { answer: parse(engine.check(payload)) as Answer };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 // numbers reads an answer that is a list of numbers; else it throws.

@@ -369,3 +369,34 @@ func TestVersionAndNotice(t *testing.T) {
 		t.Errorf("sets %s", s)
 	}
 }
+
+// A card names its abilities in the engine's order (26.9): a payload's
+// "ability" indexes them. The expected kinds come from the card text in
+// b2.json, not the engine (CLAUDE.md 5.25): Lucky Foot's "{Tap Effect}Add
+// up to 2 to a non-attack roll." is one activated ability (R-ABIL-08);
+// A Penny!'s "Gain 1¢." is a loot card's ability (R-ABIL-17); Big
+// Spider's "When this dies, …" is a triggered ability (R-ABIL-13); Fly
+// has no text, so no ability.
+func TestCardsAbilities(t *testing.T) {
+	var got []Card
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), nil)), &got); err != nil {
+		t.Fatal(err)
+	}
+	byRef := map[string]Card{}
+	for _, c := range got {
+		byRef[c.Ref] = c
+	}
+	for ref, want := range map[string]struct{ kind, text string }{
+		"lucky_foot": {"activated", "Add up to 2 to a non-attack roll."},
+		"a_penny":    {"loot", "Gain 1¢."},
+		"big_spider": {"triggered", "When this dies, the active player may attack the monster deck an additional time."},
+	} {
+		a := byRef[ref].Abilities
+		if len(a) != 1 || a[0].Kind != want.kind || !strings.Contains(a[0].Text, want.text) {
+			t.Errorf("%s abilities %+v; want one %s ability with %q", ref, a, want.kind, want.text)
+		}
+	}
+	if a := byRef["fly"].Abilities; len(a) != 0 {
+		t.Errorf("fly abilities %+v; want none", a)
+	}
+}

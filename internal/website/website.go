@@ -36,8 +36,8 @@ func SetsJSON() string { return encode(Sets) }
 // A card with a thumbnail has image "<set>/<file>", the path Image
 // takes; images is always empty: the site has English thumbnails only.
 // A character names its starting item (26.5), every card its copies in
-// its set (26.7), and a card that is shuffled into a deck that deck
-// (26.8), from the engine's cards.
+// its set (26.7), a card that is shuffled into a deck that deck (26.8),
+// and a card with abilities each of them (26.9), from the engine's cards.
 func Cards(fsys, thumbs fs.FS) string {
 	var langs []carddb.Lang
 	if thumbs != nil {
@@ -60,7 +60,7 @@ func Cards(fsys, thumbs fs.FS) string {
 		c.Image = strings.TrimPrefix(c.Image, cardinfo.ImagePrefix+string(carddb.English)+"/")
 		c.Images = map[string]string{}
 		f := facts[c.Ref]
-		out = append(out, Card{CardInfo: c, StartingItem: f.StartingItem, Copies: f.Copies, Deck: f.Deck})
+		out = append(out, Card{CardInfo: c, StartingItem: f.StartingItem, Copies: f.Copies, Deck: f.Deck, Abilities: f.Abilities})
 	}
 	return encode(out)
 }
@@ -82,6 +82,18 @@ type Card struct {
 	// for one that starts outside the game, as a starting item
 	// (CardDef.Outside). setup.decks takes only that deck's cards (26.8).
 	Deck string `json:"deck,omitempty"`
+	// Abilities are the card's abilities, in the engine's order: a
+	// payload's "ability" is an index into this list (wiki
+	// Situation-payload, setup.stack and action). The constructor's
+	// Stack and Goal steps offer them (26.9).
+	Abilities []Ability `json:"abilities,omitempty"`
+}
+
+// Ability is one of a card's abilities (CardDef.Abilities): its kind,
+// "activated", "loot" or "triggered", and its English text.
+type Ability struct {
+	Kind string `json:"kind"`
+	Text string `json:"text"`
 }
 
 // cardFacts are what the engine knows of a card beyond its data.
@@ -89,6 +101,20 @@ type cardFacts struct {
 	StartingItem string
 	Copies       int
 	Deck         string
+	Abilities    []Ability
+}
+
+// abilityKind names an ability's kind for the page.
+func abilityKind(k engine.AbilityKind) string {
+	switch k {
+	case engine.Activated:
+		return "activated"
+	case engine.LootAbility:
+		return "loot"
+	case engine.Triggered:
+		return "triggered"
+	}
+	return ""
 }
 
 // engineFacts maps each card of Sets to its facts: a character's
@@ -105,6 +131,9 @@ func engineFacts() (map[string]cardFacts, error) {
 			f := cardFacts{StartingItem: string(d.StartingItem), Copies: max(d.Copies, 1)}
 			if deck, ok := d.Kind.Deck(); ok && !d.Outside {
 				f.Deck = deck.String()
+			}
+			for _, a := range d.Abilities {
+				f.Abilities = append(f.Abilities, Ability{Kind: abilityKind(a.Kind), Text: a.Text})
 			}
 			facts[string(d.Ref)] = f
 		}

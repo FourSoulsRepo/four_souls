@@ -235,7 +235,7 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    17. First `make e2e`: 21 app tests hung while the laptop slept; evidence `.cache/e2e-evidence/26.8-1/`.
    18. The rerun under `caffeinate -i`: 696 passed, 0 failed.
 
-### [ ] 26.9 Stack, goal, review
+### [x] 26.9 Stack, goal, review
 
 1. Goal: the stack and the question ending (ADR 038 items 8, 11, 12).
 2. Tasks:
@@ -248,6 +248,33 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
 3. Done when:
    1. A situation built from scratch gets the same answer as a test file.
    2. Pick one simple `b2` test file; rebuild it in the wizard in e2e.
+4. Result (2026-12-03)
+   1. Draft: `stack`, `priority`, `goal`; old links decode as before.
+   2. `cards()` gives `abilities`: kind and text, in the engine's order (ADR 038 item 3.10).
+   3. Its Go test takes the kinds from b2.json's card text; the smoke test reads Lucky Foot's.
+   4. Stack: roll, loot card, activation, trigger, attack roll; owner; Higher, Lower, Remove.
+   5. An ability offers only the owner's cards in play with that kind (`stackCardsOf`).
+   6. An attack roll's owner is the active player; a trigger may be a slot monster's.
+   7. An item it can't use stays in the draft, out of the payload; Stack is marked.
+   8. Priority: the rules' default or a seat; open action phase, empty stack: the active one.
+   9. Choices: free option labels, a hint, a datalist of the draft's labels.
+   10. Goal: title, who acts (the priority holder by default), the move, card, ability, choices.
+   11. Expect, optional: allowed, a refusal's rule, after checks of five fields.
+   12. Step by step shows as coming later (26.11).
+   13. Review: payload, the engine's short answer, Run, Copy link, payload, constructor link.
+   14. An engine error links to its step: `errorStep.ts`, one map, a test of real messages.
+   15. Task 6: a living seat's damage at or above `hp()` marks Players' cards (`damageOver`).
+   16. HP calls get the table alone (`tablePayloadOnly`).
+   17. `BuildView.tsx` split: one file per step, `buildParts.tsx`, `buildUtil.ts`.
+   18. Done-when: e2e rebuilds `b2` `interactions/lucky-foot-bomb.json` by clicks.
+       1. Setup and action equal the file's; the wizard leaves the default `active` out.
+       2. `fourSouls.check`: same `allowed`, `rule` and events; both match their expect.
+   19. Vitest `stack.test.ts`, `errorStep.test.ts`; e2e stack, priority, goal, review, damage mark.
+   20. Screenshots `screen-site-build-stack`, `-goal`, `-review` and `-phone`.
+   21. UC-50 steps 23–27; wiki `Website-wasm`; ADR 038 items 3.10, 12.3.
+   22. Gates: `make lint test`, `make site` passed.
+   23. Two full e2e runs failed on the strike test (webkit); logged and fixed as 19.247.
+   24. Then `caffeinate -i make frontend e2e` with 26.9 in the tree: exit 0, 710 passed.
 
 ### [ ] 26.10 Step-by-step stack (was 12.4)
 

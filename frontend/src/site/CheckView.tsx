@@ -5,10 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { inLanguage } from '../cards';
 import { language, say, t } from '../i18n';
 import { plainNames, type MsgNames } from '../protocol';
-import { parse, type Answer, type Loaded } from './engine';
+import { checkPayload, type Checked, type Loaded } from './engine';
 import { compact, decodePayload, encodePayload, linkWarnAt } from './link';
 import { thumbnailURL } from './images';
-import { checkHash, rulesHash } from './route';
+import { checkHash, linkOf, rulesHash } from './route';
 
 // examples are the payloads internal/website's tests check, by title.
 const exampleFiles = import.meta.glob<string>('../../../internal/website/testdata/*.json', { query: '?raw', import: 'default', eager: true });
@@ -31,21 +31,6 @@ function pretty(payload: string): string {
   } catch {
     return payload;
   }
-}
-
-type Result = { answer: Answer } | { error: string };
-
-function run(loaded: Loaded, payload: string): Result {
-  try {
-    return { answer: parse(loaded.engine.check(payload)) as Answer };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
-// linkOf is the full address of a check link.
-function linkOf(hash: string): string {
-  return `${window.location.href.split('#')[0] ?? ''}${hash}`;
 }
 
 interface Props {
@@ -87,7 +72,7 @@ export function CheckView({ lang, data, loaded }: Props) {
     };
   }, [data]);
 
-  const result = useMemo(() => (loaded && checked !== undefined ? run(loaded, checked) : undefined), [loaded, checked]);
+  const result = useMemo(() => (loaded && checked !== undefined ? checkPayload(loaded.engine, checked) : undefined), [loaded, checked]);
 
   const names: MsgNames = {
     player: plainNames.player,
@@ -206,7 +191,7 @@ export function CheckView({ lang, data, loaded }: Props) {
 }
 
 interface AnsweredProps {
-  result: Result;
+  result: Checked;
   title: string;
   lang: string;
   names: MsgNames;

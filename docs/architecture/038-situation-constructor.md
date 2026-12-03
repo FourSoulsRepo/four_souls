@@ -93,6 +93,9 @@ Use options 1, 5 and 7.
       3. `setup.monster_damage` is left out.
    9. `cards()` names the deck a card is shuffled into: `deck` (26.8).
       1. From the engine's card kind; none for a starting item.
+   10. `cards()` names a card's abilities: `abilities` (26.9).
+       1. Each: `kind` (activated, loot, triggered) and its English `text`.
+       2. In the engine's order: a payload's `ability` is the index.
 4. Size budgets
    1. Without images: 3 MB gzip, as ADR 026 item 10.
    2. With images: 6 MB gzip.
@@ -144,6 +147,7 @@ Use options 1, 5 and 7.
 12. Errors
     1. Review runs the engine on the payload.
     2. An engine error links to the step its field belongs to.
+    3. One map from error text to step: `errorStep.ts`, with its test (26.9).
 13. ADR 026 changes in the same change
     1. Item 5 and item 12.3 now point to this ADR.
 

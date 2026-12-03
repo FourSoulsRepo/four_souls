@@ -4269,6 +4269,10 @@
     "text": "Damage stays below the character's printed HP ({hp}) unless the player is dead. HP from items could not be counted: {reason}",
     "note": "Rules website, situation constructor: players' cards step: hint under the damage when the rules engine could not count the HP. hp: the character's printed HP. reason: the engine's error, in English."
   },
+  "site.build.cards.damage_over": {
+    "text": "Players with damage at or above their HP, though alive: {players}. Lower the damage, or mark the player dead.",
+    "note": "Rules website, situation constructor: players' cards step: warning when a living seat's damage reaches its HP, e.g. after picking a character with less HP. players: the seat numbers, e.g. \"1, 3\"."
+  },
   "site.build.cards.deactivate": {
     "text": "{card} is deactivated",
     "note": "Rules website, situation constructor: players' cards step: name of the check box that makes a card start deactivated, for screen readers. card: the card's name."
@@ -4377,9 +4381,241 @@
     "text": "This character also sits at an earlier seat; pick another one.",
     "note": "Rules website, situation constructor: characters step: warning at a seat whose character another seat already has (after raising the player count)."
   },
+  "site.build.choices.add": {
+    "text": "Add a choice",
+    "note": "Rules website, situation constructor: button that adds an empty option label to a list of choices."
+  },
+  "site.build.choices.choice": {
+    "text": "Choice {n}",
+    "note": "Rules website, situation constructor: label of one option label in a list of choices. n: its place, from 1."
+  },
+  "site.build.choices.hint": {
+    "text": "Answers to the questions that follow, in the order they are asked, by option label: a card by its id (bomb), a player as \"player 2 (maggy)\", a roll on the stack as \"ask.roll_of 2\", a number as its digits, a mode by its words.",
+    "note": "Rules website, situation constructor: hint over a list of choices; the quoted labels are the engine's own and stay as they are."
+  },
+  "site.build.choices.remove": {
+    "text": "Remove choice {n}",
+    "note": "Rules website, situation constructor: name of the button that removes one choice, for screen readers. n: its place, from 1."
+  },
+  "site.build.choices.title": {
+    "text": "Choices",
+    "note": "Rules website, situation constructor: heading of a list of option labels (the answers to the questions a move asks)."
+  },
   "site.build.closed": {
     "text": "This step opens once the steps before it are done.",
     "note": "Rules website, situation constructor: the link names a step whose earlier steps are not answered yet."
+  },
+  "site.build.goal.after.add": {
+    "text": "Add a check",
+    "note": "Rules website, situation constructor: goal step: button that adds a check of a player after the move."
+  },
+  "site.build.goal.after.cents": {
+    "text": "cents",
+    "note": "Rules website, situation constructor: goal step: a check's field: the player's cents (¢)."
+  },
+  "site.build.goal.after.damage": {
+    "text": "damage",
+    "note": "Rules website, situation constructor: goal step: a check's field: the damage on the player."
+  },
+  "site.build.goal.after.dead": {
+    "text": "dead",
+    "note": "Rules website, situation constructor: goal step: a check's field: whether the player is dead."
+  },
+  "site.build.goal.after.entry": {
+    "text": "Check {n}",
+    "note": "Rules website, situation constructor: goal step: name of one check entry, for screen readers. n: its place, from 1."
+  },
+  "site.build.goal.after.field": {
+    "text": "What",
+    "note": "Rules website, situation constructor: goal step: label of the field a check looks at (cents, damage, …)."
+  },
+  "site.build.goal.after.gone": {
+    "text": "This player is beyond the player count; the check is left out.",
+    "note": "Rules website, situation constructor: goal step: note on a check of a seat that is no longer at the table."
+  },
+  "site.build.goal.after.hand": {
+    "text": "cards in hand",
+    "note": "Rules website, situation constructor: goal step: a check's field: how many cards the player has in hand."
+  },
+  "site.build.goal.after.list": {
+    "text": "Checks after the move",
+    "note": "Rules website, situation constructor: goal step: name of the list of checks, for screen readers."
+  },
+  "site.build.goal.after.player": {
+    "text": "Player",
+    "note": "Rules website, situation constructor: goal step: label of the player a check looks at."
+  },
+  "site.build.goal.after.souls": {
+    "text": "souls",
+    "note": "Rules website, situation constructor: goal step: a check's field: the player's soul count."
+  },
+  "site.build.goal.after.title": {
+    "text": "What each player has after the move",
+    "note": "Rules website, situation constructor: goal step: heading of the checks of players after the move."
+  },
+  "site.build.goal.after.value": {
+    "text": "Value",
+    "note": "Rules website, situation constructor: goal step: label of the value a check expects."
+  },
+  "site.build.goal.card": {
+    "text": "Card",
+    "note": "Rules website, situation constructor: goal step: label of the card the move plays or uses."
+  },
+  "site.build.goal.choices": {
+    "text": "Choices of the move",
+    "note": "Rules website, situation constructor: goal step: name of the move's list of choices, for screen readers."
+  },
+  "site.build.goal.ending.question": {
+    "text": "How the situation ends",
+    "note": "Rules website, situation constructor: goal step: question: what the situation asks at its end."
+  },
+  "site.build.goal.ending.question_one": {
+    "text": "A question about one move",
+    "note": "Rules website, situation constructor: goal step: ending option: ask whether one move is allowed and what it does."
+  },
+  "site.build.goal.ending.question_one_hint": {
+    "text": "The engine says whether the move is allowed, by which rule, and what happens.",
+    "note": "Rules website, situation constructor: goal step: line under the ending option above."
+  },
+  "site.build.goal.ending.stack": {
+    "text": "Resolve the stack step by step",
+    "note": "Rules website, situation constructor: goal step: ending option that is not built yet."
+  },
+  "site.build.goal.ending.stack_later": {
+    "text": "Comes in a later version of the site.",
+    "note": "Rules website, situation constructor: goal step: line under the step-by-step ending: it is not ready yet."
+  },
+  "site.build.goal.expect.allowed": {
+    "text": "Is the move allowed?",
+    "note": "Rules website, situation constructor: goal step: question: what the user expects the engine to answer."
+  },
+  "site.build.goal.expect.dead_no": {
+    "text": "no",
+    "note": "Rules website, situation constructor: goal step: value of a dead check: the player is alive."
+  },
+  "site.build.goal.expect.dead_yes": {
+    "text": "yes",
+    "note": "Rules website, situation constructor: goal step: value of a dead check: the player is dead."
+  },
+  "site.build.goal.expect.hint": {
+    "text": "Write what the card text and the rules say should happen, not what the engine answers; the check then says whether the engine agrees.",
+    "note": "Rules website, situation constructor: goal step: hint under the expect box."
+  },
+  "site.build.goal.expect.no": {
+    "text": "No, it is refused",
+    "note": "Rules website, situation constructor: goal step: expect option: the move is refused."
+  },
+  "site.build.goal.expect.on": {
+    "text": "Say what should happen",
+    "note": "Rules website, situation constructor: goal step: check box that adds the expected answer to the situation."
+  },
+  "site.build.goal.expect.rule": {
+    "text": "By rule",
+    "note": "Rules website, situation constructor: goal step: label of the rule ID the refusal should name."
+  },
+  "site.build.goal.expect.rule_hint": {
+    "text": "A rule ID from the rules page, e.g. R-TURN-09; empty checks no rule.",
+    "note": "Rules website, situation constructor: goal step: hint under the rule field."
+  },
+  "site.build.goal.expect.title": {
+    "text": "Expected answer",
+    "note": "Rules website, situation constructor: goal step: heading of the optional expected answer (the payload's expect)."
+  },
+  "site.build.goal.expect.yes": {
+    "text": "Yes, it is allowed",
+    "note": "Rules website, situation constructor: goal step: expect option: the move is allowed."
+  },
+  "site.build.goal.gap.card": {
+    "text": "Pick the card the move plays or uses: a card in that player's hand, or one they have in play.",
+    "note": "Rules website, situation constructor: goal step: warning while a play or an activation has no card of the acting player."
+  },
+  "site.build.goal.gap.kind": {
+    "text": "Pick what the player does.",
+    "note": "Rules website, situation constructor: goal step: warning while the move has no kind."
+  },
+  "site.build.goal.gap.player": {
+    "text": "The acting player is beyond the player count; pick another.",
+    "note": "Rules website, situation constructor: goal step: warning when the picked player is no longer at the table."
+  },
+  "site.build.goal.hint": {
+    "text": "The question about one move: who acts, what they do, and the answers to the questions the move asks.",
+    "note": "Rules website, situation constructor: goal step: the step's hint."
+  },
+  "site.build.goal.kind.activate": {
+    "text": "Use an ability",
+    "note": "Rules website, situation constructor: goal step: move: activate an ability of a card in play."
+  },
+  "site.build.goal.kind.activate_hint": {
+    "text": "A ↷ or paid ability of a card the player has in play.",
+    "note": "Rules website, situation constructor: goal step: line under the move above."
+  },
+  "site.build.goal.kind.attack": {
+    "text": "Attack",
+    "note": "Rules website, situation constructor: goal step: move: the active player declares an attack."
+  },
+  "site.build.goal.kind.attack_hint": {
+    "text": "The target goes in the choices: a monster's id, or ask.deck.monster.",
+    "note": "Rules website, situation constructor: goal step: line under the move above; ask.deck.monster is the engine's label and stays as it is."
+  },
+  "site.build.goal.kind.end_turn": {
+    "text": "End the turn",
+    "note": "Rules website, situation constructor: goal step: move: the active player ends the turn."
+  },
+  "site.build.goal.kind.end_turn_hint": {
+    "text": "The active player declares the turn's end.",
+    "note": "Rules website, situation constructor: goal step: line under the move above."
+  },
+  "site.build.goal.kind.pass": {
+    "text": "Pass",
+    "note": "Rules website, situation constructor: goal step: move: pass priority."
+  },
+  "site.build.goal.kind.pass_hint": {
+    "text": "Pass priority; with a stack, it may resolve.",
+    "note": "Rules website, situation constructor: goal step: line under the move above."
+  },
+  "site.build.goal.kind.play": {
+    "text": "Play a loot card",
+    "note": "Rules website, situation constructor: goal step: move: play a loot card from hand."
+  },
+  "site.build.goal.kind.play_hint": {
+    "text": "A loot card from the player's hand.",
+    "note": "Rules website, situation constructor: goal step: line under the move above."
+  },
+  "site.build.goal.kind.purchase": {
+    "text": "Purchase",
+    "note": "Rules website, situation constructor: goal step: move: the active player declares a purchase."
+  },
+  "site.build.goal.kind.purchase_hint": {
+    "text": "The item goes in the choices: a shop item's id, or the treasure deck.",
+    "note": "Rules website, situation constructor: goal step: line under the move above."
+  },
+  "site.build.goal.kind.question": {
+    "text": "What do they do?",
+    "note": "Rules website, situation constructor: goal step: question: the kind of move."
+  },
+  "site.build.goal.no_hand": {
+    "text": "This player has no loot card in hand; add one on the Players' cards step.",
+    "note": "Rules website, situation constructor: goal step: hint when a loot play has no card to pick."
+  },
+  "site.build.goal.player": {
+    "text": "Who acts?",
+    "note": "Rules website, situation constructor: goal step: question: which player makes the move."
+  },
+  "site.build.goal.player_hint": {
+    "text": "Unless you pick another, the player who holds priority acts: {player}.",
+    "note": "Rules website, situation constructor: goal step: hint under the players. player: e.g. \"Player 1 (Isaac)\"."
+  },
+  "site.build.goal.question": {
+    "text": "The move",
+    "note": "Rules website, situation constructor: goal step: heading of the move's block."
+  },
+  "site.build.goal.title": {
+    "text": "Question",
+    "note": "Rules website, situation constructor: goal step: label of the situation's title field."
+  },
+  "site.build.goal.title_hint": {
+    "text": "The question in plain words, e.g. \"May Cain cancel Isaac's A Dime!! with Butter Bean!?\"",
+    "note": "Rules website, situation constructor: goal step: hint under the title field; the example uses card names."
   },
   "site.build.intro": {
     "text": "Build a situation step by step; the rules engine then answers a question about it. The address keeps every answer, so a reload or a copied link loses nothing.",
@@ -4400,10 +4636,6 @@
   "site.build.items.title": {
     "text": "Items of player {n}",
     "note": "Rules website, situation constructor: name of a seat's list of items, for screen readers. n: the seat's number."
-  },
-  "site.build.later": {
-    "text": "This step is not ready yet; it comes in a later version of the site.",
-    "note": "Rules website, situation constructor: placeholder page of a step that is not built yet."
   },
   "site.build.loading": {
     "text": "Loading the cards…",
@@ -4428,6 +4660,10 @@
   "site.build.picker.none": {
     "text": "No card matches.",
     "note": "Rules website, situation constructor: card picker: shown when no card matches the search and the type."
+  },
+  "site.build.picker.on_stack": {
+    "text": "On the stack",
+    "note": "Rules website, situation constructor: card picker: note on a card that is already on the stack and has no other copy."
   },
   "site.build.picker.on_table": {
     "text": "On the table",
@@ -4460,9 +4696,221 @@
     "text": "How many players are at the table?",
     "note": "Rules website, situation constructor: players step: the question above the player counts."
   },
+  "site.build.review.copied_build": {
+    "text": "Constructor link copied.",
+    "note": "Rules website, situation constructor: review step: status after copying the constructor's own link."
+  },
+  "site.build.review.copy_build": {
+    "text": "Copy constructor link",
+    "note": "Rules website, situation constructor: review step: button that copies a link to this wizard with every answer."
+  },
+  "site.build.review.fix": {
+    "text": "Fix it on the {step} step",
+    "note": "Rules website, situation constructor: review step: link under an engine error to the step its field belongs to. step: the step's name."
+  },
+  "site.build.review.hint": {
+    "text": "The situation as a payload. Run opens it on the check page; a link holds it for others.",
+    "note": "Rules website, situation constructor: review step: the step's hint."
+  },
+  "site.build.review.link": {
+    "text": "Copied link",
+    "note": "Rules website, situation constructor: review step: name of the field that shows the copied link, for screen readers."
+  },
+  "site.build.review.no_step": {
+    "text": "This error names no step; check the payload.",
+    "note": "Rules website, situation constructor: review step: under an engine error that no step can fix directly."
+  },
+  "site.build.review.payload": {
+    "text": "Payload",
+    "note": "Rules website, situation constructor: review step: label of the read-only situation payload."
+  },
+  "site.build.review.run": {
+    "text": "Run",
+    "note": "Rules website, situation constructor: review step: button that opens the check page with this situation."
+  },
+  "site.build.review.run_hint": {
+    "text": "Run shows the whole answer, with its events.",
+    "note": "Rules website, situation constructor: review step: under the short answer: Run shows more."
+  },
   "site.build.seat": {
     "text": "Player {n}",
     "note": "Rules website, situation constructor: heading of one seat at the table. n: the seat's number, 1 to 4."
+  },
+  "site.build.stack.ability": {
+    "text": "Ability",
+    "note": "Rules website, situation constructor: stack step: label of the ability an item uses; the options are the card's ability texts."
+  },
+  "site.build.stack.add.activate": {
+    "text": "Add an ability",
+    "note": "Rules website, situation constructor: stack step: button that adds an activated ability to the stack."
+  },
+  "site.build.stack.add.attack_roll": {
+    "text": "Add an attack roll",
+    "note": "Rules website, situation constructor: stack step: button that adds an attack roll to the stack."
+  },
+  "site.build.stack.add.play": {
+    "text": "Add a loot card",
+    "note": "Rules website, situation constructor: stack step: button that adds a played loot card to the stack."
+  },
+  "site.build.stack.add.roll": {
+    "text": "Add a dice roll",
+    "note": "Rules website, situation constructor: stack step: button that adds a dice roll to the stack."
+  },
+  "site.build.stack.add.trigger": {
+    "text": "Add a trigger",
+    "note": "Rules website, situation constructor: stack step: button that adds a triggered ability to the stack."
+  },
+  "site.build.stack.attack_owner": {
+    "text": "Owner: {player}, the active player, who attacks.",
+    "note": "Rules website, situation constructor: stack step: line on an attack roll: its owner is always the active player. player: e.g. \"Player 1 (Isaac)\"."
+  },
+  "site.build.stack.bottom": {
+    "text": "bottom",
+    "note": "Rules website, situation constructor: stack step: tag on the first item: the bottom of the stack."
+  },
+  "site.build.stack.card": {
+    "text": "Card",
+    "note": "Rules website, situation constructor: stack step: label of the card whose ability an item is."
+  },
+  "site.build.stack.change_loot": {
+    "text": "Change the loot card",
+    "note": "Rules website, situation constructor: stack step: button that opens the card picker for an item that has a loot card."
+  },
+  "site.build.stack.choices": {
+    "text": "Choices of item {n}",
+    "note": "Rules website, situation constructor: stack step: name of an item's list of choices, for screen readers. n: the item's place, from 1."
+  },
+  "site.build.stack.empty": {
+    "text": "The stack is empty.",
+    "note": "Rules website, situation constructor: stack step: shown when no item is on the stack."
+  },
+  "site.build.stack.gap.card": {
+    "text": "Pick a card; until then this item is left out of the situation.",
+    "note": "Rules website, situation constructor: stack step: warning on an item without its card."
+  },
+  "site.build.stack.gap.gone": {
+    "text": "The owner no longer has this card in play; this item is left out of the situation.",
+    "note": "Rules website, situation constructor: stack step: warning on an item whose card is gone from where it needs to be."
+  },
+  "site.build.stack.gap.owner": {
+    "text": "The owner is beyond the player count; this item is left out of the situation.",
+    "note": "Rules website, situation constructor: stack step: warning on an item whose owner is not at the table."
+  },
+  "site.build.stack.higher": {
+    "text": "Higher",
+    "note": "Rules website, situation constructor: stack step: button that moves an item one place toward the top of the stack."
+  },
+  "site.build.stack.higher_label": {
+    "text": "Move item {n} higher",
+    "note": "Rules website, situation constructor: stack step: name of the Higher button, for screen readers. n: the item's place, from 1."
+  },
+  "site.build.stack.hint": {
+    "text": "Items already on the stack, bottom first: the last one resolves first. Each is as it was just after it went on the stack: its costs are paid, so show what they left on the earlier steps (a tapped item deactivated, a loot card out of hand).",
+    "note": "Rules website, situation constructor: stack step: the step's hint."
+  },
+  "site.build.stack.item": {
+    "text": "Item {n}: {kind}",
+    "note": "Rules website, situation constructor: stack step: heading and name of one stack item. n: its place from the bottom, from 1; kind: e.g. \"Dice roll\"."
+  },
+  "site.build.stack.kind.activate": {
+    "text": "Activated ability",
+    "note": "Rules website, situation constructor: stack step: kind of a stack item."
+  },
+  "site.build.stack.kind.attack_roll": {
+    "text": "Attack roll",
+    "note": "Rules website, situation constructor: stack step: kind of a stack item."
+  },
+  "site.build.stack.kind.play": {
+    "text": "Loot card",
+    "note": "Rules website, situation constructor: stack step: kind of a stack item: a played loot card."
+  },
+  "site.build.stack.kind.roll": {
+    "text": "Dice roll",
+    "note": "Rules website, situation constructor: stack step: kind of a stack item."
+  },
+  "site.build.stack.kind.trigger": {
+    "text": "Triggered ability",
+    "note": "Rules website, situation constructor: stack step: kind of a stack item."
+  },
+  "site.build.stack.list": {
+    "text": "Stack items, bottom first",
+    "note": "Rules website, situation constructor: stack step: name of the list of items, for screen readers."
+  },
+  "site.build.stack.loot_picker": {
+    "text": "Loot card of item {n}",
+    "note": "Rules website, situation constructor: stack step: name of an item's card picker, for screen readers. n: the item's place, from 1."
+  },
+  "site.build.stack.lower": {
+    "text": "Lower",
+    "note": "Rules website, situation constructor: stack step: button that moves an item one place toward the bottom of the stack."
+  },
+  "site.build.stack.lower_label": {
+    "text": "Move item {n} lower",
+    "note": "Rules website, situation constructor: stack step: name of the Lower button, for screen readers. n: the item's place, from 1."
+  },
+  "site.build.stack.monster": {
+    "text": "Monster",
+    "note": "Rules website, situation constructor: stack step: label of the monster an attack roll attacks."
+  },
+  "site.build.stack.no_abilities": {
+    "text": "No card of this player has such an ability; add one on the Players' cards or Table step.",
+    "note": "Rules website, situation constructor: stack step: hint when the owner has no card with an ability of the item's kind."
+  },
+  "site.build.stack.no_card": {
+    "text": "No loot card yet",
+    "note": "Rules website, situation constructor: stack step: shown on a loot item before its card is picked."
+  },
+  "site.build.stack.no_monsters": {
+    "text": "No monster is in a slot; add one on the Table step.",
+    "note": "Rules website, situation constructor: stack step: hint on an attack roll when the table has no monster."
+  },
+  "site.build.stack.owner": {
+    "text": "Owner",
+    "note": "Rules website, situation constructor: stack step: label of the player who put the item on the stack."
+  },
+  "site.build.stack.pick_card": {
+    "text": "Pick a card",
+    "note": "Rules website, situation constructor: stack step: first, empty option of a card choice."
+  },
+  "site.build.stack.pick_loot": {
+    "text": "Pick the loot card",
+    "note": "Rules website, situation constructor: stack step: button that opens the card picker for a loot item."
+  },
+  "site.build.stack.priority.default": {
+    "text": "As the rules say: {player}",
+    "note": "Rules website, situation constructor: stack step: priority option: the default holder (the top item's owner, or the active player). player: e.g. \"Player 1 (Isaac)\"."
+  },
+  "site.build.stack.priority.hint": {
+    "text": "Without a pick, the top item's owner holds priority, or the active player when the stack is empty. Players before the picked one, from the active player, have passed.",
+    "note": "Rules website, situation constructor: stack step: hint under the priority choice."
+  },
+  "site.build.stack.priority.only_active": {
+    "text": "In the open action phase with an empty stack only the active player holds priority (R-TURN-09).",
+    "note": "Rules website, situation constructor: stack step: hint when the other seats can't be picked."
+  },
+  "site.build.stack.priority.question": {
+    "text": "Who holds priority?",
+    "note": "Rules website, situation constructor: stack step: question: the player who may act first."
+  },
+  "site.build.stack.priority.void": {
+    "text": "Player {n} can't hold priority now; the situation leaves the pick out. Pick another.",
+    "note": "Rules website, situation constructor: stack step: warning when the picked priority seat is no longer valid. n: the seat's number."
+  },
+  "site.build.stack.remove": {
+    "text": "Remove item {n}",
+    "note": "Rules website, situation constructor: stack step: name of an item's Remove button, for screen readers. n: its place, from 1."
+  },
+  "site.build.stack.roll": {
+    "text": "Roll",
+    "note": "Rules website, situation constructor: stack step: label of a die's result, 1 to 6."
+  },
+  "site.build.stack.title": {
+    "text": "Stack",
+    "note": "Rules website, situation constructor: stack step: heading of the stack's block."
+  },
+  "site.build.stack.top": {
+    "text": "top",
+    "note": "Rules website, situation constructor: stack step: tag on the last item: the top of the stack, which resolves first."
   },
   "site.build.stage.active.beyond": {
     "text": "Player {n} had the turn, but there are fewer players now. Pick whose turn it is.",

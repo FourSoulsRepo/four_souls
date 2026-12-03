@@ -857,3 +857,344 @@ test('the table step fits a phone', async ({ browser }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(page, 'site-build-table-phone');
 });
+
+// fileSituation reads a b2 situation test file (ADR 034).
+function fileSituation(path: string): { title: string; setup: unknown; action: unknown; expect?: unknown } {
+  return JSON.parse(readFileSync(join(root, 'pkg', 'rules_engine', 'cards', 'b2', 'testdata', 'situations', path), 'utf8')) as {
+    title: string;
+    setup: unknown;
+    action: unknown;
+  };
+}
+
+interface FullAnswer extends CheckAnswer {
+  allowed?: boolean;
+  rule?: string;
+  events?: unknown[];
+}
+
+// fullCheckIn runs fourSouls.check on a payload in the page.
+async function fullCheckIn(page: Page, payload: unknown): Promise<FullAnswer> {
+  return (await checkIn(page, payload)) as FullAnswer;
+}
+
+// The done-when of 26.9 (3.1, 3.2): a situation built from scratch, by
+// clicks, gets the same answer as a b2 test file. The file is
+// interactions/lucky-foot-bomb.json: a roll of 2, Bomb! and Lucky Foot
+// on the stack, and Isaac passes. The wizard's setup and action must be
+// the file's, and fourSouls.check must answer both alike. The expect is
+// the user's own, from Bomb!'s text ("Deal 1 damage to a player").
+test('a situation built from scratch gets the same answer as the b2 file lucky-foot-bomb', async ({ page }) => {
+  const file = fileSituation('interactions/lucky-foot-bomb.json');
+  const next = page.getByRole('button', { name: en('site.build.next') });
+  const heading = (key: string) => page.getByRole('heading', { name: en(key), level: 2 });
+  const button = (key: string, values?: Record<string, string | number>) => page.getByRole('button', { name: en(key, values), exact: true });
+  const item = (n: number, kind: string) => page.getByRole('listitem', { name: en('site.build.stack.item', { n, kind: en(`site.build.stack.kind.${kind}`) }) });
+
+  // Players and characters: Isaac and Maggy.
+  await page.goto(`${site}#/en/build/players`);
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 2 }) }).check();
+  await next.click();
+  await page.getByRole('region', { name: en('site.build.characters.picker', { n: 1 }) }).getByRole('button', { name: 'Isaac', exact: true }).click();
+  await page.getByRole('region', { name: en('site.build.characters.picker', { n: 2 }) }).getByRole('button', { name: 'Maggy', exact: true }).click();
+  await next.click();
+
+  // Stage: Isaac's turn, the open action phase: both the defaults.
+  await expect(heading('site.build.step.stage')).toBeVisible();
+  await expect(page.getByRole('radio', { name: en('site.build.stage.active.option', { n: 1, character: 'Isaac' }) })).toBeChecked();
+  await next.click();
+
+  // Players' cards: Isaac has only Lucky Foot, tapped (its ↷ is paid).
+  await expect(heading('site.build.step.cards')).toBeVisible();
+  const seat = page.getByRole('region', { name: en('site.build.seat', { n: 1 }) });
+  await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'The D6' }) }).click();
+  await seat.getByRole('button', { name: en('site.build.cards.items_add'), exact: true }).click();
+  const items = page.getByRole('region', { name: en('site.build.cards.items_picker', { n: 1 }) });
+  await items.getByRole('searchbox', { name: en('site.build.picker.search') }).fill('lucky');
+  await items.getByRole('button', { name: 'Lucky Foot', exact: true }).click();
+  await seat.getByRole('button', { name: en('site.build.cards.done'), exact: true }).click();
+  await seat.getByRole('checkbox', { name: en('site.build.cards.deactivate', { card: 'Lucky Foot' }) }).check();
+  // Maggy has no item: her Yum Heart goes out.
+  await page.getByRole('radio', { name: en('site.build.cards.seat_option', { n: 2, character: 'Maggy' }) }).check();
+  await page.getByRole('region', { name: en('site.build.seat', { n: 2 }) }).getByRole('button', { name: en('site.build.items.remove', { card: 'Yum Heart' }) }).click();
+  await next.click();
+  await expect(heading('site.build.step.table')).toBeVisible();
+  await next.click();
+
+  // Stack, bottom first: Isaac's roll of 2, his Bomb! on Maggy, his
+  // Lucky Foot on the roll.
+  await expect(heading('site.build.step.stack')).toBeVisible();
+  await button('site.build.stack.add.roll').click();
+  await item(1, 'roll').getByLabel(en('site.build.stack.roll')).selectOption('2');
+  await button('site.build.stack.add.play').click();
+  const loot = page.getByRole('region', { name: en('site.build.stack.loot_picker', { n: 2 }) });
+  await loot.getByRole('searchbox', { name: en('site.build.picker.search') }).fill('bomb');
+  await loot.getByRole('button', { name: 'Bomb!', exact: true }).click();
+  await item(2, 'play').getByRole('button', { name: en('site.build.choices.add') }).click();
+  await item(2, 'play').getByLabel(en('site.build.choices.choice', { n: 1 }), { exact: true }).fill('player 2 (maggy)');
+  await button('site.build.stack.add.activate').click();
+  // Only cards Isaac has in play with a ↷ ability: Isaac and Lucky Foot.
+  const card = item(3, 'activate').getByLabel(en('site.build.stack.card'));
+  await expect(card.locator('option')).toHaveText([en('site.build.stack.pick_card'), 'Isaac', 'Lucky Foot']);
+  await card.selectOption({ label: 'Lucky Foot' });
+  await item(3, 'activate').getByRole('button', { name: en('site.build.choices.add') }).click();
+  await item(3, 'activate').getByLabel(en('site.build.choices.choice', { n: 1 }), { exact: true }).fill('ask.roll_of 2');
+  await shot(page, 'site-build-stack');
+  await next.click();
+
+  // Goal: the holder of priority, Isaac (the top item's owner), passes;
+  // the choice answers Lucky Foot's amount.
+  await expect(heading('site.build.step.goal')).toBeVisible();
+  await page.getByRole('textbox', { name: en('site.build.goal.title'), exact: true }).fill(file.title);
+  await page.getByRole('radio', { name: startsWith(en('site.build.goal.kind.pass')) }).check();
+  const move = page.getByRole('region', { name: en('site.build.goal.question') });
+  await move.getByRole('button', { name: en('site.build.choices.add') }).click();
+  await move.getByLabel(en('site.build.choices.choice', { n: 1 }), { exact: true }).fill('2');
+  await page.getByRole('checkbox', { name: en('site.build.goal.expect.on') }).check();
+  await page.getByRole('button', { name: en('site.build.goal.after.add') }).click();
+  const check = page.getByRole('listitem', { name: en('site.build.goal.after.entry', { n: 1 }) });
+  await check.getByLabel(en('site.build.goal.after.player')).selectOption({ label: en('site.build.cards.seat_option', { n: 2, character: 'Maggy' }) });
+  await check.getByLabel(en('site.build.goal.after.value')).fill('1');
+  await shot(page, 'site-build-goal');
+  await next.click();
+
+  // Review: the payload is the file's setup and action. The file names
+  // seat 0 as active; the wizard leaves that default out (setup.active).
+  await expect(heading('site.build.step.review')).toBeVisible();
+  const built = JSON.parse(await page.getByLabel(en('site.build.review.payload')).inputValue()) as { setup: object; action: unknown };
+  expect({ active: 0, ...built.setup }).toEqual(file.setup);
+  expect(built.action).toEqual(file.action);
+  expect(built).toMatchObject({ title: file.title, expect: { allowed: true, after: [{ player: 1, damage: 1 }] } });
+  await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+  await expect(page.locator('.answer')).toContainText(en('site.check.matches'));
+  await shot(page, 'site-build-review');
+
+  // The same answer as the file: allowed, no rule, the same events.
+  const fromFile = await fullCheckIn(page, file);
+  const fromWizard = await fullCheckIn(page, built);
+  expect(fromFile.error).toBeUndefined();
+  expect(fromFile.matches, JSON.stringify(fromFile.mismatch)).toBe(true);
+  expect(fromWizard.matches, JSON.stringify(fromWizard.mismatch)).toBe(true);
+  expect({ allowed: fromWizard.allowed, rule: fromWizard.rule, events: fromWizard.events }).toEqual({ allowed: fromFile.allowed, rule: fromFile.rule, events: fromFile.events });
+
+  // Run opens the check view with this payload and its answer.
+  await page.getByRole('button', { name: en('site.build.review.run') }).click();
+  await expect(page).toHaveURL(/#\/en\/check\/[A-Za-z0-9_-]+$/);
+  await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+  await expect(page.locator('.answer')).toContainText(en('site.check.matches'));
+  expect(JSON.parse(await page.getByLabel(en('site.check.payload')).inputValue())).toEqual(built);
+  // Back returns to the review.
+  await page.goBack();
+  await expect(heading('site.build.step.review')).toBeVisible();
+});
+
+// Review (26.9, ADR 038 items 8.8 and 11.2): the links. Copy link opens
+// the same situation on the check page; the constructor link opens the
+// same draft at Review.
+test('review: a copied link opens the same situation; the constructor link the same draft', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const draft: Draft = {
+    players: 2,
+    seats: [{ character: 'isaac', hand: ['a_penny'] }, { character: 'maggy' }],
+    goal: { title: 'Does A Penny! give Isaac 1 cent?', kind: 'play', card: 'a_penny', expect: true, after: [{ player: 0, field: 'cents', value: 1 }] },
+  };
+  await page.goto(`${site}#/en/build/review/${await encodeDraft(draft)}`);
+  await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+  const payload = JSON.parse(await page.getByLabel(en('site.build.review.payload')).inputValue()) as unknown;
+  expect(payload).toEqual(buildPayload(draft));
+
+  await page.getByRole('button', { name: en('site.check.copy_link') }).click();
+  const link = await page.getByRole('textbox', { name: en('site.build.review.link') }).inputValue();
+  expect(link).toMatch(/#\/en\/check\/[A-Za-z0-9_-]+$/);
+  await expect(page.getByRole('status')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(link);
+  await expect(other.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+  await expect(other.locator('.answer')).toContainText(en('site.check.matches'));
+  expect(JSON.parse(await other.getByLabel(en('site.check.payload')).inputValue())).toEqual(payload);
+
+  await page.getByRole('button', { name: en('site.build.review.copy_build') }).click();
+  const build = await page.getByRole('textbox', { name: en('site.build.review.link') }).inputValue();
+  expect(build).toMatch(/#\/en\/build\/review\/[A-Za-z0-9_-]+$/);
+  const third = await context.newPage();
+  await third.goto(build);
+  await expect(third.getByRole('heading', { name: en('site.build.step.review'), level: 2 })).toBeVisible();
+  expect(await draftOf(third)).toEqual(draft);
+});
+
+// An engine error links to the step its field belongs to (ADR 038 item
+// 12.2). An attack roll on the stack with a declared attack is an error
+// that names the stack item (wiki Situation-payload, Windows: the
+// target is chosen only after the declaration's window, R-ATK-02).
+test('review: an engine error links to the step its field belongs to', async ({ page }) => {
+  const draft: Draft = {
+    players: 2,
+    seats: [{ character: 'isaac' }, { character: 'maggy' }],
+    declared: 'attack',
+    monsters: ['fly'],
+    stack: [{ kind: 'attack_roll', roll: 3, card: 'fly' }],
+    goal: { kind: 'pass' },
+  };
+  await page.goto(`${site}#/en/build/review/${await encodeDraft(draft)}`);
+  const error = page.locator('.answer.error');
+  await expect(error.getByRole('heading', { name: en('site.check.error') })).toBeVisible();
+  await expect(error).toContainText('R-ATK-02');
+  await error.getByRole('link', { name: en('site.build.review.fix', { step: en('site.build.step.stack') }) }).click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.stack'), level: 2 })).toBeVisible();
+  await expect(page).toHaveURL(/#\/en\/build\/stack\//);
+
+  // No action yet: the engine says it needs one, which is the Goal's.
+  await page.goto(`${site}#/en/build/review/${await encodeDraft({ players: 2, seats: draft.seats })}`);
+  await page.locator('.answer.error').getByRole('link', { name: en('site.build.review.fix', { step: en('site.build.step.goal') }) }).click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.goal'), level: 2 })).toBeVisible();
+});
+
+// The Stack step (26.9, ADR 038 item 8.6): each kind's payload is as
+// the wiki Stacked items table has it; an item offers only what the
+// draft has; priority is offered as the wiki's Priority section says.
+test('each stack kind goes into the payload; priority follows the window', async ({ page }) => {
+  const draft: Draft = {
+    players: 2,
+    seats: [
+      { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
+      { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] },
+    ],
+    monsters: ['fly', 'big_spider'],
+  };
+  const button = (key: string) => page.getByRole('button', { name: en(key), exact: true });
+  const item = (n: number, kind: string) => page.getByRole('listitem', { name: en('site.build.stack.item', { n, kind: en(`site.build.stack.kind.${kind}`) }) });
+  const priority = (n: number, character: string) => page.getByRole('radio', { name: en('site.build.cards.seat_option', { n, character }), exact: true });
+  const stack = async () => buildPayload(await draftOf(page)).setup.stack;
+
+  await page.goto(`${site}#/en/build/stack/${await encodeDraft(draft)}`);
+  await expect(page.getByText(en('site.build.stack.empty'))).toBeVisible();
+  // The open action phase with an empty stack: only the active player
+  // holds priority (R-TURN-09).
+  await expect(priority(2, 'Maggy')).toBeDisabled();
+  await expect(page.getByText(en('site.build.stack.priority.only_active'))).toBeVisible();
+
+  // A trigger of the active player: a card of theirs with a triggered
+  // ability (The D6: "At the end of your turn, recharge this.", b2.json),
+  // or a monster's in a slot (R-CARD-36): Big
+  // Spider's "When this dies". Fly has no ability text.
+  await button('site.build.stack.add.trigger').click();
+  const trigger = item(1, 'trigger').getByLabel(en('site.build.stack.card'));
+  await expect(trigger.locator('option')).toHaveText([en('site.build.stack.pick_card'), 'The D6', 'Big Spider']);
+  await trigger.selectOption({ label: 'Big Spider' });
+  await expect.poll(stack).toEqual([{ kind: 'trigger', card: 'big_spider', owner: 0 }]);
+
+  // An activation by Maggy: her cards in play with a ↷ ability: her
+  // character and Yum Heart (b2.json).
+  await button('site.build.stack.add.activate').click();
+  await item(2, 'activate').getByLabel(en('site.build.stack.owner')).selectOption({ label: en('site.build.cards.seat_option', { n: 2, character: 'Maggy' }) });
+  const activate = item(2, 'activate').getByLabel(en('site.build.stack.card'));
+  await expect(activate.locator('option')).toHaveText([en('site.build.stack.pick_card'), 'Maggy', 'Yum Heart']);
+  await activate.selectOption({ label: 'Yum Heart' });
+  await expect(item(2, 'activate')).not.toContainText(en('site.build.stack.gap.card'));
+
+  // An attack roll: the active player's, on a monster in a slot.
+  await button('site.build.stack.add.attack_roll').click();
+  await expect(item(3, 'attack_roll')).toContainText(en('site.build.stack.attack_owner', { player: en('site.build.cards.seat_option', { n: 1, character: 'Isaac' }) }));
+  await item(3, 'attack_roll').getByLabel(en('site.build.stack.roll')).selectOption('5');
+  await item(3, 'attack_roll').getByLabel(en('site.build.stack.monster')).selectOption({ label: 'Fly' });
+  await expect.poll(stack).toEqual([
+    { kind: 'trigger', card: 'big_spider', owner: 0 },
+    { kind: 'activate', card: 'yum_heart', owner: 1 },
+    { kind: 'attack_roll', dice_roll: 5, card: 'fly', owner: 0 },
+  ]);
+
+  // With a stack, any seat may hold priority (wiki Priority).
+  await expect(priority(2, 'Maggy')).toBeEnabled();
+  await priority(2, 'Maggy').check();
+  await expect.poll(async () => buildPayload(await draftOf(page)).setup.priority).toBe(1);
+
+  // Move the attack roll to the bottom; remove the trigger.
+  await page.getByRole('button', { name: en('site.build.stack.lower_label', { n: 3 }) }).click();
+  await page.getByRole('button', { name: en('site.build.stack.lower_label', { n: 2 }) }).click();
+  await page.getByRole('button', { name: en('site.build.stack.remove', { n: 2 }) }).click();
+  await expect.poll(stack).toEqual([
+    { kind: 'attack_roll', dice_roll: 5, card: 'fly', owner: 0 },
+    { kind: 'activate', card: 'yum_heart', owner: 1 },
+  ]);
+
+  // Yum Heart removed on Players' cards: the item is left out, and Stack
+  // needs an answer.
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  await crumbs.getByRole('link', { name: en('site.build.step.cards'), exact: true }).click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.cards'), level: 2 })).toBeVisible();
+  await page.getByRole('radio', { name: en('site.build.cards.seat_option', { n: 2, character: 'Maggy' }) }).check();
+  await page.getByRole('button', { name: en('site.build.items.remove', { card: 'Yum Heart' }) }).click();
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.stack')) })).toContainText(en('site.build.needs_answer'));
+  await crumbs.getByRole('link', { name: startsWith(en('site.build.step.stack')) }).click();
+  await expect(item(2, 'activate')).toContainText(en('site.build.stack.gap.gone'));
+  await expect.poll(stack).toEqual([{ kind: 'attack_roll', dice_roll: 5, card: 'fly', owner: 0 }]);
+  // The engine builds what is left: Isaac's attack roll of 5 on the Fly
+  // waits. Only the active player ends the turn, so Maggy's end_turn is
+  // refused before anything resolves; the setup has no error.
+  const answer = (await checkIn(page, { ...buildPayload(await draftOf(page)), action: { player: 1, kind: 'end_turn' } })) as { error?: string; allowed?: boolean };
+  expect(answer.error).toBeUndefined();
+  expect(answer.allowed).toBe(false);
+});
+
+// The Goal step's expect: a refusal with its rule (26.9). The active
+// player can't pass in the open action phase (R-TURN-09, wiki Priority).
+test('goal: an expected refusal with its rule matches the engine', async ({ page }) => {
+  const draft: Draft = { players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] };
+  await page.goto(`${site}#/en/build/goal/${await encodeDraft(draft)}`);
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.goal')) })).toContainText(en('site.build.needs_answer'));
+  await expect(page.getByRole('radio', { name: startsWith(en('site.build.goal.ending.stack')) })).toBeDisabled();
+  await page.getByRole('radio', { name: startsWith(en('site.build.goal.kind.pass')) }).check();
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.goal')) })).not.toContainText(en('site.build.needs_answer'));
+  await page.getByRole('checkbox', { name: en('site.build.goal.expect.on') }).check();
+  await page.getByRole('radio', { name: en('site.build.goal.expect.no') }).check();
+  await page.getByLabel(en('site.build.goal.expect.rule')).fill('R-TURN-09');
+  await expect.poll(async () => buildPayload(await draftOf(page)).expect).toEqual({ allowed: false, rule: 'R-TURN-09' });
+  await page.getByRole('button', { name: en('site.build.next') }).click();
+  const answer = page.locator('.answer');
+  await expect(answer.getByRole('heading', { name: en('site.check.refused') })).toBeVisible();
+  await expect(answer.getByRole('link', { name: 'R-TURN-09' })).toBeVisible();
+  await expect(answer).toContainText(en('site.check.matches'));
+});
+
+// A living seat's damage at or above its HP marks Players' cards (26.9
+// task 6). Isaac's HP stat is 2 (b2.json); a link may hold 2 damage, as
+// a new character with less HP leaves it.
+test("a living seat's damage at or above its HP marks Players' cards", async ({ page }) => {
+  const draft: Draft = { players: 2, seats: [{ character: 'isaac', damage: 2 }, { character: 'maggy' }] };
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  await page.goto(`${site}#/en/build/stage/${await encodeDraft(draft)}`);
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.cards')) })).toContainText(en('site.build.needs_answer'));
+  await crumbs.getByRole('link', { name: startsWith(en('site.build.step.cards')) }).click();
+  await expect(page.getByText(en('site.build.cards.damage_over', { players: '1' }))).toBeVisible();
+  await page.getByRole('checkbox', { name: en('site.build.cards.dead') }).check();
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.cards')) })).not.toContainText(en('site.build.needs_answer'));
+});
+
+test('the stack, goal and review steps fit a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const draft: Draft = {
+    players: 2,
+    seats: [{ character: 'isaac', items: ['lucky_foot'], deactivated: ['lucky_foot'] }, { character: 'maggy' }],
+    active: 0,
+    stack: [
+      { kind: 'roll', owner: 0, roll: 2 },
+      { kind: 'play', owner: 0, card: 'bomb', choices: ['player 2 (maggy)'] },
+      { kind: 'activate', owner: 0, card: 'lucky_foot', choices: ['ask.roll_of 2'] },
+    ],
+    goal: { title: 'Which resolves first?', kind: 'pass', choices: ['2'], expect: true, after: [{ player: 1, field: 'damage', value: 1 }] },
+  };
+  const data = await encodeDraft(draft);
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  for (const step of ['stack', 'goal', 'review'] as const) {
+    await page.goto(`${site}#/en/build/${step}/${data}`);
+    await expect(page.getByRole('heading', { name: en(`site.build.step.${step}`), level: 2 })).toBeVisible();
+    if (step === 'review') {
+      await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
+    }
+    expect(await fits()).toBe(true);
+    await shot(page, `site-build-${step}-phone`);
+  }
+});
