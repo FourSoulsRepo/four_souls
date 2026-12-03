@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198                          | 4     |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240 | 48 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246 | 49 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
@@ -62,7 +62,7 @@ This step never closes; new reports are appended.
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 
-Totals by system (235 items):
+Totals by system (236 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -70,7 +70,7 @@ Totals by system (235 items):
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y | 56 |
 | Server    | H, N    | 5     |
-| e2e       | I, J    | 84    |
+| e2e       | I, J    | 85    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -7548,9 +7548,59 @@ Totals by system (235 items):
    7. 26.4 adds site e2e tests only; it does not touch the app.
    8. Evidence: `.cache/e2e-evidence/19.246-1/` and `19.246-2/` (not tracked).
    9. Both logs also show a vite `InvalidStateError`; not yet linked to the failure.
-3. Cause: not found yet.
+3. Cause
+   1. Test timing; the app is right.
+   2. The turn's view is drawn 1 s into the banner (`feel.turn.wait`).
+   3. Pass goes live then; the banner goes at 1.75 s.
+   4. So both show for 0.75 s only.
+   5. The test saw the new turn through `settle`, from the test side.
+   6. Then it checked both banners and waited 0.6 s more.
+   7. Only then its in-page wait began.
+   8. Probe, same seed, quiet machine, 3 runs:
+      1. Pass live at 1.03 s after the banner showed.
+      2. Banner gone at 1.75 s.
+      3. The test's wait began at 1.67 s: 80 ms to spare.
+   9. A full run's load took that margin; the wait never saw both.
+   10. The snapshot at the timeout agrees: turn 2, Pass live, no banner.
+   11. The records hold no turn 2: still open, cut off at step 3.
+   12. The vite `InvalidStateError` is not related.
+       1. It is 19.190: a presence message on a socket still connecting.
+       2. Only run 1 logged it, twice, 5 minutes after the failure.
+       3. Both times beside WebKit tests, not this Chromium test.
+       4. Run 2's log has none, and the test failed the same.
 4. Tasks:
-   1. Find why Pass is not live while the banner shows, under load.
-   2. Check whether it fails without 26.4's changes.
-   3. Fix the client or the test; wait for the exact state (5.16.10).
-   4. Check other tests that wait on the banner for the same pattern (5.26).
+   1. [x] Find why Pass is not live while the banner shows, under load.
+   2. [x] Check whether it fails without 26.4's changes.
+   3. [x] Fix the client or the test; wait for the exact state (5.16.10).
+   4. [x] Check other tests that wait on the banner for the same pattern (5.26).
+5. Fix (2026-12-03)
+   1. `watchTurn` (`playback.spec.ts`) watches a page from before End turn.
+   2. A `MutationObserver` reads the store and the page on every change.
+   3. It clicks Pass on the first change Pass is live under the banner.
+   4. That is the task that draws the turn; no test-side delay counts.
+   5. It also notes the other page's banner and the turn's loot draw.
+   6. Those were test-side checks of short windows too.
+   7. The fixed 0.6 s of waits went.
+   8. Shot `turn-banner-grow` went: it never showed the grow, only the hold.
+   9. Frontend-tests wiki: a check in a short window runs in the page.
+6. Without 26.4
+   1. Not run on a worktree: one run proves nothing either way.
+   2. The margin is 80 ms on any tree; 26.4 does not touch it.
+   3. 26.4 adds only `site.spec.ts` tests; they sort after `playback.spec.ts`.
+   4. So the tests beside this one were the same as on HEAD.
+   5. In run 1 the site tests ran later (log line 591; the failure, 482).
+7. Other places checked (5.26)
+   1. `turn-banner`: no other test or helper uses it.
+   2. Every `waitForFunction`: `game.ts` idle, `hover.spec.ts`, `first-roll.spec.ts`.
+   3. Also `playback.spec.ts` draw in a burst, `sounds.spec.ts`, `untilResynced`.
+   4. None waits from the test side for a window that closes on a timer.
+   5. `first-roll.spec.ts` records banners in the page already.
+   6. Every Pass wait: `actions`, `choice`, `games`, `stack` specs, `turn.ts`.
+   7. None is tied to an animation.
+   8. Effect checks after a fed update start with the effect; not this.
+8. Checks (2026-12-03)
+   1. A 1.5 s pause added after `settle`: 12 of 12, both browsers.
+   2. The old test fails there by its design: the banner is gone.
+   3. 15 repeats, both browsers, 10 workers: 30 of 30.
+   4. `make lint`: exit 0.
+   5. `make frontend e2e`, 26.4's files in the tree: exit 0; 676 passed.

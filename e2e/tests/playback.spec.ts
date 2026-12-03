@@ -1972,6 +1972,59 @@ test('each gained treasure flies in with its sound; a trinket and a starting ite
   expect(await played(ola)).toEqual(Array(2).fill('/cardimg/assets/sounds/treasure-gain.mp3'));
 });
 
+// TurnWatch is what watchTurn saw of the next turn: its banner while
+// the turn is drawn, the loot draw, and the game when it passed.
+interface TurnWatch {
+  banner: boolean;
+  draw: boolean;
+  pass: { step: number; turn: number; active: number; you: number } | null;
+}
+
+// watchTurn watches the page for a turn after turn, from now on, on
+// every change to the page (19.246). It notes the turn banner while the
+// new turn is drawn, and the turn's loot draw. With pass, it also
+// clicks Pass on the first change where Pass is live under that banner,
+// and keeps the game then. It runs in the page: the turn is drawn 1 s
+// into the banner, which goes at 1.75 s. A wait from the test missed
+// that 0.75 s under the load of a full run.
+async function watchTurn(page: Page, turn: number, pass: boolean): Promise<void> {
+  await page.evaluate(
+    ({ turn, pass, stack, label }) => {
+      interface S {
+        game: { step: number; view: { turn: { number: number; active: number } } } | null;
+        lobby: { table: { you: number } | null };
+      }
+      const w = window as unknown as { turnWatch: TurnWatch; fourSouls: { store: { getState: () => S } } };
+      w.turnWatch = { banner: false, draw: false, pass: null };
+      const check = () => {
+        const s = w.fourSouls.store.getState();
+        if ((s.game?.view.turn.number ?? 0) <= turn) {
+          return;
+        }
+        const got = w.turnWatch;
+        got.draw ||= document.querySelector('[data-testid="effect-draw"]') !== null;
+        if (!document.querySelector('[data-testid="turn-banner"]')) {
+          return;
+        }
+        got.banner = true;
+        const button = [...document.querySelectorAll(`aside[aria-label="${stack}"] button`)].find((x) => x.textContent === label);
+        if (!pass || got.pass || !(button instanceof HTMLButtonElement) || button.disabled) {
+          return;
+        }
+        got.pass = { step: s.game?.step ?? -1, turn: s.game?.view.turn.number ?? 0, active: s.game?.view.turn.active ?? -1, you: s.lobby.table?.you ?? -2 };
+        button.click();
+      };
+      new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      check();
+    },
+    { turn, pass, stack: tr('stack.title'), label: tr('stack.pass') },
+  );
+}
+
+function turnWatch(page: Page): Promise<TurnWatch> {
+  return page.evaluate(() => (window as unknown as { turnWatch: TurnWatch }).turnWatch);
+}
+
 test('a turn starts with its banner; a pass during it is accepted (20.8)', async ({ browser }) => {
   const pages = await startGame(browser, ['Ola', 'Pim'], { animations: true });
   const active = await activePage(pages, click);
@@ -1982,58 +2035,37 @@ test('a turn starts with its banner; a pass during it is accepted (20.8)', async
   await listenSounds(next);
   await listenSounds(active);
   const before = await seen(next);
+  // The banner is visual only: a pass during it works as always. The
+  // page itself clicks Pass on the first change Pass is live while the
+  // banner still shows (watchTurn, 19.246). Pass is live there whatever
+  // the deal: the new active player's character was just recharged, and
+  // its tap needs no target, so the server never passes for them
+  // (TestTurnStartPriority, 19.125). A start-of-turn trigger (Eve's The
+  // Curse) waits on the stack under that priority; the pass is accepted
+  // the same.
+  await watchTurn(next, before.turn, true);
+  await watchTurn(active, before.turn, false);
   await endTurn(active);
   // The end of the turn waits for answers; then both see the banner.
-  const banner = next.getByTestId('turn-banner');
-  const other = active.getByTestId('turn-banner');
   await settle(pages, click, async () => (await seen(next)).turn > before.turn);
-  await expect(banner).toBeAttached();
-  await expect(other).toBeAttached();
-  await next.waitForTimeout(100);
-  await shot(next, 'turn-banner-grow');
-  await next.waitForTimeout(500);
   await shot(next, 'turn-banner-hold');
-  // The banner is visual only: a pass during it works as always. The
-  // click is made in the page, on the first frame Pass is live while
-  // the banner still shows. Pass is live there whatever the deal: the
-  // new active player's character was just recharged, and its tap needs
-  // no target, so the server never passes for them (TestTurnStartPriority,
-  // 19.125). A start-of-turn trigger (Eve's The Curse) waits on the stack
-  // under that priority; the pass is accepted the same.
-  const passed = await next.waitForFunction(
-    ({ stack, pass }) => {
-      interface S {
-        game: { step: number; view: { turn: { number: number; active: number } } } | null;
-        lobby: { table: { you: number } | null };
-      }
-      const b = document.querySelector('[data-testid="turn-banner"]');
-      const button = [...document.querySelectorAll(`aside[aria-label="${stack}"] button`)].find((x) => x.textContent === pass);
-      if (!b || !(button instanceof HTMLButtonElement) || button.disabled) {
-        return null;
-      }
-      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-      const at = { step: s.game?.step ?? -1, turn: s.game?.view.turn.number ?? 0, active: s.game?.view.turn.active ?? -1, you: s.lobby.table?.you ?? -2 };
-      button.click();
-      return at;
-    },
-    { stack: tr('stack.title'), pass: tr('stack.pass') },
-    { timeout: 5000 },
-  );
-  const at = await passed.jsonValue();
+  await expect.poll(async () => (await turnWatch(next)).pass, { timeout: 5000 }).not.toBeNull();
+  const { pass: at } = await turnWatch(next);
   if (!at) {
     throw new Error('no pass during the banner');
   }
   expect(at.turn).toBeGreaterThan(before.turn);
   expect(at.active).toBe(at.you);
+  expect((await turnWatch(active)).banner).toBe(true);
   // The server took the pass: the game moved on, with no error.
   await expect.poll(async () => (await seen(next)).step, { timeout: 5000 }).toBeGreaterThan(at.step);
   await expect(next.locator('.action-error')).toHaveText('');
   await shot(next, 'turn-banner-pass');
   // Once the others pass too, the turn's loot draw follows.
-  await settle(pages, click, async () => (await next.getByTestId('effect-draw').count()) > 0);
+  await settle(pages, click, async () => (await turnWatch(next)).draw);
   await next.waitForTimeout(600);
   await shot(next, 'turn-banner-draw');
-  await expect(banner).toHaveCount(0, { timeout: 5000 });
+  await expect(next.getByTestId('turn-banner')).toHaveCount(0, { timeout: 5000 });
   await shot(next, 'turn-banner-after');
   // Only the new active player hears the turn start (20.17).
   const turnStart = '/cardimg/assets/sounds/turn-start.mp3';
