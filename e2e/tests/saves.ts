@@ -3,6 +3,7 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { untilCardsStill } from './game';
 import { serverPort } from './server';
 import { tr, trRe } from './locale';
 
@@ -162,4 +163,6 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   for (const page of pages) {
     await expect(page.getByRole('main', { name: new RegExp(`^${trRe('game.turn').source}`) })).toBeVisible();
   }
+  // The table is drawn anew: with animations, its cards pop in (19.247).
+  await Promise.all(pages.map((page) => untilCardsStill(page)));
 }

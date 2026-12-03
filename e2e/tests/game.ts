@@ -219,7 +219,25 @@ export async function startGame(
     await throwFirstRoll(pages);
     await Promise.all(pages.map((page, i) => setSpeed(page, speeds[i] ?? 'normal')));
   }
+  if (animations) {
+    await Promise.all(pages.map((page) => untilCardsStill(page)));
+  }
   return pages;
+}
+
+// untilCardsStill waits until no card on the table plays an animation
+// of its own that ends. Animated, the table's first draw pops every
+// card in (card-pop, 0.25 s, from 60 %), and the roll's speed "off"
+// does not stop it. A box read before it ends is a little small: the
+// strike test read its target's home so (19.247). A loop, such as a
+// card's glow, never ends and is not waited for.
+export async function untilCardsStill(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const running = [...document.querySelectorAll('[data-zone^="obj-"]')]
+      .flatMap((el) => el.getAnimations())
+      .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+  });
 }
 
 // setSpeed sets the page's animation speed for this session only, not

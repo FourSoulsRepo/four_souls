@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198                          | 4     |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246 | 49 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
@@ -62,7 +62,7 @@ This step never closes; new reports are appended.
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 
-Totals by system (236 items):
+Totals by system (237 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -70,7 +70,7 @@ Totals by system (236 items):
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y | 56 |
 | Server    | H, N    | 5     |
-| e2e       | I, J    | 85    |
+| e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -7623,8 +7623,50 @@ Totals by system (236 items):
    6. The open part of 19.132 (5.1 to 5.5): mid-strike, before any hit, cause not found.
    7. Evidence: `.cache/e2e-evidence/26.9-1/` and `26.9-2/` (not tracked).
    8. Run 2 also failed once in `pause.spec.ts:28` (`untilResynced`); it did not repeat.
-3. Cause: not found yet.
+3. Cause
+   1. Test timing; the app is right.
+   2. The game's first draw pops every card in (`card-pop`).
+      1. A WAAPI scale from 60 % to full, 0.25 s, about the card's middle.
+      2. It starts at normal speed, before the first-player roll.
+      3. The roll's speed "off" does not stop it.
+   3. Probe, quiet machine, webkit: `startGame` returned 193 ms into it.
+      1. 14 cards still popping; about 60 ms left.
+   4. The test read the target's `home` in that tail, then the mid-strike box.
+   5. Both runs' boxes fit a scale about one centre:
+      1. Run 1: `home` 0.9964 of 81.8125 × 114.2656; mid-strike exactly that.
+      2. Run 2: `home` 0.985, mid-strike 0.9916: still growing.
+      3. Centres equal to 0.001 px in both runs.
+      4. 81.8125 × 114.2656 is the slot's settled card, in the probe too.
+   6. So "all four values differ" in 19.132 was this pop, not a layout change.
+   7. Chromium's 0.003 px in the 20.23 gate fits its last frames.
+   8. Proof: the pop slowed 10× in the page.
+      1. Without a wait: fails as in the evidence, `home` small, same centre.
+      2. With the fix: passes.
 4. Tasks:
-   1. Find what changes the target's box mid-strike under load.
-   2. Fix the client or the test; wait for the exact state (5.16.10).
-   3. Check other tests that compare boxes during an animation (5.26).
+   1. [x] Find what changes the target's box mid-strike under load.
+   2. [x] Fix the client or the test; wait for the exact state (5.16.10).
+   3. [x] Check other tests that compare boxes during an animation (5.26).
+5. Fix (2026-12-03)
+   1. `untilCardsStill` (`e2e/tests/game.ts`), in the page.
+      1. Waits for every card's own animation that ends.
+      2. A loop, such as a glow, is not waited for.
+   2. `startGame` with `animations: true` ends with it, every page.
+   3. `saveEditContinue` too: the table is drawn anew there.
+   4. The strike test keeps its exact check: nothing moves the target before contact.
+   5. Frontend-tests wiki: a baseline box waits until the cards stand still.
+6. Other places checked (5.26)
+   1. Every exact box check: `hand.spec.ts` 243, `under.spec.ts` 113, 114, 163, 235.
+   2. Also `table.spec.ts` 293, 314.
+   3. `under.spec.ts` plays at speed "off": no pop.
+      1. Its 400 ms wait for a pop waits for nothing; left as is.
+   4. `table.spec.ts` compares the board, not a card.
+   5. `hand.spec.ts` 243: the hand card's holder, which the pop does not scale.
+   6. It reads after `saveAndContinue`, now covered too.
+   7. Box checks with a margin of 1 px or more: `playback`, `aim`, `arrow`, `strip` specs.
+      1. A pop's tail moves a corner by under 1 px and no centre.
+      2. They read after `startGame`, which now waits for the pop.
+7. Checks (2026-12-03)
+   1. The strike test, 30 repeats, both browsers, 5 workers: 60 of 60.
+   2. All of `playback.spec.ts`, 3 repeats, both browsers, 5 workers: 246 of 246.
+   3. `make lint`: exit 0.
+   4. `make frontend e2e`, 26.9's files in the tree: exit 0; 710 passed.
