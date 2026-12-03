@@ -35,9 +35,11 @@ export interface Answer {
 }
 
 // SiteCard is a card as cards() gives it: a character also names its
-// starting item (internal/website Card, 26.5).
+// starting item (internal/website Card, 26.5), and a card its copies in
+// its own set (26.7).
 export interface SiteCard extends CardInfo {
   startingItem?: string;
+  copies?: number;
 }
 
 // Loaded is what the page reads from the engine once, at start.

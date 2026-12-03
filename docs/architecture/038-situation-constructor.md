@@ -82,6 +82,7 @@ Use options 1, 5 and 7.
    3. The page makes object URLs on demand and reuses them.
    4. `cards()` gains the image path when the build has images.
    5. `cards()` names a character's starting item: `startingItem` (26.5).
+   6. `cards()` names each card's copies in its set: `copies` (26.7).
 4. Size budgets
    1. Without images: 3 MB gzip, as ADR 026 item 10.
    2. With images: 6 MB gzip.

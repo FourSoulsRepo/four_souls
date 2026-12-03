@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SiteCard } from './engine';
-import { pickable, pickerTypes } from './picker';
+import { characterHP, pickable, pickerTypes, soulTypes, zoneTypes } from './picker';
 
 function card(ref: string, set: string, type: string, name: string, more: Partial<SiteCard> = {}): SiteCard {
   return { ref, set, type, name, names: { en: name }, effects: [], footnotes: [], stats: [], rewards: [], image: '', ...more };
@@ -32,5 +32,32 @@ describe('card picker filter (ADR 038, 10)', () => {
     expect(pickable(cards, ['Character Card'], { query: 'магд' }, 'ru').map((c) => c.name)).toEqual(['Магдалина']);
     expect(pickable(cards, ['Character Card'], { query: 'maggy' }, 'ru').map((c) => c.ref)).toEqual(['maggy']);
     expect(pickable(cards, ['Character Card'], { query: 'nobody' }, 'en')).toEqual([]);
+  });
+});
+
+describe("players' cards zones (26.7)", () => {
+  const zoneCards: SiteCard[] = [
+    card('boomerang', 'b2', 'Active Treasure Card', 'Boomerang'),
+    card('the_d6', 'b2', 'Eternal Treasure Card', 'The D6'),
+    card('a_penny', 'b2', '1 Cent Card', 'A Penny!'),
+    card('lost_soul', 'b2', 'Lost Soul Card', 'Lost Soul'),
+    card('monstro', 'b2', 'Boss Card', 'Monstro'),
+    card('isaac', 'b2', 'Character Card', 'Isaac', { stats: [{ name: 'HP', value: '2' }, { name: 'ATK', value: '1' }] }),
+    card('gold_treasure', 'g2', 'Passive Treasure Card', 'Not offered'),
+  ];
+
+  it('items take treasure cards, the hand loot cards, of the constructor sets', () => {
+    expect(zoneTypes(zoneCards, 'items')).toEqual(['Active Treasure Card', 'Eternal Treasure Card']);
+    expect(zoneTypes(zoneCards, 'hand')).toEqual(['1 Cent Card', 'Lost Soul Card']);
+  });
+
+  it('souls take the cards with a soul icon of their own (R-CARD-18)', () => {
+    expect(zoneTypes(zoneCards, 'souls')).toBe(soulTypes);
+    expect(pickable(zoneCards, soulTypes, {}, 'en').map((c) => c.ref)).toEqual(['lost_soul', 'monstro']);
+  });
+
+  it("a character's HP is its HP stat", () => {
+    expect(characterHP(zoneCards[5])).toBe(2);
+    expect(characterHP(zoneCards[0])).toBeUndefined();
   });
 });

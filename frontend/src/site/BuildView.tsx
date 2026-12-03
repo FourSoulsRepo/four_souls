@@ -7,7 +7,11 @@ import { language, t } from '../i18n';
 import { CardPicker } from './CardPicker';
 import {
   activeBeyondCount,
+  addCard,
+  addCounter,
   canDeclare,
+  cardCounts,
+  characterCard,
   countOf,
   counts as stageCounts,
   declarations,
@@ -15,29 +19,48 @@ import {
   decodeDraft,
   encodeDraft,
   hasCounts,
+  holderOf,
+  maxAmount,
   maxCount,
+  maxDamage,
   maxPlayers,
   minCount,
+  onSeat,
+  overCopies,
   phaseOf,
   phases,
   stepProblem,
+  playerCard,
   minPlayers,
+  removeCard,
+  removeCounter,
   removeItem,
   seatOf,
+  setCents,
   setCharacter,
+  setCounter,
+  setDamage,
+  setDead,
+  setDeactivated,
   stepOpen,
   steps,
   takenCharacters,
   twiceAt,
   withCount,
+  zoneOf,
+  zones,
+  type CopiesOf,
   type CountId,
+  type CounterDraft,
   type Declared,
   type Draft,
   type Phase,
   type StepId,
+  type Zone,
 } from './draft';
-import type { Loaded } from './engine';
+import type { Loaded, SiteCard } from './engine';
 import { thumbnailURL } from './images';
+import { characterHP, zoneTypes } from './picker';
 import { buildHash } from './route';
 
 // stepName is a step's name in the breadcrumbs and its heading.
@@ -136,6 +159,14 @@ export function BuildView({ lang, step, data, loaded }: Props) {
     });
   };
 
+  const copiesOf = useMemo<CopiesOf | undefined>(() => {
+    if (!loaded) {
+      return undefined;
+    }
+    const copies = new Map(loaded.cards.map((c) => [c.ref, c.copies ?? 1]));
+    return (ref: string) => copies.get(ref) ?? 1;
+  }, [loaded]);
+
   const at = steps.indexOf(step);
   const prev = at > 0 ? steps[at - 1] : undefined;
   const next = at < steps.length - 1 ? steps[at + 1] : undefined;
@@ -150,7 +181,7 @@ export function BuildView({ lang, step, data, loaded }: Props) {
           {steps.map((s) => {
             const name = stepName(s);
             const current = s === step ? 'step' : undefined;
-            const mark = draft && stepProblem(s, draft) && (
+            const mark = draft && stepProblem(s, draft, copiesOf) && (
               <span className="crumb-mark">
                 {' '}
                 {t('site.build.needs_answer')}
@@ -230,6 +261,8 @@ function StepBody({ step, draft, change, loaded }: StepProps) {
       return loaded ? <CharactersStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
     case 'stage':
       return <StageStep draft={draft} change={change} loaded={loaded} />;
+    case 'cards':
+      return loaded ? <CardsStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
     default:
       return <Later />;
   }
@@ -553,7 +586,356 @@ function StageStep({ draft, change, loaded }: { draft: Draft; change: (next: Dra
   );
 }
 
-// Later stands for a step a later version of the site builds (26.7 –
+// zoneName, zoneAdd, zonePicker and zoneList name a seat's zone, its
+// add button, its picker and its list (26.7).
+function zoneName(z: Zone): string {
+  switch (z) {
+    case 'items':
+      return t('site.build.cards.items');
+    case 'hand':
+      return t('site.build.cards.hand');
+    case 'souls':
+      return t('site.build.cards.souls');
+  }
+}
+
+function zoneAdd(z: Zone): string {
+  switch (z) {
+    case 'items':
+      return t('site.build.cards.items_add');
+    case 'hand':
+      return t('site.build.cards.hand_add');
+    case 'souls':
+      return t('site.build.cards.souls_add');
+  }
+}
+
+function zonePicker(z: Zone, n: number): string {
+  switch (z) {
+    case 'items':
+      return t('site.build.cards.items_picker', { n });
+    case 'hand':
+      return t('site.build.cards.hand_picker', { n });
+    case 'souls':
+      return t('site.build.cards.souls_picker', { n });
+  }
+}
+
+function zoneList(z: Zone, n: number): string {
+  switch (z) {
+    case 'items':
+      return t('site.build.items.title', { n });
+    case 'hand':
+      return t('site.build.cards.hand_title', { n });
+    case 'souls':
+      return t('site.build.cards.souls_title', { n });
+  }
+}
+
+// whole reads a number field: a whole number from min to max, else
+// undefined.
+function whole(value: string, min: number, max: number): number | undefined {
+  const n = Number(value);
+  return value !== '' && Number.isInteger(n) ? Math.min(Math.max(n, min), max) : undefined;
+}
+
+// CardsStep sets what each player has (ADR 038, 8.4; 26.7): items,
+// hand and souls from the card picker, cents, damage, dead, deactivated
+// cards and counters. One seat shows at a time, picked above it. A card
+// is in one place only, unless its set has more copies.
+function CardsStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
+  const count = draft.players ?? 0;
+  const byRef = useMemo(() => new Map(loaded.cards.map((c) => [c.ref, c])), [loaded]);
+  const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
+  const nameOf = (ref: string) => {
+    const card = byRef.get(ref);
+    return card ? inLanguage(card, language()).name : ref;
+  };
+  const [shown, setShown] = useState(0);
+  // open is the zone whose picker shows.
+  const [open, setOpen] = useState<Zone>();
+  const i = Math.min(shown, count - 1);
+  const n = i + 1;
+  const seat = seatOf(draft, i);
+  const character: SiteCard | undefined = seat.character ? byRef.get(seat.character) : undefined;
+  const hp = (character && characterHP(character)) ?? maxAmount;
+  const dead = seat.dead ?? false;
+  const deactivated = seat.deactivated ?? [];
+
+  // taken notes the cards with no copy left: where a single copy is, or
+  // that every copy is in use.
+  const taken = new Map<string, string>();
+  for (const [ref, k] of cardCounts(draft)) {
+    if (k >= copiesOf(ref)) {
+      const at = holderOf(draft, ref) ?? 0;
+      taken.set(ref, copiesOf(ref) === 1 ? t('site.build.picker.taken', { n: at + 1 }) : t('site.build.picker.no_copy'));
+    }
+  }
+  const over = overCopies(draft, copiesOf);
+  // targets are what counters can sit on: the character, each item and
+  // soul once, and the player.
+  const targets = [characterCard, ...new Set([...(seat.items ?? []), ...(seat.souls ?? [])]), playerCard];
+  const targetName = (card: string) => {
+    switch (card) {
+      case characterCard:
+        return t('site.build.cards.counter_character', { card: seat.character ? nameOf(seat.character) : '' });
+      case playerCard:
+        return t('site.build.cards.counter_player');
+      default:
+        return nameOf(card);
+    }
+  };
+  const thumb = character ? thumbnailURL(loaded.engine, character.image) : null;
+
+  return (
+    <>
+      <p className="hint">{t('site.build.cards.hint')}</p>
+      {over.length > 0 && <p className="note warn">{t('site.build.cards.too_many', { cards: over.map(nameOf).join(', ') })}</p>}
+      <fieldset className="choice">
+        <legend>{t('site.build.cards.seat_question')}</legend>
+        {Array.from({ length: count }, (_, j) => (
+          <label key={j}>
+            <input
+              type="radio"
+              name="cards-seat"
+              checked={i === j}
+              onChange={() => {
+                setShown(j);
+                setOpen(undefined);
+              }}
+            />
+            {t('site.build.cards.seat_option', { n: j + 1, character: nameOf(seatOf(draft, j).character ?? '') })}
+          </label>
+        ))}
+      </fieldset>
+      <section className="seat seat-cards" aria-label={t('site.build.seat', { n })}>
+        <h3>{t('site.build.seat', { n })}</h3>
+        <div className="seat-character">
+          {thumb && <img className="seat-thumb" src={thumb} alt="" />}
+          <span>{seat.character ? nameOf(seat.character) : ''}</span>
+          <label>
+            <input
+              type="checkbox"
+              aria-label={t('site.build.cards.deactivate', { card: seat.character ? nameOf(seat.character) : '' })}
+              checked={deactivated.includes(characterCard)}
+              onChange={(e) => {
+                change(setDeactivated(draft, i, characterCard, e.target.checked));
+              }}
+            />
+            {t('site.build.cards.deactivated')}
+          </label>
+        </div>
+        {zones.map((z) => {
+          const list = zoneOf(seat, z);
+          return (
+            <div key={z} className="zone">
+              <h4>{zoneName(z)}</h4>
+              {list.length === 0 ? (
+                <p className="hint">{t('site.build.cards.empty')}</p>
+              ) : (
+                <ul className="seat-items" aria-label={zoneList(z, n)}>
+                  {list.map((ref, at) => (
+                    <li key={`${ref}-${String(at)}`}>
+                      <span>{nameOf(ref)}</span>
+                      {z === 'items' && (seat.eternal ?? []).includes(ref) && <span className="tag">{t('site.build.items.eternal')}</span>}
+                      {z === 'items' && (
+                        <label>
+                          <input
+                            type="checkbox"
+                            aria-label={t('site.build.cards.deactivate', { card: nameOf(ref) })}
+                            checked={deactivated.includes(ref)}
+                            onChange={(e) => {
+                              change(setDeactivated(draft, i, ref, e.target.checked));
+                            }}
+                          />
+                          {t('site.build.cards.deactivated')}
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label={t('site.build.items.remove', { card: nameOf(ref) })}
+                        onClick={() => {
+                          change(removeCard(draft, i, z, at));
+                        }}
+                      >
+                        {t('site.build.items.remove_short')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                aria-expanded={open === z}
+                onClick={() => {
+                  setOpen(open === z ? undefined : z);
+                }}
+              >
+                {open === z ? t('site.build.cards.done') : zoneAdd(z)}
+              </button>
+              {open === z && (
+                <CardPicker
+                  loaded={loaded}
+                  types={zoneTypes(loaded.cards, z)}
+                  label={zonePicker(z, n)}
+                  taken={taken}
+                  onPick={(ref) => {
+                    change(addCard(draft, i, z, ref));
+                  }}
+                />
+              )}
+            </div>
+          );
+        })}
+        <fieldset className="choice">
+          <legend>{t('site.build.cards.numbers')}</legend>
+          <label>
+            {t('site.build.cards.cents')}
+            <input
+              type="number"
+              min={0}
+              max={maxAmount}
+              value={seat.cents ?? 0}
+              onChange={(e) => {
+                const v = whole(e.target.value, 0, maxAmount);
+                change(setCents(draft, i, v ?? 0));
+              }}
+            />
+          </label>
+          <label>
+            {t('site.build.cards.damage')}
+            <select
+              value={Math.min(seat.damage ?? 0, maxDamage(hp, dead))}
+              onChange={(e) => {
+                change(setDamage(draft, i, Number(e.target.value)));
+              }}
+            >
+              {Array.from({ length: maxDamage(hp, dead) + 1 }, (_, k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={dead}
+              onChange={(e) => {
+                change(setDead(draft, i, e.target.checked, hp));
+              }}
+            />
+            {t('site.build.cards.dead')}
+          </label>
+          <p className="hint">{t('site.build.cards.damage_hint', { hp })}</p>
+        </fieldset>
+        <div className="zone">
+          <h4>{t('site.build.cards.counters')}</h4>
+          <p className="hint">{t('site.build.cards.counters_hint')}</p>
+          {(seat.counters ?? []).length > 0 && (
+            <ul className="counters" aria-label={t('site.build.cards.counters_title', { n })}>
+              {(seat.counters ?? []).map((c, at) => (
+                <CounterRow
+                  // An entry is only its place in the list, so the index
+                  // is its key.
+                  // eslint-disable-next-line @eslint-react/no-array-index-key
+                  key={at}
+                  counter={c}
+                  n={at + 1}
+                  targets={targets.includes(c.card) ? targets : [...targets, c.card]}
+                  targetName={targetName}
+                  gone={!onSeat(seat, c.card)}
+                  set={(next) => {
+                    change(setCounter(draft, i, at, next));
+                  }}
+                  remove={() => {
+                    change(removeCounter(draft, i, at));
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              change(addCounter(draft, i, { card: characterCard, count: 1 }));
+            }}
+          >
+            {t('site.build.cards.counter_add')}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
+
+interface CounterRowProps {
+  counter: CounterDraft;
+  // n is the entry's number, from 1, for screen readers.
+  n: number;
+  targets: string[];
+  targetName: (card: string) => string;
+  // gone: the card is no longer at the seat; the payload leaves it out.
+  gone: boolean;
+  set: (c: CounterDraft) => void;
+  remove: () => void;
+}
+
+// CounterRow is one counter entry: on which card, its name and count.
+function CounterRow({ counter, n, targets, targetName, gone, set, remove }: CounterRowProps) {
+  return (
+    <li aria-label={t('site.build.cards.counter_entry', { n })}>
+      <label>
+        {t('site.build.cards.counter_card')}
+        <select
+          value={counter.card}
+          onChange={(e) => {
+            set({ ...counter, card: e.target.value });
+          }}
+        >
+          {targets.map((card) => (
+            <option key={card} value={card}>
+              {targetName(card)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t('site.build.cards.counter_name')}
+        <input
+          type="text"
+          value={counter.name ?? ''}
+          onChange={(e) => {
+            const next: CounterDraft = { card: counter.card, count: counter.count };
+            if (e.target.value !== '') {
+              next.name = e.target.value;
+            }
+            set(next);
+          }}
+        />
+      </label>
+      <label>
+        {t('site.build.cards.counter_count')}
+        <input
+          type="number"
+          min={1}
+          max={maxAmount}
+          value={counter.count}
+          onChange={(e) => {
+            set({ ...counter, count: whole(e.target.value, 1, maxAmount) ?? 1 });
+          }}
+        />
+      </label>
+      <button type="button" className="link-button" onClick={remove}>
+        {t('site.build.items.remove_short')}
+      </button>
+      {gone && <span className="note warn">{t('site.build.cards.counter_gone')}</span>}
+    </li>
+  );
+}
+
+// Later stands for a step a later version of the site builds (26.8 –
 // 26.9); each replaces its case in StepBody.
 function Later() {
   return <p className="note">{t('site.build.later')}</p>;

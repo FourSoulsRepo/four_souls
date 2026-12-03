@@ -22,13 +22,45 @@ export const maxPlayers = 4;
 // constructorSets are the card sets the constructor offers (26, rule 7).
 export const constructorSets = ['b2'];
 
+// zones are a seat's lists of cards (26.7): items in play, the hand and
+// souls, as the payload's items, hand and souls.
+export const zones = ['items', 'hand', 'souls'] as const;
+export type Zone = (typeof zones)[number];
+
+// characterCard names a seat's character in deactivated and counters;
+// playerCard the player itself in counters (wiki Situation-payload).
+export const characterCard = 'character';
+export const playerCard = 'player';
+
+// maxAmount is the highest cents, damage or counters the step offers;
+// the rules set none.
+export const maxAmount = 99;
+
+// CounterDraft is counters on one of a seat's cards, as an entry of the
+// payload's counters (wiki Situation-payload, Counters): card is an item
+// or soul ref, characterCard or playerCard; name is empty for plain
+// counters; count is 1 or more.
+export interface CounterDraft {
+  card: string;
+  name?: string;
+  count: number;
+}
+
 // SeatDraft holds what the user entered for one seat. items and eternal
 // are as in the payload (wiki Situation-payload): a character's starting
-// item comes in both (26.5), and the user may remove it.
+// item comes in both (26.5), and the user may remove it. The Players'
+// cards step (26.7) adds the rest of the payload's fields.
 export interface SeatDraft {
   character?: string;
   items?: string[];
   eternal?: string[];
+  hand?: string[];
+  souls?: string[];
+  cents?: number;
+  damage?: number;
+  dead?: boolean;
+  deactivated?: string[];
+  counters?: CounterDraft[];
 }
 
 // phases are the turn's windows setup.phase names (wiki
@@ -66,6 +98,13 @@ export interface Draft {
 export interface PayloadPlayer {
   character?: string;
   items?: string[];
+  hand?: string[];
+  souls?: string[];
+  cents?: number;
+  damage?: number;
+  dead?: boolean;
+  deactivated?: string[];
+  counters?: CounterDraft[];
   eternal?: string[];
 }
 
@@ -112,7 +151,47 @@ function readSeat(v: unknown): SeatDraft {
   if (eternal) {
     seat.eternal = eternal;
   }
+  const hand = readRefs(v.hand);
+  if (hand) {
+    seat.hand = hand;
+  }
+  const souls = readRefs(v.souls);
+  if (souls) {
+    seat.souls = souls;
+  }
+  if (isCount(v.cents, 0, maxAmount)) {
+    seat.cents = v.cents;
+  }
+  if (isCount(v.damage, 0, maxAmount)) {
+    seat.damage = v.damage;
+  }
+  if (v.dead === true) {
+    seat.dead = true;
+  }
+  const deactivated = readRefs(v.deactivated);
+  if (deactivated) {
+    seat.deactivated = deactivated;
+  }
+  if (Array.isArray(v.counters)) {
+    seat.counters = v.counters.flatMap((c) => {
+      const counter = readCounter(c);
+      return counter ? [counter] : [];
+    });
+  }
   return seat;
+}
+
+// readCounter keeps a counter entry with a card and a count of 1 or
+// more; a name that is no string is left out.
+function readCounter(v: unknown): CounterDraft | undefined {
+  if (!isObject(v) || typeof v.card !== 'string' || v.card === '' || !isCount(v.count, 1, maxAmount)) {
+    return undefined;
+  }
+  const c: CounterDraft = { card: v.card, count: v.count };
+  if (typeof v.name === 'string' && v.name !== '') {
+    c.name = v.name;
+  }
+  return c;
 }
 
 // readDraft takes the known fields of decoded JSON; unknown fields and
@@ -255,7 +334,9 @@ export function twiceAt(d: Draft, i: number): boolean {
 
 // buildPayload makes the payload of the current answers: only the seats
 // within the player count; the others stay in the draft. Empty lists
-// are left out, and so is an eternal card the seat does not have.
+// and defaults (0 cents, no damage, alive) are left out, and so are an
+// eternal or deactivated card and counters on a card the seat does not
+// have; the draft keeps them.
 export function buildPayload(d: Draft): Payload {
   const payload: Payload = { sets: [...constructorSets], setup: {} };
   if (d.players !== undefined) {
@@ -267,6 +348,29 @@ export function buildPayload(d: Draft): Payload {
       }
       if (seat.items?.length) {
         p.items = [...seat.items];
+      }
+      if (seat.hand?.length) {
+        p.hand = [...seat.hand];
+      }
+      if (seat.souls?.length) {
+        p.souls = [...seat.souls];
+      }
+      if (seat.cents) {
+        p.cents = seat.cents;
+      }
+      if (seat.damage) {
+        p.damage = seat.damage;
+      }
+      if (seat.dead) {
+        p.dead = true;
+      }
+      const deactivated = [...new Set(seat.deactivated?.filter((r) => r === characterCard || seat.items?.includes(r)))];
+      if (deactivated.length) {
+        p.deactivated = deactivated;
+      }
+      const counters = seat.counters?.filter((c) => onSeat(seat, c.card)).map(payloadCounter);
+      if (counters?.length) {
+        p.counters = counters;
       }
       const eternal = seat.eternal?.filter((r) => seat.items?.includes(r));
       if (eternal?.length) {
@@ -303,6 +407,187 @@ export function buildPayload(d: Draft): Payload {
     }
   }
   return payload;
+}
+
+// payloadCounter is a counter entry as the payload has it: a name only
+// when it has more than spaces.
+function payloadCounter(c: CounterDraft): CounterDraft {
+  const name = c.name?.trim();
+  return name ? { card: c.card, name, count: c.count } : { card: c.card, count: c.count };
+}
+
+// onSeat says whether a card ref names something of the seat that can
+// hold counters: the character, the player, an item or a soul.
+export function onSeat(seat: SeatDraft, card: string): boolean {
+  return card === characterCard || card === playerCard || (seat.items ?? []).includes(card) || (seat.souls ?? []).includes(card);
+}
+
+// tidy is a seat without empty lists and default values, so the draft
+// stays short.
+function tidy(seat: SeatDraft): SeatDraft {
+  const out: SeatDraft = { ...seat };
+  if (!out.items?.length) {
+    delete out.items;
+  }
+  if (!out.hand?.length) {
+    delete out.hand;
+  }
+  if (!out.souls?.length) {
+    delete out.souls;
+  }
+  if (!out.eternal?.length) {
+    delete out.eternal;
+  }
+  if (!out.deactivated?.length) {
+    delete out.deactivated;
+  }
+  if (!out.counters?.length) {
+    delete out.counters;
+  }
+  if (!out.cents) {
+    delete out.cents;
+  }
+  if (!out.damage) {
+    delete out.damage;
+  }
+  if (!out.dead) {
+    delete out.dead;
+  }
+  return out;
+}
+
+// zoneOf is one of a seat's zones.
+export function zoneOf(seat: SeatDraft, z: Zone): string[] {
+  switch (z) {
+    case 'items':
+      return seat.items ?? [];
+    case 'hand':
+      return seat.hand ?? [];
+    case 'souls':
+      return seat.souls ?? [];
+  }
+}
+
+// zonePatch sets one of a seat's zones.
+function zonePatch(z: Zone, list: string[]): Partial<SeatDraft> {
+  switch (z) {
+    case 'items':
+      return { items: list };
+    case 'hand':
+      return { hand: list };
+    case 'souls':
+      return { souls: list };
+  }
+}
+
+// patchSeat is the draft with seat i changed by patch.
+function patchSeat(d: Draft, i: number, patch: Partial<SeatDraft>): Draft {
+  return withSeat(d, i, tidy({ ...seatOf(d, i), ...patch }));
+}
+
+// addCard puts a card into one of seat i's zones, at the end.
+export function addCard(d: Draft, i: number, zone: Zone, ref: string): Draft {
+  return patchSeat(d, i, zonePatch(zone, [...zoneOf(seatOf(d, i), zone), ref]));
+}
+
+// removeCard takes the card at index at out of one of seat i's zones.
+// An item's last copy also takes it out of eternal; its deactivated
+// mark and counters stay in the draft, and the payload leaves them out.
+export function removeCard(d: Draft, i: number, zone: Zone, at: number): Draft {
+  const seat = seatOf(d, i);
+  const list = zoneOf(seat, zone);
+  const ref = list.at(at);
+  if (ref === undefined) {
+    return d;
+  }
+  const rest = list.filter((_, j) => j !== at);
+  const patch = zonePatch(zone, rest);
+  if (zone === 'items' && !rest.includes(ref)) {
+    patch.eternal = seat.eternal?.filter((r) => r !== ref);
+  }
+  return patchSeat(d, i, patch);
+}
+
+// setDeactivated marks one of seat i's items, or its character, as
+// deactivated or not.
+export function setDeactivated(d: Draft, i: number, ref: string, on: boolean): Draft {
+  const rest = (seatOf(d, i).deactivated ?? []).filter((r) => r !== ref);
+  return patchSeat(d, i, { deactivated: on ? [...rest, ref] : rest });
+}
+
+// setCents sets seat i's cents.
+export function setCents(d: Draft, i: number, n: number): Draft {
+  return patchSeat(d, i, { cents: n });
+}
+
+// setDamage sets seat i's damage.
+export function setDamage(d: Draft, i: number, n: number): Draft {
+  return patchSeat(d, i, { damage: n });
+}
+
+// maxDamage is the most damage a seat may have: a living player at 0 HP
+// dies (R-DEATH-01), so one below its HP; a dead player keeps its
+// damage until the turn ends (R-DEATH-18), so up to its HP. hp is the
+// character's printed HP; bonus HP from cards is not counted.
+export function maxDamage(hp: number, dead: boolean): number {
+  return Math.max(dead ? hp : hp - 1, 0);
+}
+
+// setDead marks seat i as dead or alive. A living player keeps no more
+// damage than maxDamage of hp.
+export function setDead(d: Draft, i: number, dead: boolean, hp: number): Draft {
+  const damage = seatOf(d, i).damage ?? 0;
+  return patchSeat(d, i, { dead, damage: Math.min(damage, maxDamage(hp, dead)) });
+}
+
+// addCounter adds a counter entry to seat i.
+export function addCounter(d: Draft, i: number, c: CounterDraft): Draft {
+  return patchSeat(d, i, { counters: [...(seatOf(d, i).counters ?? []), c] });
+}
+
+// setCounter replaces seat i's counter entry at index at.
+export function setCounter(d: Draft, i: number, at: number, c: CounterDraft): Draft {
+  return patchSeat(d, i, { counters: (seatOf(d, i).counters ?? []).map((x, j) => (j === at ? c : x)) });
+}
+
+// removeCounter takes seat i's counter entry at index at out.
+export function removeCounter(d: Draft, i: number, at: number): Draft {
+  return patchSeat(d, i, { counters: (seatOf(d, i).counters ?? []).filter((_, j) => j !== at) });
+}
+
+// CopiesOf gives a card's copies in its set (cards() copies).
+export type CopiesOf = (ref: string) => number;
+
+// cardCounts counts the cards the seats within the count hold: items,
+// hand and souls. A physical card is in one place only (26.7).
+export function cardCounts(d: Draft): Map<string, number> {
+  const n = new Map<string, number>();
+  for (let i = 0; i < (d.players ?? 0); i++) {
+    const seat = seatOf(d, i);
+    for (const z of zones) {
+      for (const ref of zoneOf(seat, z)) {
+        n.set(ref, (n.get(ref) ?? 0) + 1);
+      }
+    }
+  }
+  return n;
+}
+
+// overCopies lists the cards the seats within the count hold more often
+// than the set has copies; a raised player count can bring that back.
+export function overCopies(d: Draft, copiesOf: CopiesOf): string[] {
+  return [...cardCounts(d)].filter(([ref, n]) => n > copiesOf(ref)).map(([ref]) => ref);
+}
+
+// holderOf is the first seat within the count that holds a card, if any.
+export function holderOf(d: Draft, ref: string): number | undefined {
+  for (let i = 0; i < (d.players ?? 0); i++) {
+    const seat = seatOf(d, i);
+    if (zones.some((z) => zoneOf(seat, z).includes(ref))) {
+      return i;
+    }
+  }
+  return undefined;
 }
 
 // phaseOf is the draft's window; none is the action phase.
@@ -374,8 +659,9 @@ export function activeBeyondCount(d: Draft): boolean {
   return d.active !== undefined && d.players !== undefined && d.active >= d.players;
 }
 
-// stepDone says whether a step's answers are complete.
-export function stepDone(step: StepId, d: Draft): boolean {
+// stepDone says whether a step's answers are complete. copiesOf, when
+// the cards are loaded, lets Players' cards check the copies.
+export function stepDone(step: StepId, d: Draft, copiesOf?: CopiesOf): boolean {
   switch (step) {
     case 'players':
       return d.players !== undefined;
@@ -386,16 +672,28 @@ export function stepDone(step: StepId, d: Draft): boolean {
       // Every answer has a default (seat 1 active, the open action
       // phase); only an active seat beyond the count needs one.
       return stepDone('characters', d) && !activeBeyondCount(d);
+    case 'cards':
+      // Every answer has a default (no cards, alive); only a card in
+      // more places than its copies needs one.
+      return stepDone('characters', d) && !stepProblem('cards', d, copiesOf);
     default:
-      // Later steps are not built yet (26.7 – 26.9).
+      // Later steps are not built yet (26.8 – 26.9).
       return false;
   }
 }
 
 // stepProblem says whether a step shows an answer it needs (ADR 038,
-// 9.5): Stage's active seat beyond the player count.
-export function stepProblem(step: StepId, d: Draft): boolean {
-  return step === 'stage' && activeBeyondCount(d);
+// 9.5): Stage's active seat beyond the player count; Players' cards'
+// card in more places than its copies, when copiesOf is given.
+export function stepProblem(step: StepId, d: Draft, copiesOf?: CopiesOf): boolean {
+  switch (step) {
+    case 'stage':
+      return activeBeyondCount(d);
+    case 'cards':
+      return copiesOf !== undefined && overCopies(d, copiesOf).length > 0;
+    default:
+      return false;
+  }
 }
 
 // stepNeeds lists the steps that must be done before a step opens

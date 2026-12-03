@@ -43,6 +43,19 @@
 12. The player sets the loot plays, attacks and purchases left.
     1. Only in the action and end phases; 1 of each by default.
     2. A kept default stays out of the payload.
+13. On Players' cards, the player picks whose cards show.
+    1. One seat at a time; Player 1 first.
+14. The player adds items, loot cards in hand and souls.
+    1. Each from the card picker, inline under its list.
+    2. Items: treasure cards; hand: loot cards; souls: bosses, bonus souls, Lost Soul.
+    3. A card the players already hold is off, unless the set has more copies.
+    4. "Remove" takes one card out.
+15. The player sets cents, damage, and whether the player is dead.
+    1. Damage stays below the character's HP unless the player is dead.
+16. The player marks the character or an item as deactivated.
+17. The player adds counters.
+    1. On the character, an item, a soul or the player.
+    2. An optional name, e.g. gold; a count of 1 or more.
 
 ## Alternative scenarios and errors
 
@@ -51,7 +64,7 @@
 * **2b. The link names a step whose needs are not met:** the page says so.
 * **2c. The link's draft is cut or broken:** the page says so and starts empty.
 * **4a. A step not built yet:** a page says it comes in a later version.
-  * Built so far: Players (26.4), Characters (26.5), Stage (26.6).
+  * Built so far: Players (26.4), Characters (26.5), Stage (26.6), Players' cards (26.7).
 * **7a. The engine still loads:** the step says the cards are loading.
 * **7b. The search matches no card:** the picker says so.
 * **7c. A raised count shows a character twice:** that seat says so.
@@ -64,6 +77,14 @@
 * **10a. Fewer players than the active seat:** the draft keeps the seat.
   * The payload leaves it out; Stage says it needs an answer.
   * Its breadcrumb says so too; the later steps stay open.
+* **14a. Every copy of a card is taken:** its picker card is off and says so.
+  * One copy: the note names the player who has it.
+* **14b. A raised count shows a card more often than its copies:** the step says which.
+  * Its breadcrumb says it needs an answer; the later steps stay open.
+* **14c. An item is removed:** its deactivated mark and counters leave the payload.
+  * The draft keeps them; the item back brings them back.
+  * A counter entry on a removed card says it is left out.
+* **15a. A dead player is marked alive again:** damage drops below the HP.
 
 ## Postconditions
 

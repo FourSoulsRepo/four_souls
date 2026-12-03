@@ -469,3 +469,148 @@ test('the stage step fits a phone', async ({ browser }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(page, 'site-build-stage-phone');
 });
+
+// The Players' cards step (26.7, ADR 038 item 8.4): items, hand and
+// souls from the picker, cents, damage, dead, deactivated cards and
+// counters, one seat at a time. Each field's payload is as the wiki
+// Situation-payload Fields name it, and the engine accepts it.
+test("each of the players' cards goes into the payload; the engine accepts it", async ({ page }) => {
+  const seats = [
+    { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
+    { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] },
+  ];
+  const seat = page.getByRole('region', { name: en('site.build.seat', { n: 1 }) });
+  const picker = (key: string) => page.getByRole('region', { name: en(key, { n: 1 }) });
+  const button = (key: string) => seat.getByRole('button', { name: en(key), exact: true });
+  const players = async () => buildPayload(await draftOf(page)).setup.players;
+
+  await page.goto(`${site}#/en/build/cards/${await encodeDraft({ players: 2, seats })}`);
+  await expect(page.getByRole('heading', { name: en('site.build.step.cards'), level: 2 })).toBeVisible();
+  await expect(page.getByRole('radio', { name: en('site.build.cards.seat_option', { n: 1, character: 'Isaac' }) })).toBeChecked();
+
+  // Items: treasure cards. The D6 and Yum Heart have one copy each
+  // (b2.json "copies": 1), and the players have them already.
+  await button('site.build.cards.items_add').click();
+  const items = picker('site.build.cards.items_picker');
+  await expect(items.getByRole('button', { name: 'The D6', exact: true })).toBeDisabled();
+  await expect(items.getByRole('button', { name: 'Yum Heart', exact: true })).toBeDisabled();
+  await expect(items.getByRole('button', { name: 'A Penny!', exact: true })).toHaveCount(0);
+  await items.getByRole('searchbox', { name: en('site.build.picker.search') }).fill('boomer');
+  await items.getByRole('button', { name: 'Boomerang', exact: true }).click();
+  await expect(items.getByRole('button', { name: 'Boomerang', exact: true })).toBeDisabled();
+  await button('site.build.cards.done').click();
+
+  // Hand: loot cards. A Penny! has 6 copies (b2.json), so a second one
+  // can be picked.
+  await button('site.build.cards.hand_add').click();
+  const hand = picker('site.build.cards.hand_picker');
+  await hand.getByRole('searchbox', { name: en('site.build.picker.search') }).fill('penny');
+  await hand.getByRole('button', { name: 'A Penny!', exact: true }).click();
+  await hand.getByRole('button', { name: 'A Penny!', exact: true }).click();
+  await expect(hand.getByRole('button', { name: 'A Penny!', exact: true })).toBeEnabled();
+  await button('site.build.cards.done').click();
+
+  // Souls: a boss with a soul icon.
+  await button('site.build.cards.souls_add').click();
+  const souls = picker('site.build.cards.souls_picker');
+  await expect(souls.getByRole('button', { name: 'Boomerang', exact: true })).toHaveCount(0);
+  await souls.getByRole('button', { name: 'Monstro', exact: true }).click();
+  await button('site.build.cards.done').click();
+
+  await seat.getByLabel(en('site.build.cards.cents')).fill('3');
+  await seat.getByLabel(en('site.build.cards.damage')).selectOption('1');
+  await seat.getByRole('checkbox', { name: en('site.build.cards.deactivate', { card: 'Boomerang' }) }).check();
+  await button('site.build.cards.counter_add').click();
+  const counter = seat.getByRole('list', { name: en('site.build.cards.counters_title', { n: 1 }) }).getByRole('listitem').first();
+  await counter.getByLabel(en('site.build.cards.counter_card')).selectOption('the_d6');
+  await counter.getByLabel(en('site.build.cards.counter_count')).fill('2');
+  await shot(page, 'site-build-cards');
+
+  // Player 2: dead, with damage up to Maggy's HP (2, her card's stat).
+  await page.getByRole('radio', { name: en('site.build.cards.seat_option', { n: 2, character: 'Maggy' }) }).check();
+  const seat2 = page.getByRole('region', { name: en('site.build.seat', { n: 2 }) });
+  await expect(seat2.getByLabel(en('site.build.cards.damage')).locator('option')).toHaveText(['0', '1']);
+  await seat2.getByRole('checkbox', { name: en('site.build.cards.dead'), exact: true }).check();
+  await seat2.getByLabel(en('site.build.cards.damage')).selectOption('2');
+  await seat2.getByRole('checkbox', { name: en('site.build.cards.deactivate', { card: 'Maggy' }) }).check();
+  await seat2.getByRole('button', { name: en('site.build.cards.counter_add') }).click();
+  const counter2 = seat2.getByRole('list', { name: en('site.build.cards.counters_title', { n: 2 }) }).getByRole('listitem').first();
+  await counter2.getByLabel(en('site.build.cards.counter_card')).selectOption('player');
+  await counter2.getByLabel(en('site.build.cards.counter_name')).fill('fear');
+
+  // The wiki Situation-payload Fields: lists of refs, numbers, dead,
+  // deactivated refs or "character", counters {card, name, count}.
+  const want = [
+    {
+      character: 'isaac',
+      items: ['the_d6', 'boomerang'],
+      hand: ['a_penny', 'a_penny'],
+      souls: ['monstro'],
+      cents: 3,
+      damage: 1,
+      deactivated: ['boomerang'],
+      counters: [{ card: 'the_d6', count: 2 }],
+      eternal: ['the_d6'],
+    },
+    { character: 'maggy', items: ['yum_heart'], damage: 2, dead: true, deactivated: ['character'], counters: [{ card: 'player', name: 'fear', count: 1 }], eternal: ['yum_heart'] },
+  ];
+  await expect.poll(players).toEqual(want);
+
+  // The engine builds that table. The active player can't pass in the
+  // open action phase (R-TURN-09), so the move is refused and the table
+  // is as set up. Isaac's HP is 2 (his card's stat): 1 left with 1
+  // damage. Monstro's soul icon is worth 1 (its card).
+  const payload = {
+    ...buildPayload(await draftOf(page)),
+    action: { player: 0, kind: 'pass' },
+    expect: {
+      allowed: false,
+      rule: 'R-TURN-09',
+      after: [
+        {
+          player: 0,
+          cents: 3,
+          damage: 1,
+          hp: 1,
+          souls: 1,
+          items: ['the_d6', 'boomerang'],
+          hand_cards: ['a_penny', 'a_penny'],
+          soul_cards: ['monstro'],
+          deactivated: ['boomerang'],
+          counters: [{ card: 'the_d6', count: 2 }],
+        },
+        { player: 1, damage: 2, dead: true, items: ['yum_heart'], deactivated: ['character'], counters: [{ card: 'player', name: 'fear', count: 1 }] },
+      ],
+    },
+  };
+  const answer = await checkIn(page, payload);
+  expect(answer.error, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.mismatch, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.matches).toBe(true);
+
+  // A reload keeps every answer.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: en('site.build.step.cards'), level: 2 })).toBeVisible();
+  await expect(seat.getByLabel(en('site.build.cards.cents'))).toHaveValue('3');
+  expect(await players()).toEqual(want);
+
+  // Removing Boomerang drops its deactivated mark from the payload.
+  await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Boomerang' }) }).click();
+  await expect.poll(async () => (await players())?.[0].deactivated).toBeUndefined();
+  expect((await draftOf(page)).seats?.[0].deactivated).toEqual(['boomerang']);
+});
+
+test("the players' cards step fits a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const seats = [
+    { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'], hand: ['a_penny'], counters: [{ card: 'the_d6', count: 2 }] },
+    { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] },
+  ];
+  await page.goto(`${site}#/en/build/cards/${await encodeDraft({ players: 2, seats })}`);
+  const seat = page.getByRole('region', { name: en('site.build.seat', { n: 1 }) });
+  await seat.getByRole('button', { name: en('site.build.cards.souls_add'), exact: true }).click();
+  await expect(page.getByRole('region', { name: en('site.build.cards.souls_picker', { n: 1 }) }).getByRole('button', { name: 'Monstro', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, 'site-build-cards-phone');
+});

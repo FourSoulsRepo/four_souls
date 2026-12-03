@@ -35,7 +35,8 @@ func SetsJSON() string { return encode(Sets) }
 // nil in a build without images, and every card shows as text.
 // A card with a thumbnail has image "<set>/<file>", the path Image
 // takes; images is always empty: the site has English thumbnails only.
-// A character names its starting item (26.5), from the engine's cards.
+// A character names its starting item (26.5), and every card its copies
+// in its set (26.7), from the engine's cards.
 func Cards(fsys, thumbs fs.FS) string {
 	var langs []carddb.Lang
 	if thumbs != nil {
@@ -46,7 +47,7 @@ func Cards(fsys, thumbs fs.FS) string {
 	if err != nil {
 		return failure(err)
 	}
-	starting, err := startingItems()
+	starting, copies, err := engineFacts()
 	if err != nil {
 		return failure(err)
 	}
@@ -57,7 +58,7 @@ func Cards(fsys, thumbs fs.FS) string {
 		}
 		c.Image = strings.TrimPrefix(c.Image, cardinfo.ImagePrefix+string(carddb.English)+"/")
 		c.Images = map[string]string{}
-		out = append(out, Card{CardInfo: c, StartingItem: starting[c.Ref]})
+		out = append(out, Card{CardInfo: c, StartingItem: starting[c.Ref], Copies: copies[c.Ref]})
 	}
 	return encode(out)
 }
@@ -70,24 +71,29 @@ type Card struct {
 	// StartingItem is the item a character starts with (R-CARD-26);
 	// none for other cards and for one that picks it in the game (Eden).
 	StartingItem string `json:"startingItem,omitempty"`
+	// Copies is how many copies the card's own set has (CardDef.Copies,
+	// at least 1); a reprint in another set is not counted. The
+	// constructor puts no card in more places than that (26.7).
+	Copies int `json:"copies,omitempty"`
 }
 
-// startingItems maps each character of Sets to its starting item, as
-// the engine deals it (CardDef.StartingItem).
-func startingItems() (map[string]string, error) {
-	out := map[string]string{}
+// engineFacts maps each character of Sets to its starting item, as the
+// engine deals it (CardDef.StartingItem), and each card to its copies.
+func engineFacts() (starting map[string]string, copies map[string]int, err error) {
+	starting, copies = map[string]string{}, map[string]int{}
 	for _, code := range Sets {
 		s, ok := cards.Find(code)
 		if !ok {
-			return nil, fmt.Errorf("unknown card set %q", code)
+			return nil, nil, fmt.Errorf("unknown card set %q", code)
 		}
 		for _, d := range s.Cards {
 			if d.StartingItem != "" {
-				out[string(d.Ref)] = string(d.StartingItem)
+				starting[string(d.Ref)] = string(d.StartingItem)
 			}
+			copies[string(d.Ref)] = max(d.Copies, 1)
 		}
 	}
-	return out, nil
+	return starting, copies, nil
 }
 
 // Image is the thumbnail at path, as in a card's image: "b2/<id>.webp".

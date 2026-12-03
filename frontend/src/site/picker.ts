@@ -1,8 +1,8 @@
 // The card picker's filter (ADR 038, 10): cards of the constructor's
 // sets only, of the types a step offers, matched by a name search. The
 // component (CardPicker.tsx) only draws what this gives.
-import { inLanguage } from '../cards';
-import { constructorSets } from './draft';
+import { inLanguage, kindOf } from '../cards';
+import { constructorSets, type Zone } from './draft';
 import type { SiteCard } from './engine';
 
 export interface PickerFilter {
@@ -35,4 +35,30 @@ export function pickable(cards: readonly SiteCard[], types: readonly string[], f
     .map((c) => inLanguage(c, lang))
     .filter((c) => query === '' || [c.name, c.names?.en ?? ''].some((n) => n.toLocaleLowerCase(lang).includes(query)))
     .sort((a, b) => a.name.localeCompare(b.name, lang));
+}
+
+// soulTypes are the card types the souls zone offers: the cards with a
+// soul icon of their own (R-CARD-18) that a player gains as a soul:
+// bosses, bonus souls, and Lost Soul, which becomes one as it enters
+// play. An item that may become a soul (The Chest) is offered as an
+// item.
+export const soulTypes = ['Boss Card', 'Epic Boss Card', 'Bonus Soul Card', 'Lost Soul Card'];
+
+// zoneTypes are the card types a seat's zone offers (26.7): treasure
+// cards for items, loot cards for the hand, soulTypes for souls. Items
+// and hand take the types the constructor's sets have, by name.
+export function zoneTypes(cards: readonly SiteCard[], zone: Zone): string[] {
+  if (zone === 'souls') {
+    return soulTypes;
+  }
+  const kind = zone === 'items' ? 'treasure' : 'loot';
+  const types = new Set(cards.filter((c) => constructorSets.includes(c.set) && kindOf(c.type) === kind).map((c) => c.type));
+  return [...types].sort();
+}
+
+// characterHP is a character's printed HP (its HP stat); undefined when
+// it has none.
+export function characterHP(card: SiteCard): number | undefined {
+  const hp = Number.parseInt(card.stats.find((s) => s.name === 'HP')?.value ?? '', 10);
+  return Number.isInteger(hp) ? hp : undefined;
 }

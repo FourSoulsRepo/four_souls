@@ -177,7 +177,7 @@ Order: 26.1 to 26.12.
    12. Screenshots `screen-site-build-stage`, `-phone`.
    13. UC-50 steps 10–12; wiki `Website-wasm`.
 
-### [ ] 26.7 Players' cards
+### [x] 26.7 Players' cards
 
 1. Goal: what each player has.
 2. Tasks:
@@ -186,6 +186,21 @@ Order: 26.1 to 26.12.
    3. Deactivated cards, counters on cards.
 3. Done when:
    1. Each field's payload matches wiki `Situation-payload` Fields.
+4. Result (2026-12-03)
+   1. Draft per seat: `hand`, `souls`, `cents`, `damage`, `dead`, `deactivated`, `counters`.
+   2. Old links decode as before; seats beyond the count keep everything.
+   3. One seat at a time, picked above it; a picker inline per zone.
+   4. Items: treasure types; hand: loot types; souls: bosses, bonus souls, Lost Soul.
+   5. `cards()` gives `copies` (`website.Card`); its Go test reads card_db's `copies`.
+   6. A card in one place only, unless its set has more copies.
+   7. A raised count over the copies: the step and its breadcrumb say so.
+   8. Damage below the printed HP; up to it when dead (R-DEATH-01, R-DEATH-18).
+   9. Cents 0–99; counters 1–99, on the character, an item, a soul or the player.
+   10. A removed item's deactivated mark and counters leave the payload, not the draft.
+   11. Vitest: round trip, each field, removals, copies; picker zone types.
+   12. e2e: each field's payload; `fourSouls.check` accepts it with an `expect`.
+   13. Screenshots `screen-site-build-cards`, `-phone`.
+   14. UC-50 steps 13–17; wiki `Website-wasm`; ADR 038 item 3.6.
 
 ### [ ] 26.8 Table
 

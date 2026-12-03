@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addCard,
+  addCounter,
   buildPayload,
   canDeclare,
+  cardCounts,
   decodeDraft,
   encodeDraft,
+  holderOf,
+  maxDamage,
   minCount,
+  overCopies,
   readDraft,
+  removeCard,
+  removeCounter,
   removeItem,
+  setCents,
   setCharacter,
+  setCounter,
+  setDamage,
+  setDead,
+  setDeactivated,
   stepDone,
   stepNeeds,
   stepOpen,
@@ -42,7 +55,7 @@ describe('wizard draft (ADR 038, 7)', () => {
   });
 
   it('keeps known fields only: a later field or a wrong value is left out', async () => {
-    const later = JSON.stringify({ players: 3, stage: { active: 1 }, seats: [{ character: 'isaac', hand: ['bomb'] }, 'x', { character: 5 }] });
+    const later = JSON.stringify({ players: 3, stage: { active: 1 }, seats: [{ character: 'isaac', pile: ['bomb'] }, 'x', { character: 5 }] });
     expect(await decodeDraft(await encodePayload(later))).toEqual({ players: 3, seats: [{ character: 'isaac' }, {}, {}] });
     expect(readDraft({ players: 5 })).toEqual({});
     expect(readDraft({ players: 1 })).toEqual({});
@@ -250,5 +263,155 @@ describe('stage: the active player and the window (26.6)', () => {
 
   it('a chosen seat 1 is in the payload', () => {
     expect(buildPayload({ players: 2, active: 0 }).setup.active).toBe(0);
+  });
+});
+
+// The Players' cards step (26.7). Field names and shapes from the wiki
+// Situation-payload: Fields (setup.players[]) and Counters.
+describe("players' cards (26.7)", () => {
+  const two: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, { character: 'maggy' }] };
+
+  it('an old link without the new fields decodes as before', async () => {
+    const old = await encodePayload(JSON.stringify(two));
+    expect(await decodeDraft(old)).toEqual(two);
+    expect(buildPayload(two).setup.players).toEqual([{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, { character: 'maggy' }]);
+  });
+
+  it('the new fields round-trip; wrong values are left out', async () => {
+    const d: Draft = {
+      players: 2,
+      seats: [
+        {
+          character: 'isaac',
+          items: ['the_d6', 'boomerang'],
+          eternal: ['the_d6'],
+          hand: ['a_penny', 'a_penny'],
+          souls: ['monstro'],
+          cents: 7,
+          damage: 1,
+          dead: true,
+          deactivated: ['character', 'boomerang'],
+          counters: [{ card: 'the_d6', count: 2 }, { card: 'player', name: 'fear', count: 1 }],
+        },
+      ],
+    };
+    expect(await decodeDraft(await encodeDraft(d))).toEqual(d);
+    expect(
+      readDraft({
+        seats: [{ hand: 'x', souls: [1, 'gurdy'], cents: -1, damage: 1.5, dead: 'yes', deactivated: [''], counters: [{ card: 'x', count: 0 }, { card: '', count: 1 }, { card: 'y', name: 3, count: 2 }, 'z'] }],
+      }),
+    ).toEqual({ seats: [{ souls: ['gurdy'], deactivated: [], counters: [{ card: 'y', count: 2 }] }] });
+    expect(readDraft({ seats: [{ cents: 100, damage: 100, dead: false }] })).toEqual({ seats: [{}] });
+  });
+
+  it('each field goes into the payload as the wiki Fields name it; defaults are left out', () => {
+    let d = addCard(two, 0, 'items', 'boomerang');
+    d = addCard(d, 0, 'hand', 'a_penny');
+    d = addCard(d, 0, 'hand', 'a_penny');
+    d = addCard(d, 0, 'souls', 'monstro');
+    d = setCents(d, 0, 3);
+    d = setDamage(d, 0, 1);
+    d = setDeactivated(d, 0, 'boomerang', true);
+    d = setDeactivated(d, 0, 'character', true);
+    d = addCounter(d, 0, { card: 'the_d6', count: 2 });
+    d = addCounter(d, 0, { card: 'player', name: ' gold ', count: 1 });
+    d = setDead(d, 1, true, 2);
+    d = setDamage(d, 1, 2);
+    expect(buildPayload(d).setup.players).toEqual([
+      {
+        character: 'isaac',
+        items: ['the_d6', 'boomerang'],
+        hand: ['a_penny', 'a_penny'],
+        souls: ['monstro'],
+        cents: 3,
+        damage: 1,
+        deactivated: ['boomerang', 'character'],
+        counters: [
+          { card: 'the_d6', count: 2 },
+          { card: 'player', name: 'gold', count: 1 },
+        ],
+        eternal: ['the_d6'],
+      },
+      { character: 'maggy', damage: 2, dead: true },
+    ]);
+    // Back to the defaults: nothing is left in the payload or the draft.
+    d = setCents(setDamage(setDead(d, 1, false, 2), 1, 0), 0, 0);
+    expect(buildPayload(d).setup.players?.[1]).toEqual({ character: 'maggy' });
+    expect(d.seats?.[1]).toEqual({ character: 'maggy' });
+  });
+
+  it('a removed item drops its deactivated mark and counters from the payload; the draft keeps them', () => {
+    let d = addCard(two, 0, 'items', 'boomerang');
+    d = setDeactivated(d, 0, 'boomerang', true);
+    d = addCounter(d, 0, { card: 'boomerang', count: 3 });
+    d = removeCard(d, 0, 'items', 1);
+    expect(d.seats?.[0]).toMatchObject({ items: ['the_d6'], deactivated: ['boomerang'], counters: [{ card: 'boomerang', count: 3 }] });
+    expect(buildPayload(d).setup.players?.[0]).toEqual({ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] });
+    // Putting it back brings them back.
+    expect(buildPayload(addCard(d, 0, 'items', 'boomerang')).setup.players?.[0]).toMatchObject({ deactivated: ['boomerang'], counters: [{ card: 'boomerang', count: 3 }] });
+  });
+
+  it('removing the last copy of an eternal item takes it out of eternal; one of two leaves it', () => {
+    expect(removeCard(two, 0, 'items', 0).seats?.[0]).toEqual({ character: 'isaac' });
+    const both = addCard(two, 0, 'items', 'the_d6');
+    expect(removeCard(both, 0, 'items', 0).seats?.[0]).toEqual({ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] });
+    // Removing in the hand takes the one at that place.
+    const hand = addCard(addCard(two, 1, 'hand', 'bomb'), 1, 'hand', 'a_penny');
+    expect(removeCard(hand, 1, 'hand', 0).seats?.[1]).toEqual({ character: 'maggy', hand: ['a_penny'] });
+    expect(removeCard(hand, 1, 'hand', 5)).toBe(hand);
+  });
+
+  it('counters: on the character, an item, a soul or the player; a plain one has no name', () => {
+    let d = addCounter(two, 0, { card: 'character', count: 1 });
+    d = setCounter(d, 0, 0, { card: 'the_d6', name: '  ', count: 4 });
+    expect(buildPayload(d).setup.players?.[0].counters).toEqual([{ card: 'the_d6', count: 4 }]);
+    d = addCounter(d, 0, { card: 'monstro', count: 1 });
+    expect(buildPayload(d).setup.players?.[0].counters).toEqual([{ card: 'the_d6', count: 4 }]);
+    d = addCard(d, 0, 'souls', 'monstro');
+    expect(buildPayload(d).setup.players?.[0].counters).toEqual([
+      { card: 'the_d6', count: 4 },
+      { card: 'monstro', count: 1 },
+    ]);
+    expect(removeCounter(d, 0, 0).seats?.[0].counters).toEqual([{ card: 'monstro', count: 1 }]);
+  });
+
+  it('a deactivated card the seat lacks is left out; the character always counts', () => {
+    const d = setDeactivated(setDeactivated(two, 1, 'boomerang', true), 1, 'character', true);
+    expect(buildPayload(d).setup.players?.[1]).toEqual({ character: 'maggy', deactivated: ['character'] });
+    expect(setDeactivated(d, 1, 'character', false).seats?.[1]).toEqual({ character: 'maggy', deactivated: ['boomerang'] });
+  });
+
+  it('damage: below the HP alive (R-DEATH-01), up to it dead (R-DEATH-18)', () => {
+    expect(maxDamage(2, false)).toBe(1);
+    expect(maxDamage(2, true)).toBe(2);
+    expect(maxDamage(0, false)).toBe(0);
+    // Alive again: the damage that would kill goes down to HP - 1.
+    const dead = setDamage(setDead(two, 1, true, 2), 1, 2);
+    expect(setDead(dead, 1, false, 2).seats?.[1]).toEqual({ character: 'maggy', damage: 1 });
+  });
+
+  it('a card is in one place only, unless the set has more copies; seats beyond the count do not count', () => {
+    // b2.json copies: A Penny! 6, The D6 1.
+    const copiesOf = (ref: string) => (ref === 'a_penny' ? 6 : 1);
+    let d: Draft = { ...two, players: 3, seats: [...(two.seats ?? []), { character: 'cain', items: ['the_d6'] }] };
+    d = addCard(addCard(d, 1, 'hand', 'a_penny'), 0, 'hand', 'a_penny');
+    expect([...cardCounts(d)]).toEqual([
+      ['the_d6', 2],
+      ['a_penny', 2],
+    ]);
+    expect(overCopies(d, copiesOf)).toEqual(['the_d6']);
+    expect(holderOf(d, 'the_d6')).toBe(0);
+    expect(holderOf(d, 'a_penny')).toBe(0);
+    expect(holderOf(d, 'bomb')).toBeUndefined();
+    expect(stepProblem('cards', d, copiesOf)).toBe(true);
+    expect(stepDone('cards', d, copiesOf)).toBe(false);
+    // Without the card data the step can't tell.
+    expect(stepProblem('cards', d)).toBe(false);
+    // 2 players: seat 3 is beyond the count.
+    const two2 = { ...d, players: 2 };
+    expect(overCopies(two2, copiesOf)).toEqual([]);
+    expect(stepDone('cards', two2, copiesOf)).toBe(true);
+    // Later steps need only Characters (ADR 038, 9.4).
+    expect(stepOpen('table', d)).toBe(true);
   });
 });

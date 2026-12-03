@@ -4209,6 +4209,146 @@
     "text": "This link is broken or cut short; the constructor starts empty.",
     "note": "Rules website, situation constructor: the link's draft could not be unpacked."
   },
+  "site.build.cards.cents": {
+    "text": "Cents",
+    "note": "Rules website, situation constructor: players' cards step: label of the player's cents (¢); a game term."
+  },
+  "site.build.cards.counter_add": {
+    "text": "Add counters",
+    "note": "Rules website, situation constructor: players' cards step: button that adds a counter entry, at first one counter on the character."
+  },
+  "site.build.cards.counter_card": {
+    "text": "On",
+    "note": "Rules website, situation constructor: players' cards step: label of the choice of the card the counters sit on."
+  },
+  "site.build.cards.counter_character": {
+    "text": "{card} (character)",
+    "note": "Rules website, situation constructor: players' cards step: choice of the card counters sit on: the player's character. card: the character's name."
+  },
+  "site.build.cards.counter_count": {
+    "text": "Count",
+    "note": "Rules website, situation constructor: players' cards step: label of how many counters there are."
+  },
+  "site.build.cards.counter_entry": {
+    "text": "Counters {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of one counter entry, for screen readers. n: the entry's number, from 1."
+  },
+  "site.build.cards.counter_gone": {
+    "text": "This card is gone from the player; these counters are left out.",
+    "note": "Rules website, situation constructor: players' cards step: note on a counter entry whose card was removed from the player."
+  },
+  "site.build.cards.counter_name": {
+    "text": "Name",
+    "note": "Rules website, situation constructor: players' cards step: label of the counters' name, e.g. gold; empty for plain counters."
+  },
+  "site.build.cards.counter_player": {
+    "text": "The player",
+    "note": "Rules website, situation constructor: players' cards step: choice of where counters sit: on the player, not a card (e.g. fear)."
+  },
+  "site.build.cards.counters": {
+    "text": "Counters",
+    "note": "Rules website, situation constructor: players' cards step: heading of the counters on the player's cards; a game term."
+  },
+  "site.build.cards.counters_hint": {
+    "text": "Counters sit on the character, an item, a soul or the player. Leave the name empty for plain counters, or name them as the card does, e.g. gold.",
+    "note": "Rules website, situation constructor: players' cards step: hint under the counters heading."
+  },
+  "site.build.cards.counters_title": {
+    "text": "Counters of player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the list of a player's counter entries, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.damage": {
+    "text": "Damage",
+    "note": "Rules website, situation constructor: players' cards step: label of the damage on the player; a game term."
+  },
+  "site.build.cards.damage_hint": {
+    "text": "Damage stays below the character's HP ({hp}) unless the player is dead. HP from cards is not counted.",
+    "note": "Rules website, situation constructor: players' cards step: hint under the damage. hp: the character's printed HP."
+  },
+  "site.build.cards.deactivate": {
+    "text": "{card} is deactivated",
+    "note": "Rules website, situation constructor: players' cards step: name of the check box that makes a card start deactivated, for screen readers. card: the card's name."
+  },
+  "site.build.cards.deactivated": {
+    "text": "deactivated",
+    "note": "Rules website, situation constructor: players' cards step: label of the check box that makes a card start deactivated (turned sideways); a game term."
+  },
+  "site.build.cards.dead": {
+    "text": "Dead",
+    "note": "Rules website, situation constructor: players' cards step: label of the check box that makes the player start dead; a game term."
+  },
+  "site.build.cards.done": {
+    "text": "Done",
+    "note": "Rules website, situation constructor: players' cards step: the add button while its card picker is open; it closes the picker."
+  },
+  "site.build.cards.empty": {
+    "text": "None",
+    "note": "Rules website, situation constructor: players' cards step: shown under a heading (items, hand, souls) that has no card."
+  },
+  "site.build.cards.hand": {
+    "text": "Hand",
+    "note": "Rules website, situation constructor: players' cards step: heading of the loot cards in a player's hand; a game term."
+  },
+  "site.build.cards.hand_add": {
+    "text": "Add a loot card",
+    "note": "Rules website, situation constructor: players' cards step: button that opens the card picker of loot cards for the player's hand."
+  },
+  "site.build.cards.hand_picker": {
+    "text": "Loot cards for player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the card picker of the hand, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.hand_title": {
+    "text": "Hand of player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the list of a player's loot cards in hand, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.hint": {
+    "text": "Pick a player, then set what they have. A card is in one place only, unless the set has more copies of it.",
+    "note": "Rules website, situation constructor: players' cards step: the hint above the step."
+  },
+  "site.build.cards.items": {
+    "text": "Items",
+    "note": "Rules website, situation constructor: players' cards step: heading of a player's items in play; a game term."
+  },
+  "site.build.cards.items_add": {
+    "text": "Add an item",
+    "note": "Rules website, situation constructor: players' cards step: button that opens the card picker of treasure cards for the player's items."
+  },
+  "site.build.cards.items_picker": {
+    "text": "Items for player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the card picker of items, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.numbers": {
+    "text": "Cents and damage",
+    "note": "Rules website, situation constructor: players' cards step: the heading over the player's cents, damage and whether they are dead."
+  },
+  "site.build.cards.seat_option": {
+    "text": "Player {n}: {character}",
+    "note": "Rules website, situation constructor: players' cards step: one choice of the player whose cards show. n: the seat's number; character: the character's name."
+  },
+  "site.build.cards.seat_question": {
+    "text": "Whose cards?",
+    "note": "Rules website, situation constructor: players' cards step: the question above the choice of the player whose cards show."
+  },
+  "site.build.cards.souls": {
+    "text": "Souls",
+    "note": "Rules website, situation constructor: players' cards step: heading of a player's souls; a game term."
+  },
+  "site.build.cards.souls_add": {
+    "text": "Add a soul",
+    "note": "Rules website, situation constructor: players' cards step: button that opens the card picker of soul cards for the player's souls."
+  },
+  "site.build.cards.souls_picker": {
+    "text": "Souls for player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the card picker of souls, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.souls_title": {
+    "text": "Souls of player {n}",
+    "note": "Rules website, situation constructor: players' cards step: name of the list of a player's souls, for screen readers. n: the seat's number."
+  },
+  "site.build.cards.too_many": {
+    "text": "More cards than the set has copies of: {cards}. Remove some.",
+    "note": "Rules website, situation constructor: players' cards step: warning when the players together have a card more often than the set has copies (after raising the player count). cards: the cards' names, comma-separated."
+  },
   "site.build.characters.change": {
     "text": "Change character",
     "note": "Rules website, situation constructor: characters step: button that opens the card picker for a seat that has a character, to pick another."
@@ -4276,6 +4416,10 @@
   "site.build.picker.all_types": {
     "text": "All types",
     "note": "Rules website, situation constructor: card picker: the type filter's choice that shows every type."
+  },
+  "site.build.picker.no_copy": {
+    "text": "No copy left",
+    "note": "Rules website, situation constructor: card picker: note on a card whose every copy the players already have, so it can't be picked."
   },
   "site.build.picker.none": {
     "text": "No card matches.",

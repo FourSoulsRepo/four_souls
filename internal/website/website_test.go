@@ -170,6 +170,51 @@ func TestCardsStartingItems(t *testing.T) {
 	}
 }
 
+// Every card names its copies in its own set (26.7). The expected count
+// comes from the card data, not the engine (CLAUDE.md 5.25): card_db's
+// "copies", e.g. 6 for A Penny! and 1 for The D6 in b2.json.
+func TestCardsCopies(t *testing.T) {
+	db, err := carddb.Load(os.DirFS("../../pkg/card_db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []Card
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), nil)), &got); err != nil {
+		t.Fatal(err)
+	}
+	byRef := map[string]Card{}
+	for _, c := range got {
+		byRef[c.Ref] = c
+	}
+	if n := byRef["a_penny"].Copies; n != 6 {
+		t.Errorf("a_penny has %d copies; b2.json has 6", n)
+	}
+	if n := byRef["the_d6"].Copies; n != 1 {
+		t.Errorf("the_d6 has %d copies; b2.json has 1", n)
+	}
+	checked := 0
+	for _, c := range got {
+		if c.Set != "b2" || c.Front != "" {
+			continue
+		}
+		ref, err := carddb.ParseRef(c.Ref)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, ok := db.Get(ref)
+		if !ok {
+			t.Fatalf("%s is not in the card data", c.Ref)
+		}
+		if c.Copies != max(data.Copies, 1) {
+			t.Errorf("%s has %d copies; card data has %d", c.Ref, c.Copies, data.Copies)
+		}
+		checked++
+	}
+	if checked == 0 {
+		t.Error("no b2 cards")
+	}
+}
+
 // With thumbnails, a card that has one gets its path, as image() takes
 // it (ADR 038 item 3.2); the others stay text cards.
 func TestCardsWithThumbnails(t *testing.T) {

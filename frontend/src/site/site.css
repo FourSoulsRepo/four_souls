@@ -499,6 +499,80 @@ button.example {
   cursor: pointer;
 }
 
+/* Players' cards step (26.7): one seat at a time; a block per zone. */
+.seat-cards {
+  margin-top: 0.75rem;
+}
+
+.seat-cards label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.zone {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.zone h4 {
+  margin: 0 0 0.375rem;
+  font-size: 0.95rem;
+}
+
+.zone .hint {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.zone > button {
+  margin-top: 0.5rem;
+}
+
+.seat-cards .choice {
+  margin-top: 0.75rem;
+  background: var(--bg);
+}
+
+.seat-cards input[type='number'],
+.seat-cards input[type='text'],
+.seat-cards select {
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.seat-cards input[type='number'] {
+  width: 5rem;
+}
+
+.counters {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.counters li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+}
+
+.counters .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Card picker (ADR 038, 10): filters, then a grid of cards. */
 .picker {
   margin-top: 0.75rem;
