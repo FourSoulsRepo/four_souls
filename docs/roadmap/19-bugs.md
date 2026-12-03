@@ -7534,3 +7534,23 @@ Totals by system (235 items):
    2. Fix the server or the test; wait for the exact state (5.16.10).
    3. Check the other limit tests for the same pattern (5.26).
 
+
+### [ ] 19.246 Turn banner pass test fails in a full e2e run
+
+1. Goal: `playback.spec.ts` "a turn starts with its banner; a pass during it is accepted (20.8)" passes every full run.
+2. Report (main session, 2026-12-03, gate for 26.4)
+   1. `make frontend e2e` failed twice in a row; Chromium, seed 114790418.
+   2. 675 passed, 1 failed, both runs.
+   3. `playback.spec.ts:2003`: `waitForFunction` timed out after 5 s.
+   4. It waits for Pass to be live while the turn banner still shows.
+   5. Alone, same seed: 3 of 3 passed.
+   6. Not checked yet on the branch without 26.4.
+   7. 26.4 adds site e2e tests only; it does not touch the app.
+   8. Evidence: `.cache/e2e-evidence/19.246-1/` and `19.246-2/` (not tracked).
+   9. Both logs also show a vite `InvalidStateError`; not yet linked to the failure.
+3. Cause: not found yet.
+4. Tasks:
+   1. Find why Pass is not live while the banner shows, under load.
+   2. Check whether it fails without 26.4's changes.
+   3. Fix the client or the test; wait for the exact state (5.16.10).
+   4. Check other tests that wait on the banner for the same pattern (5.26).
