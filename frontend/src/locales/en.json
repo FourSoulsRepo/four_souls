@@ -4429,6 +4429,10 @@
     "text": "No card matches.",
     "note": "Rules website, situation constructor: card picker: shown when no card matches the search and the type."
   },
+  "site.build.picker.on_table": {
+    "text": "On the table",
+    "note": "Rules website, situation constructor: card picker: note on a card that can't be picked because its only copy is already on the table (a slot, a bonus soul or a deck top)."
+  },
   "site.build.picker.search": {
     "text": "Search by name",
     "note": "Rules website, situation constructor: card picker: label of the name search field."
@@ -4611,6 +4615,182 @@
   "site.build.steps": {
     "text": "Steps",
     "note": "Rules website, situation constructor: name of the breadcrumb list of all steps (for screen readers)."
+  },
+  "site.build.table.bonus_souls": {
+    "text": "Bonus souls",
+    "note": "Rules website, situation constructor: table step: heading of the active bonus souls; a game term."
+  },
+  "site.build.table.bonus_souls_add": {
+    "text": "Add a bonus soul",
+    "note": "Rules website, situation constructor: table step: button that opens the card picker of bonus souls."
+  },
+  "site.build.table.bonus_souls_hint": {
+    "text": "Up to {n} active bonus souls, as a game with bonus souls starts (R-SETUP-06).",
+    "note": "Rules website, situation constructor: table step: hint under the bonus souls. n: how many at most. R-SETUP-06 is a rule ID; keep it."
+  },
+  "site.build.table.bonus_souls_list": {
+    "text": "Active bonus souls",
+    "note": "Rules website, situation constructor: table step: name of the list of the active bonus souls, for screen readers."
+  },
+  "site.build.table.bonus_souls_picker": {
+    "text": "Bonus souls to add",
+    "note": "Rules website, situation constructor: table step: name of the card picker of bonus souls, for screen readers."
+  },
+  "site.build.table.counter_gone": {
+    "text": "This card is gone from the table; these counters are left out.",
+    "note": "Rules website, situation constructor: table step: note on a counter entry whose card was removed from the slots or the bonus souls."
+  },
+  "site.build.table.counters_hint": {
+    "text": "Counters sit on a monster in a slot or an active bonus soul. Leave the name empty for plain counters, or name them as the card does.",
+    "note": "Rules website, situation constructor: table step: hint under the counters heading."
+  },
+  "site.build.table.counters_title": {
+    "text": "Counters on the table",
+    "note": "Rules website, situation constructor: table step: name of the list of counter entries on table cards, for screen readers."
+  },
+  "site.build.table.damage_hint": {
+    "text": "Damage leaves a monster at least 1 HP; the HP counts what the cards in play give.",
+    "note": "Rules website, situation constructor: table step: second part of the hint under the monster slots, after the count."
+  },
+  "site.build.table.damage_hint_printed": {
+    "text": "Damage leaves a monster at least 1 HP of its printed HP; HP from the cards in play could not be counted: {reason}",
+    "note": "Rules website, situation constructor: table step: second part of the hint under the monster slots when the rules engine could not count the HP. reason: the engine's error, in English."
+  },
+  "site.build.table.damage_of": {
+    "text": "Damage on {card}",
+    "note": "Rules website, situation constructor: table step: name of the damage choice of one monster, for screen readers. card: the monster's name."
+  },
+  "site.build.table.deck.loot": {
+    "text": "Loot deck",
+    "note": "Rules website, situation constructor: table step: name of the loot deck; a game term. Used alone and inside other lines."
+  },
+  "site.build.table.deck.monster": {
+    "text": "Monster deck",
+    "note": "Rules website, situation constructor: table step: name of the monster deck; a game term. Used alone and inside other lines."
+  },
+  "site.build.table.deck.treasure": {
+    "text": "Treasure deck",
+    "note": "Rules website, situation constructor: table step: name of the treasure deck; a game term. Used alone and inside other lines."
+  },
+  "site.build.table.deck_add": {
+    "text": "Put a card on the {deck}",
+    "note": "Rules website, situation constructor: table step: button that opens the card picker of a deck's cards, to put one under the cards already set on top. deck: the deck's name, e.g. Treasure deck."
+  },
+  "site.build.table.deck_list": {
+    "text": "Top of the {deck}, top first",
+    "note": "Rules website, situation constructor: table step: name of the list of the cards on top of a deck, for screen readers. deck: the deck's name."
+  },
+  "site.build.table.deck_picker": {
+    "text": "Cards of the {deck}",
+    "note": "Rules website, situation constructor: table step: name of the card picker of a deck's cards, for screen readers. deck: the deck's name."
+  },
+  "site.build.table.deck_shuffled": {
+    "text": "Shuffled; no card set on top.",
+    "note": "Rules website, situation constructor: table step: shown under a deck that has no card put on top."
+  },
+  "site.build.table.decks": {
+    "text": "Deck tops",
+    "note": "Rules website, situation constructor: table step: heading of the cards put on top of the decks."
+  },
+  "site.build.table.decks_hint": {
+    "text": "Cards on top of each deck, top first. The rest of the deck is the other cards of the set, shuffled.",
+    "note": "Rules website, situation constructor: table step: hint under the deck tops heading."
+  },
+  "site.build.table.down": {
+    "text": "Down",
+    "note": "Rules website, situation constructor: table step: button that moves a card one place away from the top of the deck."
+  },
+  "site.build.table.down_label": {
+    "text": "Move {card} down",
+    "note": "Rules website, situation constructor: table step: name of the Down button, for screen readers. card: the card's name."
+  },
+  "site.build.table.full": {
+    "text": "Every slot is taken; remove a card to add another.",
+    "note": "Rules website, situation constructor: table step: shown instead of the card picker when a list has as many cards as it takes."
+  },
+  "site.build.table.hint": {
+    "text": "Set the cards no player controls: the slots, the active bonus souls, the top of each deck and the next dice rolls. A card is in one place only, unless the set has more copies of it.",
+    "note": "Rules website, situation constructor: table step: the hint above the step."
+  },
+  "site.build.table.monsters": {
+    "text": "Monster slots",
+    "note": "Rules website, situation constructor: table step: heading of the monsters in the monster slots; a game term."
+  },
+  "site.build.table.monsters_add": {
+    "text": "Add a monster",
+    "note": "Rules website, situation constructor: table step: button that opens the card picker of monsters for the monster slots."
+  },
+  "site.build.table.monsters_hint": {
+    "text": "Up to {n}, one per slot, as a game starts (R-SETUP-04).",
+    "note": "Rules website, situation constructor: table step: hint under the monster slots. n: how many monsters at most. R-SETUP-04 is a rule ID; keep it."
+  },
+  "site.build.table.monsters_list": {
+    "text": "Monsters in the slots",
+    "note": "Rules website, situation constructor: table step: name of the list of the monsters in the slots, for screen readers."
+  },
+  "site.build.table.monsters_picker": {
+    "text": "Monsters for the slots",
+    "note": "Rules website, situation constructor: table step: name of the card picker of monsters, for screen readers."
+  },
+  "site.build.table.roll": {
+    "text": "Roll {n}",
+    "note": "Rules website, situation constructor: table step: name of one dice result's choice, for screen readers. n: its place in the list, from 1."
+  },
+  "site.build.table.roll_remove": {
+    "text": "Remove roll {n}",
+    "note": "Rules website, situation constructor: table step: name of the Remove button of one dice result, for screen readers. n: its place in the list, from 1."
+  },
+  "site.build.table.rolls": {
+    "text": "Dice rolls",
+    "note": "Rules website, situation constructor: table step: heading of the next dice results."
+  },
+  "site.build.table.rolls_add": {
+    "text": "Add a roll",
+    "note": "Rules website, situation constructor: table step: button that adds a dice result at the end of the list."
+  },
+  "site.build.table.rolls_hint": {
+    "text": "The next dice results, in order, each 1 to 6. Any die rolled after them is random.",
+    "note": "Rules website, situation constructor: table step: hint under the dice rolls heading."
+  },
+  "site.build.table.rolls_list": {
+    "text": "Dice rolls, in order",
+    "note": "Rules website, situation constructor: table step: name of the list of dice results, for screen readers."
+  },
+  "site.build.table.shop": {
+    "text": "Shop slots",
+    "note": "Rules website, situation constructor: table step: heading of the items in the shop slots; a game term."
+  },
+  "site.build.table.shop_add": {
+    "text": "Add a shop item",
+    "note": "Rules website, situation constructor: table step: button that opens the card picker of treasure cards for the shop slots."
+  },
+  "site.build.table.shop_hint": {
+    "text": "Up to {n}, one per slot, as a game starts (R-SETUP-03).",
+    "note": "Rules website, situation constructor: table step: hint under the shop slots. n: how many items at most. R-SETUP-03 is a rule ID; keep it."
+  },
+  "site.build.table.shop_list": {
+    "text": "Items in the shop",
+    "note": "Rules website, situation constructor: table step: name of the list of the shop items, for screen readers."
+  },
+  "site.build.table.shop_picker": {
+    "text": "Items for the shop",
+    "note": "Rules website, situation constructor: table step: name of the card picker of shop items, for screen readers."
+  },
+  "site.build.table.slots": {
+    "text": "Slots and bonus souls",
+    "note": "Rules website, situation constructor: table step: heading of the cards in the monster and shop slots and the active bonus souls."
+  },
+  "site.build.table.too_many": {
+    "text": "More cards than the set has copies of: {cards}. Remove some here or on Players' cards.",
+    "note": "Rules website, situation constructor: table step: warning when the table and the players together have a card more often than the set has copies (after raising the player count). cards: the cards' names, comma-separated."
+  },
+  "site.build.table.up": {
+    "text": "Up",
+    "note": "Rules website, situation constructor: table step: button that moves a card one place toward the top of the deck."
+  },
+  "site.build.table.up_label": {
+    "text": "Move {card} up",
+    "note": "Rules website, situation constructor: table step: name of the Up button, for screen readers. card: the card's name."
   },
   "site.build.title": {
     "text": "Build a situation",

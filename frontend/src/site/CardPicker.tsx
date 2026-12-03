@@ -7,7 +7,7 @@ import { iconText, textParts } from '../cards';
 import { language, t } from '../i18n';
 import type { Loaded, SiteCard } from './engine';
 import { thumbnailURL } from './images';
-import { pickable, pickerTypes } from './picker';
+import { pickable, pickerTypes, type Fits } from './picker';
 
 interface Props {
   loaded: Loaded;
@@ -19,15 +19,17 @@ interface Props {
   picked?: string;
   // taken are cards that can't be picked here, each with a short note.
   taken?: ReadonlyMap<string, string>;
+  // fits narrows the cards of those types further, e.g. to one deck's.
+  fits?: Fits;
   onPick: (ref: string) => void;
 }
 
-export function CardPicker({ loaded, types, label, picked, taken, onPick }: Props) {
+export function CardPicker({ loaded, types, label, picked, taken, fits, onPick }: Props) {
   const [type, setType] = useState('');
   const [query, setQuery] = useState('');
   const lang = language();
-  const shownTypes = pickerTypes(loaded.cards, types);
-  const cards = pickable(loaded.cards, types, { type, query }, lang);
+  const shownTypes = pickerTypes(loaded.cards, types, fits);
+  const cards = pickable(loaded.cards, types, { type, query }, lang, fits);
 
   return (
     <section className="picker" aria-label={label}>

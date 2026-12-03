@@ -87,6 +87,12 @@ Use options 1, 5 and 7.
       1. The engine counts it, with the HP of cards in play.
       2. The page never copies a card's effect.
       3. The seats' damage is left out; it does not change max HP.
+   8. `monsterHP(payload)`: each monster slot card's max HP (26.8).
+      1. In `setup.monsters` order; the engine counts it.
+      2. A room's "Monsters have +1{HP}" counts; the page copies no effect.
+      3. `setup.monster_damage` is left out.
+   9. `cards()` names the deck a card is shuffled into: `deck` (26.8).
+      1. From the engine's card kind; none for a starting item.
 4. Size budgets
    1. Without images: 3 MB gzip, as ADR 026 item 10.
    2. With images: 6 MB gzip.

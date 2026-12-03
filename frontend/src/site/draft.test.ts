@@ -2,26 +2,40 @@ import { describe, expect, it } from 'vitest';
 import {
   addCard,
   addCounter,
+  addDeckCard,
+  addRoll,
+  addSlotCard,
+  addTableCounter,
   buildPayload,
   canDeclare,
   cardCounts,
   decodeDraft,
   encodeDraft,
   fitDamage,
+  fitMonsterDamage,
   holderOf,
   maxDamage,
+  maxMonsterDamage,
   minCount,
+  moveDeckCard,
   overCopies,
   readDraft,
   removeCard,
   removeCounter,
+  removeDeckCard,
   removeItem,
+  removeRoll,
+  removeSlotCard,
+  removeTableCounter,
   setCents,
   setCharacter,
   setCounter,
   setDamage,
   setDead,
   setDeactivated,
+  setMonsterDamage,
+  setRoll,
+  setTableCounter,
   stepDone,
   stepNeeds,
   stepOpen,
@@ -425,5 +439,170 @@ describe("players' cards (26.7)", () => {
     expect(stepDone('cards', two2, copiesOf)).toBe(true);
     // Later steps need only Characters (ADR 038, 9.4).
     expect(stepOpen('table', d)).toBe(true);
+  });
+});
+
+// The Table step (26.8): the cards no player controls. Field names and
+// forms from the wiki Situation-payload Fields; slot counts from the
+// rules: 2 monster slots (R-SETUP-04), 2 shop slots (R-SETUP-03), 3
+// active bonus souls (R-SETUP-06).
+describe('table (26.8)', () => {
+  const two: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, { character: 'maggy' }] };
+
+  it('an old link without the table fields decodes as before; the payload has none', async () => {
+    const old = await encodePayload(JSON.stringify(two));
+    expect(await decodeDraft(old)).toEqual(two);
+    expect(Object.keys(buildPayload(two).setup)).toEqual(['players']);
+  });
+
+  it('the table fields round-trip; wrong values are left out', async () => {
+    const d: Draft = {
+      ...two,
+      monsters: ['fly', 'big_spider'],
+      shop: ['boomerang'],
+      bonusSouls: ['soul_of_greed'],
+      monsterDamage: { big_spider: 2 },
+      tableCounters: [{ card: 'fly', name: 'level', count: 1 }],
+      decks: { monster: ['chest', 'monstro'], loot: ['bomb'] },
+      rolls: [6, 1],
+    };
+    expect(await decodeDraft(await encodeDraft(d))).toEqual(d);
+    expect(
+      readDraft({
+        monsters: ['a', 'b', 'c', 1],
+        shop: 'x',
+        bonusSouls: ['', 'soul_of_greed'],
+        monsterDamage: { fly: 0, gaper: 1.5, big_spider: 2, '': 1, dip: 'x' },
+        tableCounters: [{ card: 'fly', count: 0 }, { card: 'fly', count: 3 }],
+        decks: { treasure: ['boomerang', 2], room: ['red_champions'], loot: 'bomb' },
+        rolls: [0, 1, 6, 7, 2.5, '3'],
+      }),
+    ).toEqual({
+      monsters: ['a', 'b'],
+      bonusSouls: ['soul_of_greed'],
+      monsterDamage: { big_spider: 2 },
+      tableCounters: [{ card: 'fly', count: 3 }],
+      decks: { treasure: ['boomerang'] },
+      rolls: [1, 6],
+    });
+  });
+
+  it('each field goes into the payload as the wiki Fields name it', () => {
+    let d = addSlotCard(two, 'monsters', 'fly');
+    d = addSlotCard(d, 'monsters', 'big_spider');
+    d = addSlotCard(d, 'shop', 'boomerang');
+    d = addSlotCard(d, 'bonusSouls', 'soul_of_greed');
+    d = setMonsterDamage(d, 'big_spider', 2);
+    d = addTableCounter(d, { card: 'soul_of_greed', count: 5 });
+    d = addTableCounter(d, { card: 'fly', name: ' level ', count: 1 });
+    d = addDeckCard(addDeckCard(d, 'loot', 'bomb'), 'loot', 'a_penny');
+    d = addDeckCard(d, 'monster', 'chest');
+    d = addRoll(addRoll(d, 6), 1);
+    const setup = buildPayload(d).setup;
+    delete setup.players;
+    expect(setup).toEqual({
+      monsters: ['fly', 'big_spider'],
+      shop: ['boomerang'],
+      bonus_souls: ['soul_of_greed'],
+      monster_damage: { big_spider: 2 },
+      counters: [
+        { card: 'soul_of_greed', count: 5 },
+        { card: 'fly', name: 'level', count: 1 },
+      ],
+      decks: { loot: ['bomb', 'a_penny'], monster: ['chest'] },
+      rolls: [6, 1],
+    });
+  });
+
+  it('a slot list takes as many cards as a game starts with', () => {
+    let d = addSlotCard(addSlotCard(two, 'monsters', 'fly'), 'monsters', 'dip');
+    expect(addSlotCard(d, 'monsters', 'pooter')).toBe(d);
+    d = addSlotCard(addSlotCard(addSlotCard(two, 'bonusSouls', 'a'), 'bonusSouls', 'b'), 'bonusSouls', 'c');
+    expect(addSlotCard(d, 'bonusSouls', 'd').bonusSouls).toEqual(['a', 'b', 'c']);
+    expect(addSlotCard(addSlotCard(addSlotCard(two, 'shop', 'a'), 'shop', 'b'), 'shop', 'c').shop).toEqual(['a', 'b']);
+  });
+
+  it('a removed monster drops its damage and counters from the payload; the draft keeps them', () => {
+    let d = addSlotCard(addSlotCard(two, 'monsters', 'fly'), 'monsters', 'big_spider');
+    d = setMonsterDamage(d, 'big_spider', 1);
+    d = addTableCounter(d, { card: 'big_spider', count: 2 });
+    d = removeSlotCard(d, 'monsters', 1);
+    expect(d.monsters).toEqual(['fly']);
+    expect(buildPayload(d).setup.monster_damage).toBeUndefined();
+    expect(buildPayload(d).setup.counters).toBeUndefined();
+    expect(d.monsterDamage).toEqual({ big_spider: 1 });
+    expect(d.tableCounters).toEqual([{ card: 'big_spider', count: 2 }]);
+    // Back in a slot, they come back.
+    expect(buildPayload(addSlotCard(d, 'monsters', 'big_spider')).setup.monster_damage).toEqual({ big_spider: 1 });
+    // The last card out leaves no empty list.
+    expect(removeSlotCard(d, 'monsters', 0).monsters).toBeUndefined();
+  });
+
+  it('a shop item holds no counters (wiki Situation-payload, setup.counters)', () => {
+    const d = addTableCounter(addSlotCard(two, 'shop', 'boomerang'), { card: 'boomerang', count: 1 });
+    expect(buildPayload(d).setup.counters).toBeUndefined();
+  });
+
+  it('counters change and go', () => {
+    let d = addTableCounter(addSlotCard(two, 'monsters', 'fly'), { card: 'fly', count: 1 });
+    d = setTableCounter(d, 0, { card: 'fly', count: 4 });
+    expect(buildPayload(d).setup.counters).toEqual([{ card: 'fly', count: 4 }]);
+    expect(removeTableCounter(d, 0).tableCounters).toBeUndefined();
+  });
+
+  it('monster damage leaves at least 1 HP (wiki Situation-payload, monster_damage)', () => {
+    expect(maxMonsterDamage(3)).toBe(2);
+    expect(maxMonsterDamage(1)).toBe(0);
+    expect(setMonsterDamage({ monsterDamage: { fly: 1 } }, 'fly', 0)).toEqual({});
+    const d = setMonsterDamage(addSlotCard(two, 'monsters', 'big_spider'), 'big_spider', 2);
+    expect(fitMonsterDamage(d, () => 3)).toBe(d);
+    expect(fitMonsterDamage(d, () => 2).monsterDamage).toEqual({ big_spider: 1 });
+    // An HP the engine did not give keeps the damage.
+    expect(fitMonsterDamage(d, () => undefined)).toBe(d);
+  });
+
+  it('deck tops: top first, moved up and down, removed', () => {
+    let d = addDeckCard(addDeckCard(addDeckCard(two, 'treasure', 'a'), 'treasure', 'b'), 'treasure', 'c');
+    expect(d.decks).toEqual({ treasure: ['a', 'b', 'c'] });
+    d = moveDeckCard(d, 'treasure', 2, -1);
+    expect(d.decks?.treasure).toEqual(['a', 'c', 'b']);
+    d = moveDeckCard(d, 'treasure', 0, 1);
+    expect(d.decks?.treasure).toEqual(['c', 'a', 'b']);
+    expect(moveDeckCard(d, 'treasure', 0, -1)).toBe(d);
+    expect(moveDeckCard(d, 'treasure', 2, 1)).toBe(d);
+    d = removeDeckCard(removeDeckCard(removeDeckCard(d, 'treasure', 1), 'treasure', 0), 'treasure', 0);
+    expect(d.decks).toBeUndefined();
+    expect(buildPayload(d).setup.decks).toBeUndefined();
+  });
+
+  it('rolls: in order, each 1 to 6 (R-DICE-01)', () => {
+    let d = addRoll(addRoll(two, 1), 1);
+    d = setRoll(d, 1, 6);
+    expect(buildPayload(d).setup.rolls).toEqual([1, 6]);
+    d = removeRoll(d, 0);
+    expect(d.rolls).toEqual([6]);
+    expect(removeRoll(d, 0).rolls).toBeUndefined();
+  });
+
+  it('copies count the seats and the table together; each step marks its own cards', () => {
+    // b2.json copies: The D6 1, Bomb 4, Fly 1.
+    const copiesOf = (ref: string) => (ref === 'bomb' ? 4 : 1);
+    let d = addDeckCard(two, 'treasure', 'the_d6');
+    expect([...cardCounts(d)]).toEqual([['the_d6', 2]]);
+    expect(overCopies(d, copiesOf)).toEqual(['the_d6']);
+    expect(stepProblem('table', d, copiesOf)).toBe(true);
+    expect(stepProblem('cards', d, copiesOf)).toBe(true);
+    expect(stepDone('table', d, copiesOf)).toBe(false);
+    // A card only the table has twice marks the Table step alone.
+    d = addSlotCard(addDeckCard(two, 'monster', 'fly'), 'monsters', 'fly');
+    expect(stepProblem('table', d, copiesOf)).toBe(true);
+    expect(stepProblem('cards', d, copiesOf)).toBe(false);
+    expect(holderOf(d, 'fly')).toBeUndefined();
+    d = addDeckCard(addDeckCard(two, 'loot', 'bomb'), 'loot', 'bomb');
+    expect(stepDone('table', d, copiesOf)).toBe(true);
+    // Without the card data the step can't tell.
+    expect(stepDone('table', addDeckCard(two, 'treasure', 'the_d6'))).toBe(true);
+    // Later steps still need only Characters (ADR 038, 9.4).
+    expect(stepOpen('stack', addDeckCard(two, 'treasure', 'the_d6'))).toBe(true);
   });
 });

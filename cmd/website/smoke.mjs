@@ -82,5 +82,14 @@ assert.deepEqual(hp, [3, 2]);
 assert.ok(JSON.parse(api.hp('not json')).error);
 assert.ok(JSON.parse(api.hp()).error);
 
+// Monster HP (26.8): Fly's HP stat is 1, Big Spider's 3 (b2.json);
+// Red Champions (r.json) says "Monsters have +1{HP}".
+const players = [{ character: 'isaac' }, { character: 'maggy' }];
+assert.deepEqual(JSON.parse(api.monsterHP(JSON.stringify({ sets: ['b2'], setup: { players, monsters: ['fly', 'big_spider'] } }))), [1, 3]);
+assert.deepEqual(JSON.parse(api.monsterHP(JSON.stringify({ sets: ['b2', 'r'], setup: { players, monsters: ['fly'], rooms: ['red_champions'] } }))), [2]);
+assert.ok(JSON.parse(api.monsterHP('not json')).error);
+assert.ok(JSON.parse(api.monsterHP()).error);
+assert.ok(cards.some((c) => c.ref === 'fly' && c.deck === 'monster'));
+
 console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, ${withImage.length} thumbnails, sets ${sets.join(' ')}: ok`);
 process.exit(0);

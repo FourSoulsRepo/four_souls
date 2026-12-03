@@ -35,8 +35,9 @@ func SetsJSON() string { return encode(Sets) }
 // nil in a build without images, and every card shows as text.
 // A card with a thumbnail has image "<set>/<file>", the path Image
 // takes; images is always empty: the site has English thumbnails only.
-// A character names its starting item (26.5), and every card its copies
-// in its set (26.7), from the engine's cards.
+// A character names its starting item (26.5), every card its copies in
+// its set (26.7), and a card that is shuffled into a deck that deck
+// (26.8), from the engine's cards.
 func Cards(fsys, thumbs fs.FS) string {
 	var langs []carddb.Lang
 	if thumbs != nil {
@@ -47,7 +48,7 @@ func Cards(fsys, thumbs fs.FS) string {
 	if err != nil {
 		return failure(err)
 	}
-	starting, copies, err := engineFacts()
+	facts, err := engineFacts()
 	if err != nil {
 		return failure(err)
 	}
@@ -58,7 +59,8 @@ func Cards(fsys, thumbs fs.FS) string {
 		}
 		c.Image = strings.TrimPrefix(c.Image, cardinfo.ImagePrefix+string(carddb.English)+"/")
 		c.Images = map[string]string{}
-		out = append(out, Card{CardInfo: c, StartingItem: starting[c.Ref], Copies: copies[c.Ref]})
+		f := facts[c.Ref]
+		out = append(out, Card{CardInfo: c, StartingItem: f.StartingItem, Copies: f.Copies, Deck: f.Deck})
 	}
 	return encode(out)
 }
@@ -75,25 +77,39 @@ type Card struct {
 	// at least 1); a reprint in another set is not counted. The
 	// constructor puts no card in more places than that (26.7).
 	Copies int `json:"copies,omitempty"`
+	// Deck is the deck the card is shuffled into: "treasure", "loot",
+	// "monster" or "room" (R-ZONE-04); none for a card of no deck and
+	// for one that starts outside the game, as a starting item
+	// (CardDef.Outside). setup.decks takes only that deck's cards (26.8).
+	Deck string `json:"deck,omitempty"`
 }
 
-// engineFacts maps each character of Sets to its starting item, as the
-// engine deals it (CardDef.StartingItem), and each card to its copies.
-func engineFacts() (starting map[string]string, copies map[string]int, err error) {
-	starting, copies = map[string]string{}, map[string]int{}
+// cardFacts are what the engine knows of a card beyond its data.
+type cardFacts struct {
+	StartingItem string
+	Copies       int
+	Deck         string
+}
+
+// engineFacts maps each card of Sets to its facts: a character's
+// starting item, as the engine deals it (CardDef.StartingItem), its
+// copies and its deck.
+func engineFacts() (map[string]cardFacts, error) {
+	facts := map[string]cardFacts{}
 	for _, code := range Sets {
 		s, ok := cards.Find(code)
 		if !ok {
-			return nil, nil, fmt.Errorf("unknown card set %q", code)
+			return nil, fmt.Errorf("unknown card set %q", code)
 		}
 		for _, d := range s.Cards {
-			if d.StartingItem != "" {
-				starting[string(d.Ref)] = string(d.StartingItem)
+			f := cardFacts{StartingItem: string(d.StartingItem), Copies: max(d.Copies, 1)}
+			if deck, ok := d.Kind.Deck(); ok && !d.Outside {
+				f.Deck = deck.String()
 			}
-			copies[string(d.Ref)] = max(d.Copies, 1)
+			facts[string(d.Ref)] = f
 		}
 	}
-	return starting, copies, nil
+	return facts, nil
 }
 
 // Image is the thumbnail at path, as in a card's image: "b2/<id>.webp".
@@ -179,6 +195,35 @@ func HP(payload string) string {
 	hp := make([]int, len(g.Players))
 	for i := range g.Players {
 		hp[i] = g.PlayerHP(engine.PlayerID(i))
+	}
+	return encode(hp)
+}
+
+// MonsterHP is the max HP of the card in each monster slot once the
+// payload's table is set up, as JSON: one number per setup.monsters
+// entry, in slot order (26.8). The engine counts it, with what the cards
+// in play give (a room's "Monsters have +1{HP}"), so the page never
+// copies a card's effect. setup.monster_damage is left out: it does not
+// change max HP, and the constructor asks this to know how much fits.
+func MonsterHP(payload string) string {
+	sets, err := siteSets()
+	if err != nil {
+		return failure(err)
+	}
+	var s engine.Situation
+	if err = json.Unmarshal([]byte(payload), &s); err != nil {
+		return failure(fmt.Errorf("situation: %w", err))
+	}
+	s.Setup.MonsterDamage = nil
+	g, err := engine.BuildTable(s.Setup, sets...)
+	if err != nil {
+		return failure(err)
+	}
+	hp := make([]int, len(g.Monsters))
+	for i, slot := range g.Monsters {
+		if id, ok := slot.TopOf(); ok {
+			hp[i] = g.HP(id)
+		}
 	}
 	return encode(hp)
 }

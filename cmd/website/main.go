@@ -32,6 +32,12 @@ func main() {
 			}
 			return website.HP(args.Index(0).String())
 		}),
+		"monsterHP": export(func(args js.Value) string {
+			if args.Length() < 1 || args.Index(0).Type() != js.TypeString {
+				return `{"error":"monsterHP needs the payload as a string"}`
+			}
+			return website.MonsterHP(args.Index(0).String())
+		}),
 		"notice": export(func(js.Value) string { return website.Notice() }),
 	}
 	js.Global().Set("fourSouls", js.ValueOf(api))

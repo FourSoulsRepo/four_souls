@@ -668,3 +668,192 @@ test("the players' cards step fits a phone", async ({ browser }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(page, 'site-build-cards-phone');
 });
+
+// The Table step (26.8, ADR 038 item 8.5): the cards no player controls.
+// Monster and shop slots, bonus souls, damage and counters on them, deck
+// tops and dice rolls; each field's payload is as the wiki
+// Situation-payload Fields name it, and the engine accepts it.
+test('each table field goes into the payload; the engine accepts it', async ({ page }) => {
+  const seats = [
+    { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
+    { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] },
+  ];
+  const region = (key: string, values?: Record<string, string | number>) => page.getByRole('region', { name: en(key, values) });
+  const button = (key: string, values?: Record<string, string | number>) => page.getByRole('button', { name: en(key, values), exact: true });
+  const done = () => button('site.build.cards.done').click();
+  const card = (picker: ReturnType<typeof region>, name: string) => picker.getByRole('button', { name, exact: true });
+  const setup = async () => {
+    const s = buildPayload(await draftOf(page)).setup;
+    delete s.players;
+    return s;
+  };
+
+  await page.goto(`${site}#/en/build/table/${await encodeDraft({ players: 2, seats })}`);
+  await expect(page.getByRole('heading', { name: en('site.build.step.table'), level: 2 })).toBeVisible();
+
+  // Monster slots: monsters only. Chest is an event, a monster-deck card
+  // without a stat block, so it is no monster in a slot (R-CARD-09).
+  await button('site.build.table.monsters_add').click();
+  const monsters = region('site.build.table.monsters_picker');
+  await expect(card(monsters, 'Chest')).toHaveCount(0);
+  await card(monsters, 'Fly').click();
+  await card(monsters, 'Big Spider').click();
+  // A game starts with 2 monster slots (R-SETUP-04): no third.
+  await expect(monsters).toHaveCount(0);
+  await expect(page.getByText(en('site.build.table.full'))).toBeVisible();
+  await done();
+  await expect(button('site.build.table.monsters_add')).toBeDisabled();
+
+  // Damage leaves a monster at least 1 HP (wiki Situation-payload,
+  // monster_damage): Fly's HP is 1 and Big Spider's 3 (b2.json).
+  await expect(page.getByLabel(en('site.build.table.damage_of', { card: 'Fly' })).locator('option')).toHaveText(['0']);
+  const spider = page.getByLabel(en('site.build.table.damage_of', { card: 'Big Spider' }));
+  await expect(spider.locator('option')).toHaveText(['0', '1', '2']);
+  await spider.selectOption('2');
+
+  // Shop: treasure deck cards. The D6 is Isaac's starting item, which
+  // comes with him, not from the deck (R-SETUP-07); Yum Heart is Maggy's.
+  await button('site.build.table.shop_add').click();
+  const shop = region('site.build.table.shop_picker');
+  await expect(card(shop, 'The D6')).toHaveCount(0);
+  await card(shop, 'Boomerang').click();
+  await done();
+
+  await button('site.build.table.bonus_souls_add').click();
+  await card(region('site.build.table.bonus_souls_picker'), 'Soul Of Greed').click();
+  await done();
+
+  await button('site.build.cards.counter_add').click();
+  const counter = page.getByRole('list', { name: en('site.build.table.counters_title') }).getByRole('listitem').first();
+  await counter.getByLabel(en('site.build.cards.counter_card')).selectOption('soul_of_greed');
+  await counter.getByLabel(en('site.build.cards.counter_count')).fill('2');
+
+  // Deck tops, top first. Ambush! (an event) and Monstro are monster
+  // deck cards; Fly has one copy (b2.json), so on the table it is off in
+  // another list.
+  await button('site.build.table.deck_add', { deck: en('site.build.table.deck.monster') }).click();
+  const monsterDeck = region('site.build.table.deck_picker', { deck: en('site.build.table.deck.monster') });
+  await expect(card(monsterDeck, 'Fly')).toBeDisabled();
+  await expect(card(monsterDeck, 'Fly')).toContainText(en('site.build.picker.on_table'));
+  await card(monsterDeck, 'Ambush!').click();
+  await card(monsterDeck, 'Monstro').click();
+  await done();
+  await page.getByRole('button', { name: en('site.build.table.up_label', { card: 'Monstro' }) }).click();
+  await expect(page.getByRole('list', { name: en('site.build.table.deck_list', { deck: en('site.build.table.deck.monster') }) }).getByRole('listitem')).toHaveText([
+    startsWith('Monstro'),
+    startsWith('Ambush!'),
+  ]);
+  await button('site.build.table.deck_add', { deck: en('site.build.table.deck.loot') }).click();
+  const lootDeck = region('site.build.table.deck_picker', { deck: en('site.build.table.deck.loot') });
+  await expect(card(lootDeck, 'Boomerang')).toHaveCount(0);
+  await lootDeck.getByRole('searchbox', { name: en('site.build.picker.search') }).fill('bomb');
+  await card(lootDeck, 'Bomb!').click();
+  await done();
+
+  // Rolls: in order, each 1 to 6 (R-DICE-01).
+  await button('site.build.table.rolls_add').click();
+  await button('site.build.table.rolls_add').click();
+  await page.getByLabel(en('site.build.table.roll', { n: 1 }), { exact: true }).selectOption('6');
+  await expect(page.getByLabel(en('site.build.table.roll', { n: 2 }), { exact: true }).locator('option')).toHaveText(['1', '2', '3', '4', '5', '6']);
+  await page.evaluate(() => {
+    document.querySelector('.crumbs')?.scrollIntoView();
+  });
+  await shot(page, 'site-build-table');
+
+  // The wiki Situation-payload Fields: slot lists of refs, damage by
+  // ref, counters {card, count}, deck tops by deck name, rolls.
+  const want = {
+    monsters: ['fly', 'big_spider'],
+    shop: ['boomerang'],
+    bonus_souls: ['soul_of_greed'],
+    monster_damage: { big_spider: 2 },
+    counters: [{ card: 'soul_of_greed', count: 2 }],
+    decks: { loot: ['bomb'], monster: ['monstro', 'ambush'] },
+    rolls: [6, 1],
+  };
+  await expect.poll(setup).toEqual(want);
+
+  // The engine builds that table. The active player can't pass in the
+  // open action phase (R-TURN-09), so the move is refused and the table
+  // is as set up: Big Spider has 3 HP (b2.json), 1 left with 2 damage;
+  // Fly 1. The decks' tops are as put, top first.
+  const payload = {
+    ...buildPayload(await draftOf(page)),
+    action: { player: 0, kind: 'pass' },
+    expect: {
+      allowed: false,
+      rule: 'R-TURN-09',
+      monsters: [
+        { slot: 1, card: 'fly', damage: 0, hp: 1 },
+        { slot: 2, card: 'big_spider', damage: 2, hp: 1 },
+      ],
+      counters: [{ card: 'soul_of_greed', count: 2 }],
+      decks: { loot: ['bomb'], monster: ['monstro', 'ambush'] },
+    },
+  };
+  const answer = await checkIn(page, payload);
+  expect(answer.error, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.mismatch, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.matches).toBe(true);
+
+  // Back, forward and a reload keep every answer.
+  await button('site.build.back').click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.cards'), level: 2 })).toBeVisible();
+  await button('site.build.next').click();
+  await expect(spider).toHaveValue('2');
+  await page.reload();
+  await expect(page.getByLabel(en('site.build.table.roll', { n: 1 }), { exact: true })).toHaveValue('6');
+  expect(await setup()).toEqual(want);
+
+  // Big Spider out of its slot: its damage leaves the payload; the
+  // draft keeps it.
+  await page.getByRole('button', { name: en('site.build.items.remove', { card: 'Big Spider' }) }).click();
+  await expect.poll(async () => (await setup()).monster_damage).toBeUndefined();
+  expect((await draftOf(page)).monsterDamage).toEqual({ big_spider: 2 });
+});
+
+// Copies (26.7, 26.8): a card is in one place only, unless its set has
+// more copies; the count covers the seats and the table. Boomerang and
+// Fly have one copy each (b2.json).
+test('a card a player has is off on the table; a raised count over the copies marks Table', async ({ page }) => {
+  const seats = [{ character: 'isaac', items: ['boomerang'] }, { character: 'maggy' }, { character: 'cain', items: ['boomerang'] }];
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  await page.goto(`${site}#/en/build/table/${await encodeDraft({ players: 2, seats })}`);
+  await page.getByRole('button', { name: en('site.build.table.shop_add'), exact: true }).click();
+  const shop = page.getByRole('region', { name: en('site.build.table.shop_picker') });
+  await expect(shop.getByRole('button', { name: 'Boomerang', exact: true })).toBeDisabled();
+  await expect(shop.getByRole('button', { name: 'Boomerang', exact: true })).toContainText(en('site.build.picker.taken', { n: 1 }));
+
+  // Seat 3 is beyond the count; with 3 players its Boomerang is a second
+  // one. A card on the table and at a seat marks both steps.
+  await page.goto(`${site}#/en/build/table/${await encodeDraft({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain', items: ['boomerang'] }], shop: ['boomerang'] })}`);
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.table')) })).not.toContainText(en('site.build.needs_answer'));
+  await crumbs.getByRole('link', { name: en('site.build.step.players'), exact: true }).click();
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 3 }) }).check();
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.table')) })).toContainText(en('site.build.needs_answer'));
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.cards')) })).toContainText(en('site.build.needs_answer'));
+  await crumbs.getByRole('link', { name: startsWith(en('site.build.step.table')) }).click();
+  await expect(page.getByText(en('site.build.table.too_many', { cards: 'Boomerang' }))).toBeVisible();
+  // Later steps need only Characters (ADR 038, 9.4).
+  await expect(page.getByRole('button', { name: en('site.build.next') })).toBeEnabled();
+});
+
+test('the table step fits a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const draft = {
+    players: 2,
+    seats: [{ character: 'isaac' }, { character: 'maggy' }],
+    monsters: ['fly', 'big_spider'],
+    monsterDamage: { big_spider: 1 },
+    shop: ['boomerang'],
+    tableCounters: [{ card: 'fly', count: 1 }],
+    decks: { monster: ['monstro', 'chest'] },
+    rolls: [6, 1],
+  };
+  await page.goto(`${site}#/en/build/table/${await encodeDraft(draft)}`);
+  await page.getByRole('button', { name: en('site.build.table.bonus_souls_add'), exact: true }).click();
+  await expect(page.getByRole('region', { name: en('site.build.table.bonus_souls_picker') }).getByRole('button', { name: 'Soul Of Greed', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, 'site-build-table-phone');
+});

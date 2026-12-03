@@ -80,10 +80,44 @@ export const defaultCount = 1;
 // maxCount is the highest count the step offers; the rules set none.
 export const maxCount = 9;
 
+// slots are the Table step's lists of cards in play that no player
+// controls (26.8): the monster slots, the shop slots and the active
+// bonus souls, as the payload's monsters, shop and bonus_souls.
+export const slots = ['monsters', 'shop', 'bonusSouls'] as const;
+export type SlotId = (typeof slots)[number];
+
+// maxSlots is how many cards a slot list takes: as many as a game
+// starts with (R-SETUP-04: 2 monster slots; R-SETUP-03: 2 shop slots;
+// R-SETUP-06: 3 active bonus souls).
+export function maxSlots(slot: SlotId): number {
+  switch (slot) {
+    case 'monsters':
+    case 'shop':
+      return 2;
+    case 'bonusSouls':
+      return 3;
+  }
+}
+
+// deckNames are the decks setup.decks may top (wiki Situation-payload):
+// the constructor's sets have no room deck (b2 has no rooms).
+export const deckNames = ['treasure', 'loot', 'monster'] as const;
+export type DeckName = (typeof deckNames)[number];
+
+// Decks are the cards on top of each deck, top first.
+export type Decks = Partial<Record<DeckName, string[]>>;
+
+// minRoll and maxRoll bound a die's result (R-DICE-01).
+export const minRoll = 1;
+export const maxRoll = 6;
+
 // Draft holds every answer. seats keeps every seat ever filled, also
 // those beyond the player count, so going back to more players brings
 // them back. The Stage step (26.6): active, phase, declared and the
-// counts; each left out means the payload's default.
+// counts; each left out means the payload's default. The Table step
+// (26.8): the slots, damage on monsters by ref (monsterDamage, as the
+// payload's monster_damage), counters on table cards (tableCounters, as
+// the payload's counters), deck tops and dice rolls.
 export interface Draft {
   players?: number;
   seats?: SeatDraft[];
@@ -93,6 +127,13 @@ export interface Draft {
   lootPlays?: number;
   attacks?: number;
   purchases?: number;
+  monsters?: string[];
+  shop?: string[];
+  bonusSouls?: string[];
+  monsterDamage?: Record<string, number>;
+  tableCounters?: CounterDraft[];
+  decks?: Decks;
+  rolls?: number[];
 }
 
 export interface PayloadPlayer {
@@ -120,6 +161,13 @@ export interface Payload {
     loot_plays?: number;
     attacks?: number;
     purchases?: number;
+    monsters?: string[];
+    shop?: string[];
+    bonus_souls?: string[];
+    monster_damage?: Record<string, number>;
+    counters?: CounterDraft[];
+    decks?: Decks;
+    rolls?: number[];
   };
 }
 
@@ -227,6 +275,40 @@ export function readDraft(v: unknown): Draft {
   }
   if (isCount(v.purchases, 0, maxCount)) {
     draft.purchases = v.purchases;
+  }
+  const monsters = readRefs(v.monsters)?.slice(0, maxSlots('monsters'));
+  if (monsters) {
+    draft.monsters = monsters;
+  }
+  const shop = readRefs(v.shop)?.slice(0, maxSlots('shop'));
+  if (shop) {
+    draft.shop = shop;
+  }
+  const bonusSouls = readRefs(v.bonusSouls)?.slice(0, maxSlots('bonusSouls'));
+  if (bonusSouls) {
+    draft.bonusSouls = bonusSouls;
+  }
+  if (isObject(v.monsterDamage)) {
+    const damage = Object.entries(v.monsterDamage).filter((e): e is [string, number] => e[0] !== '' && isCount(e[1], 1, maxAmount));
+    draft.monsterDamage = Object.fromEntries(damage);
+  }
+  if (Array.isArray(v.tableCounters)) {
+    draft.tableCounters = v.tableCounters.flatMap((c) => {
+      const counter = readCounter(c);
+      return counter ? [counter] : [];
+    });
+  }
+  if (isObject(v.decks)) {
+    const read = new Map(Object.entries(v.decks));
+    draft.decks = Object.fromEntries(
+      deckNames.flatMap((name) => {
+        const refs = readRefs(read.get(name));
+        return refs ? [[name, refs] as const] : [];
+      }),
+    );
+  }
+  if (Array.isArray(v.rolls)) {
+    draft.rolls = v.rolls.filter((r) => isCount(r, minRoll, maxRoll));
   }
   return draft;
 }
@@ -406,7 +488,235 @@ export function buildPayload(d: Draft): Payload {
       payload.setup.purchases = purchases;
     }
   }
+  tablePayload(d, payload.setup);
   return payload;
+}
+
+// tablePayload adds the Table step's fields (26.8): the slots, damage
+// on a monster in a slot, counters on a card in a slot or a bonus soul,
+// deck tops and rolls. Empty lists and no damage are left out, and so
+// are damage and counters on a card no longer on the table; the draft
+// keeps them.
+function tablePayload(d: Draft, setup: Payload['setup']) {
+  if (d.monsters?.length) {
+    setup.monsters = [...d.monsters];
+  }
+  if (d.shop?.length) {
+    setup.shop = [...d.shop];
+  }
+  if (d.bonusSouls?.length) {
+    setup.bonus_souls = [...d.bonusSouls];
+  }
+  const damage = [...new Set(d.monsters)].flatMap((ref) => {
+    const n = monsterDamageOf(d, ref);
+    return n > 0 ? [[ref, n] as const] : [];
+  });
+  if (damage.length) {
+    setup.monster_damage = Object.fromEntries(damage);
+  }
+  const counters = d.tableCounters?.filter((c) => onTable(d, c.card)).map(payloadCounter);
+  if (counters?.length) {
+    setup.counters = counters;
+  }
+  const decks = deckNames.flatMap((name) => {
+    const refs = deckOf(d, name);
+    return refs.length ? [[name, [...refs]] as const] : [];
+  });
+  if (decks.length) {
+    setup.decks = Object.fromEntries(decks);
+  }
+  if (d.rolls?.length) {
+    setup.rolls = [...d.rolls];
+  }
+}
+
+// onTable says whether a card ref names a card that can hold counters
+// no player controls: a monster in a slot or an active bonus soul (wiki
+// Situation-payload, setup.counters). A shop item holds none there.
+export function onTable(d: Draft, card: string): boolean {
+  return (d.monsters ?? []).includes(card) || (d.bonusSouls ?? []).includes(card);
+}
+
+// slotOf is one of the Table step's slot lists.
+export function slotOf(d: Draft, slot: SlotId): string[] {
+  switch (slot) {
+    case 'monsters':
+      return d.monsters ?? [];
+    case 'shop':
+      return d.shop ?? [];
+    case 'bonusSouls':
+      return d.bonusSouls ?? [];
+  }
+}
+
+// tidyTable is the draft without the Table step's empty lists, so the
+// draft stays short.
+function tidyTable(d: Draft): Draft {
+  const out: Draft = { ...d };
+  if (!out.monsters?.length) {
+    delete out.monsters;
+  }
+  if (!out.shop?.length) {
+    delete out.shop;
+  }
+  if (!out.bonusSouls?.length) {
+    delete out.bonusSouls;
+  }
+  if (!out.tableCounters?.length) {
+    delete out.tableCounters;
+  }
+  if (!out.rolls?.length) {
+    delete out.rolls;
+  }
+  if (out.monsterDamage && Object.keys(out.monsterDamage).length === 0) {
+    delete out.monsterDamage;
+  }
+  if (out.decks && Object.keys(out.decks).length === 0) {
+    delete out.decks;
+  }
+  return out;
+}
+
+// withSlot is the draft with a slot list set.
+function withSlot(d: Draft, slot: SlotId, list: string[]): Draft {
+  switch (slot) {
+    case 'monsters':
+      return tidyTable({ ...d, monsters: list });
+    case 'shop':
+      return tidyTable({ ...d, shop: list });
+    case 'bonusSouls':
+      return tidyTable({ ...d, bonusSouls: list });
+  }
+}
+
+// addSlotCard puts a card into a slot list, at the end, while it has
+// room (maxSlots).
+export function addSlotCard(d: Draft, slot: SlotId, ref: string): Draft {
+  const list = slotOf(d, slot);
+  return list.length < maxSlots(slot) ? withSlot(d, slot, [...list, ref]) : d;
+}
+
+// removeSlotCard takes the card at index at out of a slot list. Its
+// damage and counters stay in the draft; the payload leaves them out.
+export function removeSlotCard(d: Draft, slot: SlotId, at: number): Draft {
+  return withSlot(d, slot, slotOf(d, slot).filter((_, j) => j !== at));
+}
+
+// maxMonsterDamage is the most damage a card in a monster slot may have:
+// setup.monster_damage must leave it at least 1 HP (wiki
+// Situation-payload). hp is its max HP as the engine counts it
+// (fourSouls.monsterHP), or its printed HP when the engine gives none.
+export function maxMonsterDamage(hp: number): number {
+  return Math.max(hp - 1, 0);
+}
+
+// monsterDamageOf is the damage the draft has on the monster ref.
+export function monsterDamageOf(d: Draft, ref: string): number {
+  return Object.entries(d.monsterDamage ?? {}).find(([r]) => r === ref)?.[1] ?? 0;
+}
+
+// setMonsterDamage sets the damage on the monster ref; it names the
+// first such card in slot order, as the payload does.
+export function setMonsterDamage(d: Draft, ref: string, n: number): Draft {
+  const rest = Object.entries(d.monsterDamage ?? {}).filter(([r]) => r !== ref);
+  return tidyTable({ ...d, monsterDamage: Object.fromEntries(n > 0 ? [...rest, [ref, n]] : rest) });
+}
+
+// HPOf gives the max HP of the monster ref in a slot; undefined when it
+// is not known.
+export type HPOf = (ref: string) => number | undefined;
+
+// fitMonsterDamage lowers the damage on each monster in a slot to
+// maxMonsterDamage of its HP, as fitDamage does for players. A draft
+// whose damage fits comes back as it is.
+export function fitMonsterDamage(d: Draft, hpOf: HPOf): Draft {
+  let out = d;
+  for (const ref of new Set(d.monsters)) {
+    const hp = hpOf(ref);
+    if (hp !== undefined && monsterDamageOf(d, ref) > maxMonsterDamage(hp)) {
+      out = setMonsterDamage(out, ref, maxMonsterDamage(hp));
+    }
+  }
+  return out;
+}
+
+// addTableCounter, setTableCounter and removeTableCounter change the
+// counter entries on table cards, as addCounter and the rest do a seat's.
+export function addTableCounter(d: Draft, c: CounterDraft): Draft {
+  return tidyTable({ ...d, tableCounters: [...(d.tableCounters ?? []), c] });
+}
+
+export function setTableCounter(d: Draft, at: number, c: CounterDraft): Draft {
+  return tidyTable({ ...d, tableCounters: (d.tableCounters ?? []).map((x, j) => (j === at ? c : x)) });
+}
+
+export function removeTableCounter(d: Draft, at: number): Draft {
+  return tidyTable({ ...d, tableCounters: (d.tableCounters ?? []).filter((_, j) => j !== at) });
+}
+
+// deckOf is the cards on top of a deck, top first.
+export function deckOf(d: Draft, deck: DeckName): string[] {
+  switch (deck) {
+    case 'treasure':
+      return d.decks?.treasure ?? [];
+    case 'loot':
+      return d.decks?.loot ?? [];
+    case 'monster':
+      return d.decks?.monster ?? [];
+  }
+}
+
+// withDeck is the draft with a deck's top cards set; an empty deck and
+// then empty decks are left out.
+function withDeck(d: Draft, deck: DeckName, list: string[]): Draft {
+  const decks = deckNames.flatMap((name) => {
+    const refs = name === deck ? list : deckOf(d, name);
+    return refs.length ? [[name, refs] as const] : [];
+  });
+  return tidyTable({ ...d, decks: Object.fromEntries(decks) });
+}
+
+// addDeckCard puts a card under the deck's listed top cards: the list
+// is top first, so the new card is the last one named.
+export function addDeckCard(d: Draft, deck: DeckName, ref: string): Draft {
+  return withDeck(d, deck, [...deckOf(d, deck), ref]);
+}
+
+// removeDeckCard takes the card at index at out of a deck's top cards.
+export function removeDeckCard(d: Draft, deck: DeckName, at: number): Draft {
+  return withDeck(d, deck, deckOf(d, deck).filter((_, j) => j !== at));
+}
+
+// moveDeckCard swaps the card at index at with the one by places away
+// (-1 is up, toward the top); a move past either end changes nothing.
+export function moveDeckCard(d: Draft, deck: DeckName, at: number, by: -1 | 1): Draft {
+  const list = [...deckOf(d, deck)];
+  const to = at + by;
+  if (at < 0 || at >= list.length || to < 0 || to >= list.length) {
+    return d;
+  }
+  list.splice(Math.min(at, to), 2, ...list.slice(Math.min(at, to), Math.max(at, to) + 1).reverse());
+  return withDeck(d, deck, list);
+}
+
+// addRoll, setRoll and removeRoll change the next dice results, in
+// order.
+export function addRoll(d: Draft, n: number): Draft {
+  return tidyTable({ ...d, rolls: [...(d.rolls ?? []), n] });
+}
+
+export function setRoll(d: Draft, at: number, n: number): Draft {
+  return tidyTable({ ...d, rolls: (d.rolls ?? []).map((r, j) => (j === at ? n : r)) });
+}
+
+export function removeRoll(d: Draft, at: number): Draft {
+  return tidyTable({ ...d, rolls: (d.rolls ?? []).filter((_, j) => j !== at) });
+}
+
+// tableCards lists every card the Table step puts out: the slots and
+// the deck tops.
+export function tableCards(d: Draft): string[] {
+  return [...slots.flatMap((s) => slotOf(d, s)), ...deckNames.flatMap((name) => deckOf(d, name))];
 }
 
 // payloadCounter is a counter entry as the payload has it: a name only
@@ -569,23 +879,25 @@ export function removeCounter(d: Draft, i: number, at: number): Draft {
 // CopiesOf gives a card's copies in its set (cards() copies).
 export type CopiesOf = (ref: string) => number;
 
-// cardCounts counts the cards the seats within the count hold: items,
-// hand and souls. A physical card is in one place only (26.7).
+// seatCards lists the cards the seats within the count hold: items,
+// hand and souls.
+export function seatCards(d: Draft): string[] {
+  return Array.from({ length: d.players ?? 0 }, (_, i) => zones.flatMap((z) => zoneOf(seatOf(d, i), z))).flat();
+}
+
+// cardCounts counts the physical cards the draft puts out: those the
+// seats within the count hold (26.7) and those on the table (26.8). A
+// physical card is in one place only.
 export function cardCounts(d: Draft): Map<string, number> {
   const n = new Map<string, number>();
-  for (let i = 0; i < (d.players ?? 0); i++) {
-    const seat = seatOf(d, i);
-    for (const z of zones) {
-      for (const ref of zoneOf(seat, z)) {
-        n.set(ref, (n.get(ref) ?? 0) + 1);
-      }
-    }
+  for (const ref of [...seatCards(d), ...tableCards(d)]) {
+    n.set(ref, (n.get(ref) ?? 0) + 1);
   }
   return n;
 }
 
-// overCopies lists the cards the seats within the count hold more often
-// than the set has copies; a raised player count can bring that back.
+// overCopies lists the cards the draft puts out more often than the set
+// has copies; a raised player count can bring that back.
 export function overCopies(d: Draft, copiesOf: CopiesOf): string[] {
   return [...cardCounts(d)].filter(([ref, n]) => n > copiesOf(ref)).map(([ref]) => ref);
 }
@@ -687,24 +999,37 @@ export function stepDone(step: StepId, d: Draft, copiesOf?: CopiesOf): boolean {
       // Every answer has a default (no cards, alive); only a card in
       // more places than its copies needs one.
       return stepDone('characters', d) && !stepProblem('cards', d, copiesOf);
+    case 'table':
+      // Every answer has a default (nothing on the table); only a card
+      // in more places than its copies needs one.
+      return stepDone('characters', d) && !stepProblem('table', d, copiesOf);
     default:
-      // Later steps are not built yet (26.8 – 26.9).
+      // Later steps are not built yet (26.9).
       return false;
   }
 }
 
 // stepProblem says whether a step shows an answer it needs (ADR 038,
-// 9.5): Stage's active seat beyond the player count; Players' cards'
-// card in more places than its copies, when copiesOf is given.
+// 9.5): Stage's active seat beyond the player count; a card in more
+// places than its copies, when copiesOf is given, on each step that
+// puts it out: Players' cards for the seats', Table for the table's.
 export function stepProblem(step: StepId, d: Draft, copiesOf?: CopiesOf): boolean {
   switch (step) {
     case 'stage':
       return activeBeyondCount(d);
     case 'cards':
-      return copiesOf !== undefined && overCopies(d, copiesOf).length > 0;
+      return overOn(seatCards(d), d, copiesOf);
+    case 'table':
+      return overOn(tableCards(d), d, copiesOf);
     default:
       return false;
   }
+}
+
+// overOn says whether one of cards is put out more often than its
+// copies; false while copiesOf is not known.
+function overOn(cards: string[], d: Draft, copiesOf: CopiesOf | undefined): boolean {
+  return copiesOf !== undefined && overCopies(d, copiesOf).some((ref) => cards.includes(ref));
 }
 
 // stepNeeds lists the steps that must be done before a step opens

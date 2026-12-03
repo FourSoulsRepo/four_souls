@@ -15,6 +15,8 @@ export interface Engine {
   check(payload: string): string;
   // hp is each seat's max HP after the payload's setup (26.13).
   hp(payload: string): string;
+  // monsterHP is each monster slot card's max HP after the setup (26.8).
+  monsterHP(payload: string): string;
   notice(): string;
   image(path: string): Uint8Array<ArrayBuffer> | null;
 }
@@ -37,11 +39,12 @@ export interface Answer {
 }
 
 // SiteCard is a card as cards() gives it: a character also names its
-// starting item (internal/website Card, 26.5), and a card its copies in
-// its own set (26.7).
+// starting item (internal/website Card, 26.5), a card its copies in its
+// own set (26.7), and the deck it is shuffled into (26.8).
 export interface SiteCard extends CardInfo {
   startingItem?: string;
   copies?: number;
+  deck?: string;
 }
 
 // Loaded is what the page reads from the engine once, at start.
@@ -119,15 +122,27 @@ export function parse(json: string): unknown {
   return v;
 }
 
+// numbers reads an answer that is a list of numbers; else it throws.
+function numbers(json: string, what: string): number[] {
+  const v = parse(json);
+  if (!Array.isArray(v) || !v.every((n) => typeof n === 'number')) {
+    throw new Error(`${what}: ${json}`);
+  }
+  return v;
+}
+
 // seatHPs is each seat's max HP once the payload's table is set up, as
 // the engine counts it: the character's HP and what the cards in play
 // add (26.13). An engine error throws.
 export function seatHPs(engine: Engine, payload: string): number[] {
-  const hp = parse(engine.hp(payload));
-  if (!Array.isArray(hp) || !hp.every((n) => typeof n === 'number')) {
-    throw new Error(`hp: ${payload}`);
-  }
-  return hp;
+  return numbers(engine.hp(payload), 'hp');
+}
+
+// monsterHPs is the max HP of the card in each monster slot, in slot
+// order, as the engine counts it: its HP and what the cards in play add
+// (26.8). An engine error throws.
+export function monsterHPs(engine: Engine, payload: string): number[] {
+  return numbers(engine.monsterHP(payload), 'monsterHP');
 }
 
 // loadEngine downloads and starts the engine. progress gets the bytes

@@ -58,6 +58,19 @@
 17. The player adds counters.
     1. On the character, an item, a soul or the player.
     2. An optional name, e.g. gold; a count of 1 or more.
+18. On Table, the player fills the monster slots, the shop slots and the bonus souls.
+    1. Each from the card picker, inline under its list.
+    2. At most as a game starts: 2 monsters, 2 shop items, 3 bonus souls.
+    3. Monster slots: monsters only, no events.
+    4. Shop slots: treasure deck cards; no starting item.
+19. The player sets damage on a monster in a slot.
+    1. It leaves the monster at least 1 HP.
+    2. The HP counts what the cards in play give, as the engine counts it.
+20. The player adds counters on a monster in a slot or a bonus soul.
+21. The player puts cards on top of the treasure, loot and monster decks.
+    1. Top first; Up and Down change the order.
+    2. Each deck offers only its own cards.
+22. The player adds the next dice rolls, in order, each 1 to 6.
 
 ## Alternative scenarios and errors
 
@@ -66,7 +79,7 @@
 * **2b. The link names a step whose needs are not met:** the page says so.
 * **2c. The link's draft is cut or broken:** the page says so and starts empty.
 * **4a. A step not built yet:** a page says it comes in a later version.
-  * Built so far: Players (26.4), Characters (26.5), Stage (26.6), Players' cards (26.7).
+  * Built so far: Players (26.4), Characters (26.5), Stage (26.6), Players' cards (26.7), Table (26.8).
 * **7a. The engine still loads:** the step says the cards are loading.
 * **7b. The search matches no card:** the picker says so.
 * **7c. A raised count shows a character twice:** that seat says so.
@@ -90,6 +103,12 @@
 * **15b. An item that gave HP is removed:** damage drops to fit the lower HP.
 * **15c. The engine can't count the HP:** the step uses the printed HP and says why.
   * The draft keeps the damage.
+* **18a. A list has as many cards as it takes:** its add button is off.
+* **18b. A card is already on the table or with a player:** its picker card is off and says where.
+  * A raised count over the copies marks each step that has the card.
+* **18c. A monster or bonus soul is removed:** its damage and counters leave the payload.
+  * The draft keeps them; the card back brings them back.
+* **19a. The engine can't count a monster's HP:** the step uses the printed HP and says why.
 
 ## Postconditions
 

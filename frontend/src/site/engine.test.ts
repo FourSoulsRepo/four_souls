@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { seatHPs, type Engine } from './engine';
+import { monsterHPs, seatHPs, type Engine } from './engine';
 
 function engineAnswering(answer: string): Engine {
-  return { version: () => '', sets: () => '', cards: () => '', check: () => '', notice: () => '', image: () => null, hp: () => answer };
+  return { version: () => '', sets: () => '', cards: () => '', check: () => '', notice: () => '', image: () => null, hp: () => answer, monsterHP: () => answer };
 }
 
 describe('seatHPs (26.13)', () => {
@@ -13,5 +13,17 @@ describe('seatHPs (26.13)', () => {
   it('an error answer or a wrong shape throws', () => {
     expect(() => seatHPs(engineAnswering('{"error":"situation: unknown card"}'), '{}')).toThrow('unknown card');
     expect(() => seatHPs(engineAnswering('{"hp":3}'), '{}')).toThrow();
+  });
+});
+
+describe('monsterHPs (26.8)', () => {
+  it("reads each monster slot card's HP", () => {
+    expect(monsterHPs(engineAnswering('[1,3]'), '{}')).toEqual([1, 3]);
+    expect(monsterHPs(engineAnswering('[]'), '{}')).toEqual([]);
+  });
+
+  it('an error answer or a wrong shape throws', () => {
+    expect(() => monsterHPs(engineAnswering('{"error":"situation: unknown card"}'), '{}')).toThrow('unknown card');
+    expect(() => monsterHPs(engineAnswering('[1,"3"]'), '{}')).toThrow();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SiteCard } from './engine';
-import { characterHP, pickable, pickerTypes, soulTypes, trinketType, zoneTypes } from './picker';
+import { bonusSoulType, deckFits, fitTypes, pickable, pickerTypes, printedHP, slotFits, soulTypes, trinketType, zoneTypes } from './picker';
 
 function card(ref: string, set: string, type: string, name: string, more: Partial<SiteCard> = {}): SiteCard {
   return { ref, set, type, name, names: { en: name }, effects: [], footnotes: [], stats: [], rewards: [], image: '', ...more };
@@ -58,7 +58,51 @@ describe("players' cards zones (26.7)", () => {
   });
 
   it("a character's HP is its HP stat", () => {
-    expect(characterHP(zoneCards[5])).toBe(2);
-    expect(characterHP(zoneCards[0])).toBeUndefined();
+    expect(printedHP(zoneCards[5])).toBe(2);
+    expect(printedHP(zoneCards[0])).toBeUndefined();
+  });
+});
+
+// The Table step's lists (26.8). Decks as cards() gives them (the
+// engine's): a starting item is in no deck (R-SETUP-07); a monster and
+// an event share the monster deck, and only a monster has a stat block
+// (R-CARD-09).
+describe('table lists (26.8)', () => {
+  const hp = (n: string) => ({ stats: [{ name: 'HP', value: n }] });
+  const tableCards: SiteCard[] = [
+    card('fly', 'b2', 'Basic Monster Card', 'Fly', { deck: 'monster', ...hp('1') }),
+    card('monstro', 'b2', 'Boss Card', 'Monstro', { deck: 'monster', ...hp('4') }),
+    card('chest', 'b2', 'Good Event Card', 'Chest', { deck: 'monster' }),
+    card('boomerang', 'b2', 'Active Treasure Card', 'Boomerang', { deck: 'treasure' }),
+    card('the_d6', 'b2', 'Eternal Treasure Card', 'The D6'),
+    card('a_penny', 'b2', '1 Cent Card', 'A Penny!', { deck: 'loot' }),
+    card('soul_of_greed', 'b2', bonusSoulType, 'Soul of Greed'),
+    card('g2_fly', 'g2', 'Basic Monster Card', 'Not offered', { deck: 'monster', ...hp('1') }),
+  ];
+  const refs = (fits: ReturnType<typeof deckFits>) => pickable(tableCards, fitTypes(tableCards, fits), {}, 'en', fits).map((c) => c.ref);
+
+  it('a monster slot takes monsters, not events', () => {
+    expect(refs(slotFits('monsters'))).toEqual(['fly', 'monstro']);
+    expect(fitTypes(tableCards, slotFits('monsters'))).toEqual(['Basic Monster Card', 'Boss Card']);
+  });
+
+  it('a shop slot takes treasure deck cards, not a starting item', () => {
+    expect(refs(slotFits('shop'))).toEqual(['boomerang']);
+  });
+
+  it('the bonus souls take bonus souls', () => {
+    expect(refs(slotFits('bonusSouls'))).toEqual(['soul_of_greed']);
+  });
+
+  it("a deck's top takes that deck's cards, events too", () => {
+    expect(refs(deckFits('monster'))).toEqual(['chest', 'fly', 'monstro']);
+    expect(refs(deckFits('treasure'))).toEqual(['boomerang']);
+    expect(refs(deckFits('loot'))).toEqual(['a_penny']);
+    expect(pickerTypes(tableCards, ['Good Event Card', 'Boss Card'], deckFits('loot'))).toEqual([]);
+  });
+
+  it("a monster's HP is its HP stat", () => {
+    expect(printedHP(tableCards[1])).toBe(4);
+    expect(printedHP(tableCards[2])).toBeUndefined();
   });
 });

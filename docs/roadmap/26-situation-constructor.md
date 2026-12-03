@@ -206,7 +206,7 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    13. Screenshots `screen-site-build-cards`, `-phone`.
    14. UC-50 steps 13–17; wiki `Website-wasm`; ADR 038 item 3.6.
 
-### [ ] 26.8 Table
+### [x] 26.8 Table
 
 1. Goal: the cards no player controls.
 2. Tasks:
@@ -215,6 +215,25 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    3. Deck tops, top first; dice rolls.
 3. Done when:
    1. Each field's payload matches wiki `Situation-payload` Fields.
+4. Result (2026-12-03)
+   1. Draft: `monsters`, `shop`, `bonusSouls`, `monsterDamage`, `tableCounters`, `decks`, `rolls`; old links decode.
+   2. Slots as a game starts: 2 monsters, 2 shop items, 3 bonus souls (R-SETUP-03, 04, 06).
+   3. No rooms: `b2` has none; no expanded slots (R-MECH-31).
+   4. Monster slots: monster deck cards with a stat block; events are off (R-CARD-09).
+   5. `cards()` gives `deck` (`website.Card`): the engine's deck, none for a starting item.
+   6. Wasm `monsterHP(payload)`: each monster slot card's max HP; ADR 038 items 3.8, 3.9.
+   7. Its Go test: Red Champions ("Monsters have +1{HP}") raises Fly to 2.
+   8. Damage up to one below that HP; printed HP on an engine error, the hint says why.
+   9. Counters on a monster or a bonus soul; a shop item takes none.
+   10. Deck tops: treasure, loot, monster; top first, Up, Down, Remove; that deck's cards only.
+   11. Rolls: an ordered list, each 1–6.
+   12. Copies: `cardCounts` counts the seats and the table; each step marks its own cards.
+   13. Vitest: round trip, each field, slot limits, removals, damage fit, decks, rolls, copies.
+   14. e2e: each field's payload; `fourSouls.check` accepts it with `expect.monsters`, `counters`, `decks`.
+   15. Screenshots `screen-site-build-table`, `-phone`.
+   16. UC-50 steps 18–22; wiki `Website-wasm`.
+   17. First `make e2e`: 21 app tests hung while the laptop slept; evidence `.cache/e2e-evidence/26.8-1/`.
+   18. The rerun under `caffeinate -i`: 696 passed, 0 failed.
 
 ### [ ] 26.9 Stack, goal, review
 

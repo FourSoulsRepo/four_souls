@@ -113,6 +113,42 @@ func TestHPError(t *testing.T) {
 	}
 }
 
+// MonsterHP counts each monster slot card's max HP (26.8). Expected
+// values from the cards: Fly's HP stat is 1 and Big Spider's 3
+// (b2.json); Red Champions says "Monsters have +1{HP}" (r.json). Damage
+// on a slot card, even more than its HP, does not change max HP.
+func TestMonsterHP(t *testing.T) {
+	for _, c := range []struct {
+		payload string
+		want    []int
+	}{
+		{`{"sets":["b2"],"setup":{"players":[{"character":"isaac"},{"character":"maggy"}],
+			"monsters":["fly","big_spider"],"monster_damage":{"big_spider":9}}}`, []int{1, 3}},
+		{`{"sets":["b2","r"],"setup":{"players":[{"character":"isaac"},{"character":"maggy"}],
+			"monsters":["fly","big_spider"],"rooms":["red_champions"]}}`, []int{2, 4}},
+		{`{"sets":["b2"],"setup":{"players":[{"character":"isaac"},{"character":"maggy"}]}}`, []int{}},
+	} {
+		var got []int
+		if err := json.Unmarshal([]byte(MonsterHP(c.payload)), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("MonsterHP(%s) = %v; want %v", c.payload, got, c.want)
+		}
+	}
+}
+
+func TestMonsterHPError(t *testing.T) {
+	for _, bad := range []string{"not json", `{"sets":["b2"],"setup":{"players":[{"character":"isaac"}],"monsters":["nobody"]}}`} {
+		var out struct {
+			Error string `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(MonsterHP(bad)), &out); err != nil || out.Error == "" {
+			t.Errorf("%s: %+v, %v; want an error answer", bad, out, err)
+		}
+	}
+}
+
 func TestRecover(t *testing.T) {
 	out := func() (out string) {
 		defer Recover(&out)
@@ -241,6 +277,34 @@ func TestCardsCopies(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Error("no b2 cards")
+	}
+}
+
+// A card names the deck it is shuffled into (26.8). The expected decks
+// come from the rules and the card data, not the engine (CLAUDE.md
+// 5.25): each deck holds only its own card type (R-ZONE-04); a monster
+// and an event both sit in the monster deck (R-CARD-09); a starting item
+// comes with its character (R-SETUP-07, R-CARD-26), so it is in no deck;
+// characters and bonus souls have no deck (R-SETUP-06, R-SETUP-07).
+// Types from b2.json: A Penny! (1 Cent Card), Boomerang (Active
+// Treasure), Fly (Basic Monster), Chest (Good Event), The D6 (Eternal
+// Treasure, Isaac's starting item), Soul of Greed (Bonus Soul).
+func TestCardsDeck(t *testing.T) {
+	var got []Card
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), nil)), &got); err != nil {
+		t.Fatal(err)
+	}
+	byRef := map[string]Card{}
+	for _, c := range got {
+		byRef[c.Ref] = c
+	}
+	for ref, want := range map[string]string{
+		"a_penny": "loot", "boomerang": "treasure", "fly": "monster", "chest": "monster",
+		"the_d6": "", "isaac": "", "soul_of_greed": "",
+	} {
+		if c, ok := byRef[ref]; !ok || c.Deck != want {
+			t.Errorf("%s: deck %q (found %v); want %q", ref, c.Deck, ok, want)
+		}
 	}
 }
 
