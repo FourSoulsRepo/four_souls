@@ -76,5 +76,11 @@ assert.equal(steps.matches, true, JSON.stringify(steps.mismatch));
 assert.ok(JSON.parse(api.check('not json')).error);
 assert.ok(JSON.parse(api.check()).error);
 
+// HP with items (26.13): Isaac's HP stat is 2, Breakfast says "+1{HP}".
+const hp = JSON.parse(api.hp(JSON.stringify({ sets: ['b2'], setup: { players: [{ character: 'isaac', items: ['breakfast'] }, { character: 'maggy' }] } })));
+assert.deepEqual(hp, [3, 2]);
+assert.ok(JSON.parse(api.hp('not json')).error);
+assert.ok(JSON.parse(api.hp()).error);
+
 console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, ${withImage.length} thumbnails, sets ${sets.join(' ')}: ok`);
 process.exit(0);

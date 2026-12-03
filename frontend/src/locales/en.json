@@ -4262,8 +4262,12 @@
     "note": "Rules website, situation constructor: players' cards step: label of the damage on the player; a game term."
   },
   "site.build.cards.damage_hint": {
-    "text": "Damage stays below the character's HP ({hp}) unless the player is dead. HP from cards is not counted.",
-    "note": "Rules website, situation constructor: players' cards step: hint under the damage. hp: the character's printed HP."
+    "text": "Damage stays below the player's HP ({hp}) unless the player is dead. The HP counts what the items in play give.",
+    "note": "Rules website, situation constructor: players' cards step: hint under the damage. hp: the player's HP as the rules engine counts it: the character's HP and the HP its items give."
+  },
+  "site.build.cards.damage_hint_printed": {
+    "text": "Damage stays below the character's printed HP ({hp}) unless the player is dead. HP from items could not be counted: {reason}",
+    "note": "Rules website, situation constructor: players' cards step: hint under the damage when the rules engine could not count the HP. hp: the character's printed HP. reason: the engine's error, in English."
   },
   "site.build.cards.deactivate": {
     "text": "{card} is deactivated",

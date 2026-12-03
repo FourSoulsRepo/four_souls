@@ -528,9 +528,20 @@ export function setDamage(d: Draft, i: number, n: number): Draft {
 // maxDamage is the most damage a seat may have: a living player at 0 HP
 // dies (R-DEATH-01), so one below its HP; a dead player keeps its
 // damage until the turn ends (R-DEATH-18), so up to its HP. hp is the
-// character's printed HP; bonus HP from cards is not counted.
+// player's max HP as the engine counts it, with the HP from cards in
+// play (fourSouls.hp, 26.13), or the character's printed HP when the
+// engine gives none.
 export function maxDamage(hp: number, dead: boolean): number {
   return Math.max(dead ? hp : hp - 1, 0);
+}
+
+// fitDamage lowers seat i's damage to maxDamage of hp, as setDead does:
+// an item that gave HP is gone, so less damage fits (26.13). A draft
+// whose damage fits comes back as it is.
+export function fitDamage(d: Draft, i: number, hp: number): Draft {
+  const seat = seatOf(d, i);
+  const most = maxDamage(hp, seat.dead ?? false);
+  return (seat.damage ?? 0) > most ? patchSeat(d, i, { damage: most }) : d;
 }
 
 // setDead marks seat i as dead or alive. A living player keeps no more

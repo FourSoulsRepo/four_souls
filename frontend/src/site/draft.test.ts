@@ -7,6 +7,7 @@ import {
   cardCounts,
   decodeDraft,
   encodeDraft,
+  fitDamage,
   holderOf,
   maxDamage,
   minCount,
@@ -388,6 +389,17 @@ describe("players' cards (26.7)", () => {
     // Alive again: the damage that would kill goes down to HP - 1.
     const dead = setDamage(setDead(two, 1, true, 2), 1, 2);
     expect(setDead(dead, 1, false, 2).seats?.[1]).toEqual({ character: 'maggy', damage: 1 });
+  });
+
+  it('damage fits a lower HP: an HP item removed (26.13)', () => {
+    // Maggy with 3 HP (an item gave 1) and 2 damage; the item goes: HP 2.
+    const hurt = setDamage(two, 1, 2);
+    expect(fitDamage(hurt, 1, 3)).toBe(hurt);
+    expect(fitDamage(hurt, 1, 2).seats?.[1]).toEqual({ character: 'maggy', damage: 1 });
+    // A dead player keeps up to the HP (R-DEATH-18).
+    const dead = setDead(hurt, 1, true, 3);
+    expect(fitDamage(dead, 1, 2)).toBe(dead);
+    expect(fitDamage(dead, 1, 1).seats?.[1]).toEqual({ character: 'maggy', damage: 1, dead: true });
   });
 
   it('a card is in one place only, unless the set has more copies; seats beyond the count do not count', () => {

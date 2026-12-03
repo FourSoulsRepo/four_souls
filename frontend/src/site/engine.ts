@@ -13,6 +13,8 @@ export interface Engine {
   sets(): string;
   cards(): string;
   check(payload: string): string;
+  // hp is each seat's max HP after the payload's setup (26.13).
+  hp(payload: string): string;
   notice(): string;
   image(path: string): Uint8Array<ArrayBuffer> | null;
 }
@@ -115,6 +117,17 @@ export function parse(json: string): unknown {
     throw new Error(v.error);
   }
   return v;
+}
+
+// seatHPs is each seat's max HP once the payload's table is set up, as
+// the engine counts it: the character's HP and what the cards in play
+// add (26.13). An engine error throws.
+export function seatHPs(engine: Engine, payload: string): number[] {
+  const hp = parse(engine.hp(payload));
+  if (!Array.isArray(hp) || !hp.every((n) => typeof n === 'number')) {
+    throw new Error(`hp: ${payload}`);
+  }
+  return hp;
 }
 
 // loadEngine downloads and starts the engine. progress gets the bytes

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -79,6 +80,34 @@ func TestCheckError(t *testing.T) {
 			Error string `json:"error"`
 		}
 		if err := json.Unmarshal([]byte(Check(bad)), &out); err != nil || out.Error == "" {
+			t.Errorf("%s: %+v, %v; want an error answer", bad, out, err)
+		}
+	}
+}
+
+// HP counts the HP the items in play give (26.13). Expected values from
+// the cards (b2.json): Isaac and Maggy have HP 2 (their HP stat);
+// Breakfast and Dinner each say "+1{HP}". A trinket item (Bloody Penny)
+// gives none. Damage, even more than the HP, does not change max HP.
+func TestHP(t *testing.T) {
+	payload := `{"sets":["b2"],"setup":{"players":[
+		{"character":"isaac","items":["breakfast","dinner"],"damage":5},
+		{"character":"maggy","items":["bloody_penny"],"dead":true}]}}`
+	var got []int
+	if err := json.Unmarshal([]byte(HP(payload)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if want := []int{4, 2}; !slices.Equal(got, want) {
+		t.Errorf("HP = %v; want %v", got, want)
+	}
+}
+
+func TestHPError(t *testing.T) {
+	for _, bad := range []string{"not json", `{"sets":["b2"],"setup":{"players":[{"character":"nobody"}]}}`} {
+		var out struct {
+			Error string `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(HP(bad)), &out); err != nil || out.Error == "" {
 			t.Errorf("%s: %+v, %v; want an error answer", bad, out, err)
 		}
 	}

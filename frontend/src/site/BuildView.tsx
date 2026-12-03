@@ -9,6 +9,7 @@ import {
   activeBeyondCount,
   addCard,
   addCounter,
+  buildPayload,
   canDeclare,
   cardCounts,
   characterCard,
@@ -18,6 +19,7 @@ import {
   declaredOf,
   decodeDraft,
   encodeDraft,
+  fitDamage,
   hasCounts,
   holderOf,
   maxAmount,
@@ -58,7 +60,7 @@ import {
   type StepId,
   type Zone,
 } from './draft';
-import type { Loaded, SiteCard } from './engine';
+import { seatHPs, type Loaded, type SiteCard } from './engine';
 import { thumbnailURL } from './images';
 import { characterHP, zoneTypes } from './picker';
 import { buildHash } from './route';
@@ -639,17 +641,46 @@ function whole(value: string, min: number, max: number): number | undefined {
   return value !== '' && Number.isInteger(n) ? Math.min(Math.max(n, min), max) : undefined;
 }
 
+// countHP asks the engine for each seat's max HP (fourSouls.hp) of a
+// payload: hp, or the error that keeps the printed HP.
+function countHP(loaded: Loaded, payload: string): { hp?: number[]; error?: string } {
+  try {
+    return { hp: seatHPs(loaded.engine, payload) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 // CardsStep sets what each player has (ADR 038, 8.4; 26.7): items,
 // hand and souls from the card picker, cents, damage, dead, deactivated
 // cards and counters. One seat shows at a time, picked above it. A card
 // is in one place only, unless its set has more copies.
-function CardsStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
+function CardsStep({ draft, change: changeDraft, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
   const count = draft.players ?? 0;
   const byRef = useMemo(() => new Map(loaded.cards.map((c) => [c.ref, c])), [loaded]);
   const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
   const nameOf = (ref: string) => {
     const card = byRef.get(ref);
     return card ? inLanguage(card, language()).name : ref;
+  };
+  // printedHP is seat j's character's printed HP, the limit when the
+  // engine counts none.
+  const printedHP = (d: Draft, j: number) => {
+    const ref = seatOf(d, j).character;
+    const card = ref ? byRef.get(ref) : undefined;
+    return (card && characterHP(card)) ?? maxAmount;
+  };
+  // The engine counts each seat's HP with the cards in play (26.13);
+  // the page never copies a card's effect. It answers at once, so the
+  // page asks it again only when the payload changes.
+  const payload = JSON.stringify(buildPayload(draft));
+  const counted = useMemo(() => countHP(loaded, payload), [loaded, payload]);
+  // change fits each seat's damage to its HP after the change: an item
+  // that gave HP may be gone (as setDead does, 26.7). Only with the
+  // engine's HP; without it the draft keeps the damage.
+  const change = (next: Draft) => {
+    const hps = countHP(loaded, JSON.stringify(buildPayload(next))).hp;
+    changeDraft(hps ? hps.reduce((d, hp, j) => fitDamage(d, j, hp), next) : next);
   };
   const [shown, setShown] = useState(0);
   // open is the zone whose picker shows.
@@ -658,7 +689,7 @@ function CardsStep({ draft, change, loaded }: { draft: Draft; change: (next: Dra
   const n = i + 1;
   const seat = seatOf(draft, i);
   const character: SiteCard | undefined = seat.character ? byRef.get(seat.character) : undefined;
-  const hp = (character && characterHP(character)) ?? maxAmount;
+  const hp = counted.hp?.at(i) ?? printedHP(draft, i);
   const dead = seat.dead ?? false;
   const deactivated = seat.deactivated ?? [];
 
@@ -828,7 +859,9 @@ function CardsStep({ draft, change, loaded }: { draft: Draft; change: (next: Dra
             />
             {t('site.build.cards.dead')}
           </label>
-          <p className="hint">{t('site.build.cards.damage_hint', { hp })}</p>
+          <p className="hint">
+            {counted.hp ? t('site.build.cards.damage_hint', { hp }) : t('site.build.cards.damage_hint_printed', { hp, reason: counted.error ?? '' })}
+          </p>
         </fieldset>
         <div className="zone">
           <h4>{t('site.build.cards.counters')}</h4>

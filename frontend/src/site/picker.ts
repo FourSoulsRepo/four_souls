@@ -44,15 +44,20 @@ export function pickable(cards: readonly SiteCard[], types: readonly string[], f
 // item.
 export const soulTypes = ['Boss Card', 'Epic Boss Card', 'Bonus Soul Card', 'Lost Soul Card'];
 
+// trinketType is the loot card type that becomes an item when it
+// resolves (R-ABIL-19): the items zone offers it too (26.13).
+export const trinketType = 'Trinket Card';
+
 // zoneTypes are the card types a seat's zone offers (26.7): treasure
-// cards for items, loot cards for the hand, soulTypes for souls. Items
-// and hand take the types the constructor's sets have, by name.
+// cards and trinkets for items, loot cards for the hand, soulTypes for
+// souls. Items and hand take the types the constructor's sets have, by
+// name.
 export function zoneTypes(cards: readonly SiteCard[], zone: Zone): string[] {
   if (zone === 'souls') {
     return soulTypes;
   }
-  const kind = zone === 'items' ? 'treasure' : 'loot';
-  const types = new Set(cards.filter((c) => constructorSets.includes(c.set) && kindOf(c.type) === kind).map((c) => c.type));
+  const fits = (type: string) => (zone === 'items' ? kindOf(type) === 'treasure' || type === trinketType : kindOf(type) === 'loot');
+  const types = new Set(cards.filter((c) => constructorSets.includes(c.set) && fits(c.type)).map((c) => c.type));
   return [...types].sort();
 }
 

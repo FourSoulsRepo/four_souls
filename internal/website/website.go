@@ -129,21 +129,58 @@ func (w withThumbs) Open(name string) (fs.File, error) {
 	return f, nil
 }
 
-// Check answers a situation payload (LR-04) with the site's card sets.
-func Check(payload string) string {
+// siteSets are the engine's card sets of Sets.
+func siteSets() ([]engine.CardSet, error) {
 	sets := make([]engine.CardSet, 0, len(Sets))
 	for _, code := range Sets {
 		s, ok := cards.Find(code)
 		if !ok {
-			return failure(fmt.Errorf("unknown card set %q", code))
+			return nil, fmt.Errorf("unknown card set %q", code)
 		}
 		sets = append(sets, s)
+	}
+	return sets, nil
+}
+
+// Check answers a situation payload (LR-04) with the site's card sets.
+func Check(payload string) string {
+	sets, err := siteSets()
+	if err != nil {
+		return failure(err)
 	}
 	ans, err := engine.RunSituation([]byte(payload), sets...)
 	if err != nil {
 		return failure(err)
 	}
 	return encode(ans)
+}
+
+// HP is each seat's max HP once the payload's table is set up, as JSON:
+// one number per setup.players entry. The engine counts it, with the HP
+// the cards in play give (26.13), so the page never copies a card's
+// effect. The seats' damage is left out: it does not change max HP, and
+// the constructor asks this to know how much damage fits.
+func HP(payload string) string {
+	sets, err := siteSets()
+	if err != nil {
+		return failure(err)
+	}
+	var s engine.Situation
+	if err = json.Unmarshal([]byte(payload), &s); err != nil {
+		return failure(fmt.Errorf("situation: %w", err))
+	}
+	for i := range s.Setup.Players {
+		s.Setup.Players[i].Damage = 0
+	}
+	g, err := engine.BuildTable(s.Setup, sets...)
+	if err != nil {
+		return failure(err)
+	}
+	hp := make([]int, len(g.Players))
+	for i := range g.Players {
+		hp[i] = g.PlayerHP(engine.PlayerID(i))
+	}
+	return encode(hp)
 }
 
 // Notice is the fan-game notice (L-01), as JSON.

@@ -261,7 +261,7 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
 3. Done when:
    1. The report is in this file; stop for the owner's review.
 
-### [ ] 26.13 Players' cards: trinkets and HP from items
+### [x] 26.13 Players' cards: trinkets and HP from items
 
 1. Goal: owner answers 6.1 and 6.3 on 26.7.
 2. Tasks:
@@ -272,3 +272,16 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
 3. Done when:
    1. A trinket item builds a payload the engine accepts.
    2. An HP item raises the damage limit; e2e checks it, the source named.
+4. Result (2026-12-03)
+   1. Engine setup takes any card in `items`; a trinket needs no change.
+   2. Items picker: treasure types and `Trinket Card` (`trinketType`, R-ABIL-19).
+   3. Wasm `hp(payload)`: each seat's max HP, by `Game.PlayerHP` with damage left out.
+   4. Its Go test: Isaac (HP 2) with Breakfast and Dinner ("+1{HP}" each) has 4.
+   5. ADR 038 item 3.7; wiki `Website-wasm`; the smoke test calls it.
+   6. The page asks it when the payload changes; the call is synchronous, no debounce.
+   7. On an engine error: printed HP, and the hint says why.
+   8. A change that lowers a seat's HP lowers its damage to fit (`fitDamage`), as `setDead`.
+      1. Only with the engine's HP; on an error the draft keeps the damage.
+   9. e2e: Bloody Penny (trinket) and Breakfast; `fourSouls.check` accepts the payload.
+   10. e2e: Breakfast raises Isaac's limit from 1 to 2; removed, the damage drops to 1.
+   11. Screenshot `screen-site-build-cards-hp`; UC-50 items 14.5, 15.2, 15b, 15c.

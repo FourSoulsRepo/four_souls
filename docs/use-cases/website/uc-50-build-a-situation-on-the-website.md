@@ -50,8 +50,10 @@
     2. Items: treasure cards; hand: loot cards; souls: bosses, bonus souls, Lost Soul.
     3. A card the players already hold is off, unless the set has more copies.
     4. "Remove" takes one card out.
+    5. Items also take trinkets (26.13).
 15. The player sets cents, damage, and whether the player is dead.
     1. Damage stays below the character's HP unless the player is dead.
+    2. The HP counts what the items in play give, as the engine counts it (26.13).
 16. The player marks the character or an item as deactivated.
 17. The player adds counters.
     1. On the character, an item, a soul or the player.
@@ -85,6 +87,9 @@
   * The draft keeps them; the item back brings them back.
   * A counter entry on a removed card says it is left out.
 * **15a. A dead player is marked alive again:** damage drops below the HP.
+* **15b. An item that gave HP is removed:** damage drops to fit the lower HP.
+* **15c. The engine can't count the HP:** the step uses the printed HP and says why.
+  * The draft keeps the damage.
 
 ## Postconditions
 

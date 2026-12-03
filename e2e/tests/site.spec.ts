@@ -10,7 +10,7 @@ import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../fronte
 import { compact, encodePayload } from '../../frontend/src/site/link';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
-import { shot } from './shot';
+import { shot, shotOf } from './shot';
 import { trIn } from './locale';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -598,6 +598,60 @@ test("each of the players' cards goes into the payload; the engine accepts it", 
   await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Boomerang' }) }).click();
   await expect.poll(async () => (await players())?.[0].deactivated).toBeUndefined();
   expect((await draftOf(page)).seats?.[0].deactivated).toEqual(['boomerang']);
+});
+
+// Trinkets and HP from items (26.13): the items picker offers b2's
+// Trinket Cards, and the damage limit is the engine's HP with the items
+// in play. Isaac's HP is 2 (his card's HP stat); Breakfast says "+1{HP}"
+// (b2.json), so with it his HP is 3. Bloody Penny is a b2 Trinket Card.
+test('a trinket item makes a payload the engine accepts; an HP item raises the damage limit', async ({ page }) => {
+  const seats = [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, { character: 'maggy' }];
+  const seat = page.getByRole('region', { name: en('site.build.seat', { n: 1 }) });
+  const button = (key: string) => seat.getByRole('button', { name: en(key), exact: true });
+  const damage = seat.getByLabel(en('site.build.cards.damage'));
+  const items = page.getByRole('region', { name: en('site.build.cards.items_picker', { n: 1 }) });
+  const search = items.getByRole('searchbox', { name: en('site.build.picker.search') });
+
+  await page.goto(`${site}#/en/build/cards/${await encodeDraft({ players: 2, seats })}`);
+  await expect(damage.locator('option')).toHaveText(['0', '1']);
+  await expect(seat).toContainText(en('site.build.cards.damage_hint', { hp: 2 }));
+
+  await button('site.build.cards.items_add').click();
+  await search.fill('breakfast');
+  await items.getByRole('button', { name: 'Breakfast', exact: true }).click();
+  await search.fill('bloody');
+  await items.getByRole('button', { name: 'Bloody Penny', exact: true }).click();
+  await button('site.build.cards.done').click();
+
+  // Breakfast: HP 3, so up to 2 damage alive (R-DEATH-01).
+  await expect(damage.locator('option')).toHaveText(['0', '1', '2']);
+  await expect(seat).toContainText(en('site.build.cards.damage_hint', { hp: 3 }));
+  await damage.selectOption('2');
+  await shotOf(seat, 'site-build-cards-hp');
+  await expect.poll(async () => buildPayload(await draftOf(page)).setup.players?.[0]).toEqual({
+    character: 'isaac',
+    items: ['the_d6', 'breakfast', 'bloody_penny'],
+    damage: 2,
+    eternal: ['the_d6'],
+  });
+
+  // The engine builds that table: the trinket is an item in play, and
+  // Isaac has 3 HP with 2 damage, so 1 left. The active player can't
+  // pass in the open action phase (R-TURN-09).
+  const payload = {
+    ...buildPayload(await draftOf(page)),
+    action: { player: 0, kind: 'pass' },
+    expect: { allowed: false, rule: 'R-TURN-09', after: [{ player: 0, damage: 2, hp: 1, items: ['the_d6', 'breakfast', 'bloody_penny'] }] },
+  };
+  const answer = await checkIn(page, payload);
+  expect(answer.error, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.mismatch, JSON.stringify(payload)).toBeUndefined();
+  expect(answer.matches).toBe(true);
+
+  // Without Breakfast the HP is 2 again; the damage drops to fit.
+  await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Breakfast' }) }).click();
+  await expect(damage.locator('option')).toHaveText(['0', '1']);
+  await expect.poll(async () => (await draftOf(page)).seats?.[0].damage).toBe(1);
 });
 
 test("the players' cards step fits a phone", async ({ browser }) => {

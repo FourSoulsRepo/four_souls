@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SiteCard } from './engine';
-import { characterHP, pickable, pickerTypes, soulTypes, zoneTypes } from './picker';
+import { characterHP, pickable, pickerTypes, soulTypes, trinketType, zoneTypes } from './picker';
 
 function card(ref: string, set: string, type: string, name: string, more: Partial<SiteCard> = {}): SiteCard {
   return { ref, set, type, name, names: { en: name }, effects: [], footnotes: [], stats: [], rewards: [], image: '', ...more };
@@ -44,11 +44,12 @@ describe("players' cards zones (26.7)", () => {
     card('monstro', 'b2', 'Boss Card', 'Monstro'),
     card('isaac', 'b2', 'Character Card', 'Isaac', { stats: [{ name: 'HP', value: '2' }, { name: 'ATK', value: '1' }] }),
     card('gold_treasure', 'g2', 'Passive Treasure Card', 'Not offered'),
+    card('bloody_penny', 'b2', trinketType, 'Bloody Penny'),
   ];
 
-  it('items take treasure cards, the hand loot cards, of the constructor sets', () => {
-    expect(zoneTypes(zoneCards, 'items')).toEqual(['Active Treasure Card', 'Eternal Treasure Card']);
-    expect(zoneTypes(zoneCards, 'hand')).toEqual(['1 Cent Card', 'Lost Soul Card']);
+  it('items take treasure cards and trinkets (26.13), the hand loot cards, of the constructor sets', () => {
+    expect(zoneTypes(zoneCards, 'items')).toEqual(['Active Treasure Card', 'Eternal Treasure Card', trinketType]);
+    expect(zoneTypes(zoneCards, 'hand')).toEqual(['1 Cent Card', 'Lost Soul Card', trinketType]);
   });
 
   it('souls take the cards with a soul icon of their own (R-CARD-18)', () => {

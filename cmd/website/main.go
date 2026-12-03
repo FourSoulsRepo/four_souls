@@ -26,6 +26,12 @@ func main() {
 			}
 			return website.Check(args.Index(0).String())
 		}),
+		"hp": export(func(args js.Value) string {
+			if args.Length() < 1 || args.Index(0).Type() != js.TypeString {
+				return `{"error":"hp needs the payload as a string"}`
+			}
+			return website.HP(args.Index(0).String())
+		}),
 		"notice": export(func(js.Value) string { return website.Notice() }),
 	}
 	js.Global().Set("fourSouls", js.ValueOf(api))

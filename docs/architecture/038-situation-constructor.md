@@ -83,6 +83,10 @@ Use options 1, 5 and 7.
    4. `cards()` gains the image path when the build has images.
    5. `cards()` names a character's starting item: `startingItem` (26.5).
    6. `cards()` names each card's copies in its set: `copies` (26.7).
+   7. `hp(payload)`: each seat's max HP after the setup (26.13).
+      1. The engine counts it, with the HP of cards in play.
+      2. The page never copies a card's effect.
+      3. The seats' damage is left out; it does not change max HP.
 4. Size budgets
    1. Without images: 3 MB gzip, as ADR 026 item 10.
    2. With images: 6 MB gzip.
