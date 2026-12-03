@@ -86,7 +86,7 @@ export function Site() {
         )}
         {route.view === 'check' && <CheckView lang={route.lang} data={route.data} loaded={loaded} />}
         {route.view === 'rules' && <RulesView lang={route.lang} rule={route.rule} />}
-        {route.view === 'build' && <BuildView lang={route.lang} step={route.step} data={route.data} />}
+        {route.view === 'build' && <BuildView lang={route.lang} step={route.step} data={route.data} loaded={loaded} />}
         {/* Under the check view: above it, its end moved the examples
             under the pointer, and a click missed (19.119). */}
         {route.view === 'check' && engine.state === 'loading' && (

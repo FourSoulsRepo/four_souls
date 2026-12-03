@@ -34,11 +34,17 @@ export interface Answer {
   mismatch?: string[];
 }
 
+// SiteCard is a card as cards() gives it: a character also names its
+// starting item (internal/website Card, 26.5).
+export interface SiteCard extends CardInfo {
+  startingItem?: string;
+}
+
 // Loaded is what the page reads from the engine once, at start.
 export interface Loaded {
   engine: Engine;
   version: { app: string; engine: string };
-  cards: CardInfo[];
+  cards: SiteCard[];
   notice: NoticeLine[];
 }
 
@@ -149,7 +155,7 @@ export async function loadEngine(base: string, progress: (loaded: number, total:
     return {
       engine,
       version: parse(engine.version()) as Loaded['version'],
-      cards: parse(engine.cards()) as CardInfo[],
+      cards: parse(engine.cards()) as SiteCard[],
       notice: parse(engine.notice()) as NoticeLine[],
     };
   } catch (e) {

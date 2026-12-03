@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
+import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
 import { compact, encodePayload } from '../../frontend/src/site/link';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
@@ -145,8 +145,8 @@ async function draftOf(page: Page): Promise<Draft> {
 
 // The situation constructor (26.4, ADR 038): a step back keeps every
 // later answer, each step is its own address, and a reload keeps all.
-// The Players step is the only one built; seat 4's character comes in
-// the link, since the Characters step (26.5) is not built yet.
+// The seats' characters come in the link; the Characters step has its
+// own test below.
 test('the wizard keeps seat 4 when the players go 4, 3, 4; a reload keeps every answer', async ({ page }) => {
   const players = (n: number) => page.getByRole('radio', { name: en('site.build.players.option', { n }) });
   const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
@@ -176,7 +176,7 @@ test('the wizard keeps seat 4 when the players go 4, 3, 4; a reload keeps every 
   await next.click();
   await expect(page).toHaveURL(/#\/en\/build\/characters\//);
   await expect(heading('site.build.step.characters')).toBeVisible();
-  await expect(page.getByText(en('site.build.later'))).toBeVisible();
+  await expect(page.getByRole('heading', { name: en('site.build.seat', { n: 4 }), level: 3 })).toBeVisible();
   await back.click();
   await expect(heading('site.build.step.players')).toBeVisible();
   await expect(players(4)).toBeChecked();
@@ -222,4 +222,106 @@ test('the wizard fits a phone; a step whose needs are not met stays closed', asy
   await expect(page.getByRole('navigation', { name: en('site.build.steps') }).getByRole('link')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(page, 'site-build-phone');
+});
+
+// The Characters step (26.5, ADR 038 items 8.2 and 10): a character per
+// seat from the card picker, never one twice; its starting item comes
+// in as an eternal item. The engine accepts the payload the draft makes.
+// The picker shows thumbnails or text cards, so this runs on both builds.
+test('three characters make a payload the engine accepts; a removed starting item stays out', async ({ page }) => {
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  const picker = (n: number) => page.getByRole('region', { name: en('site.build.characters.picker', { n }) });
+  const seat = (n: number) => page.locator('.seat').nth(n - 1);
+
+  await page.goto(`${site}#/en/build/players`);
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 3 }) }).check();
+  await page.getByRole('button', { name: en('site.build.next') }).click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.characters'), level: 2 })).toBeVisible();
+  await expect(crumbs.getByRole('link')).toHaveCount(2);
+
+  // Seat 1's picker is open first; a card is a thumbnail or a text card.
+  const isaac = picker(1).getByRole('button', { name: 'Isaac', exact: true });
+  await expect(isaac).toBeVisible();
+  const images = (await page.locator('.site-footer .images').textContent()) === en('site.footer.images');
+  await expect(isaac.locator(images ? 'img' : '.text-card')).toBeVisible();
+  // Only the constructor's set: The Keeper is a g2 character.
+  await expect(picker(1).getByRole('button', { name: 'The Keeper' })).toHaveCount(0);
+  await picker(1).getByRole('searchbox', { name: en('site.build.picker.search') }).fill('isa');
+  await expect(picker(1).getByRole('button')).toHaveCount(1);
+  await isaac.click();
+
+  // Seat 2's picker opens next; Isaac sits at seat 1 already.
+  await expect(picker(2).getByRole('button', { name: 'Isaac', exact: true })).toBeDisabled();
+  await shot(page, 'site-build-characters');
+  await picker(2).getByRole('button', { name: 'Maggy', exact: true }).click();
+  await picker(3).getByRole('button', { name: 'Cain', exact: true }).click();
+  await expect(crumbs.getByRole('link')).toHaveCount(8);
+
+  // Starting items from card_db (b2.json "related"): Isaac's is The D6,
+  // Maggy's Yum Heart, Cain's Sleight Of Hand; each is eternal.
+  for (const [n, item] of [
+    [1, 'The D6'],
+    [2, 'Yum Heart'],
+    [3, 'Sleight Of Hand'],
+  ] as const) {
+    const items = page.getByRole('list', { name: en('site.build.items.title', { n }) });
+    await expect(items.getByRole('listitem')).toHaveText([`${item}${en('site.build.items.eternal')}${en('site.build.items.remove_short')}`]);
+  }
+  await expect
+    .poll(async () => (await draftOf(page)).seats)
+    .toEqual([
+      { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
+      { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] },
+      { character: 'cain', items: ['sleight_of_hand'], eternal: ['sleight_of_hand'] },
+    ]);
+
+  // The engine builds the table from the payload and has those items.
+  const payload = {
+    ...buildPayload(await draftOf(page)),
+    action: { kind: 'end_turn' },
+    expect: {
+      allowed: true,
+      after: [
+        { player: 0, items: ['the_d6'] },
+        { player: 1, items: ['yum_heart'] },
+        { player: 2, items: ['sleight_of_hand'] },
+      ],
+    },
+  };
+  const answer = await page.evaluate((p) => {
+    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    return JSON.parse(engine.check(p)) as { error?: string; matches?: boolean; mismatch?: string[] };
+  }, JSON.stringify(payload));
+  expect(answer.error).toBeUndefined();
+  expect(answer.mismatch).toBeUndefined();
+  expect(answer.matches).toBe(true);
+
+  // A removed starting item stays out, after a reload too.
+  await seat(2).getByRole('button', { name: en('site.build.items.remove', { card: 'Yum Heart' }) }).click();
+  await expect(page.getByRole('list', { name: en('site.build.items.title', { n: 2 }) })).toHaveCount(0);
+  await expect.poll(async () => (await draftOf(page)).seats?.[1]).toEqual({ character: 'maggy' });
+  await page.reload();
+  await expect(seat(2)).toContainText('Maggy');
+  await expect(page.getByRole('list', { name: en('site.build.items.title', { n: 1 }) })).toBeVisible();
+  await expect(page.getByRole('list', { name: en('site.build.items.title', { n: 2 }) })).toHaveCount(0);
+  expect(buildPayload(await draftOf(page)).setup.players?.[1]).toEqual({ character: 'maggy' });
+
+  // Change seat 1's character: The D6 goes out with Isaac; Eve's The
+  // Curse (b2.json "related") comes in.
+  await seat(1).getByRole('button', { name: en('site.build.characters.change') }).click();
+  await picker(1).getByRole('button', { name: 'Eve', exact: true }).click();
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'eve', items: ['the_curse'], eternal: ['the_curse'] });
+});
+
+test('the characters step fits a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${site}#/en/build/characters/${await encodeDraft({ players: 2, seats: [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }] })}`);
+  const picker = page.getByRole('region', { name: en('site.build.characters.picker', { n: 2 }) });
+  await expect(picker.getByRole('button', { name: 'Maggy', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.evaluate(() => {
+    document.querySelectorAll('.seat')[1]?.scrollIntoView();
+  });
+  await shot(page, 'site-build-characters-phone');
 });

@@ -4209,6 +4209,30 @@
     "text": "This link is broken or cut short; the constructor starts empty.",
     "note": "Rules website, situation constructor: the link's draft could not be unpacked."
   },
+  "site.build.characters.change": {
+    "text": "Change character",
+    "note": "Rules website, situation constructor: characters step: button that opens the card picker for a seat that has a character, to pick another."
+  },
+  "site.build.characters.hint": {
+    "text": "Pick a character for each player; a character sits at one seat only. Its starting item comes with it as an eternal item; you may remove it.",
+    "note": "Rules website, situation constructor: characters step: the hint above the seats."
+  },
+  "site.build.characters.none": {
+    "text": "No character yet",
+    "note": "Rules website, situation constructor: characters step: shown at a seat that has no character picked."
+  },
+  "site.build.characters.pick": {
+    "text": "Pick a character",
+    "note": "Rules website, situation constructor: characters step: button that opens the card picker for a seat without a character."
+  },
+  "site.build.characters.picker": {
+    "text": "Character for player {n}",
+    "note": "Rules website, situation constructor: characters step: name of the card picker of one seat, for screen readers. n: the seat's number."
+  },
+  "site.build.characters.twice": {
+    "text": "This character also sits at an earlier seat; pick another one.",
+    "note": "Rules website, situation constructor: characters step: warning at a seat whose character another seat already has (after raising the player count)."
+  },
   "site.build.closed": {
     "text": "This step opens once the steps before it are done.",
     "note": "Rules website, situation constructor: the link names a step whose earlier steps are not answered yet."
@@ -4217,13 +4241,53 @@
     "text": "Build a situation step by step; the rules engine then answers a question about it. The address keeps every answer, so a reload or a copied link loses nothing.",
     "note": "Rules website, situation constructor: the line under the heading that says what the page does."
   },
+  "site.build.items.eternal": {
+    "text": "eternal",
+    "note": "Rules website, situation constructor: tag after an item that is eternal (a starting item); a game term."
+  },
+  "site.build.items.remove": {
+    "text": "Remove {card}",
+    "note": "Rules website, situation constructor: name of the button that removes an item from a seat, for screen readers. card: the item's name."
+  },
+  "site.build.items.remove_short": {
+    "text": "Remove",
+    "note": "Rules website, situation constructor: button after an item at a seat that removes it."
+  },
+  "site.build.items.title": {
+    "text": "Items of player {n}",
+    "note": "Rules website, situation constructor: name of a seat's list of items, for screen readers. n: the seat's number."
+  },
   "site.build.later": {
     "text": "This step is not ready yet; it comes in a later version of the site.",
     "note": "Rules website, situation constructor: placeholder page of a step that is not built yet."
   },
+  "site.build.loading": {
+    "text": "Loading the cards…",
+    "note": "Rules website, situation constructor: shown on a step that picks cards while the rules engine and its cards still load."
+  },
   "site.build.next": {
     "text": "Next",
     "note": "Rules website, situation constructor: button that opens the next step; disabled until this step is answered."
+  },
+  "site.build.picker.all_types": {
+    "text": "All types",
+    "note": "Rules website, situation constructor: card picker: the type filter's choice that shows every type."
+  },
+  "site.build.picker.none": {
+    "text": "No card matches.",
+    "note": "Rules website, situation constructor: card picker: shown when no card matches the search and the type."
+  },
+  "site.build.picker.search": {
+    "text": "Search by name",
+    "note": "Rules website, situation constructor: card picker: label of the name search field."
+  },
+  "site.build.picker.taken": {
+    "text": "Player {n} has it",
+    "note": "Rules website, situation constructor: card picker: note on a card another seat already has, so it can't be picked. n: that seat's number."
+  },
+  "site.build.picker.type": {
+    "text": "Card type",
+    "note": "Rules website, situation constructor: card picker: label of the card type filter."
   },
   "site.build.players.hint": {
     "text": "Fewer players keep what you entered for the other seats; choosing more again brings it back.",
@@ -4239,6 +4303,10 @@
   "site.build.players.question": {
     "text": "How many players are at the table?",
     "note": "Rules website, situation constructor: players step: the question above the player counts."
+  },
+  "site.build.seat": {
+    "text": "Player {n}",
+    "note": "Rules website, situation constructor: heading of one seat at the table. n: the seat's number, 1 to 4."
   },
   "site.build.step.cards": {
     "text": "Players’ cards",

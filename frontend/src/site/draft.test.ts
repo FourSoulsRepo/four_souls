@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPayload, decodeDraft, encodeDraft, readDraft, stepDone, stepNeeds, stepOpen, steps, type Draft } from './draft';
+import { buildPayload, decodeDraft, encodeDraft, readDraft, removeItem, setCharacter, stepDone, stepNeeds, stepOpen, steps, takenCharacters, twiceAt, type Draft } from './draft';
 import { encodePayload } from './link';
 
 const four: Draft = {
@@ -82,5 +82,76 @@ describe('step needs (ADR 038, 9)', () => {
     // Seat 4 is beyond the count: it needs no character.
     expect(stepDone('characters', { ...four, players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }, {}, {}] })).toBe(true);
     expect(steps.every((s) => stepOpen(s, four))).toBe(true);
+  });
+});
+
+// Starting items as card_db relates them (b2.json "related"): Isaac's is
+// The D6, Maggy's Yum Heart, Cain's Sleight of Hand. Eden's card text
+// has her choose one in the game, so she has none here.
+const starting = new Map([
+  ['isaac', 'the_d6'],
+  ['maggy', 'yum_heart'],
+  ['cain', 'sleight_of_hand'],
+]);
+const startingItemOf = (ref: string) => starting.get(ref);
+
+describe('characters and their starting items (26.5)', () => {
+  it('an old link without items still decodes as it was', async () => {
+    const old = await encodePayload(JSON.stringify({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] }));
+    expect(await decodeDraft(old)).toEqual({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] });
+  });
+
+  it('items and eternal round-trip; non-strings are left out', async () => {
+    const d: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, {}] };
+    expect(await decodeDraft(await encodeDraft(d))).toEqual(d);
+    expect(readDraft({ seats: [{ items: ['a', 3, ''], eternal: 'x' }] })).toEqual({ seats: [{ items: ['a'] }] });
+  });
+
+  it('a character brings its starting item as an eternal item', () => {
+    const d = setCharacter({ players: 2 }, 1, 'maggy', startingItemOf);
+    expect(d.seats).toEqual([{}, { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] }]);
+    expect(buildPayload(d).setup.players).toEqual([{}, { character: 'maggy', items: ['yum_heart'], eternal: ['yum_heart'] }]);
+  });
+
+  it('a character with no fixed starting item brings none', () => {
+    expect(setCharacter({ players: 2 }, 0, 'eden', startingItemOf).seats).toEqual([{ character: 'eden' }]);
+  });
+
+  it('another character takes the old starting item out and keeps other items', () => {
+    const d: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6', 'razor'], eternal: ['the_d6'] }] };
+    expect(setCharacter(d, 0, 'cain', startingItemOf).seats?.[0]).toEqual({ character: 'cain', items: ['sleight_of_hand', 'razor'], eternal: ['sleight_of_hand'] });
+    expect(setCharacter(d, 0, 'eden', startingItemOf).seats?.[0]).toEqual({ character: 'eden', items: ['razor'] });
+    expect(setCharacter(d, 0, 'isaac', startingItemOf)).toBe(d);
+  });
+
+  it('a removed starting item stays out of the payload', () => {
+    const d = removeItem(setCharacter({ players: 2 }, 0, 'isaac', startingItemOf), 0, 'the_d6');
+    expect(d.seats?.[0]).toEqual({ character: 'isaac' });
+    expect(buildPayload(d).setup.players?.[0]).toEqual({ character: 'isaac' });
+  });
+
+  it('an eternal card the seat does not have is left out of the payload', () => {
+    const d: Draft = { players: 2, seats: [{ character: 'isaac', items: ['razor'], eternal: ['the_d6'] }] };
+    expect(buildPayload(d).setup.players?.[0]).toEqual({ character: 'isaac', items: ['razor'] });
+  });
+
+  it('a character sits at one seat: the others within the count take it', () => {
+    expect([...takenCharacters(four, 0)]).toEqual([
+      ['maggy', 1],
+      ['cain', 2],
+      ['judas', 3],
+    ]);
+    // Seat 4 is beyond the count of 3: its character is free.
+    expect([...takenCharacters({ ...four, players: 3 }, 0).keys()]).toEqual(['maggy', 'cain']);
+  });
+
+  it('a character twice within the count leaves Characters undone', () => {
+    const d: Draft = { players: 3, seats: [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain' }, { character: 'isaac' }] };
+    expect(stepDone('characters', d)).toBe(true);
+    const all = { ...d, players: 4 };
+    expect(twiceAt(all, 3)).toBe(true);
+    expect(twiceAt(all, 0)).toBe(false);
+    expect(stepDone('characters', all)).toBe(false);
+    expect(stepOpen('stage', all)).toBe(false);
   });
 });

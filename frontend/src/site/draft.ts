@@ -22,9 +22,13 @@ export const maxPlayers = 4;
 // constructorSets are the card sets the constructor offers (26, rule 7).
 export const constructorSets = ['b2'];
 
-// SeatDraft holds what the user entered for one seat.
+// SeatDraft holds what the user entered for one seat. items and eternal
+// are as in the payload (wiki Situation-payload): a character's starting
+// item comes in both (26.5), and the user may remove it.
 export interface SeatDraft {
   character?: string;
+  items?: string[];
+  eternal?: string[];
 }
 
 // Draft holds every answer. seats keeps every seat ever filled, also
@@ -37,6 +41,8 @@ export interface Draft {
 
 export interface PayloadPlayer {
   character?: string;
+  items?: string[];
+  eternal?: string[];
 }
 
 // Payload is the situation payload (wiki Situation-payload) the draft
@@ -50,10 +56,29 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+// readRefs keeps the card refs of a list: non-empty strings only.
+function readRefs(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
+  return v.filter((r): r is string => typeof r === 'string' && r !== '');
+}
+
 function readSeat(v: unknown): SeatDraft {
   const seat: SeatDraft = {};
-  if (isObject(v) && typeof v.character === 'string' && v.character !== '') {
+  if (!isObject(v)) {
+    return seat;
+  }
+  if (typeof v.character === 'string' && v.character !== '') {
     seat.character = v.character;
+  }
+  const items = readRefs(v.items);
+  if (items) {
+    seat.items = items;
+  }
+  const eternal = readRefs(v.eternal);
+  if (eternal) {
+    seat.eternal = eternal;
   }
   return seat;
 }
@@ -96,14 +121,102 @@ export function seatOf(d: Draft, i: number): SeatDraft {
   return d.seats?.at(i) ?? {};
 }
 
+// withSeat is the draft with seat i replaced; seats before it that were
+// never filled become empty ones.
+function withSeat(d: Draft, i: number, seat: SeatDraft): Draft {
+  const seats = Array.from({ length: Math.max(d.seats?.length ?? 0, i + 1) }, (_, j) => (j === i ? seat : seatOf(d, j)));
+  return { ...d, seats };
+}
+
+// without is list without ref; undefined when nothing is left.
+function without(list: string[] | undefined, ref: string): string[] | undefined {
+  const rest = (list ?? []).filter((r) => r !== ref);
+  return rest.length > 0 ? rest : undefined;
+}
+
+// withoutItem is seat without the item ref, in items and eternal both.
+function withoutItem(seat: SeatDraft, ref: string): SeatDraft {
+  const out: SeatDraft = { ...seat, items: without(seat.items, ref), eternal: without(seat.eternal, ref) };
+  if (!out.items) {
+    delete out.items;
+  }
+  if (!out.eternal) {
+    delete out.eternal;
+  }
+  return out;
+}
+
+// StartingItemOf gives a character's starting item, '' or undefined for
+// none (cards() startingItem).
+export type StartingItemOf = (character: string) => string | undefined;
+
+// setCharacter gives seat i a character (ADR 038, 8.2). Its starting
+// item goes in as an eternal item; the one the old character brought
+// goes out with it. The seat's other items stay.
+export function setCharacter(d: Draft, i: number, character: string, startingItemOf: StartingItemOf): Draft {
+  let seat = seatOf(d, i);
+  if (seat.character === character) {
+    return d;
+  }
+  const old = seat.character ? startingItemOf(seat.character) : undefined;
+  if (old) {
+    seat = withoutItem(seat, old);
+  }
+  seat = { ...seat, character };
+  const item = startingItemOf(character);
+  if (item) {
+    const rest = withoutItem(seat, item);
+    seat = { ...rest, items: [item, ...(rest.items ?? [])], eternal: [item, ...(rest.eternal ?? [])] };
+  }
+  return withSeat(d, i, seat);
+}
+
+// removeItem takes the item ref out of seat i, eternal or not.
+export function removeItem(d: Draft, i: number, ref: string): Draft {
+  return withSeat(d, i, withoutItem(seatOf(d, i), ref));
+}
+
+// takenCharacters maps each character the seats within the count have
+// to its seat, but seat i's own: a character sits at one seat only.
+export function takenCharacters(d: Draft, i: number): Map<string, number> {
+  const taken = new Map<string, number>();
+  for (let j = 0; j < (d.players ?? 0); j++) {
+    const c = seatOf(d, j).character;
+    if (j !== i && c && !taken.has(c)) {
+      taken.set(c, j);
+    }
+  }
+  return taken;
+}
+
+// twiceAt says whether seat i's character also sits at an earlier seat
+// within the count; seats beyond it may keep one that a raised count
+// then shows twice.
+export function twiceAt(d: Draft, i: number): boolean {
+  const c = seatOf(d, i).character;
+  return c !== undefined && Array.from({ length: i }, (_, j) => seatOf(d, j).character).includes(c);
+}
+
 // buildPayload makes the payload of the current answers: only the seats
-// within the player count; the others stay in the draft.
+// within the player count; the others stay in the draft. Empty lists
+// are left out, and so is an eternal card the seat does not have.
 export function buildPayload(d: Draft): Payload {
   const payload: Payload = { sets: [...constructorSets], setup: {} };
   if (d.players !== undefined) {
     payload.setup.players = Array.from({ length: d.players }, (_, i) => {
       const seat = seatOf(d, i);
-      return seat.character ? { character: seat.character } : {};
+      const p: PayloadPlayer = {};
+      if (seat.character) {
+        p.character = seat.character;
+      }
+      if (seat.items?.length) {
+        p.items = [...seat.items];
+      }
+      const eternal = seat.eternal?.filter((r) => seat.items?.includes(r));
+      if (eternal?.length) {
+        p.eternal = eternal;
+      }
+      return p;
     });
   }
   return payload;
@@ -115,7 +228,8 @@ export function stepDone(step: StepId, d: Draft): boolean {
     case 'players':
       return d.players !== undefined;
     case 'characters':
-      return d.players !== undefined && Array.from({ length: d.players }, (_, i) => seatOf(d, i).character).every(Boolean);
+      // Each seat within the count has a character, no character twice.
+      return d.players !== undefined && Array.from({ length: d.players }, (_, i) => seatOf(d, i).character !== undefined && !twiceAt(d, i)).every(Boolean);
     default:
       // Later steps are not built yet (26.6 – 26.9).
       return false;

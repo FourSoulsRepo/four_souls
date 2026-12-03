@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
@@ -113,6 +114,59 @@ func TestCards(t *testing.T) {
 	}
 	if len(seen) != len(Sets) {
 		t.Errorf("sets %v; want only %v", seen, Sets)
+	}
+}
+
+// A character names its starting item (26.5). The expected item comes
+// from the card data, not the engine (CLAUDE.md 5.25): card_db lists a
+// character's starting item as its one related Eternal Treasure Card.
+// Isaac's is The D6; Eden's card text has her choose one in the game
+// from the top 3 treasure cards, so she has none.
+func TestCardsStartingItems(t *testing.T) {
+	db, err := carddb.Load(os.DirFS("../../pkg/card_db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []Card
+	if err := json.Unmarshal([]byte(Cards(os.DirFS("../../pkg/card_db"), nil)), &got); err != nil {
+		t.Fatal(err)
+	}
+	byRef := map[string]Card{}
+	for _, c := range got {
+		byRef[c.Ref] = c
+	}
+	if s := byRef["isaac"].StartingItem; s != "the_d6" {
+		t.Errorf("isaac starts with %q; want the_d6", s)
+	}
+	if s := byRef["eden"].StartingItem; s != "" {
+		t.Errorf("eden starts with %q; want none", s)
+	}
+	characters := 0
+	for _, c := range got {
+		if c.Type != "Character Card" {
+			if c.StartingItem != "" {
+				t.Errorf("%s (%s) has starting item %q", c.Ref, c.Type, c.StartingItem)
+			}
+			continue
+		}
+		characters++
+		ref, err := carddb.ParseRef(c.Ref)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _ := db.Get(ref)
+		want := ""
+		for _, r := range data.Related {
+			if rel, ok := db.Get(carddb.Ref{ID: r, Version: 1}); ok && rel.Type == "Eternal Treasure Card" {
+				want = r
+			}
+		}
+		if c.StartingItem != want {
+			t.Errorf("%s starts with %q; card data relates %q", c.Ref, c.StartingItem, want)
+		}
+	}
+	if characters == 0 {
+		t.Error("no characters")
 	}
 }
 

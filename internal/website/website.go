@@ -35,6 +35,7 @@ func SetsJSON() string { return encode(Sets) }
 // nil in a build without images, and every card shows as text.
 // A card with a thumbnail has image "<set>/<file>", the path Image
 // takes; images is always empty: the site has English thumbnails only.
+// A character names its starting item (26.5), from the engine's cards.
 func Cards(fsys, thumbs fs.FS) string {
 	var langs []carddb.Lang
 	if thumbs != nil {
@@ -45,16 +46,48 @@ func Cards(fsys, thumbs fs.FS) string {
 	if err != nil {
 		return failure(err)
 	}
-	out := make([]cardinfo.CardInfo, 0, len(all))
+	starting, err := startingItems()
+	if err != nil {
+		return failure(err)
+	}
+	out := make([]Card, 0, len(all))
 	for _, c := range all {
 		if !slices.Contains(Sets, c.Set) {
 			continue
 		}
 		c.Image = strings.TrimPrefix(c.Image, cardinfo.ImagePrefix+string(carddb.English)+"/")
 		c.Images = map[string]string{}
-		out = append(out, c)
+		out = append(out, Card{CardInfo: c, StartingItem: starting[c.Ref]})
 	}
 	return encode(out)
+}
+
+// Card is one card as cards() gives it: what the app shows of it, and a
+// character's starting item, which the constructor puts in with it
+// (ADR 038 item 8.2).
+type Card struct {
+	cardinfo.CardInfo
+	// StartingItem is the item a character starts with (R-CARD-26);
+	// none for other cards and for one that picks it in the game (Eden).
+	StartingItem string `json:"startingItem,omitempty"`
+}
+
+// startingItems maps each character of Sets to its starting item, as
+// the engine deals it (CardDef.StartingItem).
+func startingItems() (map[string]string, error) {
+	out := map[string]string{}
+	for _, code := range Sets {
+		s, ok := cards.Find(code)
+		if !ok {
+			return nil, fmt.Errorf("unknown card set %q", code)
+		}
+		for _, d := range s.Cards {
+			if d.StartingItem != "" {
+				out[string(d.Ref)] = string(d.StartingItem)
+			}
+		}
+	}
+	return out, nil
 }
 
 // Image is the thumbnail at path, as in a card's image: "b2/<id>.webp".

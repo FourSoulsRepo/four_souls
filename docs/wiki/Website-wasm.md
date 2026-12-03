@@ -18,7 +18,7 @@ Every function but `image` returns a JSON string. An error is `{"error": "…"}`
 |----------|--------|
 | `version()` | `{"app": "…", "engine": "…"}` |
 | `sets()` | the set codes the site carries, e.g. `["b2","g2","fsp2","r"]` |
-| `cards()` | every `CardInfo` of those sets; `images` is `{}`; `image` is the thumbnail's path, e.g. `b2/a_penny.webp`, or empty: always without images, and for a card with no thumbnail |
+| `cards()` | every `CardInfo` of those sets; `images` is `{}`; `image` is the thumbnail's path, e.g. `b2/a_penny.webp`, or empty: always without images, and for a card with no thumbnail. A character also has `startingItem`, the engine's `CardDef.StartingItem` (`website.Card`, 26.5); none for Eden, who picks hers in the game |
 | `image(path)` | a thumbnail's WebP bytes as a `Uint8Array`, or `null` when the build has no images or `path` names none |
 | `check(payload)` | the engine's `Answer` for a [situation payload](Situation-payload) |
 | `notice()` | the fan-game notice lines, as the app shows them |
@@ -90,11 +90,15 @@ All routes live in the URL fragment, so GitHub Pages needs no rewrites and a pay
 
 A wizard builds a situation step by step (step 26, ADR 038, UC-50); the menu's "Build a situation" opens it. Its steps, in order: `players`, `characters`, `stage`, `cards`, `table`, `stack`, `goal`, `review` (`steps` in `draft.ts`). Each step is its own address, so the browser's back button goes to the step before. Back and Next open the step before and after as new history entries; changing an answer replaces the current address.
 
-The draft (`Draft`) holds every answer of every step: `players` (2–4) and `seats`, one entry per seat with its `character`. A seat keeps its answers when the player count drops, so 4 players, then 3, then 4 again brings seat 4 back. `<data>` is the draft's JSON, encoded as a check link's (deflate-raw, base64url); an empty draft has no `<data>`. Every field is optional and `readDraft` keeps only the fields it knows with the right types, so a later step adds fields without breaking older links. A reload or a copied link keeps every answer; a cut link says so and starts empty.
+The draft (`Draft`) holds every answer of every step: `players` (2–4) and `seats`, one entry per seat with its `character`, `items` and `eternal` (as in the payload). A seat keeps its answers when the player count drops, so 4 players, then 3, then 4 again brings seat 4 back. `<data>` is the draft's JSON, encoded as a check link's (deflate-raw, base64url); an empty draft has no `<data>`. Every field is optional and `readDraft` keeps only the fields it knows with the right types, so a later step adds fields without breaking older links. A reload or a copied link keeps every answer; a cut link says so and starts empty.
 
-`buildPayload` makes the [payload](Situation-payload) of the current answers: `sets` is `["b2"]` (the constructor's sets), and `setup.players` has one entry per seat within the count, so seats beyond it stay in the draft only.
+`buildPayload` makes the [payload](Situation-payload) of the current answers: `sets` is `["b2"]` (the constructor's sets), and `setup.players` has one entry per seat within the count, so seats beyond it stay in the draft only. Empty lists are left out, and so is an `eternal` card the seat does not have in `items`.
 
-The breadcrumbs list every step and mark the current one (`aria-current="step"`). A step opens once the steps it needs are done (`stepNeeds`, `stepOpen`): Characters needs Players; every later step needs Characters, which is done when each seat within the count has a character. A closed step is no link; a link to one shows that it opens later. Next is off while the next step is closed. Built so far: Players (26.4); the others show a placeholder (`Later` in `BuildView.tsx`) until their sub-step replaces it.
+The breadcrumbs list every step and mark the current one (`aria-current="step"`). A step opens once the steps it needs are done (`stepNeeds`, `stepOpen`): Characters needs Players; every later step needs Characters, which is done when each seat within the count has a character. A closed step is no link; a link to one shows that it opens later. Next is off while the next step is closed. Built so far: Players (26.4) and Characters (26.5); the others show a placeholder (`Later` in `BuildView.tsx`) until their sub-step replaces it.
+
+The Characters step lists the seats within the count. One seat's card picker is open at a time, inline under the seat (no layer): at first the first seat without a character, and after a pick the next one. `setCharacter` gives a seat its character and puts the character's starting item (`startingItem` from `cards()`) into `items` and `eternal`; a new character takes the old one's starting item out and keeps the seat's other items. "Remove" takes an item out (`removeItem`), and it stays out after a reload, since the draft holds the items, not the rule. A character sits at one seat only: the picker disables the characters of the other seats within the count (`takenCharacters`). A seat beyond the count keeps its character, so raising the count can show one twice; that seat says so (`twiceAt`) and Characters is not done until it changes.
+
+The card picker (`CardPicker.tsx`, ADR 038 item 10) is the wizard's one picker; later steps reuse it with their card types. It takes the step's types, a label, the picked card and the cards it may not pick, each with a note. `picker.ts` filters: only the constructor's sets (`constructorSets` in `draft.ts`, the one list), the step's types and front faces; a type filter when the step offers more than one type; a name search, any case, in the shown language or English; sorted by name. A card shows its thumbnail and name in a build with images, else a text card: name and text, icons as short labels.
 
 ### Answers
 
@@ -106,9 +110,9 @@ Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and 
 
 ### Tests
 
-* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, the payload and the step needs.
+* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs and the characters' starting items; `picker.test.ts` the picker's filter.
 * Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `make e2e` runs `make site` first, so it tests the current build. Run without a build, the spec skips and says to run `make site`.
-* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step) and their `-phone` forms (390 px wide); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
+* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker) and their `-phone` forms (390 px wide); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build
 

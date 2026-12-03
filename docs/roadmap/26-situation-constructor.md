@@ -124,7 +124,7 @@ Order: 26.1 to 26.12.
    11. Screenshots `screen-site-build`, `screen-site-build-phone`.
    12. UC-50 (In progress); wiki `Website-wasm`: Situation constructor.
 
-### [ ] 26.5 Characters and the card picker
+### [x] 26.5 Characters and the card picker
 
 1. Goal: one character per seat, picked from thumbnails (ADR 038 item 10).
 2. Tasks:
@@ -133,6 +133,20 @@ Order: 26.1 to 26.12.
    3. Its starting item goes in as an eternal item; the user may remove it.
 3. Done when:
    1. A 3-player draft with three characters builds a valid payload.
+4. Result (2026-12-03)
+   1. `cards()` gives a character's `startingItem`, from the engine (`website.Card`).
+   2. Its Go test takes the expected items from card_db's `related`.
+   3. `CardPicker.tsx`: type filter, name search, thumbnail or text card; inline.
+   4. `picker.ts`: `constructorSets` only, the step's types, front faces.
+   5. Characters step: one picker open at a time, under its seat.
+   6. Another seat's character is disabled; a twice-shown one blocks the step.
+   7. Draft: `items` and `eternal` per seat; old links decode as before.
+   8. `setCharacter` adds the starting item as eternal; `removeItem` takes it out.
+   9. Later steps open once each seat within the count has a character.
+   10. e2e: 3 characters; `fourSouls.check` accepts the payload with their items.
+   11. e2e: a removed starting item stays out after a reload; both builds pass.
+   12. Screenshots `screen-site-build-characters`, `-phone`.
+   13. UC-50 steps 7–9; wiki `Website-wasm`; ADR 038 item 3.5.
 
 ### [ ] 26.6 Stage
 
