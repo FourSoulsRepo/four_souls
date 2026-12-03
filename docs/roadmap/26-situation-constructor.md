@@ -4,7 +4,7 @@ Goal: build a situation on the website step by step, with card images.
 
 Ideas: LR-11, LR-10.
 
-Order: 26.1 to 26.12.
+Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
 
 ## Owner request (2026-12-02)
 
@@ -23,6 +23,10 @@ Order: 26.1 to 26.12.
 4. Stage: no declaration with 0 left; bonuses from cards not counted (2026-12-03).
    1. To test a bonus, the user sets the count to 1 or more.
 5. Stage: counts left go from 0 to 9 (2026-12-03).
+6. Players' cards (2026-12-03, after 26.7):
+   1. The items picker offers trinkets too.
+   2. Souls: only cards with a soul icon, as 26.7 has it.
+   3. The damage limit counts HP from items in play.
 
 ## Rules for this step
 
@@ -256,3 +260,15 @@ Order: 26.1 to 26.12.
    2. Fields of the payload the wizard can't set yet.
 3. Done when:
    1. The report is in this file; stop for the owner's review.
+
+### [ ] 26.13 Players' cards: trinkets and HP from items
+
+1. Goal: owner answers 6.1 and 6.3 on 26.7.
+2. Tasks:
+   1. The items picker offers `b2`'s Trinket Cards.
+   2. The damage limit uses the player's HP with items in play.
+   3. The engine gives that HP; the page never copies card effects.
+   4. A wasm function or a field of an existing one; ADR 038 item appended.
+3. Done when:
+   1. A trinket item builds a payload the engine accepts.
+   2. An HP item raises the damage limit; e2e checks it, the source named.
