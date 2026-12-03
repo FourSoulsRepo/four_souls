@@ -7611,7 +7611,7 @@ Totals by system (237 items):
 9. Owner notes (2026-12-03)
    1. Owner marks 19.246 solved.
 
-### [ ] 19.247 Strike test: the target box moves mid-strike, webkit
+### [x] 19.247 Strike test: the target box moves mid-strike, webkit
 
 1. Goal: `playback.spec.ts` "an attack strikes fast, hits on contact and settles back" passes every full run.
 2. Report (main session, 2026-12-03, gate for 26.9)
@@ -7670,3 +7670,5 @@ Totals by system (237 items):
    2. All of `playback.spec.ts`, 3 repeats, both browsers, 5 workers: 246 of 246.
    3. `make lint`: exit 0.
    4. `make frontend e2e`, 26.9's files in the tree: exit 0; 710 passed.
+8. Owner notes (2026-12-03)
+   1. Owner marks 19.247 solved.
