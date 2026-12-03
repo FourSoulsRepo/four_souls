@@ -27,6 +27,8 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    1. The items picker offers trinkets too.
    2. Souls: only cards with a soul icon, as 26.7 has it.
    3. The damage limit counts HP from items in play.
+7. Table: no extra slots for now (R-MECH-31) (2026-12-03).
+   1. 26.12 lists it as a later addition.
 
 ## Rules for this step
 
