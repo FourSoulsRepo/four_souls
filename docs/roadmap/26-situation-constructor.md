@@ -20,6 +20,9 @@ Order: 26.1 to 26.12.
 1. The public site shows the images too.
 2. Thumbnails embedded in the `.wasm`, not full images.
 3. 12.4 moves here (26.10), after the question ending (26.9).
+4. Stage: no declaration with 0 left; bonuses from cards not counted (2026-12-03).
+   1. To test a bonus, the user sets the count to 1 or more.
+5. Stage: counts left go from 0 to 9 (2026-12-03).
 
 ## Rules for this step
 
