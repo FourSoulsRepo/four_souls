@@ -7610,3 +7610,21 @@ Totals by system (236 items):
    5. `make frontend e2e`, 26.4's files in the tree: exit 0; 676 passed.
 9. Owner notes (2026-12-03)
    1. Owner marks 19.246 solved.
+
+### [ ] 19.247 Strike test: the target box moves mid-strike, webkit
+
+1. Goal: `playback.spec.ts` "an attack strikes fast, hits on contact and settles back" passes every full run.
+2. Report (main session, 2026-12-03, gate for 26.9)
+   1. `caffeinate -i make frontend e2e` failed twice in a row, webkit.
+   2. `playback.spec.ts:407`: mid-strike the monster's box is not `home`.
+   3. Height 113.85 vs 114.27: under 1 px.
+   4. Alone, `--repeat-each 3`: 3 of 3 passed.
+   5. 26.9 changes only `frontend/src/site/**`, `en.json` and docs.
+   6. The open part of 19.132 (5.1 to 5.5): mid-strike, before any hit, cause not found.
+   7. Evidence: `.cache/e2e-evidence/26.9-1/` and `26.9-2/` (not tracked).
+   8. Run 2 also failed once in `pause.spec.ts:28` (`untilResynced`); it did not repeat.
+3. Cause: not found yet.
+4. Tasks:
+   1. Find what changes the target's box mid-strike under load.
+   2. Fix the client or the test; wait for the exact state (5.16.10).
+   3. Check other tests that compare boxes during an animation (5.26).
