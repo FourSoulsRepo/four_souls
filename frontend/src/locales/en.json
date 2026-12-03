@@ -4102,15 +4102,15 @@
     "note": "Rollback vote panel: the viewer in the list of votes."
   },
   "set.base_game": {
-    "text": "Base Game",
+    "text": "Base v2",
     "note": "Card set name: host screen check boxes and the game list. Use the name the print in your language uses."
   },
   "set.four_souls_plus": {
-    "text": "Four Souls+",
+    "text": "Four Souls+ v2",
     "note": "Card set name: host screen check boxes and the game list. Use the name the print in your language uses."
   },
   "set.gold_box": {
-    "text": "Gold Box",
+    "text": "Gold Box v2",
     "note": "Card set name: host screen check boxes and the game list. Use the name the print in your language uses."
   },
   "set.requiem": {
