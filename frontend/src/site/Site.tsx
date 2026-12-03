@@ -3,10 +3,11 @@
 // the rules text needs no engine.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { setLanguage, shownLanguage, t } from '../i18n';
+import { BuildView } from './BuildView';
 import { CheckView } from './CheckView';
 import { LoadError, loadEngine, type Loaded, type NoticeLine } from './engine';
 import { hasImages } from './images';
-import { checkHash, parseRoute, routeHash, rulesHash } from './route';
+import { buildHash, checkHash, parseRoute, routeHash, rulesHash } from './route';
 import { RulesView } from './RulesView';
 
 function subscribe(onChange: () => void): () => void {
@@ -72,6 +73,9 @@ export function Site() {
           <a href={rulesHash(route.lang, '')} aria-current={route.view === 'rules' ? 'page' : undefined}>
             {t('site.nav.rules')}
           </a>
+          <a href={buildHash(route.lang, 'players', '')} aria-current={route.view === 'build' ? 'page' : undefined}>
+            {t('site.nav.build')}
+          </a>
         </nav>
       </header>
       <main>
@@ -80,7 +84,9 @@ export function Site() {
             {engine.error.reason === 'no_decompression' ? t('site.load.no_decompression') : t('site.load.failed', { error: engine.error.message })}
           </p>
         )}
-        {route.view === 'check' ? <CheckView lang={route.lang} data={route.data} loaded={loaded} /> : <RulesView lang={route.lang} rule={route.rule} />}
+        {route.view === 'check' && <CheckView lang={route.lang} data={route.data} loaded={loaded} />}
+        {route.view === 'rules' && <RulesView lang={route.lang} rule={route.rule} />}
+        {route.view === 'build' && <BuildView lang={route.lang} step={route.step} data={route.data} />}
         {/* Under the check view: above it, its end moved the examples
             under the pointer, and a click missed (19.119). */}
         {route.view === 'check' && engine.state === 'loading' && (

@@ -4201,6 +4201,85 @@
     "text": "Sound volume",
     "note": "Settings: label of the sound volume slider, from 0% (mute) to 100%."
   },
+  "site.build.back": {
+    "text": "Back",
+    "note": "Rules website, situation constructor: button that opens the step before this one; the answers stay."
+  },
+  "site.build.bad_link": {
+    "text": "This link is broken or cut short; the constructor starts empty.",
+    "note": "Rules website, situation constructor: the link's draft could not be unpacked."
+  },
+  "site.build.closed": {
+    "text": "This step opens once the steps before it are done.",
+    "note": "Rules website, situation constructor: the link names a step whose earlier steps are not answered yet."
+  },
+  "site.build.intro": {
+    "text": "Build a situation step by step; the rules engine then answers a question about it. The address keeps every answer, so a reload or a copied link loses nothing.",
+    "note": "Rules website, situation constructor: the line under the heading that says what the page does."
+  },
+  "site.build.later": {
+    "text": "This step is not ready yet; it comes in a later version of the site.",
+    "note": "Rules website, situation constructor: placeholder page of a step that is not built yet."
+  },
+  "site.build.next": {
+    "text": "Next",
+    "note": "Rules website, situation constructor: button that opens the next step; disabled until this step is answered."
+  },
+  "site.build.players.hint": {
+    "text": "Fewer players keep what you entered for the other seats; choosing more again brings it back.",
+    "note": "Rules website, situation constructor: players step: a hint under the choice of the player count."
+  },
+  "site.build.players.option": {
+    "text": {
+      "one": "{n} player",
+      "other": "{n} players"
+    },
+    "note": "Rules website, situation constructor: players step: one choice of the player count. n: 2, 3 or 4."
+  },
+  "site.build.players.question": {
+    "text": "How many players are at the table?",
+    "note": "Rules website, situation constructor: players step: the question above the player counts."
+  },
+  "site.build.step.cards": {
+    "text": "Players’ cards",
+    "note": "Rules website, situation constructor: name of the step that sets each player's items, hand, souls, cents and damage (breadcrumbs and heading)."
+  },
+  "site.build.step.characters": {
+    "text": "Characters",
+    "note": "Rules website, situation constructor: name of the step that picks one character per player (breadcrumbs and heading)."
+  },
+  "site.build.step.goal": {
+    "text": "Goal",
+    "note": "Rules website, situation constructor: name of the step that sets the question the engine answers (breadcrumbs and heading)."
+  },
+  "site.build.step.players": {
+    "text": "Players",
+    "note": "Rules website, situation constructor: name of the step that sets how many players are at the table (breadcrumbs and heading)."
+  },
+  "site.build.step.review": {
+    "text": "Review",
+    "note": "Rules website, situation constructor: name of the last step: the built situation, copy and run (breadcrumbs and heading)."
+  },
+  "site.build.step.stack": {
+    "text": "Stack",
+    "note": "Rules website, situation constructor: name of the step that puts items on the stack (breadcrumbs and heading)."
+  },
+  "site.build.step.stage": {
+    "text": "Stage",
+    "note": "Rules website, situation constructor: name of the step that sets the active player and the turn's phase (breadcrumbs and heading)."
+  },
+  "site.build.step.table": {
+    "text": "Table",
+    "note": "Rules website, situation constructor: name of the step that sets the monsters, the shop, rooms and deck tops (breadcrumbs and heading)."
+  },
+  "site.build.steps": {
+    "text": "Steps",
+    "note": "Rules website, situation constructor: name of the breadcrumb list of all steps (for screen readers)."
+  },
+  "site.build.title": {
+    "text": "Build a situation",
+    "note": "Rules website, situation constructor: the page heading."
+  },
   "site.check.allowed": {
     "text": "Allowed",
     "note": "Rules website, check page: heading of the answer when the rules allow the move."
@@ -4310,6 +4389,10 @@
   "site.load.no_decompression": {
     "text": "This browser cannot unpack the rules engine. Please update it or use another browser.",
     "note": "Rules website: the browser is too old (no DecompressionStream), so no situation can be checked."
+  },
+  "site.nav.build": {
+    "text": "Build a situation",
+    "note": "Rules website header: link to the situation constructor, a step-by-step wizard."
   },
   "site.nav.check": {
     "text": "Check a situation",

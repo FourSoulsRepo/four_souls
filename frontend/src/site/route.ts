@@ -2,13 +2,18 @@
 // GitHub Pages needs no rewrites and a payload never reaches a server:
 //   #/<lang>/check/<data>    a situation and its answer
 //   #/<lang>/rules/<rule ID> the rules text at that rule
+//   #/<lang>/build/<step>/<data> a wizard step and its draft (ADR 038, 6)
 // Without <lang> the page uses the browser's language (fallback).
+import { isStep, steps, type StepId } from './draft';
 
-export type Route = { lang: string; view: 'check'; data: string } | { lang: string; view: 'rules'; rule: string };
+export type Route =
+  | { lang: string; view: 'check'; data: string }
+  | { lang: string; view: 'rules'; rule: string }
+  | { lang: string; view: 'build'; step: StepId; data: string };
 
 // A language is a code of two or three letters; faq is a view (12.6).
 const langCode = /^[a-z]{2,3}$/;
-const views = new Set(['check', 'rules', 'faq', 'stack']);
+const views = new Set(['check', 'rules', 'build', 'faq', 'stack']);
 
 // parseRoute reads a location hash. fallback is the language when the
 // hash names none. canonical is true when the hash is already the
@@ -21,9 +26,12 @@ export function parseRoute(hash: string, fallback: string): { route: Route; cano
     lang = first;
     parts.shift();
   }
-  const [view = '', arg = ''] = parts;
+  const [view = '', arg = '', data = ''] = parts;
   let route: Route;
-  if (view === 'rules') {
+  if (view === 'build') {
+    // An unknown or missing step opens the first; the draft stays.
+    route = { lang, view: 'build', step: isStep(arg) ? arg : steps[0], data };
+  } else if (view === 'rules') {
     route = { lang, view: 'rules', rule: arg };
   } else if (view === 'check') {
     route = { lang, view: 'check', data: arg };
@@ -35,6 +43,9 @@ export function parseRoute(hash: string, fallback: string): { route: Route; cano
 
 // routeHash is the hash of a route.
 export function routeHash(r: Route): string {
+  if (r.view === 'build') {
+    return `#/${r.lang}/build/${r.step}${r.data === '' ? '' : `/${r.data}`}`;
+  }
   const arg = r.view === 'rules' ? r.rule : r.data;
   return `#/${r.lang}/${r.view}${arg === '' ? '' : `/${arg}`}`;
 }
@@ -47,4 +58,9 @@ export function rulesHash(lang: string, rule: string): string {
 // checkHash links a situation's data in a language.
 export function checkHash(lang: string, data: string): string {
   return routeHash({ lang, view: 'check', data });
+}
+
+// buildHash links a wizard step with its draft's data in a language.
+export function buildHash(lang: string, step: StepId, data: string): string {
+  return routeHash({ lang, view: 'build', step, data });
 }

@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
 import { compact, encodePayload } from '../../frontend/src/site/link';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
@@ -133,4 +134,92 @@ test('the footer says whether cards have images; an event shows its thumbnail', 
   await expect(thumbs.first()).toBeVisible();
   await expect.poll(() => thumbs.first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await shot(page, 'site-thumbs');
+});
+
+// draftOf reads the wizard's draft from the page's address (ADR 038, 6).
+async function draftOf(page: Page): Promise<Draft> {
+  const m = /#\/en\/build\/[a-z]+(?:\/([A-Za-z0-9_-]+))?$/.exec(page.url());
+  expect(m, page.url()).not.toBeNull();
+  return decodeDraft(m?.[1] ?? '');
+}
+
+// The situation constructor (26.4, ADR 038): a step back keeps every
+// later answer, each step is its own address, and a reload keeps all.
+// The Players step is the only one built; seat 4's character comes in
+// the link, since the Characters step (26.5) is not built yet.
+test('the wizard keeps seat 4 when the players go 4, 3, 4; a reload keeps every answer', async ({ page }) => {
+  const players = (n: number) => page.getByRole('radio', { name: en('site.build.players.option', { n }) });
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  const next = page.getByRole('button', { name: en('site.build.next') });
+  const back = page.getByRole('button', { name: en('site.build.back') });
+  const heading = (key: string) => page.getByRole('heading', { name: en(key), level: 2 });
+
+  // The menu opens an empty wizard: only Players is open.
+  await page.goto(`${site}#/en/check`);
+  await page.getByRole('link', { name: en('site.nav.build') }).click();
+  await expect(page).toHaveURL(/#\/en\/build\/players$/);
+  await expect(heading('site.build.step.players')).toBeVisible();
+  await expect(crumbs.getByRole('listitem')).toHaveCount(8);
+  await expect(crumbs.getByRole('link')).toHaveCount(1);
+  await expect(next).toBeDisabled();
+  await expect(back).toBeDisabled();
+
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain' }, { character: 'judas' }];
+  await page.goto(`${site}#/en/build/players/${await encodeDraft({ seats })}`);
+  await players(4).check();
+  // Every seat has a character, so every step opens (ADR 038, 9.4).
+  await expect(crumbs.getByRole('link')).toHaveCount(8);
+  await expect(crumbs.getByRole('link', { name: en('site.build.step.players'), exact: true })).toHaveAttribute('aria-current', 'step');
+  await expect.poll(async () => (await draftOf(page)).players).toBe(4);
+  await shot(page, 'site-build');
+
+  await next.click();
+  await expect(page).toHaveURL(/#\/en\/build\/characters\//);
+  await expect(heading('site.build.step.characters')).toBeVisible();
+  await expect(page.getByText(en('site.build.later'))).toBeVisible();
+  await back.click();
+  await expect(heading('site.build.step.players')).toBeVisible();
+  await expect(players(4)).toBeChecked();
+
+  await players(3).check();
+  await expect.poll(async () => (await draftOf(page)).players).toBe(3);
+  expect((await draftOf(page)).seats?.[3]).toEqual({ character: 'judas' });
+
+  // The browser's back button: each step is its own address.
+  await next.click();
+  await expect(heading('site.build.step.characters')).toBeVisible();
+  await page.goBack();
+  await expect(heading('site.build.step.players')).toBeVisible();
+  await expect(players(3)).toBeChecked();
+
+  await players(4).check();
+  await expect.poll(async () => (await draftOf(page)).players).toBe(4);
+  expect(await draftOf(page)).toEqual({ players: 4, seats });
+  // Seat 4 kept its character: the steps after Characters stay open.
+  await expect(crumbs.getByRole('link', { name: en('site.build.step.stage') })).toBeVisible();
+
+  await page.reload();
+  await expect(players(4)).toBeChecked();
+  await expect(crumbs.getByRole('link')).toHaveCount(8);
+  expect(await draftOf(page)).toEqual({ players: 4, seats });
+
+  // A reload on a later step keeps the draft too.
+  await next.click();
+  await expect(heading('site.build.step.characters')).toBeVisible();
+  await page.reload();
+  await expect(heading('site.build.step.characters')).toBeVisible();
+  expect(await draftOf(page)).toEqual({ players: 4, seats });
+});
+
+test('the wizard fits a phone; a step whose needs are not met stays closed', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${site}#/en/build/stage`);
+  await expect(page.getByRole('heading', { name: en('site.build.step.stage'), level: 2 })).toBeVisible();
+  await expect(page.getByText(en('site.build.closed'))).toBeVisible();
+  await page.goto(`${site}#/en/build/players`);
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 2 }) }).check();
+  await expect(page.getByRole('navigation', { name: en('site.build.steps') }).getByRole('link')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, 'site-build-phone');
 });

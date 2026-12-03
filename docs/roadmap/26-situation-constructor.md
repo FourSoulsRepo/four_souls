@@ -96,7 +96,7 @@ Order: 26.1 to 26.12.
    11. `site.yml`: the `card-images` action with `CARD_DB_DEPLOY_KEY`; no key fails the deploy.
    12. Wiki `Website-wasm`: Card images, budgets, deploy; `Build-modes`: the `!js` rule.
 
-### [ ] 26.4 Wizard frame
+### [x] 26.4 Wizard frame
 
 1. Goal: the route, the draft, breadcrumbs, and the Players step (ADR 038 items 6–9).
 2. Tasks:
@@ -110,6 +110,19 @@ Order: 26.1 to 26.12.
    8. Use case: build a situation on the website.
 3. Done when:
    1. A reload on any step keeps every answer.
+4. Result (2026-12-02)
+   1. Route `#/<lang>/build/<step>/<data>`; menu link "Build a situation".
+   2. `draft.ts`: `Draft` with `players` and `seats`; every field optional.
+   3. `readDraft` keeps known fields only; later steps add fields safely.
+   4. `<data>`: the draft JSON, deflate-raw, base64url; empty draft, no data.
+   5. `buildPayload`: `sets` `b2`; one player per seat within the count.
+   6. `BuildView.tsx`: breadcrumbs of all eight steps, Back, Next.
+   7. Back and Next push history entries; an answer replaces the address.
+   8. Closed steps are no links; Next is off while the next is closed.
+   9. Players step: 2, 3 or 4; other steps show a placeholder (`Later`).
+   10. Vitest `draft.test.ts`; route tests; e2e in `site.spec.ts`.
+   11. Screenshots `screen-site-build`, `screen-site-build-phone`.
+   12. UC-50 (In progress); wiki `Website-wasm`: Situation constructor.
 
 ### [ ] 26.5 Characters and the card picker
 

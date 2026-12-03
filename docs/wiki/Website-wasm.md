@@ -52,6 +52,8 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `route.ts` | the routes in the URL fragment |
 | `link.ts` | the `<data>` of a check link |
 | `CheckView.tsx` | payload box, Check, Copy link, Copy payload, examples, the answer |
+| `draft.ts` | the situation constructor's draft, its `<data>`, the payload built from it, the steps and what each needs |
+| `BuildView.tsx` | the constructor: breadcrumbs, the current step, Back and Next |
 | `markdown.ts`, `RulesText.tsx` | the own Markdown reader and its React drawing |
 | `rules.ts`, `RulesView.tsx` | the rules files, the topic index, the rules page |
 | `site.css` | system fonts; light and dark by the browser's setting |
@@ -75,12 +77,24 @@ All routes live in the URL fragment, so GitHub Pages needs no rewrites and a pay
 | `#/<lang>/check` | an empty payload box, with example buttons (`internal/website/testdata/`) |
 | `#/<lang>/rules/<rule ID>` | the rules page, scrolled to that rule and highlighted |
 | `#/<lang>/rules` | the rules page from the top |
+| `#/<lang>/build/<step>/<data>` | the situation constructor at that step, with the draft of `<data>` |
+| `#/<lang>/build/<step>` | the constructor with an empty draft; an unknown or missing step opens `players` |
 
 `<lang>` is a code of two or three letters; without it, the page takes the browser's language among the locale files, else English, and rewrites the address. A language with no file shows English (`t()` falls back). FAQ (12.6) and stack (12.4) routes come later; anything else opens the check view.
 
 ### Check links
 
 `<data>` is the payload JSON without spaces, compressed with `CompressionStream("deflate-raw")`, in base64url with no `=` padding. `decodePayload` reverses it; a cut link says it is broken. Check also replaces the address with the payload's link, so a reload keeps it. Copy link copies the link and shows it in a field; above 2000 characters the page warns that some chats cut long links. Copy payload always works. `link.test.ts` round-trips it; the e2e test opens a link the page copied.
+
+### Situation constructor
+
+A wizard builds a situation step by step (step 26, ADR 038, UC-50); the menu's "Build a situation" opens it. Its steps, in order: `players`, `characters`, `stage`, `cards`, `table`, `stack`, `goal`, `review` (`steps` in `draft.ts`). Each step is its own address, so the browser's back button goes to the step before. Back and Next open the step before and after as new history entries; changing an answer replaces the current address.
+
+The draft (`Draft`) holds every answer of every step: `players` (2–4) and `seats`, one entry per seat with its `character`. A seat keeps its answers when the player count drops, so 4 players, then 3, then 4 again brings seat 4 back. `<data>` is the draft's JSON, encoded as a check link's (deflate-raw, base64url); an empty draft has no `<data>`. Every field is optional and `readDraft` keeps only the fields it knows with the right types, so a later step adds fields without breaking older links. A reload or a copied link keeps every answer; a cut link says so and starts empty.
+
+`buildPayload` makes the [payload](Situation-payload) of the current answers: `sets` is `["b2"]` (the constructor's sets), and `setup.players` has one entry per seat within the count, so seats beyond it stay in the draft only.
+
+The breadcrumbs list every step and mark the current one (`aria-current="step"`). A step opens once the steps it needs are done (`stepNeeds`, `stepOpen`): Characters needs Players; every later step needs Characters, which is done when each seat within the count has a character. A closed step is no link; a link to one shows that it opens later. Next is off while the next step is closed. Built so far: Players (26.4); the others show a placeholder (`Later` in `BuildView.tsx`) until their sub-step replaces it.
 
 ### Answers
 
@@ -92,9 +106,9 @@ Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and 
 
 ### Tests
 
-* Vitest: `src/site/*.test.ts` in `make frontend`.
+* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, the payload and the step needs.
 * Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `make e2e` runs `make site` first, so it tests the current build. Run without a build, the spec skips and says to run `make site`.
-* `make screenshots` saves `screen-site-check`, `screen-site-rules` and their `-phone` forms (390 px wide); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
+* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step) and their `-phone` forms (390 px wide); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build
 
