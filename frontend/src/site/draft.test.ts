@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { buildPayload, decodeDraft, encodeDraft, readDraft, removeItem, setCharacter, stepDone, stepNeeds, stepOpen, steps, takenCharacters, twiceAt, type Draft } from './draft';
+import {
+  buildPayload,
+  canDeclare,
+  decodeDraft,
+  encodeDraft,
+  minCount,
+  readDraft,
+  removeItem,
+  setCharacter,
+  stepDone,
+  stepNeeds,
+  stepOpen,
+  stepProblem,
+  steps,
+  takenCharacters,
+  twiceAt,
+  type Draft,
+} from './draft';
 import { encodePayload } from './link';
 
 const four: Draft = {
@@ -153,5 +170,85 @@ describe('characters and their starting items (26.5)', () => {
     expect(twiceAt(all, 0)).toBe(false);
     expect(stepDone('characters', all)).toBe(false);
     expect(stepOpen('stage', all)).toBe(false);
+  });
+});
+
+// The Stage step (26.6). Defaults and limits from the wiki
+// Situation-payload: setup.active (the open action phase with one loot
+// play, attack and purchase), its Windows table and its notes.
+describe('stage: the active player and the window (26.6)', () => {
+  it('an old link without stage fields decodes as before, and the payload has the defaults', async () => {
+    const old = await encodePayload(JSON.stringify({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] }));
+    const d = await decodeDraft(old);
+    expect(d).toEqual({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] });
+    expect(buildPayload(d).setup).toEqual({ players: [{ character: 'isaac' }, { character: 'maggy' }] });
+    // Every Stage answer has a default: done with the characters.
+    expect(stepDone('stage', d)).toBe(true);
+  });
+
+  it('stage fields round-trip; wrong values are left out', async () => {
+    const d: Draft = { ...four, active: 2, phase: 'end', declared: 'purchase', lootPlays: 0, attacks: 2, purchases: 3 };
+    expect(await decodeDraft(await encodeDraft(d))).toEqual(d);
+    expect(readDraft({ active: 4, phase: 'combat', declared: 'loot', lootPlays: -1, attacks: 1.5, purchases: 10 })).toEqual({});
+    expect(readDraft({ active: '1', attacks: '2' })).toEqual({});
+  });
+
+  it('each window makes the Windows table row', () => {
+    const base: Draft = { players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }] };
+    const setup = (d: Draft) => {
+      const rest = buildPayload({ ...base, ...d }).setup;
+      delete rest.players;
+      return rest;
+    };
+    expect(setup({ phase: 'start' })).toEqual({ phase: 'start' });
+    expect(setup({ phase: 'loot' })).toEqual({ phase: 'loot' });
+    // "phase": "action" or none: the default is left out.
+    expect(setup({ phase: 'action' })).toEqual({});
+    expect(setup({ phase: 'end' })).toEqual({ phase: 'end' });
+    expect(setup({ declared: 'attack' })).toEqual({ declared: 'attack' });
+    expect(setup({ phase: 'action', declared: 'purchase' })).toEqual({ declared: 'purchase' });
+  });
+
+  it('declared only in the action phase (R-ATK-01, R-SHOP-01); the draft keeps it', () => {
+    const d: Draft = { players: 2, phase: 'loot', declared: 'attack' };
+    expect(buildPayload(d).setup.declared).toBeUndefined();
+    expect(buildPayload({ ...d, phase: 'end' }).setup.declared).toBeUndefined();
+    expect(buildPayload({ ...d, phase: 'action' }).setup.declared).toBe('attack');
+  });
+
+  it('a declaration needs one of its kind left (R-TURN-07, R-SHOP-05)', () => {
+    expect(canDeclare({}, 'attack')).toBe(true);
+    expect(canDeclare({ attacks: 0 }, 'attack')).toBe(false);
+    expect(canDeclare({ attacks: 0 }, 'purchase')).toBe(true);
+    expect(buildPayload({ players: 2, declared: 'attack', attacks: 0 }).setup).toEqual({ players: [{}, {}], attacks: 0 });
+    expect(minCount({ declared: 'attack' }, 'attacks')).toBe(1);
+    expect(minCount({ declared: 'attack' }, 'purchases')).toBe(0);
+    expect(minCount({ declared: 'purchase', phase: 'end' }, 'purchases')).toBe(0);
+  });
+
+  it('counts: a kept default (1) is left out; start and loot have none (R-TURN-05, R-TURN-07)', () => {
+    const d: Draft = { players: 2, lootPlays: 1, attacks: 0, purchases: 2 };
+    expect(buildPayload(d).setup).toEqual({ players: [{}, {}], attacks: 0, purchases: 2 });
+    expect(buildPayload({ ...d, phase: 'end' }).setup).toEqual({ players: [{}, {}], phase: 'end', attacks: 0, purchases: 2 });
+    expect(buildPayload({ ...d, phase: 'start' }).setup).toEqual({ players: [{}, {}], phase: 'start' });
+    expect(buildPayload({ ...d, phase: 'loot' }).setup).toEqual({ players: [{}, {}], phase: 'loot' });
+  });
+
+  it('an active seat beyond the count stays in the draft, not in the payload, and needs an answer', () => {
+    const d: Draft = { ...four, active: 3 };
+    expect(buildPayload(d).setup.active).toBe(3);
+    const three = { ...d, players: 3 };
+    expect(three.active).toBe(3);
+    expect(buildPayload(three).setup.active).toBeUndefined();
+    expect(stepDone('stage', three)).toBe(false);
+    expect(stepProblem('stage', three)).toBe(true);
+    // Later steps still need only Characters (ADR 038, 9.4).
+    expect(stepOpen('cards', three)).toBe(true);
+    expect(stepProblem('stage', d)).toBe(false);
+    expect(stepProblem('characters', three)).toBe(false);
+  });
+
+  it('a chosen seat 1 is in the payload', () => {
+    expect(buildPayload({ players: 2, active: 0 }).setup.active).toBe(0);
   });
 });

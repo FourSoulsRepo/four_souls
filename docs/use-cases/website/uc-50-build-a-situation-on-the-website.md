@@ -33,6 +33,16 @@
    1. The player may remove it; it stays removed after a reload.
    2. A new character swaps the old one's starting item for its own.
 9. Every seat has a character: the later steps open.
+10. On Stage, the player picks whose turn it is.
+    1. Each seat shows with its character.
+    2. Player 1 has the turn unless the player picks another.
+11. The player picks the turn's window.
+    1. Start phase, loot step, action phase (the default) or end phase.
+    2. A short line under each says what it is.
+    3. In the action phase: nothing declared, an attack or a purchase.
+12. The player sets the loot plays, attacks and purchases left.
+    1. Only in the action and end phases; 1 of each by default.
+    2. A kept default stays out of the payload.
 
 ## Alternative scenarios and errors
 
@@ -41,12 +51,19 @@
 * **2b. The link names a step whose needs are not met:** the page says so.
 * **2c. The link's draft is cut or broken:** the page says so and starts empty.
 * **4a. A step not built yet:** a page says it comes in a later version.
-  * Built so far: Players (26.4), Characters (26.5).
+  * Built so far: Players (26.4), Characters (26.5), Stage (26.6).
 * **7a. The engine still loads:** the step says the cards are loading.
 * **7b. The search matches no card:** the picker says so.
 * **7c. A raised count shows a character twice:** that seat says so.
   * The later steps stay closed until it changes.
 * **8a. A character with no fixed starting item (Eden):** no item comes in.
+* **11a. Another phase than action:** the declaration choices are off.
+  * The draft keeps a declaration; the payload leaves it out.
+* **11b. No attack or purchase left:** that declaration is off; it says why.
+* **12a. Start phase or loot step:** the counts are off; the payload has none.
+* **10a. Fewer players than the active seat:** the draft keeps the seat.
+  * The payload leaves it out; Stage says it needs an answer.
+  * Its breadcrumb says so too; the later steps stay open.
 
 ## Postconditions
 

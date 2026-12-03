@@ -387,6 +387,52 @@ button.example {
   margin-top: 1.25rem;
 }
 
+/* Stage step (26.6): each window with a line that says what it is. */
+.choice + .choice {
+  margin-top: 0.75rem;
+}
+
+.choice.windows {
+  flex-direction: column;
+}
+
+.choice.windows label {
+  align-items: flex-start;
+}
+
+.choice.windows .hint {
+  flex-basis: auto;
+}
+
+.choice.windows input {
+  margin-top: 0.25rem;
+}
+
+.choice[disabled] label {
+  color: var(--muted);
+  cursor: default;
+}
+
+.option-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.choice .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.active-thumb {
+  height: 2.5rem;
+  border-radius: 0.25rem;
+}
+
+.crumb-mark {
+  font-weight: 600;
+}
+
 /* Characters step (26.5): one block per seat; its picker opens inline. */
 .seats {
   display: grid;

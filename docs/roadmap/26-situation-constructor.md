@@ -148,7 +148,7 @@ Order: 26.1 to 26.12.
    12. Screenshots `screen-site-build-characters`, `-phone`.
    13. UC-50 steps 7–9; wiki `Website-wasm`; ADR 038 item 3.5.
 
-### [ ] 26.6 Stage
+### [x] 26.6 Stage
 
 1. Goal: the active player and the turn's window.
 2. Tasks:
@@ -159,6 +159,20 @@ Order: 26.1 to 26.12.
    5. Attack duties: only when the owner asks; not in the first version.
 3. Done when:
    1. Each window's payload matches the wiki `Situation-payload` Windows table.
+4. Result (2026-12-03)
+   1. Draft: `active`, `phase`, `declared`, `lootPlays`, `attacks`, `purchases`; old links decode.
+   2. Every answer has the payload's default; Stage is done with Characters.
+   3. A declaration only in the action phase, with one of its kind left.
+   4. Counts 0–9, only in the action and end phases; a kept 1 is left out.
+   5. An active seat beyond the count: in the draft, not the payload.
+   6. Stage then says it needs an answer; its breadcrumb too (ADR 038 item 9.5).
+   7. Each window has a line from the wiki Windows table.
+   8. Vitest: round trip, the Windows rows, void answers, the active seat.
+   9. e2e: each window's payload; `fourSouls.check` answers as the rules say.
+   10. e2e: back, forward and a reload keep every answer.
+   11. Not counted: bonus attacks from cards (Champion Belt); 0 left offers no declaration.
+   12. Screenshots `screen-site-build-stage`, `-phone`.
+   13. UC-50 steps 10–12; wiki `Website-wasm`.
 
 ### [ ] 26.7 Players' cards
 

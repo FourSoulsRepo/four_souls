@@ -325,3 +325,147 @@ test('the characters step fits a phone', async ({ browser }) => {
   });
   await shot(page, 'site-build-characters-phone');
 });
+
+// startsWith matches an accessible name that begins with a text: a
+// window's choice also holds its explanation.
+const startsWith = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
+interface CheckAnswer {
+  error?: string;
+  matches?: boolean;
+  mismatch?: string[];
+}
+
+// checkIn runs fourSouls.check on a payload in the page.
+async function checkIn(page: Page, payload: unknown): Promise<CheckAnswer> {
+  return page.evaluate((p) => {
+    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    return JSON.parse(engine.check(p)) as CheckAnswer;
+  }, JSON.stringify(payload));
+}
+
+// The Stage step (26.6, ADR 038 item 8.3): the active player and the
+// turn's window. Each window's payload is the wiki Situation-payload
+// Windows table's row, and the engine accepts it. The expected answers
+// come from that table and the rules it names.
+test('each window of the Stage step makes its Windows table payload; the engine accepts it', async ({ page }) => {
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain' }];
+  const radio = (key: string, values?: Record<string, string | number>) => page.getByRole('radio', { name: startsWith(en(key, values)) });
+  const phase = (p: string) => radio(`site.build.stage.phase.${p}`);
+  const declared = (x: string) => radio(`site.build.stage.declared.${x}`);
+  const count = (key: string) => page.getByLabel(en(`site.build.stage.counts.${key}`));
+  const crumbs = page.getByRole('navigation', { name: en('site.build.steps') });
+  const setup = async () => {
+    const s = buildPayload(await draftOf(page)).setup;
+    delete s.players;
+    return s;
+  };
+  // pass is a seat's pass in the window, with what to expect.
+  const pass = async (expectation: Record<string, unknown>, player = 1) => {
+    const payload = { ...buildPayload(await draftOf(page)), action: { player, kind: 'pass' }, expect: expectation };
+    const answer = await checkIn(page, payload);
+    expect(answer.error, JSON.stringify(payload)).toBeUndefined();
+    expect(answer.mismatch, JSON.stringify(payload)).toBeUndefined();
+    expect(answer.matches).toBe(true);
+  };
+
+  await page.goto(`${site}#/en/build/stage/${await encodeDraft({ players: 3, seats })}`);
+  await expect(page.getByRole('heading', { name: en('site.build.step.stage'), level: 2 })).toBeVisible();
+  // The defaults: Player 1 has the turn, in the open action phase.
+  await expect(radio('site.build.stage.active.option', { n: 1, character: 'Isaac' })).toBeChecked();
+  await expect(phase('action')).toBeChecked();
+  await expect(declared('none')).toBeChecked();
+  await expect(count('attacks')).toHaveValue('1');
+  expect(await setup()).toEqual({});
+
+  await radio('site.build.stage.active.option', { n: 2, character: 'Maggy' }).check();
+  await expect.poll(setup).toEqual({ active: 1 });
+
+  // start: no loot play, attack or purchase yet (R-TURN-02, R-TURN-03);
+  // they are no answer there, and nothing is declared.
+  await phase('start').check();
+  await expect.poll(setup).toEqual({ active: 1, phase: 'start' });
+  await expect(declared('attack')).toBeDisabled();
+  await expect(count('attacks')).toBeDisabled();
+  await pass({ allowed: true, active: 1, loot_plays: 0, attacks: 0 });
+
+  // loot: the active player looted 1 (R-TURN-04); none yet.
+  await phase('loot').check();
+  await expect.poll(setup).toEqual({ active: 1, phase: 'loot' });
+  await pass({ allowed: true, active: 1, loot_plays: 0, attacks: 0 });
+
+  // action, the default, left out: the active player can't pass
+  // (R-TURN-09). Counts other than 1 go in.
+  await phase('action').check();
+  await count('loot_plays').selectOption('2');
+  await count('attacks').selectOption('0');
+  await count('purchases').selectOption('3');
+  await expect.poll(setup).toEqual({ active: 1, loot_plays: 2, attacks: 0, purchases: 3 });
+  await pass({ allowed: false, rule: 'R-TURN-09', active: 1, loot_plays: 2, attacks: 0 });
+  await page.evaluate(() => {
+    document.querySelector('.choice.windows')?.scrollIntoView();
+  });
+  await shot(page, 'site-build-stage');
+
+  // end: the counts as in the action phase (R-TURN-10).
+  await phase('end').check();
+  await expect.poll(setup).toEqual({ active: 1, phase: 'end', loot_plays: 2, attacks: 0, purchases: 3 });
+  await expect(declared('attack')).toBeDisabled();
+  await pass({ allowed: true, active: 1, loot_plays: 2, attacks: 0 });
+
+  // declared attack needs an attack left (R-TURN-07): off at 0.
+  await phase('action').check();
+  await expect(declared('attack')).toBeDisabled();
+  await count('attacks').selectOption('2');
+  await declared('attack').check();
+  await expect.poll(setup).toEqual({ active: 1, declared: 'attack', loot_plays: 2, attacks: 2, purchases: 3 });
+  // The declared attack is used (R-TURN-07): one of the two is left.
+  // The window opens with the active player (R-PRIO-02), so player 1
+  // (seat 0) holds no priority and can't pass; an allowed pass would
+  // run on into the target question.
+  await pass({ allowed: false, active: 1, attacks: 1 }, 0);
+
+  // declared purchase: the purchase is used (R-SHOP-05).
+  await declared('purchase').check();
+  await expect.poll(setup).toEqual({ active: 1, declared: 'purchase', loot_plays: 2, attacks: 2, purchases: 3 });
+  await pass({ allowed: false, active: 1, attacks: 2 }, 0);
+
+  // Back and forward, then a reload: every answer stays.
+  const want = { players: 3, seats, active: 1, phase: 'action', declared: 'purchase', lootPlays: 2, attacks: 2, purchases: 3 };
+  await expect.poll(async () => draftOf(page)).toEqual(want);
+  await page.getByRole('button', { name: en('site.build.back') }).click();
+  await expect(page.getByRole('heading', { name: en('site.build.step.characters'), level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: en('site.build.next') }).click();
+  await expect(declared('purchase')).toBeChecked();
+  await page.reload();
+  await expect(declared('purchase')).toBeChecked();
+  await expect(radio('site.build.stage.active.option', { n: 2, character: 'Maggy' })).toBeChecked();
+  await expect(count('loot_plays')).toHaveValue('2');
+  expect(await draftOf(page)).toEqual(want);
+
+  // Player 3 has the turn; 2 players leave the seat out of the payload,
+  // and Stage says it needs an answer (ADR 038, 7). 3 again brings it.
+  await radio('site.build.stage.active.option', { n: 3, character: 'Cain' }).check();
+  await crumbs.getByRole('link', { name: en('site.build.step.players'), exact: true }).click();
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 2 }) }).check();
+  await expect(crumbs.getByRole('link', { name: startsWith(en('site.build.step.stage')) })).toContainText(en('site.build.needs_answer'));
+  await crumbs.getByRole('link', { name: startsWith(en('site.build.step.stage')) }).click();
+  await expect(page.getByText(en('site.build.stage.active.beyond', { n: 3 }))).toBeVisible();
+  await expect(page.getByRole('radio', { name: startsWith('Player'), checked: true })).toHaveCount(0);
+  await expect.poll(async () => (await draftOf(page)).active).toBe(2);
+  expect((await setup()).active).toBeUndefined();
+  // Later steps need only Characters (ADR 038, 9.4).
+  await expect(page.getByRole('button', { name: en('site.build.next') })).toBeEnabled();
+  await crumbs.getByRole('link', { name: en('site.build.step.players'), exact: true }).click();
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 3 }) }).check();
+  await expect.poll(setup).toEqual({ active: 2, declared: 'purchase', loot_plays: 2, attacks: 2, purchases: 3 });
+});
+
+test('the stage step fits a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${site}#/en/build/stage/${await encodeDraft({ players: 2, seats: [{ character: 'isaac' }, { character: 'maggy' }], phase: 'loot' })}`);
+  await expect(page.getByRole('radio', { name: startsWith(en('site.build.stage.phase.loot')) })).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, 'site-build-stage-phone');
+});

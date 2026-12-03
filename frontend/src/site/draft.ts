@@ -31,12 +31,36 @@ export interface SeatDraft {
   eternal?: string[];
 }
 
+// phases are the turn's windows setup.phase names (wiki
+// Situation-payload, Windows); action is the default.
+export const phases = ['start', 'loot', 'action', 'end'] as const;
+export type Phase = (typeof phases)[number];
+
+// declarations are what setup.declared names; none is no declaration.
+export const declarations = ['attack', 'purchase'] as const;
+export type Declared = (typeof declarations)[number];
+
+// counts are the Stage step's counts left, by their draft names; each
+// is 1 a turn unless set (wiki Situation-payload, setup.active).
+export const counts = ['lootPlays', 'attacks', 'purchases'] as const;
+export type CountId = (typeof counts)[number];
+export const defaultCount = 1;
+// maxCount is the highest count the step offers; the rules set none.
+export const maxCount = 9;
+
 // Draft holds every answer. seats keeps every seat ever filled, also
 // those beyond the player count, so going back to more players brings
-// them back.
+// them back. The Stage step (26.6): active, phase, declared and the
+// counts; each left out means the payload's default.
 export interface Draft {
   players?: number;
   seats?: SeatDraft[];
+  active?: number;
+  phase?: Phase;
+  declared?: Declared;
+  lootPlays?: number;
+  attacks?: number;
+  purchases?: number;
 }
 
 export interface PayloadPlayer {
@@ -49,7 +73,15 @@ export interface PayloadPlayer {
 // makes so far.
 export interface Payload {
   sets: string[];
-  setup: { players?: PayloadPlayer[] };
+  setup: {
+    players?: PayloadPlayer[];
+    active?: number;
+    phase?: Phase;
+    declared?: Declared;
+    loot_plays?: number;
+    attacks?: number;
+    purchases?: number;
+  };
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -97,7 +129,31 @@ export function readDraft(v: unknown): Draft {
   if (Array.isArray(v.seats)) {
     draft.seats = v.seats.slice(0, maxPlayers).map(readSeat);
   }
+  if (isCount(v.active, 0, maxPlayers - 1)) {
+    draft.active = v.active;
+  }
+  const phase = phases.find((p) => p === v.phase);
+  if (phase) {
+    draft.phase = phase;
+  }
+  const declared = declarations.find((x) => x === v.declared);
+  if (declared) {
+    draft.declared = declared;
+  }
+  if (isCount(v.lootPlays, 0, maxCount)) {
+    draft.lootPlays = v.lootPlays;
+  }
+  if (isCount(v.attacks, 0, maxCount)) {
+    draft.attacks = v.attacks;
+  }
+  if (isCount(v.purchases, 0, maxCount)) {
+    draft.purchases = v.purchases;
+  }
   return draft;
+}
+
+function isCount(v: unknown, min: number, max: number): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 }
 
 // encodeDraft is the route's <data>: '' for an empty draft, else as a
@@ -219,7 +275,103 @@ export function buildPayload(d: Draft): Payload {
       return p;
     });
   }
+  if (d.active !== undefined && !activeBeyondCount(d)) {
+    payload.setup.active = d.active;
+  }
+  const phase = phaseOf(d);
+  if (phase !== 'action') {
+    payload.setup.phase = phase;
+  }
+  const declared = declaredOf(d);
+  if (declared) {
+    payload.setup.declared = declared;
+  }
+  if (hasCounts(d)) {
+    // A kept default is left out.
+    const set = (n: number | undefined) => (n !== undefined && n !== defaultCount ? n : undefined);
+    const lootPlays = set(d.lootPlays);
+    const attacks = set(d.attacks);
+    const purchases = set(d.purchases);
+    if (lootPlays !== undefined) {
+      payload.setup.loot_plays = lootPlays;
+    }
+    if (attacks !== undefined) {
+      payload.setup.attacks = attacks;
+    }
+    if (purchases !== undefined) {
+      payload.setup.purchases = purchases;
+    }
+  }
   return payload;
+}
+
+// phaseOf is the draft's window; none is the action phase.
+export function phaseOf(d: Draft): Phase {
+  return d.phase ?? 'action';
+}
+
+// declaredOf is the draft's declaration when the window allows one:
+// only in the action phase (R-ATK-01, R-SHOP-01), with one of its kind
+// left (R-TURN-07, R-SHOP-05); else the draft keeps it, the payload not.
+export function declaredOf(d: Draft): Declared | undefined {
+  return phaseOf(d) === 'action' && d.declared && canDeclare(d, d.declared) ? d.declared : undefined;
+}
+
+// hasCounts says whether the window has counts left: the action phase
+// gives them (R-TURN-05, R-TURN-07), so start and loot have none.
+export function hasCounts(d: Draft): boolean {
+  const phase = phaseOf(d);
+  return phase === 'action' || phase === 'end';
+}
+
+// countOf is a count left; none set is one a turn.
+export function countOf(d: Draft, c: CountId): number {
+  switch (c) {
+    case 'lootPlays':
+      return d.lootPlays ?? defaultCount;
+    case 'attacks':
+      return d.attacks ?? defaultCount;
+    case 'purchases':
+      return d.purchases ?? defaultCount;
+  }
+}
+
+// withCount is the draft with a count left set.
+export function withCount(d: Draft, c: CountId, n: number): Draft {
+  switch (c) {
+    case 'lootPlays':
+      return { ...d, lootPlays: n };
+    case 'attacks':
+      return { ...d, attacks: n };
+    case 'purchases':
+      return { ...d, purchases: n };
+  }
+}
+
+// declarationCount is the count a declaration uses up.
+function declarationCount(x: Declared): CountId {
+  return x === 'attack' ? 'attacks' : 'purchases';
+}
+
+// minCount is the lowest a count may be: a declaration needs one of its
+// kind left (R-TURN-07, R-SHOP-05). Bonus ones from cards are not
+// counted here.
+export function minCount(d: Draft, c: CountId): number {
+  const declared = declaredOf(d);
+  return declared && declarationCount(declared) === c ? 1 : 0;
+}
+
+// canDeclare says whether the draft has one left of what a declaration
+// uses up.
+export function canDeclare(d: Draft, x: Declared): boolean {
+  return countOf(d, declarationCount(x)) >= 1;
+}
+
+// activeBeyondCount says whether the active seat the draft keeps is
+// beyond the player count: the payload leaves it out, and Stage needs
+// an answer (ADR 038, 7).
+export function activeBeyondCount(d: Draft): boolean {
+  return d.active !== undefined && d.players !== undefined && d.active >= d.players;
 }
 
 // stepDone says whether a step's answers are complete.
@@ -230,10 +382,20 @@ export function stepDone(step: StepId, d: Draft): boolean {
     case 'characters':
       // Each seat within the count has a character, no character twice.
       return d.players !== undefined && Array.from({ length: d.players }, (_, i) => seatOf(d, i).character !== undefined && !twiceAt(d, i)).every(Boolean);
+    case 'stage':
+      // Every answer has a default (seat 1 active, the open action
+      // phase); only an active seat beyond the count needs one.
+      return stepDone('characters', d) && !activeBeyondCount(d);
     default:
-      // Later steps are not built yet (26.6 – 26.9).
+      // Later steps are not built yet (26.7 – 26.9).
       return false;
   }
+}
+
+// stepProblem says whether a step shows an answer it needs (ADR 038,
+// 9.5): Stage's active seat beyond the player count.
+export function stepProblem(step: StepId, d: Draft): boolean {
+  return step === 'stage' && activeBeyondCount(d);
 }
 
 // stepNeeds lists the steps that must be done before a step opens
