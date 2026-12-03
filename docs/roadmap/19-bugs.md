@@ -7525,6 +7525,10 @@ Totals by system (236 items):
    4. On `main`: 4 of 6 runs failed; on 0a1da025: 2 of 3.
    5. So it is not new on the step branch; no code change caused it.
    6. Log: `.cache/gate-evidence/q2728-internal-server.log` (not tracked).
+   7. 2026-12-02, gate for 26.2: `TestHostEndsGame` failed the same way.
+   8. `limits_test.go:188: no games message`, after 5 s; `make test` exit 2.
+   9. It passed on the rerun, and 5 of 5 alone.
+   10. Log: `.cache/gate-evidence/26.2-internal-server.log` (not tracked).
 3. Cause: not found yet.
    1. The test moves a fake clock past 24 hours.
    2. Each player gets the idle notice, then waits for a games message.
@@ -7535,7 +7539,7 @@ Totals by system (236 items):
    3. Check the other limit tests for the same pattern (5.26).
 
 
-### [ ] 19.246 Turn banner pass test fails in a full e2e run
+### [x] 19.246 Turn banner pass test fails in a full e2e run
 
 1. Goal: `playback.spec.ts` "a turn starts with its banner; a pass during it is accepted (20.8)" passes every full run.
 2. Report (main session, 2026-12-03, gate for 26.4)
@@ -7604,3 +7608,5 @@ Totals by system (236 items):
    3. 15 repeats, both browsers, 10 workers: 30 of 30.
    4. `make lint`: exit 0.
    5. `make frontend e2e`, 26.4's files in the tree: exit 0; 676 passed.
+9. Owner notes (2026-12-03)
+   1. Owner marks 19.246 solved.
