@@ -225,6 +225,7 @@ Order: 26.1 to 26.7, 26.13, 26.8 to 26.12.
    3. Goal: question; the action, its choices, an optional `expect`.
    4. Review: payload, copy link, copy payload, run.
    5. Run opens the check view; an engine error links to its step.
+   6. A live seat's damage at or above its HP marks Players' cards (26.13 left it).
 3. Done when:
    1. A situation built from scratch gets the same answer as a test file.
    2. Pick one simple `b2` test file; rebuild it in the wizard in e2e.
