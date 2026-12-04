@@ -7751,6 +7751,8 @@ Totals by system (241 items):
    2. The new e2e test alone, both browsers: 2 of 2.
    3. `make build vet test lint`: exit 0.
    4. `make frontend e2e`: exit 0; Vitest 912 passed; e2e 734 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.248 solved.
 
 ### [x] 19.249 Settings screen: Esc does not go back
 
@@ -7798,6 +7800,8 @@ Totals by system (241 items):
    1. The two new tests alone, both browsers: 4 of 4.
    2. `make lint`: exit 0.
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 720 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.249 solved.
 
 ### [x] 19.250 Continue a saved game: on the LAN screen
 
@@ -7848,6 +7852,8 @@ Totals by system (241 items):
    1. The changed lobby tests alone, both browsers: 14 of 14.
    2. `make lint`: exit 0.
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 722 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.250 solved.
 
 ### [x] 19.251 Fan-game notice: any key or click skips it
 
@@ -7897,3 +7903,5 @@ Totals by system (241 items):
    1. The splash tests alone, both browsers: 12 of 12.
    2. `make lint`: exit 0.
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 732 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.251 solved.
