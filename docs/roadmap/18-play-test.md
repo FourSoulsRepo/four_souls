@@ -1562,3 +1562,26 @@ Ideas: B-04, B-05, B-08.
       1. `help-page-en`, `help-page-ru`, `help-page-game-port`.
    8. Not checked: compose with Caddy (no Docker here).
       1. Owner checks `http://` and `https://` on the real server.
+
+### [x] 18.40 Release archives: no arm64 app, for-poor names last
+
+1. Goal: fewer app archives; for-poor ones listed after the full ones (owner, 2026-12-04).
+2. Tasks:
+   1. Drop the app's `linux-arm64` and `windows-arm64` builds.
+      1. In `release.yml` and the CI `app` matrix.
+      2. Server archives keep arm64: ARM servers need them.
+   2. Rename: `four-souls-for-poor-<ver>-<target>`.
+      1. Was `four-souls-<ver>-for-poor-<target>`; sorted first.
+      2. `-for-poor-` after `four-souls-` sorts after every `four-souls-<digit>`.
+   3. `internal/update`: same name and targets (ADR 029 is a contract).
+3. Done when:
+   1. `AssetName` tests name the new archives; arm64 Linux and Windows have none.
+   2. ADR 029, wiki `Releases`, `Client`, changelog updated.
+   3. Gates: `make lint`, `make test`.
+4. Result (2026-12-04)
+   1. As planned; `TestAssetName`, `TestCheckPicksOwnArchive` updated.
+   2. ADR 029 edited in place: items 2.1, 2.4, 3.1, 3.4, 3.5, 4.
+   3. Old builds, with no new name to find, get `no_archive`:
+      1. for-poor 0.6.6 and older; arm64 Linux and Windows.
+      2. They update by hand once, from the releases link.
+   4. Not run: a release build; the next tag checks the workflow.

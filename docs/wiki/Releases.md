@@ -27,14 +27,14 @@ The version shown in the app's main menu is the tag without the `v`.
 
 | Archive | Contents |
 |---|---|
-| `four-souls-<version>-windows-amd64.zip`, `-windows-arm64.zip` | `FourSouls.exe` |
+| `four-souls-<version>-windows-amd64.zip` | `FourSouls.exe` |
 | `four-souls-<version>-macos-universal.zip` | `FourSouls.app` (Intel and Apple silicon) |
-| `four-souls-<version>-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | `FourSouls` |
+| `four-souls-<version>-linux-amd64.tar.gz` | `FourSouls` |
 | `four-souls-server-windows-amd64.zip`, `-windows-arm64.zip` | `four_souls_server.exe` |
 | `four-souls-server-macos-universal.zip` | `four_souls_server` (Intel and Apple silicon) |
 | `four-souls-server-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | `four_souls_server`, statically linked |
 
-Each platform also gets a `for-poor` archive, e.g. `four-souls-<version>-for-poor-linux-amd64.tar.gz`: the same game without card images, just for fun. Cards, backs, dice and mats then show as text and plain colors.
+Each platform also gets a `for-poor` archive, e.g. `four-souls-for-poor-<version>-linux-amd64.tar.gz`: the same game without card images, just for fun. The edition comes before the version, so these sort after the full archives in the release. The app has no Linux or Windows arm64 archive; the server keeps them, for ARM servers. Cards, backs, dice and mats then show as text and plain colors.
 
 Every archive also has `README.txt` (from `release/README.txt`, or `release/SERVER.txt` for the server), `LICENSE` and `NOTICE`.
 

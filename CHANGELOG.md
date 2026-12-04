@@ -6,6 +6,10 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+- No more Linux and Windows arm64 game archives; the server keeps them.
+- The for-poor archives are now named `four-souls-for-poor-<version>-…`, after the full ones in the list.
+  - The Update button of a for-poor 0.6.6 or older cannot find them: download the new version by hand once.
+
 ## 0.6.6 - 2026-12-04
 
 - Host a game with no network (e.g. Wi-Fi off) no longer turns the window grey: the table opens, bots join, and the address panel says friends cannot join now.

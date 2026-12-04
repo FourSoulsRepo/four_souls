@@ -12,10 +12,10 @@
    1. Today users download every new version by hand.
    2. Reference: the owner's `ytmemchat_wails`, package `pkg/update`.
 2. Releases come from `release.yml` on a `vX.Y.Z` tag.
-   1. App archives: `four-souls-<ver>-<edition><target>.<ext>`.
+   1. App archives: `four-souls-<edition><ver>-<target>.<ext>`.
    2. `<ver>` is the tag without `v`; it is also `version.App`.
    3. Editions: full (`embed cardimages`) and `for-poor-` (`embed`).
-   4. Targets: `linux-amd64`, `linux-arm64`, `windows-amd64`, `windows-arm64`, `macos-universal`.
+   4. Targets: `linux-amd64`, `windows-amd64`, `macos-universal`.
    5. macOS and Windows: `.zip`; Linux: `.tar.gz`.
    6. Each archive holds one folder: the app, `README.txt`, `LICENSE`, `NOTICE`.
    7. The app is `FourSouls`, `FourSouls.exe` or `FourSouls.app`.
@@ -60,14 +60,17 @@ Use options 1, 4, 6 and 8.
    1. It skips drafts and prereleases.
    2. No token; anonymous rate limit is enough for a button.
 3. Archive name: built, then compared exactly.
-   1. `four-souls-<latest>-<edition><target>.<ext>`.
+   1. `four-souls-<edition><latest>-<target>.<ext>`.
    2. `<latest>`: the tag without `v`.
    3. `<edition>`: empty for full, `for-poor-` for text cards.
+   4. The edition comes first: for-poor archives sort after the full ones.
+   5. Until 0.6.6 it came after `<latest>`; those builds miss the new name.
 4. Target from `GOOS` and `GOARCH`
    1. darwin, any arch: `macos-universal.zip`.
-   2. windows amd64, arm64: `windows-<arch>.zip`.
-   3. linux amd64, arm64: `linux-<arch>.tar.gz`.
+   2. windows amd64: `windows-amd64.zip`.
+   3. linux amd64: `linux-amd64.tar.gz`.
    4. Anything else: no update.
+   5. Linux and Windows arm64: no archive since 0.6.7 (owner, 2026-12-04).
 5. Edition in `internal/version`
    1. `Edition` constant: `full` or `for-poor`.
    2. Two files with build tags set it.

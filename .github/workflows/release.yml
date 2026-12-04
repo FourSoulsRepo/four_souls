@@ -54,6 +54,8 @@ jobs:
           - prefix: ""
             images: true
             tags: embed cardimages
+          # Before the version, not after it: four-souls-for-poor-1.2.3-…
+          # sorts after every full archive in the release (ADR 029).
           - prefix: for-poor-
             images: false
             tags: embed
@@ -62,17 +64,9 @@ jobs:
             os: ubuntu-24.04
             platform: linux/amd64
             tags: webkit2_41
-          - name: linux-arm64
-            os: ubuntu-24.04-arm
-            platform: linux/arm64
-            tags: webkit2_41
           - name: windows-amd64
             os: windows-latest
             platform: windows/amd64
-            tags: ""
-          - name: windows-arm64
-            os: windows-latest
-            platform: windows/arm64
             tags: ""
           - name: macos-universal
             os: macos-latest
@@ -108,7 +102,7 @@ jobs:
         id: pack
         shell: bash
         env:
-          NAME: four-souls-${{ needs.notes.outputs.version }}-${{ matrix.edition.prefix }}${{ matrix.target.name }}
+          NAME: four-souls-${{ matrix.edition.prefix }}${{ needs.notes.outputs.version }}-${{ matrix.target.name }}
         run: |
           mkdir -p "dist/$NAME"
           cp -R build/bin/. "dist/$NAME/"
