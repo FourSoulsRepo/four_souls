@@ -61,14 +61,15 @@ This step never closes; new reports are appended.
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
+| AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
 
-Totals by system (237 items):
+Totals by system (238 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y | 56 |
+| Client    | D–G, O, P, S, V, Y, AC | 57 |
 | Server    | H, N    | 5     |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
@@ -7694,7 +7695,7 @@ Totals by system (237 items):
 5. Done when:
    1. With Wi-Fi off, Host shows the table; bots join; the game starts.
 
-### [ ] 19.249 Settings screen: Esc does not go back
+### [x] 19.249 Settings screen: Esc does not go back
 
 1. Goal: Esc on the Settings screen goes back to the menu, as Back does.
 2. Report (owner, 2026-12-04)
@@ -7703,18 +7704,43 @@ Totals by system (237 items):
    1. `SettingsScreen` has no `useEscape` (`keys.ts`).
    2. Other menu screens have it: menu, LAN, Host, Games, Records.
 4. Tasks:
-   1. [ ] `SettingsScreen`: Esc does what Back does.
-   2. [ ] Check every screen with a Back button (5.26).
+   1. [x] `SettingsScreen`: Esc does what Back does.
+   2. [x] Check every screen with a Back button (5.26).
       1. `UpdateScreen` and `CardGallery` too.
       2. Esc in an open dropdown only closes the dropdown.
-   3. [ ] e2e test: Esc on Settings shows the menu.
-   4. [ ] Docs: UC-10 and every use case of a screen that gains Esc.
+   3. [x] e2e test: Esc on Settings shows the menu.
+   4. [x] Docs: UC-10 and every use case of a screen that gains Esc.
 5. Decisions (owner request, 2026-12-04)
    1. Esc never saves; it is the same as Back.
    2. The Welcome screen (first start) gets no Esc: it has no level up.
    3. The in-game settings keep their own Esc (the game menu).
 6. Done when:
    1. Every menu screen with a Back button goes back on Esc.
+7. Fix (2026-12-04)
+   1. `SettingsScreen`: `useEscape` with the same `back` as its Back button.
+   2. `UpdateScreen` had no Esc either; it gets the same.
+   3. Esc never saves: `back` only shows the menu.
+   4. A typed nickname is dropped, as with Back.
+   5. `SettingsForm` is unchanged: the in-game form gets no Esc (Decision 3).
+   6. An open native dropdown takes Esc itself; the page never sees it.
+   7. Wiki: Client (menu screens, game menu Settings, Update screen).
+   8. Use cases: UC-10 6b, UC-43 8a.
+8. Other places checked (5.26)
+   1. Main menu: Esc closes the Play group; no Back button.
+   2. LAN and Online screens (`JoinScreen`): Esc already.
+   3. Games list, host setup: Esc already.
+   4. Records: Esc already; a watched record leaves by `ReplayBar`.
+   5. Settings: fixed here.
+   6. Update: fixed here.
+   7. Welcome: no Esc, by Decision 2.
+   8. Card gallery: a dev screen (`?screen=cards`), no Back button.
+   9. Lobby table and character pick: Leave, not Back; leaving a game stays a press.
+   10. In-game settings: left as they are (Decision 3); `GameMenu` has no Esc.
+   11. `useEscape` itself: no change needed.
+9. Checks (2026-12-04)
+   1. The two new tests alone, both browsers: 4 of 4.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 720 passed, 22 skipped.
 
 ### [ ] 19.250 Continue a saved game: on the LAN screen
 

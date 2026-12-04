@@ -37,6 +37,7 @@
 * **5b. The download breaks off:** the error; Download again, or the releases page.
 * **6a. A wrong or missing checksum:** the file is dropped; the error says so.
 * **7a. The installer can't start:** the error and the releases button.
+* **8a. Esc (19.249):** the same as **Back**: the menu.
 
 ## Postconditions
 

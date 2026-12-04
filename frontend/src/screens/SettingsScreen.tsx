@@ -3,6 +3,7 @@ import type { Settings } from '../bridge';
 import { Die } from '../components/Die';
 import { diceChoices } from '../dice';
 import { shownLanguage, t } from '../i18n';
+import { useEscape } from '../keys';
 import { languageName } from '../locale';
 import { matChoices, matLook, matOf } from '../mats';
 import type { Speed } from '../playback';
@@ -20,15 +21,16 @@ function speedOf(v: string): Speed {
 // out in the next hello.
 export function SettingsScreen() {
   const show = useApp((s) => s.show);
+  // Esc is Back: the menu, nothing saved (19.249). The in-game form
+  // takes no Esc of its own.
+  const back = () => {
+    show('menu');
+  };
+  useEscape(back);
   return (
     <div className="screen">
       <h1>{t('settings.title')}</h1>
-      <SettingsForm
-        inGame={false}
-        onBack={() => {
-          show('menu');
-        }}
-      />
+      <SettingsForm inGame={false} onBack={back} />
     </div>
   );
 }

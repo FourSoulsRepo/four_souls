@@ -10,6 +10,7 @@ import {
   type UpdateStatus,
 } from '../bridge';
 import { t } from '../i18n';
+import { useEscape } from '../keys';
 import { messageOf, useApp } from '../store';
 import { manualReason, percentOf, progressText, reasonText } from '../update';
 import './screens.css';
@@ -27,6 +28,11 @@ export function UpdateScreen() {
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [error, setError] = useState('');
   const busy = phase === 'checking' || phase === 'downloading' || phase === 'installing';
+  const back = () => {
+    show('menu');
+  };
+  // Esc is Back: the menu (19.249).
+  useEscape(back);
 
   useEffect(() => {
     getVersions().then(
@@ -146,12 +152,7 @@ export function UpdateScreen() {
       <p className="status" role="status">
         {error || statusLine(phase, status)}
       </p>
-      <button
-        type="button"
-        onClick={() => {
-          show('menu');
-        }}
-      >
+      <button type="button" onClick={back}>
         {t('update.back')}
       </button>
     </div>
