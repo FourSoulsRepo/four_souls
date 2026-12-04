@@ -301,15 +301,20 @@ export function getMats(): Promise<MatInfo[]> {
 // its info is returned.
 export async function startHosting(): Promise<HostInfo> {
   try {
-    const info = await hostStart();
-    return { port: info.port, addresses: info.addresses };
+    return hostingAt(await hostStart());
   } catch (e) {
     const info = await hostInfo();
     if (!info.running) {
       throw e;
     }
-    return { port: info.port, addresses: info.addresses };
+    return hostingAt(info);
   }
+}
+
+// hostingAt reads Go's host info. A missing or null address list (no
+// network, an older Go side) is an empty one (19.248).
+function hostingAt(info: { port: number; addresses?: string[] | null }): HostInfo {
+  return { port: info.port, addresses: info.addresses ?? [] };
 }
 
 export function stopHosting(): Promise<void> {

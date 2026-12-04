@@ -71,3 +71,4 @@ Each sub-step is sized for one agent session.
 | 23 | [23-bots.md](23-bots.md) |
 | 24 | [24-situation-tests.md](24-situation-tests.md) |
 | 25 | [25-diagnostics.md](25-diagnostics.md) |
+| 26 | [26-situation-constructor.md](26-situation-constructor.md) |

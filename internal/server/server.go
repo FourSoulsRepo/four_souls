@@ -233,21 +233,30 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 // LocalAddresses lists this computer's IPv4 addresses that friends may
 // reach: LAN and virtual LAN (Tailscale, ZeroTier, …), not loopback.
+// With no network the list is empty, never nil: Wails would send nil as
+// null, and the Table screen crashed on it (19.248).
 func LocalAddresses() []string {
-	var out []string
 	ifaces, err := net.Interfaces()
 	if err != nil {
-		return nil
+		return []string{}
 	}
-	for _, iface := range ifaces {
+	return lanAddresses(ifaces, (*net.Interface).Addrs)
+}
+
+// lanAddresses picks the friends' addresses from the interfaces; addrs
+// reads one interface's addresses. The list is never nil.
+func lanAddresses(ifaces []net.Interface, addrs func(*net.Interface) ([]net.Addr, error)) []string {
+	out := []string{}
+	for i := range ifaces {
+		iface := &ifaces[i]
 		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
 			continue
 		}
-		addrs, err := iface.Addrs()
+		list, err := addrs(iface)
 		if err != nil {
 			continue
 		}
-		for _, a := range addrs {
+		for _, a := range list {
 			if ipn, ok := a.(*net.IPNet); ok {
 				if ip4 := ipn.IP.To4(); ip4 != nil && !ip4.IsLinkLocalUnicast() {
 					out = append(out, ip4.String())

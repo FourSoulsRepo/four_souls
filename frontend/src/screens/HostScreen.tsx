@@ -29,7 +29,6 @@ export function HostScreen() {
   const last = settings.host;
   const error = useApp((s) => s.error);
   const host = useApp((s) => s.host);
-  const hostSaved = useApp((s) => s.hostSaved);
   const createGame = useApp((s) => s.createGame);
   const remote = useApp((s) => s.connected && !s.hosting);
   const address = useApp((s) => s.address);
@@ -417,24 +416,6 @@ export function HostScreen() {
         <button type="submit" className="primary" disabled={busy}>
           {remote ? t('host.create') : t('host.host')}
         </button>
-        {/* A server's saved games are in its Games list already. */}
-        {!remote && (
-          <button
-            type="button"
-            disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void (async () => {
-              if (await saveNickname(nickname)) {
-                await hostSaved();
-              }
-              setBusy(false);
-            })();
-          }}
-        >
-            {t('host.continue_saved')}
-          </button>
-        )}
       </form>
       <p className="status" role="status">
         {error}

@@ -85,16 +85,23 @@ wasm: ## Build the engine and the website for js/wasm
 # Go's wasm_exec.js joins it there, and Vite builds the page into
 # frontend/dist-site with .cache/site as its public folder; the page
 # becomes index.html, as GitHub Pages wants.
+# TAGS=cardimages embeds the card thumbnails (ADR 038): it needs the
+# private images submodule, and the budget grows to 6 MB. The full
+# images must never reach the .wasm; the go list check fails if they do.
 SITE_DIR := .cache/site
-SITE_BUDGET := 3000000
+SITE_IMAGES := $(filter cardimages,$(TAGS))
+SITE_BUDGET := $(if $(SITE_IMAGES),6000000,3000000)
 
-site: ## Build the rules website into frontend/dist-site: site.wasm.gz (size check, smoke test) and the page
+site: ## Build the rules website into frontend/dist-site: site.wasm.gz (size check, smoke test) and the page; TAGS=cardimages: with thumbnails
 	@mkdir -p $(SITE_DIR)
-	@GOOS=js GOARCH=wasm go build -tags embed -trimpath -ldflags "-s -w -X github.com/FourSoulsRepo/four_souls/internal/version.App=$(VERSION)" -o $(SITE_DIR)/site.wasm ./cmd/website
+	@$(if $(SITE_IMAGES),test -d pkg/card_db/images/thumbs/en/b2 || (echo "the card images submodule is missing" && exit 1))
+	@$(if $(SITE_IMAGES),go generate ./pkg/card_db/images)
+	@if GOOS=js GOARCH=wasm go list -deps -tags "embed $(SITE_IMAGES)" ./cmd/website | grep -qx 'github.com/FourSoulsRepo/card_db/images'; then echo "the site imports the full card images (ADR 038)"; exit 1; fi
+	@GOOS=js GOARCH=wasm go build -tags "embed $(SITE_IMAGES)" -trimpath -ldflags "-s -w -X github.com/FourSoulsRepo/four_souls/internal/version.App=$(VERSION)" -o $(SITE_DIR)/site.wasm ./cmd/website
 	@raw=$$(wc -c < $(SITE_DIR)/site.wasm | tr -d ' ') && gzip -9 -n -f $(SITE_DIR)/site.wasm && gz=$$(wc -c < $(SITE_DIR)/site.wasm.gz | tr -d ' ') && \
 		echo "site.wasm: $$raw bytes raw, $$gz bytes gzip (budget $(SITE_BUDGET))" && \
-		if [ $$gz -gt $(SITE_BUDGET) ]; then echo "site.wasm.gz is above the $(SITE_BUDGET)-byte budget (ADR 026)"; exit 1; fi
-	@node cmd/website/smoke.mjs "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(SITE_DIR)/site.wasm.gz
+		if [ $$gz -gt $(SITE_BUDGET) ]; then echo "site.wasm.gz is above the $(SITE_BUDGET)-byte budget (ADR 026, 038)"; exit 1; fi
+	@node cmd/website/smoke.mjs "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(SITE_DIR)/site.wasm.gz $(if $(SITE_IMAGES),images)
 	@# install sets its own mode: the toolchain's copy is read-only (19.201).
 	@install -m 644 "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(SITE_DIR)/wasm_exec.js
 	@cd frontend && npx vite build --mode site --logLevel warn && mv dist-site/site.html dist-site/index.html

@@ -62,6 +62,11 @@
   * No nickname, language or dice there; the main screen keeps them.
   * **Save** applies them at once; the table shows the new mat and scale.
   * **Back** returns to the game menu; the game goes on under it.
+* **6b. Esc (19.249):** the same as **Back**: the main menu.
+  * Nothing is saved; typed changes are dropped.
+  * Also from a text field or a closed dropdown.
+  * An open dropdown takes Esc itself and only closes.
+  * The in-game form (1b) takes no Esc of its own.
 
 ## Postconditions
 

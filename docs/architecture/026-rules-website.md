@@ -28,6 +28,7 @@
    2. 2.0 MB gzip.
    3. 1.4 MB brotli.
 5. Card images, fonts and sounds are private; the site never has them.
+   1. Images: superseded by [038](038-situation-constructor.md); English thumbnails now.
 6. The app copies situation links later (11.3); the site sets the format.
 7. The app has 959 interface keys in `en.json`; none are in Russian yet.
 8. It is unknown whether GitHub Pages compresses `.wasm` files.
@@ -86,11 +87,13 @@ Use options 1, 3, 5, 7, 9 and 12.
    5. A refusal reason goes out as `Say`, a key with values.
    6. `notice()`: the fan-game notice from `internal/legal`.
    7. 12.4 adds `step(state)` and sets its shape.
+      1. It is `stack(data)`, set by [039](039-step-by-step-stack.md).
    8. Errors come back as `{"error": "…"}`; nothing panics into the page.
 3. Card data
    1. `cardInfo` moves from `cards.go` to `internal/cardinfo`.
    2. The app and the website both call it.
    3. The website passes no image folder, so cards show as text.
+   4. Superseded by [038](038-situation-constructor.md): a `cardimages` build has thumbnails.
 4. Card sets
    1. `internal/website` lists its set codes by hand; `cmd/website` exports them.
    2. A test in `cmd/cardgen` fails if a listed set has a stub card.
@@ -150,6 +153,7 @@ Use options 1, 3, 5, 7, 9 and 12.
     1. The site shows the fan-game notice, like the app.
     2. System fonts only; they cover Cyrillic.
     3. No file from the private submodule reaches the site.
+       1. Superseded by [038](038-situation-constructor.md): English thumbnails do.
 
 ## Consequences
 

@@ -101,8 +101,18 @@ func (r *Room) explain(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrNotSeated, errNotSeated.Msg())
 		return
 	}
-	id := engine.ObjectID(m.Object)
-	c.send(protocol.TypeExplained, env.ID, protocol.Explained{Object: m.Object, Blocked: r.game.BlockedCard(engine.PlayerID(c.seat), id)})
+	c.send(protocol.TypeExplained, env.ID, explained(r.game, c.seat, m.Object))
+}
+
+// explained is why seat can't use the object now. The list is never
+// nil: a usable card, or a game that is over, answers [] and not null,
+// which the client would fail on (19.248).
+func explained(g *engine.Game, seat, object int) protocol.Explained {
+	blocked := g.BlockedCard(engine.PlayerID(seat), engine.ObjectID(object))
+	if blocked == nil {
+		blocked = []engine.Block{}
+	}
+	return protocol.Explained{Object: object, Blocked: blocked}
 }
 
 // endWaits stops "wait for my turn" once the turn before the player's

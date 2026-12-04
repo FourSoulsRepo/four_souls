@@ -3,6 +3,7 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { untilCardsStill } from './game';
 import { serverPort } from './server';
 import { tr, trRe } from './locale';
 
@@ -148,9 +149,8 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
     await expect(page.getByText(tr('lobby.games.saved'))).toBeVisible();
   }
   edit(game);
-  // Back from the Games list is the LAN screen, with its Host button.
+  // Back from the Games list is the LAN screen, with Continue (19.250).
   await host.getByRole('button', { name: tr('lobby.back') }).click();
-  await host.getByRole('button', { name: tr('host.title_host') }).click();
   await host.getByRole('button', { name: tr('host.continue_saved') }).click();
   await host.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
   for (const page of guests) {
@@ -162,4 +162,6 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   for (const page of pages) {
     await expect(page.getByRole('main', { name: new RegExp(`^${trRe('game.turn').source}`) })).toBeVisible();
   }
+  // The table is drawn anew: with animations, its cards pop in (19.247).
+  await Promise.all(pages.map((page) => untilCardsStill(page)));
 }

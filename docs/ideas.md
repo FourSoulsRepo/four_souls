@@ -789,6 +789,13 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    4. Players may respond between steps.
    5. A step back is possible.
    6. Goal: understand how the stack works.
+11. LR-11. Visual situation constructor on the website (owner, 2026-12-02).
+   1. A wizard: players, characters, stage, stack, and so on.
+   2. Breadcrumbs on every step.
+   3. A step back keeps the answers of later steps.
+   4. Ends with a question about one move, or the stack step by step.
+   5. English card images, embedded in the `.wasm`.
+   6. Base set first.
 
 ## Testing
 

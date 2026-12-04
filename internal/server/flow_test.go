@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -315,5 +316,27 @@ func TestKickedEdenPicks(t *testing.T) {
 	r.after(nil, false)
 	if w := g.Prompt(); w.Kind != engine.PromptChoose || w.Player != 0 || len(w.Players) != 1 {
 		t.Fatalf("prompt %+v, want only seat 0 choosing", w)
+	}
+}
+
+// TestExplainedNeverNull: with no reason, as for a card that is usable
+// or a game that is over, the answer's list is [], not null. Explained
+// says so: "empty when" there is no reason (19.248).
+func TestExplainedNeverNull(t *testing.T) {
+	g, err := engine.BuildTable(engine.SituationSetup{
+		Players: []engine.SituationPlayer{{Character: "isaac"}, {Character: "cain"}},
+	}, b2.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, over := range []bool{false, true} {
+		g.Over = over
+		b, err := json.Marshal(explained(g, 0, 9999)) // nobody's object
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `{"object":9999,"blocked":[]}`; string(b) != want {
+			t.Errorf("over %v: got %s, want %s", over, b, want)
+		}
 	}
 }

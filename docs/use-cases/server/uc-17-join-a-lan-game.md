@@ -38,6 +38,8 @@
   * The LAN screen shows the server's reason (19.149).
 * **3i. A typed address with one open game:** Connect joins it (19.149).
   * None, several, started, full or locked: the Games list shows (UC-04).
+* **1a. Host or continue:** **Host a game** and **Continue a saved game** sit in one row on top (19.250).
+  * Host a game first; continuing is UC-09.
 
 ## Postconditions
 

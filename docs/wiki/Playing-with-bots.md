@@ -13,6 +13,8 @@ After you host, the table screen lists the seats. As the host:
 
 The other players at the table see each bot with its robot, "Bot 1 (Standard)" and Ready, and no bot buttons: only the host seats and removes bots.
 
+No network, for example with Wi-Fi off? You can still host and play with bots. The table screen then says friends cannot join now, in place of the addresses.
+
 A friend who joins later takes a free seat, never a bot's. To make room for a friend, remove a bot before the game starts. The game list counts bots as players.
 
 No **Add bot** on a free seat? Then:

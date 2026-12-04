@@ -3,10 +3,13 @@
 // the rules text needs no engine.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { setLanguage, shownLanguage, t } from '../i18n';
+import { BuildView } from './BuildView';
 import { CheckView } from './CheckView';
 import { LoadError, loadEngine, type Loaded, type NoticeLine } from './engine';
-import { checkHash, parseRoute, routeHash, rulesHash } from './route';
+import { hasImages } from './images';
+import { buildHash, checkHash, parseRoute, routeHash, rulesHash } from './route';
 import { RulesView } from './RulesView';
+import { StackView } from './StackView';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('hashchange', onChange);
@@ -71,6 +74,9 @@ export function Site() {
           <a href={rulesHash(route.lang, '')} aria-current={route.view === 'rules' ? 'page' : undefined}>
             {t('site.nav.rules')}
           </a>
+          <a href={buildHash(route.lang, 'players', '')} aria-current={route.view === 'build' ? 'page' : undefined}>
+            {t('site.nav.build')}
+          </a>
         </nav>
       </header>
       <main>
@@ -79,7 +85,10 @@ export function Site() {
             {engine.error.reason === 'no_decompression' ? t('site.load.no_decompression') : t('site.load.failed', { error: engine.error.message })}
           </p>
         )}
-        {route.view === 'check' ? <CheckView lang={route.lang} data={route.data} loaded={loaded} /> : <RulesView lang={route.lang} rule={route.rule} />}
+        {route.view === 'check' && <CheckView lang={route.lang} data={route.data} loaded={loaded} />}
+        {route.view === 'rules' && <RulesView lang={route.lang} rule={route.rule} />}
+        {route.view === 'build' && <BuildView lang={route.lang} step={route.step} data={route.data} loaded={loaded} />}
+        {route.view === 'stack' && <StackView lang={route.lang} data={route.data} loaded={loaded} />}
         {/* Under the check view: above it, its end moved the examples
             under the pointer, and a click missed (19.119). */}
         {route.view === 'check' && engine.state === 'loading' && (
@@ -108,6 +117,7 @@ export function Site() {
               ))}
             </div>
             <p className="version">{t('site.footer.version', { engine: loaded.version.engine, app: loaded.version.app })}</p>
+            <p className="images">{hasImages(loaded.cards) ? t('site.footer.images') : t('site.footer.no_images')}</p>
           </>
         )}
       </footer>

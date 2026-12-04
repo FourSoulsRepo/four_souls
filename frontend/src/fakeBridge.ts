@@ -312,10 +312,11 @@ function withTestLanguage(list: unknown[]): unknown[] {
 }
 
 // Hosting points at a real dedicated server the e2e tests start
-// (?server=PORT), so two pages reach the same lobby.
+// (?server=PORT), so two pages reach the same lobby. ?noaddress hosts as
+// with no network: Go once sent the address list as null (19.248).
 const params = new URLSearchParams(window.location.search);
 const hostPort = Number(params.get('server') ?? '4774');
-const hostInfo = { running: true, port: hostPort, addresses: ['127.0.0.1'] };
+const hostInfo = { running: true, port: hostPort, addresses: params.has('noaddress') ? null : ['127.0.0.1'] };
 
 const w = window as unknown as {
   // Wails puts each bound struct under its Go package: go.<package>.<Struct> (ADR 030).
@@ -335,6 +336,8 @@ const w = window as unknown as {
   fakeDownload?: { finish: (error?: string) => void };
   // fakeOpened is the page OpenReleases opened.
   fakeOpened?: string;
+  // fakeBrowsed lists the pages BrowserOpenURL opened, e.g. a notice link.
+  fakeBrowsed: string[];
   // fakeEmit sends a Wails event to the page, e.g. update:progress.
   fakeEmit: (name: string, ...data: unknown[]) => void;
   // fakeRecords is the records folder (M-01): a test may replace it
@@ -695,6 +698,7 @@ w.go = {
 };
 w.fakeFullscreen = false;
 w.fakeQuit = false;
+w.fakeBrowsed = [];
 w.fakeRecords = fakeRecords;
 w.fakeEmit = (name, ...data) => {
   for (const callback of listeners.get(name) ?? []) {
@@ -702,7 +706,9 @@ w.fakeEmit = (name, ...data) => {
   }
 };
 w.runtime = {
-  BrowserOpenURL: () => undefined,
+  BrowserOpenURL: (url: string) => {
+    w.fakeBrowsed.push(url);
+  },
   // Wails' EventsOn: it returns the call that stops listening.
   EventsOnMultiple: (name: string, callback: (...data: unknown[]) => void) => {
     const set = listeners.get(name) ?? new Set();

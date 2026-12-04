@@ -53,12 +53,13 @@ Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBr
 URL flags, dev server only:
 
 * `?fake` — fake Wails bindings.
-* `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01); one test checks it.
+* `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01), and any key or mouse button skips it (19.251); `shell.spec.ts` checks both.
 * `?firstrun` — start without a nickname, as on the first start; otherwise the fake starts as "Player".
 * `?anim=off` — start with animations off (until the player changes the setting).
 * With `?fake`, `window.fourSouls.drop()` fails the connection as the network would, to test reconnecting.
 * With `?fake`, `window.fourSouls.store` is the store: tests feed it server messages with `store.getState().receive(env)`, e.g. a burst of updates.
 * `?screen=cards` — the card gallery: every card in hand and table size. The fake has a card with an image, one whose image fails, and blank ones.
+* `?noaddress` — the fake `Host` sends its address list as `null`, as Go did with no network before 19.248; `bots.spec.ts` checks that the table shows the no-network line and plays with a bot.
 
 Every new screen gets a Playwright test. Find elements the way a player does: by role and visible text (`getByRole('button', { name: 'Save' })`), not by CSS classes.
 
@@ -95,6 +96,10 @@ Network play runs against the real Go server: `e2e/playwright.config.ts` starts 
 ### Named waits (22.8)
 
 A wait that stands for game state reads the store, never a button, a text or a class (TS-08). Whose turn it is, what the stack holds, which prompt waits, whether an attack roll waits for its throw: each is in the page's store (`window.fourSouls.store`), and a button or a glow only follows it. Waiting for "a Throw button shows" stopped at the wrong roll (19.85); waiting for "a target glows" or "a dialog shows" missed a card that asked one more question (19.10, 19.18, 19.21, 19.58). The rule: wait for the state through the store, then assert the DOM. A check of what the screen shows (the thing under test) stays a DOM check.
+
+A check inside a short window runs in the page, not from the test side (19.246). The turn banner shows for 0.75 s after the turn is drawn: `settle`, two checks and a 0.6 s wait from the test left 80 ms on a quiet machine, and a full run's load took it. `watchTurn` in `playback.spec.ts` puts a `MutationObserver` on the page before End turn; on every change it reads the store and the page, notes the banner, and clicks Pass in the same task that draws the turn. The test then reads what it noted. `first-roll.spec.ts` records its banners the same way.
+
+A box read as a baseline waits until the cards stand still (19.247). Animated, a table drawn anew pops every card in from 60 % (`card-pop`, 0.25 s); the first-player roll's speed "off" does not stop it, and `startGame` returns with about 60 ms of it left on a quiet machine. The strike test read its target's home in that tail, a little small around the same centre, and failed when it compared it later. `startGame` with `animations: true` and `saveEditContinue` now end with `untilCardsStill` (`game.ts`): it waits, in the page, for every card's own animation that ends; a loop is not waited for. A test that draws the table another way (a reload, a store-fed table) calls it before it reads a box.
 
 `seen(page)` reads one snapshot: the step, whose turn, the prompt (kind, purpose, text key), the intents the page may send now, the stack (kind, controller, attack roll, thrown), the attack's target, and `ready` (the latest state, nothing sent for this step, no rollback vote open). A `Check` is a condition on it; `holds(page, check)` tests it now, `until(page, check)` polls until it holds and answers nothing, and `settle(pages, press, () => holds(page, check))` answers prompts on the way. The engine's enums are mirrored at the top of `turn.ts` (`Intent`, `Ask`, `Purpose`, `Item`), in Go's order.
 

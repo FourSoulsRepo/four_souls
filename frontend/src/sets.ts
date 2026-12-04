@@ -33,7 +33,7 @@ export function sortSets(codes: string[]): string[] {
   return [...codes].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }
 
-// setList names sets for a game list: "Base Game, Gold Box".
+// setList names sets for a game list: "Base v2, Gold Box v2".
 export function setList(codes: string[] | null): string {
   return sortSets(codes ?? []).map(setName).join(', ');
 }

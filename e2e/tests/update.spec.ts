@@ -162,3 +162,11 @@ test('long notes scroll in their box; the page never scrolls', async ({ page }) 
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
   await expect(page.getByRole('button', { name: tr('update.back') })).toBeInViewport();
 });
+
+// 19.249: Esc on the Update screen is Back: the menu.
+test('Esc on the Update screen goes back to the menu (19.249)', async ({ page }) => {
+  await openUpdate(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: tr('update.title') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+});

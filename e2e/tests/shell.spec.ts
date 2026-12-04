@@ -15,6 +15,43 @@ test('splash shows the fan-game notice, then the menu', async ({ page }) => {
   await shot(page, 'menu');
 });
 
+// Any key or mouse button skips the notice (19.251). The notice stays
+// 5 s (L-01), so a menu within 3 s came from the skip.
+const notice = 'Four Souls is an unofficial';
+const skipped = { timeout: 3000 };
+
+test('a key skips the notice, and the next screen shows once (19.251)', async ({ page }) => {
+  const start = Date.now();
+  await page.goto('/?fake');
+  await expect(page.getByText(notice)).toBeVisible();
+  await page.keyboard.press('a');
+  await page.getByRole('button', { name: tr('menu.settings') }).click(skipped);
+  await expect(page.getByRole('combobox', { name: tr('settings.mat') })).toBeVisible();
+  // Past the notice's 5 s: its timer must not show the menu again (task 2).
+  await page.waitForTimeout(Math.max(0, start + 6000 - Date.now()));
+  await expect(page.getByRole('combobox', { name: tr('settings.mat') })).toBeVisible();
+});
+
+for (const button of ['left', 'right', 'middle'] as const) {
+  test(`a ${button} click skips the notice (19.251)`, async ({ page }) => {
+    await page.goto('/?fake');
+    await page.getByText(notice).click({ button });
+    await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible(skipped);
+  });
+}
+
+// A link opens and does not skip (19.251, Decision 2), nor does a held
+// key's repeat (Decision 3): the menu comes by the 5 s timer, not before.
+test('a link in the notice, or a held key, does not skip it (19.251)', async ({ page }) => {
+  const start = Date.now();
+  await page.goto('/?fake');
+  await page.getByRole('link', { name: 'Edmund McMillen' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { fakeBrowsed: string[] }).fakeBrowsed)).toEqual(['https://foursouls.com']);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', repeat: true })));
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible({ timeout: 10_000 });
+  expect(Date.now() - start).toBeGreaterThanOrEqual(5000);
+});
+
 // The menu buttons stay put once they show: a title that changed size
 // after the menu showed moved them, and a quick click hit the wrong
 // button (19.49). Without the images the banner fails to load; with

@@ -34,6 +34,12 @@
 * **11a. The player clicks Play again, or presses Esc:** The group closes.
 * **11b. Learn to play and Records:** Disabled, marked "Soon"; nothing happens.
 * **11c. The player comes back from LAN or Online:** The group is still open.
+* **5a. The player presses a key or a mouse button:** The next screen opens at once (19.251).
+  * The menu, or the nickname screen on the first start.
+  * Any mouse button counts: left, right or middle.
+  * It opens once; the 5-second timer then does nothing.
+* **5b. A click on a link:** Only 4a; the notice stays.
+* **5c. A key held from before the notice showed:** Its repeats do not skip.
 
 ## Postconditions
 

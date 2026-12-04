@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHash, parseRoute, routeHash, rulesHash } from './route';
+import { buildHash, checkHash, parseRoute, routeHash, rulesHash, stackHash } from './route';
 
 describe('routes (ADR 026, 6)', () => {
   it('reads a check link and a rule link', () => {
@@ -32,5 +32,28 @@ describe('routes (ADR 026, 6)', () => {
     expect(rulesHash('en', '')).toBe('#/en/rules');
     expect(checkHash('en', '')).toBe('#/en/check');
     expect(parseRoute(checkHash('en', 'q1-_'), 'ru').route).toEqual({ lang: 'en', view: 'check', data: 'q1-_' });
+  });
+
+  it('reads a wizard step with its draft (ADR 038, 6)', () => {
+    expect(parseRoute('#/en/build/characters/ab_-1', 'en')).toEqual({ route: { lang: 'en', view: 'build', step: 'characters', data: 'ab_-1' }, canonical: true });
+    expect(parseRoute('#/ru/build/players', 'en')).toEqual({ route: { lang: 'ru', view: 'build', step: 'players', data: '' }, canonical: true });
+    expect(buildHash('en', 'review', 'q1')).toBe('#/en/build/review/q1');
+    expect(buildHash('en', 'players', '')).toBe('#/en/build/players');
+  });
+
+  it('a wizard link without a known step opens the first step', () => {
+    for (const hash of ['#/en/build', '#/en/build/nothing', '#/build']) {
+      const got = parseRoute(hash, 'en');
+      expect(got.route, hash).toEqual({ lang: 'en', view: 'build', step: 'players', data: '' });
+      expect(got.canonical, hash).toBe(false);
+    }
+    expect(parseRoute('#/en/build/nothing/xyz', 'en').route).toEqual({ lang: 'en', view: 'build', step: 'players', data: 'xyz' });
+  });
+
+  it('reads a step-by-step stack link (ADR 039, 1)', () => {
+    expect(parseRoute('#/en/stack/ab_-1', 'en')).toEqual({ route: { lang: 'en', view: 'stack', data: 'ab_-1' }, canonical: true });
+    expect(parseRoute('#/stack', 'ru')).toEqual({ route: { lang: 'ru', view: 'stack', data: '' }, canonical: false });
+    expect(stackHash('en', 'q1')).toBe('#/en/stack/q1');
+    expect(stackHash('en', '')).toBe('#/en/stack');
   });
 });

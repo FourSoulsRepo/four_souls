@@ -39,3 +39,5 @@
 | [035](035-webview-diagnostics.md) | Webview diagnostics | Accepted |
 | [036](036-linux-webview-gpu-always.md) | Linux webview always on the GPU | Accepted |
 | [037](037-effects-on-a-player.md) | Effects on a player | Accepted |
+| [038](038-situation-constructor.md) | Situation constructor on the website | Accepted |
+| [039](039-step-by-step-stack.md) | Step-by-step stack on the website | Accepted |

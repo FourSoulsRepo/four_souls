@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getNotice, openExternal, type NoticeLine, type NoticePart } from '../bridge';
 import { t } from '../i18n';
 import './Splash.css';
 
 // How long the fan-game notice stays on screen (L-01). Tests on the
-// dev server skip it with ?nosplash; players always see it.
+// dev server skip it with ?nosplash; players always see it. Any key or
+// mouse button ends it sooner (19.251).
 const SPLASH_MS =
   import.meta.env.DEV && new URLSearchParams(window.location.search).has('nosplash') ? 0 : 5000;
 
@@ -23,14 +24,38 @@ interface Props {
 
 export function Splash({ onDone }: Props) {
   const [notice, setNotice] = useState<NoticeLine[]>([]);
+  // The next screen shows once, whether by key, click or timer (19.251).
+  const doneRef = useRef(false);
 
   useEffect(() => {
     getNotice().then(setNotice, () => {
       setNotice([]);
     });
-    const timer = window.setTimeout(onDone, SPLASH_MS);
+    const finish = () => {
+      if (!doneRef.current) {
+        doneRef.current = true;
+        onDone();
+      }
+    };
+    // A key held from before the notice showed repeats; it does not skip.
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.repeat) {
+        finish();
+      }
+    };
+    // Any mouse button skips, but a link only opens (House, 19.251).
+    const onPointer = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('a'))) {
+        finish();
+      }
+    };
+    const timer = window.setTimeout(finish, SPLASH_MS);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onPointer, true);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onPointer, true);
     };
   }, [onDone]);
 

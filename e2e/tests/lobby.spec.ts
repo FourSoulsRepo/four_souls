@@ -461,11 +461,41 @@ test('a player creates a game on a dedicated server; another joins (N-17)', asyn
 
 test('an app that hosts offers no "Create a game" in its Games list (N-17)', async ({ page }) => {
   await page.goto(appURL());
-  await openHost(page);
+  await openLan(page);
   await page.getByLabel(tr('lobby.nickname')).fill('Kim');
   await page.getByRole('button', { name: tr('host.continue_saved') }).click();
   await expect(page.getByRole('heading', { name: tr('lobby.games.title'), exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: tr('host.title_create') })).toHaveCount(0);
+});
+
+// Continue a saved game sits on the LAN screen, beside Host a game,
+// in one row, Host a game first; the Host screen has none (19.250).
+test('the LAN screen continues a saved game; the Host screen does not (19.250)', async ({ page }) => {
+  await page.goto(`${appURL()}&nolan`);
+  await openLan(page);
+  const hostGame = page.getByRole('button', { name: tr('host.title_host') });
+  const resume = page.getByRole('button', { name: tr('host.continue_saved') });
+  await expect(hostGame).toBeVisible();
+  await expect(resume).toBeVisible();
+  const a = await hostGame.boundingBox();
+  const b = await resume.boundingBox();
+  if (!a || !b) {
+    throw new Error('no button boxes');
+  }
+  // One row: the same middle line; Host a game on the left.
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(2);
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+  // It saves the LAN screen's nickname first, as Host did.
+  await page.getByLabel(tr('lobby.nickname')).fill('Kay');
+  await resume.click();
+  await expect(page.getByRole('heading', { name: tr('lobby.games.title'), exact: true })).toBeVisible();
+  // Esc from the saved games list: the LAN screen, with the saved name.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: tr('menu.lan') })).toBeVisible();
+  await expect(page.getByLabel(tr('lobby.nickname'))).toHaveValue('Kay');
+  await hostGame.click();
+  await expect(page.getByRole('heading', { name: tr('host.title_host') })).toBeVisible();
+  await expect(page.getByRole('button', { name: tr('host.continue_saved') })).toHaveCount(0);
 });
 
 test('deck ratios are on by default and locked when the sets are too small (GS-07)', async ({ page }) => {

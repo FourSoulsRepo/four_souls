@@ -157,6 +157,9 @@ func collect(conn net.PacketConn) []Found {
 			continue
 		}
 		ip := udp.AddrPort().Addr().Unmap()
+		if a.Games == nil {
+			a.Games = []Game{} // an answer with no list: [] for the client, not null (19.248)
+		}
 		f := Found{Address: net.JoinHostPort(ip.String(), strconv.Itoa(a.Port)), Protocol: a.Protocol, App: a.App, Games: a.Games}
 		if i, seen := ids[a.ID]; seen {
 			if !ip.IsLoopback() {

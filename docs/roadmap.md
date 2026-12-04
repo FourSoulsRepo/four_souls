@@ -388,6 +388,16 @@ Items 18.30–18.38 run on the step 23 branch (owner, 2026-11-24).
 4. Later: the game measures itself and offers the best switch.
 5. Ideas: B-09.
 
+## 26. Situation constructor
+
+1. A wizard on the website builds a situation step by step.
+2. Breadcrumbs; a step back keeps later answers.
+3. English card thumbnails in the `.wasm`, on the public site.
+4. Ends with a question about one move, or the stack step by step.
+5. Base set first.
+6. 12.4 moves here.
+7. Ideas: LR-11, LR-10; decision: ADR 038.
+
 ## Future
 
 Not scheduled; revisit after the MVP.

@@ -82,6 +82,7 @@ Tests in `cards/imagine_test.go`: `TestImagineKeepsTheView` imagines every step 
 | `choice.go` | `Choose` prompts (targets, order of replacements and triggers, penalties) |
 | `allowed.go`, `aims.go`, `blocked.go`, `view.go` | allowed intents, their first targets, and why the rest are not; per-viewer hidden information |
 | `record.go`, `situation.go` | step records, replay, resume; situation payloads |
+| `explore.go` | a situation's table one move at a time: `Explore` (ADR 039), the website's step-by-step stack |
 | `save.go` | save and load, also while a nested question waits (19.177) |
 | `invariants.go` | state checks used by tests and fuzzing |
 

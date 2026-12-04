@@ -5,9 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { inLanguage } from '../cards';
 import { language, say, t } from '../i18n';
 import { plainNames, type MsgNames } from '../protocol';
-import { parse, type Answer, type Loaded } from './engine';
+import { checkPayload, type Checked, type Loaded } from './engine';
 import { compact, decodePayload, encodePayload, linkWarnAt } from './link';
-import { checkHash, rulesHash } from './route';
+import { thumbnailURL } from './images';
+import { checkHash, linkOf, rulesHash } from './route';
 
 // examples are the payloads internal/website's tests check, by title.
 const exampleFiles = import.meta.glob<string>('../../../internal/website/testdata/*.json', { query: '?raw', import: 'default', eager: true });
@@ -30,21 +31,6 @@ function pretty(payload: string): string {
   } catch {
     return payload;
   }
-}
-
-type Result = { answer: Answer } | { error: string };
-
-function run(loaded: Loaded, payload: string): Result {
-  try {
-    return { answer: parse(loaded.engine.check(payload)) as Answer };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
-// linkOf is the full address of a check link.
-function linkOf(hash: string): string {
-  return `${window.location.href.split('#')[0] ?? ''}${hash}`;
 }
 
 interface Props {
@@ -86,7 +72,7 @@ export function CheckView({ lang, data, loaded }: Props) {
     };
   }, [data]);
 
-  const result = useMemo(() => (loaded && checked !== undefined ? run(loaded, checked) : undefined), [loaded, checked]);
+  const result = useMemo(() => (loaded && checked !== undefined ? checkPayload(loaded.engine, checked) : undefined), [loaded, checked]);
 
   const names: MsgNames = {
     player: plainNames.player,
@@ -94,6 +80,12 @@ export function CheckView({ lang, data, loaded }: Props) {
       const card = loaded?.cards.find((c) => c.ref === ref);
       return card ? inLanguage(card, language()).name : ref;
     },
+  };
+
+  // thumb is a card's thumbnail URL, null in a build without images.
+  const thumb = (ref: string): string | null => {
+    const card = loaded?.cards.find((c) => c.ref === ref);
+    return loaded && card ? thumbnailURL(loaded.engine, card.image) : null;
   };
 
   const check = (payload: string) => {
@@ -193,12 +185,20 @@ export function CheckView({ lang, data, loaded }: Props) {
         </div>
       )}
       {checked !== undefined && result === undefined && <p className="note">{t('site.check.waiting')}</p>}
-      {result && <Answered result={result} title={title} lang={lang} names={names} />}
+      {result && <Answered result={result} title={title} lang={lang} names={names} thumb={thumb} />}
     </div>
   );
 }
 
-function Answered({ result, title, lang, names }: { result: Result; title: string; lang: string; names: MsgNames }) {
+interface AnsweredProps {
+  result: Checked;
+  title: string;
+  lang: string;
+  names: MsgNames;
+  thumb: (ref: string) => string | null;
+}
+
+function Answered({ result, title, lang, names, thumb }: AnsweredProps) {
   if ('error' in result) {
     return (
       <section className="answer error" aria-live="polite">
@@ -248,6 +248,7 @@ function Answered({ result, title, lang, names }: { result: Result; title: strin
                 {e.label?.key ? ` · ${say(e.label, names)}` : ''}
                 {e.card ? ` · ${names.card(e.card)}` : ''}
                 {e.amount ? ` · ${String(e.amount)}` : ''}
+                <Thumb url={e.card ? thumb(e.card) : null} />
               </li>
             ))}
           </ol>
@@ -255,4 +256,10 @@ function Answered({ result, title, lang, names }: { result: Result; title: strin
       )}
     </section>
   );
+}
+
+// Thumb is a card's thumbnail after its name in an event (ADR 038);
+// nothing in a build without images. The name stays as its text.
+function Thumb({ url }: { url: string | null }) {
+  return url ? <img className="event-thumb" src={url} alt="" /> : null;
 }

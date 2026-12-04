@@ -320,3 +320,23 @@ test('the game menu changes the settings at the table', async ({ browser }) => {
   await expect(ida.getByRole('dialog')).toHaveCount(0);
   await expect(table).toHaveClass(/mat-cathedral/);
 });
+
+// 19.249: Esc on Settings is Back. It shows the menu and never saves
+// (the item's Decision 1), from a text field or a closed dropdown too.
+test('Esc on Settings goes back to the menu, unsaved (19.249)', async ({ page }) => {
+  await page.goto('/?fake&nosplash');
+  const menu = page.getByRole('button', { name: tr('menu.settings') });
+  await menu.click();
+  const nickname = page.getByLabel(tr('settings.nickname'));
+  await expect(nickname).toHaveValue('Player');
+  await nickname.fill('Zed');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: tr('settings.title') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+
+  await menu.click();
+  await expect(nickname).toHaveValue('Player');
+  await page.getByRole('combobox', { name: tr('settings.animations') }).focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+});

@@ -25,10 +25,9 @@ test('the host saves the game; everyone comes back and plays on', async ({ brows
     await expect(page.getByText(tr('lobby.games.saved'))).toBeVisible();
   }
 
-  // The host continues it later, from the host screen.
-  // Back from the Games list is the LAN screen, with its Host button.
+  // The host continues it later, from the LAN screen (19.250).
+  // Back from the Games list is the LAN screen.
   await gil.getByRole('button', { name: tr('lobby.back') }).click();
-  await gil.getByRole('button', { name: tr('host.title_host') }).click();
   await gil.getByRole('button', { name: tr('host.continue_saved') }).click();
   const save = gil.getByRole('listitem').filter({ hasText: 'Gil, Hob' });
   await save.getByRole('button', { name: tr('lobby.games.continue') }).click();

@@ -103,7 +103,7 @@ export function iconText(icon: string): string {
 
 // inLanguage gives the card named and pictured in lang, English if it
 // has no name or image there (LO-06, 16.6).
-export function inLanguage(card: CardInfo, lang: string): CardInfo {
+export function inLanguage<C extends CardInfo>(card: C, lang: string): C {
   const names = new Map(Object.entries(card.names ?? {}));
   const name = names.get(lang) ?? names.get('en') ?? card.name;
   const images = new Map(Object.entries(card.images ?? {}));

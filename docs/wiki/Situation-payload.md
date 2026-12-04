@@ -483,6 +483,20 @@ An error (an unknown card, no open question) names the step too: `situation: ste
 ans, err := engine.RunSituation(data, b2.Set)
 ```
 
+## One move at a time
+
+`engine.Explore(payload, moves, sets...)` builds the table as `RunSituation` does and runs a list of small moves on it (ADR 039); the website's step-by-step stack calls it ([Website wasm](Website-wasm#step-by-step-stack)). The payload's `action`, `steps` and `expect` are not used. Unlike a step, a move never settles beyond what its kind says:
+
+| `kind` | Does |
+|--------|------|
+| `resolve` | players pass in turn order, from the priority holder, until the item on top now has left the stack; it stops earlier at a question, a roll waiting for its throw, or the game's end. An empty stack is an error |
+| `pass` | the priority holder passes once |
+| `throw` | throws the roll that waits |
+| `choose` | answers the open question with `choices`, by option label, as a step's; it stops when they run out |
+| `play`, `activate` | a response by the priority holder, with `card`, `ability` and `choices` as in `action`; the choices answer the questions that follow, and a choice left with no question open is an error |
+
+A refused move stays in the answer with its rule and changes nothing; the moves after it still run. A move that can't be made (no roll waits, no player has priority, an unknown label) is an error that names it: `explore: move 2 (throw): throw: no roll waits to be thrown; the game waits for an answer`. At most 100 moves (`MaxExploreMoves`); more is an error that says so. The answer has each move's result, the table as the judge sees it (`ViewJudge`), the open question's option labels and each player's damage. Its Go tests are `cards/b2/explore_test.go`.
+
 ## As tests
 
 A situation file with `expect` and `source` is a rules test (LR-07, ADR 034). Each package with tests keeps them in its own `testdata/situations/` tree, and its `go test` runs them: one subtest per file, named by its path in the tree without `.json`, e.g. `TestSituations/razor_blade/deals-1-damage-to-a-player`. A disputed case, once resolved, becomes such a file (R-03); it goes where its card or rule goes.

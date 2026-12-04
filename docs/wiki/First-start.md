@@ -2,7 +2,7 @@
 
 The release builds are not code-signed (B-03, B-04, B-05): signing costs money every year, and the game is free. So macOS and Windows warn the first time the app starts. `README.txt` in every archive has the same steps in short.
 
-The first screen is the fan-game notice; the main menu follows it.
+The first screen is the fan-game notice; the main menu follows it after 5 seconds, or at once on any key or mouse button. A click on one of its links only opens the link.
 
 ![The fan-game notice at start](images/screen-splash.png)
 

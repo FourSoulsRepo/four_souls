@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198                          | 4     |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240 | 48 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
@@ -54,23 +54,25 @@ This step never closes; new reports are appended.
 | S  | Sound: media players never released      | Client     | 19.135                                                 | 1     |
 | T  | Events and view: data sent too early     | Engine     | 19.142                                                 | 1     |
 | U  | Save and load: a running effect lost     | Engine     | 19.143                                                 | 1     |
-| V  | Flow: an extra step the player must take | Client     | 19.149                                                 | 1     |
+| V  | Flow: an extra step the player must take | Client     | 19.149, 19.250, 19.251                                 | 3     |
 | W  | Undo and redo: replay differs            | Engine     | 19.177                                                 | 1     |
 | X  | Bots: a bot or its driver wrong          | Bots       | 19.199, 19.204, 19.205, 19.206, 19.207, 19.208, 19.209, 19.210, 19.211, 19.212, 19.213, 19.214, 19.215, 19.216, 19.221 | 15 |
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
+| AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
+| AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
-Totals by system (235 items):
+Totals by system (241 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y | 56 |
-| Server    | H, N    | 5     |
-| e2e       | I, J    | 84    |
+| Client    | D–G, O, P, S, V, Y, AC | 59 |
+| Server    | H, N, AD | 6    |
+| e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -7525,6 +7527,10 @@ Totals by system (235 items):
    4. On `main`: 4 of 6 runs failed; on 0a1da025: 2 of 3.
    5. So it is not new on the step branch; no code change caused it.
    6. Log: `.cache/gate-evidence/q2728-internal-server.log` (not tracked).
+   7. 2026-12-02, gate for 26.2: `TestHostEndsGame` failed the same way.
+   8. `limits_test.go:188: no games message`, after 5 s; `make test` exit 2.
+   9. It passed on the rerun, and 5 of 5 alone.
+   10. Log: `.cache/gate-evidence/26.2-internal-server.log` (not tracked).
 3. Cause: not found yet.
    1. The test moves a fake clock past 24 hours.
    2. Each player gets the idle notice, then waits for a games message.
@@ -7534,3 +7540,368 @@ Totals by system (235 items):
    2. Fix the server or the test; wait for the exact state (5.16.10).
    3. Check the other limit tests for the same pattern (5.26).
 
+
+### [x] 19.246 Turn banner pass test fails in a full e2e run
+
+1. Goal: `playback.spec.ts` "a turn starts with its banner; a pass during it is accepted (20.8)" passes every full run.
+2. Report (main session, 2026-12-03, gate for 26.4)
+   1. `make frontend e2e` failed twice in a row; Chromium, seed 114790418.
+   2. 675 passed, 1 failed, both runs.
+   3. `playback.spec.ts:2003`: `waitForFunction` timed out after 5 s.
+   4. It waits for Pass to be live while the turn banner still shows.
+   5. Alone, same seed: 3 of 3 passed.
+   6. Not checked yet on the branch without 26.4.
+   7. 26.4 adds site e2e tests only; it does not touch the app.
+   8. Evidence: `.cache/e2e-evidence/19.246-1/` and `19.246-2/` (not tracked).
+   9. Run 1's log also shows a vite `InvalidStateError`; not linked (see Cause).
+3. Cause
+   1. Test timing; the app is right.
+   2. The turn's view is drawn 1 s into the banner (`feel.turn.wait`).
+   3. Pass goes live then; the banner goes at 1.75 s.
+   4. So both show for 0.75 s only.
+   5. The test saw the new turn through `settle`, from the test side.
+   6. Then it checked both banners and waited 0.6 s more.
+   7. Only then its in-page wait began.
+   8. Probe, same seed, quiet machine, 3 runs:
+      1. Pass live at 1.03 s after the banner showed.
+      2. Banner gone at 1.75 s.
+      3. The test's wait began at 1.67 s: 80 ms to spare.
+   9. A full run's load took that margin; the wait never saw both.
+   10. The snapshot at the timeout agrees: turn 2, Pass live, no banner.
+   11. The records hold no turn 2: still open, cut off at step 3.
+   12. The vite `InvalidStateError` is not related.
+       1. It is 19.190: a presence message on a socket still connecting.
+       2. Only run 1 logged it, twice, 5 minutes after the failure.
+       3. Both times beside WebKit tests, not this Chromium test.
+       4. Run 2's log has none, and the test failed the same.
+4. Tasks:
+   1. [x] Find why Pass is not live while the banner shows, under load.
+   2. [x] Check whether it fails without 26.4's changes.
+   3. [x] Fix the client or the test; wait for the exact state (5.16.10).
+   4. [x] Check other tests that wait on the banner for the same pattern (5.26).
+5. Fix (2026-12-03)
+   1. `watchTurn` (`playback.spec.ts`) watches a page from before End turn.
+   2. A `MutationObserver` reads the store and the page on every change.
+   3. It clicks Pass on the first change Pass is live under the banner.
+   4. That is the task that draws the turn; no test-side delay counts.
+   5. It also notes the other page's banner and the turn's loot draw.
+   6. Those were test-side checks of short windows too.
+   7. The fixed 0.6 s of waits went.
+   8. Shot `turn-banner-grow` went: it never showed the grow, only the hold.
+   9. Frontend-tests wiki: a check in a short window runs in the page.
+6. Without 26.4
+   1. Not run on a worktree: one run proves nothing either way.
+   2. The margin is 80 ms on any tree; 26.4 does not touch it.
+   3. 26.4 adds only `site.spec.ts` tests; they sort after `playback.spec.ts`.
+   4. So the tests beside this one were the same as on HEAD.
+   5. In run 1 the site tests ran later (log line 591; the failure, 482).
+7. Other places checked (5.26)
+   1. `turn-banner`: no other test or helper uses it.
+   2. Every `waitForFunction`: `game.ts` idle, `hover.spec.ts`, `first-roll.spec.ts`.
+   3. Also `playback.spec.ts` draw in a burst, `sounds.spec.ts`, `untilResynced`.
+   4. None waits from the test side for a window that closes on a timer.
+   5. `first-roll.spec.ts` records banners in the page already.
+   6. Every Pass wait: `actions`, `choice`, `games`, `stack` specs, `turn.ts`.
+   7. None is tied to an animation.
+   8. Effect checks after a fed update start with the effect; not this.
+8. Checks (2026-12-03)
+   1. A 1.5 s pause added after `settle`: 12 of 12, both browsers.
+   2. The old test fails there by its design: the banner is gone.
+   3. 15 repeats, both browsers, 10 workers: 30 of 30.
+   4. `make lint`: exit 0.
+   5. `make frontend e2e`, 26.4's files in the tree: exit 0; 676 passed.
+9. Owner notes (2026-12-03)
+   1. Owner marks 19.246 solved.
+
+### [x] 19.247 Strike test: the target box moves mid-strike, webkit
+
+1. Goal: `playback.spec.ts` "an attack strikes fast, hits on contact and settles back" passes every full run.
+2. Report (main session, 2026-12-03, gate for 26.9)
+   1. `caffeinate -i make frontend e2e` failed twice in a row, webkit.
+   2. `playback.spec.ts:407`: mid-strike the monster's box is not `home`.
+   3. Height 113.85 vs 114.27: under 1 px.
+   4. Alone, `--repeat-each 3`: 3 of 3 passed.
+   5. 26.9 changes only `frontend/src/site/**`, `en.json` and docs.
+   6. The open part of 19.132 (5.1 to 5.5): mid-strike, before any hit, cause not found.
+   7. Evidence: `.cache/e2e-evidence/26.9-1/` and `26.9-2/` (not tracked).
+   8. Run 2 also failed once in `pause.spec.ts:28` (`untilResynced`); it did not repeat.
+3. Cause
+   1. Test timing; the app is right.
+   2. The game's first draw pops every card in (`card-pop`).
+      1. A WAAPI scale from 60 % to full, 0.25 s, about the card's middle.
+      2. It starts at normal speed, before the first-player roll.
+      3. The roll's speed "off" does not stop it.
+   3. Probe, quiet machine, webkit: `startGame` returned 193 ms into it.
+      1. 14 cards still popping; about 60 ms left.
+   4. The test read the target's `home` in that tail, then the mid-strike box.
+   5. Both runs' boxes fit a scale about one centre:
+      1. Run 1: `home` 0.9964 of 81.8125 × 114.2656; mid-strike exactly that.
+      2. Run 2: `home` 0.985, mid-strike 0.9916: still growing.
+      3. Centres equal to 0.001 px in both runs.
+      4. 81.8125 × 114.2656 is the slot's settled card, in the probe too.
+   6. So "all four values differ" in 19.132 was this pop, not a layout change.
+   7. Chromium's 0.003 px in the 20.23 gate fits its last frames.
+   8. Proof: the pop slowed 10× in the page.
+      1. Without a wait: fails as in the evidence, `home` small, same centre.
+      2. With the fix: passes.
+4. Tasks:
+   1. [x] Find what changes the target's box mid-strike under load.
+   2. [x] Fix the client or the test; wait for the exact state (5.16.10).
+   3. [x] Check other tests that compare boxes during an animation (5.26).
+5. Fix (2026-12-03)
+   1. `untilCardsStill` (`e2e/tests/game.ts`), in the page.
+      1. Waits for every card's own animation that ends.
+      2. A loop, such as a glow, is not waited for.
+   2. `startGame` with `animations: true` ends with it, every page.
+   3. `saveEditContinue` too: the table is drawn anew there.
+   4. The strike test keeps its exact check: nothing moves the target before contact.
+   5. Frontend-tests wiki: a baseline box waits until the cards stand still.
+6. Other places checked (5.26)
+   1. Every exact box check: `hand.spec.ts` 243, `under.spec.ts` 113, 114, 163, 235.
+   2. Also `table.spec.ts` 293, 314.
+   3. `under.spec.ts` plays at speed "off": no pop.
+      1. Its 400 ms wait for a pop waits for nothing; left as is.
+   4. `table.spec.ts` compares the board, not a card.
+   5. `hand.spec.ts` 243: the hand card's holder, which the pop does not scale.
+   6. It reads after `saveAndContinue`, now covered too.
+   7. Box checks with a margin of 1 px or more: `playback`, `aim`, `arrow`, `strip` specs.
+      1. A pop's tail moves a corner by under 1 px and no centre.
+      2. They read after `startGame`, which now waits for the pop.
+7. Checks (2026-12-03)
+   1. The strike test, 30 repeats, both browsers, 5 workers: 60 of 60.
+   2. All of `playback.spec.ts`, 3 repeats, both browsers, 5 workers: 246 of 246.
+   3. `make lint`: exit 0.
+   4. `make frontend e2e`, 26.9's files in the tree: exit 0; 710 passed.
+8. Owner notes (2026-12-03)
+   1. Owner marks 19.247 solved.
+
+### [x] 19.248 Host with Wi-Fi off: the screen hangs
+
+1. Goal: Host works with no network, or says why it cannot.
+2. Report (owner, 2026-12-04)
+   1. macOS laptop, Wi-Fi turned off.
+   2. LAN, Host a game, with bots; the owner presses **Host**.
+   3. The interface is stuck after the press.
+   4. The whole window turns grey and stays so.
+3. Cause (the code)
+   1. No network: `server.LocalAddresses` finds no address.
+   2. It returns a nil slice; Wails sends it as `null`.
+   3. `startHosting` (`bridge/index.ts`) passes `addresses: null` on.
+   4. `TableScreen` calls `hosting.addresses.map`: a TypeError.
+   5. React unmounts the whole tree: only the grey background is left.
+   6. `connect` and `server.Start` do not wait on the network.
+4. Tasks:
+   1. [x] Find the cause.
+   2. [x] Go: `LocalAddresses` returns an empty slice, never nil.
+   3. [x] Bridge: a missing `addresses` becomes `[]`.
+   4. [x] Table screen with no address: says friends cannot join now.
+   5. [x] Check every binding slice the client maps or reads (5.26).
+   6. [x] Tests: Go (empty, not nil), Vitest (bridge), e2e (no address).
+   7. [x] Docs: use case UC-03, wiki.
+   8. [x] Screenshots: the Table screen with no address, before and after.
+5. Decisions (2026-12-04)
+   1. With no address the game still hosts at 127.0.0.1; bots play.
+   2. The address panel stays, with one line instead of the list.
+   3. The line's text is a new locale key, with a translator note.
+6. Done when:
+   1. With no address, Host shows the table; bots join; the game starts.
+7. Fix (2026-12-04)
+   1. `server.LocalAddresses`: an empty list, never nil.
+      1. Also when `net.Interfaces` fails.
+      2. The pick moved to `lanAddresses`, tested on fake interfaces.
+   2. `Host.info`: `[]` with no game hosted too.
+   3. Bridge `startHosting`: `hostingAt` reads a missing or null list as `[]`.
+      1. Both branches: a new host and one that runs already.
+   4. `TableScreen`: no address, one line in the panel.
+      1. `lobby.seats.no_address`, with a translator note in `en.json`.
+      2. "Friends join at" and the list show only with an address.
+   5. `ru.json` has no `lobby.seats` keys; none added.
+   6. Fake bridge: `?noaddress` sends the list as null.
+   7. Tests: Go `TestLanAddresses`, `TestLocalAddressesNeverNil`, `TestInfoAddressesNotNull`.
+   8. Vitest `bridge/index.test.ts`; e2e in `bots.spec.ts`.
+   9. Docs: UC-03 2b; wiki Client, Server, Frontend tests, Playing with bots.
+8. Other places checked (5.26)
+   1. Every binding's return value and its list fields, Go and bridge.
+   2. `About.Notice`: a fixed list; parts never nil.
+   3. `Setup.CardSets`, `Challenges`: fixed lists in the engine; never empty.
+   4. `Assets.Cards`: lists made non-nil in `cardinfo.build`; `artists` optional.
+   5. `Assets.Backs`, `Dice`, `Mats`, `Icons.sky`, `Sounds`: never nil.
+   6. `Prefs.Settings`: `recent` never nil; `host.sets` null on purpose.
+   7. `Records.List`, `Open`: every list made non-nil.
+   8. `Records.Step`: `events` null on purpose, typed `GameEvent[] | null`.
+   9. `Join.CheckSeat`, `ServerStatus`, `Updater.Check`: no lists.
+   10. `Join.FindGames`: the list was non-nil already.
+   11. Fixed: a found server's `games` was nil for an answer with none.
+       1. `lan.collect` makes it `[]`; `findGames` maps it.
+       2. Our server never answers with none; another app might.
+       3. Test `TestAnswerWithNoGames`.
+   12. Server messages: every list field without `omitempty` in `protocol.go`.
+   13. Typed `T[] | null` in `protocol.ts` and read with `??`: most of them.
+   14. Typed as a plain list: `setup.seats`, `pause.away`, `rollback_vote.voters`.
+       1. `seats`: one per seat, never empty.
+       2. `away`: sent only while someone is away.
+       3. `voters`: a vote opens only with voters; a voter's leave ends it.
+   15. Fixed: `explained.blocked` was nil with no reason.
+       1. E.g. a usable card, another's card, or a game that is over.
+       2. `GameScreen` reads `explained.length`: the same crash.
+       3. Server `explained` gives `[]`; test `TestExplainedNeverNull`.
+   16. Not checked: the rules website's wasm calls (no Go binding).
+9. Checks (2026-12-04)
+   1. Before: the Table screen with `?noaddress` was all grey.
+   2. The new e2e test alone, both browsers: 2 of 2.
+   3. `make build vet test lint`: exit 0.
+   4. `make frontend e2e`: exit 0; Vitest 912 passed; e2e 734 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.248 solved.
+
+### [x] 19.249 Settings screen: Esc does not go back
+
+1. Goal: Esc on the Settings screen goes back to the menu, as Back does.
+2. Report (owner, 2026-12-04)
+   1. On the Settings screen, Esc does nothing.
+3. Cause (the code)
+   1. `SettingsScreen` has no `useEscape` (`keys.ts`).
+   2. Other menu screens have it: menu, LAN, Host, Games, Records.
+4. Tasks:
+   1. [x] `SettingsScreen`: Esc does what Back does.
+   2. [x] Check every screen with a Back button (5.26).
+      1. `UpdateScreen` and `CardGallery` too.
+      2. Esc in an open dropdown only closes the dropdown.
+   3. [x] e2e test: Esc on Settings shows the menu.
+   4. [x] Docs: UC-10 and every use case of a screen that gains Esc.
+5. Decisions (owner request, 2026-12-04)
+   1. Esc never saves; it is the same as Back.
+   2. The Welcome screen (first start) gets no Esc: it has no level up.
+   3. The in-game settings keep their own Esc (the game menu).
+6. Done when:
+   1. Every menu screen with a Back button goes back on Esc.
+7. Fix (2026-12-04)
+   1. `SettingsScreen`: `useEscape` with the same `back` as its Back button.
+   2. `UpdateScreen` had no Esc either; it gets the same.
+   3. Esc never saves: `back` only shows the menu.
+   4. A typed nickname is dropped, as with Back.
+   5. `SettingsForm` is unchanged: the in-game form gets no Esc (Decision 3).
+   6. An open native dropdown takes Esc itself; the page never sees it.
+   7. Wiki: Client (menu screens, game menu Settings, Update screen).
+   8. Use cases: UC-10 6b, UC-43 8a.
+8. Other places checked (5.26)
+   1. Main menu: Esc closes the Play group; no Back button.
+   2. LAN and Online screens (`JoinScreen`): Esc already.
+   3. Games list, host setup: Esc already.
+   4. Records: Esc already; a watched record leaves by `ReplayBar`.
+   5. Settings: fixed here.
+   6. Update: fixed here.
+   7. Welcome: no Esc, by Decision 2.
+   8. Card gallery: a dev screen (`?screen=cards`), no Back button.
+   9. Lobby table and character pick: Leave, not Back; leaving a game stays a press.
+   10. In-game settings: left as they are (Decision 3); `GameMenu` has no Esc.
+   11. `useEscape` itself: no change needed.
+9. Checks (2026-12-04)
+   1. The two new tests alone, both browsers: 4 of 4.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 720 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.249 solved.
+
+### [x] 19.250 Continue a saved game: on the LAN screen
+
+1. Goal: a saved LAN game is continued from the LAN screen.
+2. Report (owner, 2026-12-04)
+   1. **Continue a saved game** is on the Host screen.
+   2. The owner wants it on the LAN screen, beside **Host a game**.
+3. Cause (the code)
+   1. `HostScreen` shows it when not `remote`; it calls `hostSaved`.
+   2. The LAN screen (`LanConnect`, `JoinScreen.tsx`) has only **Host a game**.
+4. Tasks:
+   1. [x] Move the button to the LAN screen, beside **Host a game**.
+   2. [x] It saves the LAN screen's nickname first, as Host did.
+   3. [x] Remove it from the Host screen.
+   4. [x] Locale key: `host.continue_saved` keeps its text; note updated.
+   5. [x] e2e tests that press it: from the LAN screen.
+   6. [x] Docs: UC-03, UC-09, UC-17; wiki pages that name it.
+   7. [x] Screenshots: LAN and Host screens, before and after.
+5. Decisions (owner request, 2026-12-04)
+   1. The two buttons sit in one row, Host a game first.
+   2. A server's saves stay in its Games list (no change).
+   3. Esc and Back from the saved games list: the LAN screen, as now.
+6. Done when:
+   1. The LAN screen has both buttons; the Host screen has none.
+7. Fix (2026-12-04)
+   1. `LanConnect` (`JoinScreen.tsx`): a `row` with Host a game, then Continue.
+   2. Continue saves the LAN screen's nickname, then calls `hostSaved`.
+   3. It is off while the screen is busy, as Join and Connect are.
+   4. `HostScreen`: the button and its `hostSaved` are gone.
+   5. Back and Esc from the saved games list: `quit('join')`, the LAN screen; no change.
+   6. `en.json`: `host.continue_saved` note names the LAN screen; text kept.
+   7. e2e: `saveEditContinue`, `save.spec.ts`, `start.spec.ts` press it on the LAN screen.
+   8. `lobby.spec.ts` N-17 test: from the LAN screen.
+   9. New test: both buttons in one row, Host a game first; nickname saved; Host screen has none.
+   10. Docs: UC-03 1g, UC-09 4c, 4d, 4e, UC-17 1a.
+   11. Wiki: Client (save, LAN screen), Internal builds; `screen-lan.png` taken anew.
+8. Other places checked (5.26)
+   1. Host screen on a server (`remote`): never had it; UC-19 5b still holds.
+   2. Online screen: no hosting here; a server's saves are in its Games list.
+   3. Games list: its saved games and Continue unchanged (Decision 2).
+   4. `GameMenu` Save and leave: unchanged.
+   5. Every e2e press of `host.continue_saved`: the four above.
+   6. `lobby.spec.ts` create on a server: still checks no Continue there.
+   7. `ru.json`: text unchanged; the note lives only in `en.json`.
+   8. Wiki shots `screen-host.png`, `screen-host-challenge.png`: never showed it.
+   9. `store.hostSaved`: no change.
+9. Checks (2026-12-04)
+   1. The changed lobby tests alone, both browsers: 14 of 14.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 722 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.250 solved.
+
+### [x] 19.251 Fan-game notice: any key or click skips it
+
+1. Goal: the start notice can be skipped at once.
+2. Report (owner, 2026-12-04)
+   1. The notice always stays 5 s.
+   2. The owner wants any key or mouse button to skip it.
+3. Cause (the code)
+   1. `Splash.tsx` only waits for its 5 s timer (L-01).
+4. Tasks:
+   1. [x] Any key, or any mouse button, ends the notice.
+   2. [x] The next screen shows once, by key, click or timer.
+   3. [x] A link in the notice opens it and does not skip.
+   4. [x] e2e test: a key, and a click, skip the notice.
+   5. [x] Docs: UC-01; `Frontend-tests.md` (`?nosplash`).
+5. Decisions (owner request, 2026-12-04)
+   1. L-01 still holds: the notice shows on every start.
+   2. A link click opens the link only (House; revisit with the owner).
+   3. A key held from before the notice showed does not skip (`repeat`).
+6. Done when:
+   1. A key or a click on the notice shows the next screen at once.
+7. Fix (2026-12-04)
+   1. `Splash.tsx`: `keydown` and `pointerdown` on `window` end the notice.
+   2. A `doneRef` guard: `onDone` runs once, by key, click or timer.
+   3. A key with `e.repeat` does not skip (Decision 3).
+   4. Any mouse button skips: left, right, middle.
+   5. A `pointerdown` inside a link does not skip (Decision 2).
+   6. The link's click still calls `openExternal`.
+   7. The timer and both listeners go on unmount.
+   8. Fake bridge: `BrowserOpenURL` lists pages in `window.fakeBrowsed`.
+   9. e2e (`shell.spec.ts`): a key skips; the timer then keeps Settings.
+   10. e2e: a left, right and middle click each skip.
+   11. e2e: a link click and a repeat key: the menu only after 5 s.
+   12. The old splash test still waits the 5 s.
+   13. Docs: UC-01 5a, 5b, 5c.
+   14. Wiki: Client (Menu screens), First start, Frontend tests (`?nosplash`).
+8. Other places checked (5.26)
+   1. Other screen timers: `MainMenu` banner, LAN search; none makes the player wait.
+   2. `NoticeOverlay`: a server notice (N-20) with its own OK; unchanged.
+   3. `?nosplash`: unchanged; the e2e tests that use it are untouched.
+   4. Tests that open `/?fake` without it: only `shell.spec.ts`.
+   5. Those press no key or click before the menu, but the new tests.
+   6. `App.tsx` `showMenu`: no change; the guard is in `Splash`.
+   7. A `--diagnose` probe: `showMenu` still shows nothing then (ADR 035).
+   8. L-01 in `docs/ideas.md`: still holds (Decision 1); unchanged.
+9. Checks (2026-12-04)
+   1. The splash tests alone, both browsers: 12 of 12.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 732 passed, 22 skipped.
+10. Owner notes (2026-12-04)
+   1. Owner marks 19.251 solved.
