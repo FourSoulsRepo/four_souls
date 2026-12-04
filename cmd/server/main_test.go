@@ -127,6 +127,33 @@ func TestParseTestSeeds(t *testing.T) {
 	}
 }
 
+// TestParseWebPort: the help page's plain-HTTP port is off by default
+// (owner, 2026-12-04); a flag, ENV or file sets it (N-24).
+func TestParseWebPort(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.WebPort != 0 {
+		t.Fatalf("default %+v, %v", cfg, err)
+	}
+	if cfg, err := parse([]string{"-web_port", "80"}); err != nil || cfg.WebPort != 80 {
+		t.Fatalf("flag %+v, %v", cfg, err)
+	}
+	for _, bad := range []string{"-1", "65536", "4774"} {
+		if _, err := parse([]string{"-web_port", bad}); err == nil {
+			t.Errorf("-web_port %s accepted", bad)
+		}
+	}
+	file := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(file, []byte(`{"web_port": 8080}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := parse([]string{"-config", file}); err != nil || cfg.WebPort != 8080 {
+		t.Fatalf("file %+v, %v", cfg, err)
+	}
+	t.Setenv("FOUR_SOULS_WEB_PORT", "81")
+	if cfg, err := parse(nil); err != nil || cfg.WebPort != 81 {
+		t.Fatalf("env %+v, %v", cfg, err)
+	}
+}
+
 // TestParseEnv: every flag has a FOUR_SOULS_ variable; ENV overrides the
 // file and flags override ENV (N-19).
 // The tracing flags read like the others, and ENV sets them too (ADR 024).
@@ -236,6 +263,12 @@ func TestRun(t *testing.T) {
 	// Docker's healthcheck asks /healthz (8.19).
 	if resp, err := http.Get("http://127.0.0.1:47741/healthz"); err != nil || resp.StatusCode != http.StatusOK { //nolint:noctx // test
 		t.Fatalf("healthz: %v, %v", resp, err)
+	} else {
+		_ = resp.Body.Close() //nolint:errcheck // test
+	}
+	// A browser on the address gets the help page (N-24).
+	if resp, err := http.Get("http://127.0.0.1:47741/"); err != nil || resp.StatusCode != http.StatusOK { //nolint:noctx // test
+		t.Fatalf("help page: %v, %v", resp, err)
 	} else {
 		_ = resp.Body.Close() //nolint:errcheck // test
 	}

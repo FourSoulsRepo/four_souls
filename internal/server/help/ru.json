@@ -1,0 +1,12 @@
+{
+  "title": "Сервер Four Souls",
+  "lead": "Это игровой сервер Four Souls. К нему подключаются из приложения игры, а не из браузера.",
+  "download.title": "1. Скачайте игру",
+  "download.text": "Скачайте архив для Windows, macOS или Linux и распакуйте его. В README внутри сказано, как запустить приложение.",
+  "download.link": "Скачать Four Souls",
+  "connect.title": "2. Подключитесь к серверу",
+  "connect.step1": "Запустите Four Souls.",
+  "connect.step2": "В главном меню нажмите «Играть», затем «Онлайн».",
+  "connect.step3": "Введите этот адрес в поле «Server address» и нажмите «Подключиться»:",
+  "version": "Версия сервера"
+}

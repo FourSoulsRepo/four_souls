@@ -1,0 +1,12 @@
+{
+  "title": "Four Souls server",
+  "lead": "This is a game server for Four Souls. Players join it from the game app, not from a browser.",
+  "download.title": "1. Get the game",
+  "download.text": "Download the archive for Windows, macOS or Linux and unpack it. The README inside says how to start the app.",
+  "download.link": "Download Four Souls",
+  "connect.title": "2. Join this server",
+  "connect.step1": "Start Four Souls.",
+  "connect.step2": "In the main menu, press Play, then Online.",
+  "connect.step3": "Type this address in the Server address field and press Connect:",
+  "version": "Server version"
+}

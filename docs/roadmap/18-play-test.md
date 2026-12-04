@@ -1489,7 +1489,7 @@ Ideas: B-04, B-05, B-08.
 6. Owner notes (2026-11-25)
    1. Owner marks 18.38 solved.
 
-### [ ] 18.39 Server help page in a browser
+### [x] 18.39 Server help page in a browser
 
 1. Goal: a browser on the server's address shows a help page (N-24).
    1. Where to download the game.
@@ -1536,3 +1536,29 @@ Ideas: B-04, B-05, B-08.
    6. Gates: `make lint`, `make test`.
    7. Go test: `Accept-Language: ru` gives Russian; `de` gives English.
    8. Go test: a server without the Config field answers 404 on `/`.
+6. Result (2026-12-04)
+   1. Server: `help.go`; page and words in `internal/server/help/`.
+      1. `Config.HelpPage` (no JSON name); only `cmd/server` sets it.
+      2. `/` exact; GET and HEAD; other paths 404.
+      3. Address: bare host behind `X-Forwarded-Proto: https`.
+      4. Else host, plus the game port when not 4774 (ADR 017).
+      5. Link: `releases/latest` of `FourSoulsRepo/four_souls`.
+      6. Footer: version and the fan-game notice (`legal.Notice`).
+      7. CSP `default-src 'none'`; inline style only.
+   2. `-web_port`, `FOUR_SOULS_WEB_PORT`, `web_port`: 0 by default.
+      1. Its listener serves only the page; `Server.WebAddr`.
+      2. Refused: below 0, above 65535, equal to the game port.
+   3. Language: `helpLang` reads `Accept-Language` with weights.
+      1. `ru` and `en` files; English otherwise.
+      2. Russian names the field «Server address».
+      3. The app's `ru.json` lacks that line; it shows English there.
+   4. Deploy: Caddyfile comment; systemd capability line, commented.
+   5. Docs: UC-52; wiki `Server`, `Dedicated-server-on-a-VPS`.
+      1. Also `Server-in-Docker`, `Server-as-a-systemd-service`.
+      2. Translators: `Translate-the-interface` section 6.
+   6. Tests: `help_test.go` (page, language, texts, off, web port, address).
+      1. `TestParseWebPort`; `TestRun` asks `/`.
+   7. Screenshots: `.cache/screenshots/18.39/after/`.
+      1. `help-page-en`, `help-page-ru`, `help-page-game-port`.
+   8. Not checked: compose with Caddy (no Docker here).
+      1. Owner checks `http://` and `https://` on the real server.

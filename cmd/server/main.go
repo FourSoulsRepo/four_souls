@@ -54,6 +54,7 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 	// The trace and profiles are written when the server has stopped.
 	defer func() { err = errors.Join(err, stopTrace()) }()
 	cfg.KeepGames = true // an update or restart does not end the games (N-20)
+	cfg.HelpPage = true  // a browser on the address gets help (N-24)
 	// Shutdown stops the server, not the signal: the players hear of the
 	// restart before their games stop.
 	s, err := server.Start(context.WithoutCancel(ctx), cfg)
@@ -62,6 +63,11 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 	}
 	if _, err = fmt.Fprintf(out, "listening on %s (ws://…/ws); records in %s\n", s.Addr(), cfg.Records); err != nil {
 		return fmt.Errorf("print: %w", err)
+	}
+	if web := s.WebAddr(); web != "" {
+		if _, err = fmt.Fprintf(out, "help page on http://%s/\n", web); err != nil {
+			return fmt.Errorf("print: %w", err)
+		}
 	}
 	<-ctx.Done()
 	// Shutting down gets its own time, after the signal ended ctx.
@@ -91,6 +97,7 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	config := fs.String("config", "", "JSON config file; ENV and flags override it")
 	addr := fs.String("addr", def.Addr, "listen only on this address (default: all)")
 	port := fs.Int("port", def.Port, "TCP port for players")
+	webPort := fs.Int("web_port", def.WebPort, "also serve the help page over plain HTTP on this port, e.g. 80; 0 off")
 	records := fs.String("records", def.Records, "folder for match records")
 	retention := fs.Int("retention", def.Retention, "days to keep records; 0 keeps them forever")
 	saves := fs.String("saves", def.Saves, "folder for saved games")
@@ -132,6 +139,8 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 			cfg.Addr = *addr
 		case "port":
 			cfg.Port = *port
+		case "web_port":
+			cfg.WebPort = *webPort
 		case "records":
 			cfg.Records = *records
 		case "retention":
