@@ -185,6 +185,16 @@ The second challenge (14.32; rules R-TRICK-01 to 17, open cases Q-43 to Q-54) li
 * There is no loss of its own: only the timer (R-TRICK-01).
 * Tests: situation files in `cards/challenge/testdata/situations/<card>/` and `cards/challenge/*_test.go` plus `trick_or_treat_test.go` (setup, whole games), one test per rule and open case, with real cards (Boom Fly gained, Dinga and Blessing of the Sack on 1¢, Daddy Haunt, Chaos Card and Bomb! on the guarded boss), and seeded whole games won and lost. `FuzzChallengeSets` flag bit 3 and `TestSimulations` play it at every difficulty.
 
+## Teams (2 vs 2)
+
+A 2 vs 2 game (ADR 040; rules R-WIN-05 to R-WIN-09 in `docs/rules/win.md`) is a regular game with `Setup.Teams`: the team, 0 or 1, of each seat. `NewGame` refuses teams unless there are 4 players, two in each team, and no challenge (`checkTeams`, `teams.go`). Turn order stays seat order; the server seats the players so the order is A A B B or A B A B (R-WIN-06).
+
+* State: `Game.Teams` keeps the teams, so saves, clones and rollback keep them; nil in a free-for-all game, which saves as before. `Game.Teammate(p)` is the other seat of p's team, `NoPlayer` without teams.
+* Win: `checkWin` and `WinGame` add each winner's teammate, alive or dead, in seat order (`withTeammates`, R-WIN-07), with a `game_won` event for each. Two winners of different teams at one check make all four tie (R-WIN-03). Cards that win a player (Mom's Heart, Mega Satan) get this through `WinGame`; nothing else changes (R-WIN-08, R-WIN-09).
+* View: `GameView.Teams` for every viewer.
+* Records: `record.Setup.Teams`; a replay passes it back to `Setup.Teams`.
+* Tests: situation files in `testdata/situations/win/` and `cards/fsp2/testdata/situations/moms_heart/` (`setup.game` type `team`, wiki [Situation payload](Situation-payload#game-type)); `teams_test.go` for setup refusals, clone, save and view; `TestTeamRecordReplays` in `internal/server`.
+
 ## The run loop must always settle
 
 `run()` keeps doing automatic work (queued actions, triggers, step changes) until the game waits on a prompt. Any path that leaves no prompt and changes nothing spins forever. Rules for new code:

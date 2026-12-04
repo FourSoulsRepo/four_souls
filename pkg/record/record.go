@@ -67,6 +67,10 @@ type Setup struct {
 	// set is not among Sets: the challenge brings it (ADR 028).
 	Challenge  string `json:"challenge,omitempty"`
 	Difficulty string `json:"difficulty,omitempty"` // the challenge's: normal, hard, ultra
+	// Teams is the team, 0 or 1, of each seat of a 2 vs 2 game (ADR
+	// 040, item 6); none in a free-for-all game. Readers that do not
+	// know it skip it: Format stays.
+	Teams []int `json:"teams,omitempty"`
 }
 
 // Seat is one player of the match.

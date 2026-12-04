@@ -362,6 +362,34 @@ func TestChallengeSetup(t *testing.T) {
 	}
 }
 
+// TestTeams: a 2 vs 2 record keeps the team of each seat; a
+// free-for-all record leaves the field out, so its line is the old one
+// and Format stays (ADR 040, item 6).
+func TestTeams(t *testing.T) {
+	for _, teams := range [][]int{{0, 1, 0, 1}, nil} {
+		path := filepath.Join(t.TempDir(), "g1"+Ext)
+		h := header()
+		h.Setup.Players, h.Setup.Teams = 4, teams
+		w, err := Create(path, h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cerr := w.Close(End{Finished: true, Winners: []int{0, 2}}); cerr != nil {
+			t.Fatal(cerr)
+		}
+		rec, err := ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(rec.Header.Setup.Teams) != fmt.Sprint(teams) || rec.Header.Format != Format {
+			t.Errorf("teams %v, format %d; want %v, %d", rec.Header.Setup.Teams, rec.Header.Format, teams, Format)
+		}
+		if has := bytes.Contains(headerLine(t, path), []byte(`"teams"`)); has != (teams != nil) {
+			t.Errorf("teams %v: the header has the field: %v", teams, has)
+		}
+	}
+}
+
 // TestBotSeats: a bot seat keeps its level and number; a human's seat
 // leaves both out, so its line is the old one (ADR 033, Decision 16.5).
 // Both ways: this reader reads a record of the format before bots, and

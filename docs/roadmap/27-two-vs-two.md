@@ -42,7 +42,7 @@ Order: 27.1 to 27.6.
 3. Result (2026-12-04)
    1. All three done; this file planned.
 
-### [ ] 27.2 Engine and records
+### [x] 27.2 Engine and records
 
 1. Goal: the engine plays a team game (ADR 040, items 4 to 6).
 2. Tasks:
@@ -59,6 +59,17 @@ Order: 27.1 to 27.6.
    4. Two winners of different teams at once: all four tie (R-WIN-03).
    5. Bad teams are refused: 2 or 3 players, 3 and 1, with a challenge.
    6. A record of a team game replays with the same checksums.
+4. Result (2026-12-04)
+   1. `Setup.Teams`, `Game.Teams`, `Game.Teammate`; `checkTeams` in `teams.go`.
+   2. `checkWin` and `WinGame` add the teammate (`withTeammates`).
+   3. `GameView.Teams`; the protocol encoder and `protocol.ts` carry it.
+   4. `viewFields.test.ts` lists `GameView.teams` as unread until 27.6.
+   5. Situation `game.type` `team`; the dump writes it.
+   6. Win files: `testdata/situations/win/`, six of them.
+   7. Mom's Heart: `moms_heart/team-game-picked-player-wins-with-teammate.json`.
+   8. Go tests: `teams_test.go`, `TestTeams` (record), `TestTeamRecordReplays`.
+   9. `record.Setup.Teams`; the server header fills it from `Setup.Teams`.
+   10. Wiki: `Rules-engine.md` (Teams), `Situation-payload.md` (Game type).
 
 ### [ ] 27.3 Server and protocol
 

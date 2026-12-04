@@ -111,6 +111,9 @@ func appendView(b []byte, v engine.GameView) []byte {
 	if len(v.Winners) > 0 {
 		b = appendMarshaled(b, `,"winners":`, v.Winners)
 	}
+	if len(v.Teams) > 0 { // a 2 vs 2 game (ADR 040, item 4.7)
+		b = appendMarshaled(b, `,"teams":`, v.Teams)
+	}
 	b = append(b, `,"win_souls":`...)
 	b = strconv.AppendInt(b, int64(v.WinSouls), 10)
 	if v.Revealed != nil {
