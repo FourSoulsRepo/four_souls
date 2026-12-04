@@ -1488,3 +1488,51 @@ Ideas: B-04, B-05, B-08.
       1. `make e2e` run 1: 662 passed, 22 skipped.
 6. Owner notes (2026-11-25)
    1. Owner marks 18.38 solved.
+
+### [ ] 18.39 Server help page in a browser
+
+1. Goal: a browser on the server's address shows a help page (N-24).
+   1. Where to download the game.
+   2. How to connect: start the app, Online, type this address.
+2. Now (2026-12-04):
+   1. The server's mux has `/ws`, `/record`, `/healthz`, `/seat`, `/status`.
+   2. `/` answers 404; a browser on the address shows an error.
+   3. Caddy proxies every path to `server:4774` (`deploy/docker/Caddyfile`).
+   4. Caddy already sends port 80 on to 443.
+3. Tasks:
+   1. Server: `/` serves one static HTML page.
+      1. Embedded with `go:embed`; no outside files, scripts or fonts.
+      2. Only the exact path `/`; other unknown paths stay 404.
+      3. Shows the server name (`-name`) and the server version.
+      4. Shows the address to type: the request's host, without the port.
+      5. Download link: the GitHub releases page of the public repo.
+      6. Short steps: download, unpack, start, Online, type the address.
+   2. Server: optional plain-HTTP listener for the page.
+      1. New flag `-web_port` and ENV `FOUR_SOULS_WEB_PORT`.
+      2. It serves only the page; no `/ws` there.
+      3. Off behind Caddy: Caddy owns ports 80 and 443.
+   3. Caddy: no change needed for HTTPS.
+      1. `https://<domain>/` reaches the page through `reverse_proxy`.
+      2. Check that `http://<domain>/` lands on the HTTPS page.
+   4. systemd: port 80 needs a capability.
+      1. `AmbientCapabilities=CAP_NET_BIND_SERVICE`, commented out by default.
+   5. Docs: wiki server pages, `Dedicated-server-on-a-VPS` options table.
+   6. Use case for the page; update `NOTICE` if a dependency is added.
+4. Owner decisions (2026-12-04):
+   1. `-web_port` is off (0) by default.
+   2. Page language follows the browser's `Accept-Language`.
+      1. Languages of `frontend/src/locales`: en, ru; English otherwise.
+      2. Texts live in the server, embedded; not in the client's JSON.
+   3. Only the dedicated server (`cmd/server`) shows the page.
+      1. The app's own host (`bindings/host`) keeps `/` as 404.
+      2. A `server.Config` field turns the page on; only `cmd/server` sets it.
+   4. Static page: no live numbers from `/status`.
+5. Done when:
+   1. Go test: `/` returns the page with name, version and host.
+   2. Go test: `/ws` and `/healthz` behave as before; `/x` is 404.
+   3. Go test: the web port serves the page and nothing else.
+   4. Checked by hand: compose with Caddy, `http://` and `https://`.
+   5. A screenshot of the page in the review message.
+   6. Gates: `make lint`, `make test`.
+   7. Go test: `Accept-Language: ru` gives Russian; `de` gives English.
+   8. Go test: a server without the Config field answers 404 on `/`.

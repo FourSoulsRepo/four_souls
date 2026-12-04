@@ -715,6 +715,11 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    2. With the play animations on top, a bot's answer may feel slow. "Maybe we remove it later."
    3. Options: remove the pause, shorten it, or make it a server or table setting.
    4. Decide after the owner's games with bots.
+24. N-24. A dedicated server shows a help page in a browser (owner, 2026-12-04).
+   1. A player may open the server's address in a browser by mistake.
+   2. The page says where to download the game and how to connect.
+   3. Plain HTTP on port 80; behind Caddy, HTTPS on 443 instead.
+   4. Work: 18.39.
 
 ## Learning
 

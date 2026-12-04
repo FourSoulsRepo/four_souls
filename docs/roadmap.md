@@ -326,6 +326,7 @@ Step 27 added (owner, 2026-12-04): 2 vs 2 (GS-05, Q-03).
 13. Dice value choices show dice, not buttons (V-57, 18.27).
 14. Every effect on a player shows on the table (V-58, ADR 037, 18.28–18.32).
 15. Only hidden effects show; must attack on the button (ADR 037, 18.33–18.37).
+16. A server's address in a browser shows a help page (N-24, 18.39).
 
 ## 19. Bugs
 
