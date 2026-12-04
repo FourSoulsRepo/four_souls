@@ -1036,6 +1036,7 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
 5. GS-05. Play modes (normal games and tournaments):
    1. Free-for-all: one against all others.
    2. Two vs two: teams of two.
+   3. Owner, 2026-12-04: turn order A A B B or A B A B; planned in step 27.
 6. GS-06. First player is chosen by a dice roll.
    1. The roll is shown to everyone.
    2. Check the rules: some characters may change this.
