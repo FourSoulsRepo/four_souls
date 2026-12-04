@@ -6,6 +6,15 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.6.6 - 2026-12-04
+
+- Host a game with no network (e.g. Wi-Fi off) no longer turns the window grey: the table opens, bots join, and the address panel says friends cannot join now.
+- **Continue a saved game** moved from the Host screen to the LAN screen, beside **Host a game**.
+- Esc goes back on the Settings and Update screens, as Back does; it never saves.
+- Any key or click skips the fan-game notice at start.
+- The set names now say which version they are: Base v2, Four Souls+ v2, Gold Box v2; some Russian texts fixed.
+- Rules engine 0.5.12.
+
 ## 0.6.5 - 2026-11-25
 
 - Lord of the Pit, The Bible's "Cancel your attack.", IBS's "Cancel your attack on a monster." and Emergency Contact need an attack to cancel; with none they are not offered.
