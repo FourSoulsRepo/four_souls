@@ -6,7 +6,9 @@ vi.mock('../../wailsjs/go/host/Host', () => ({ Info: vi.fn(), Start: vi.fn(), St
 
 // Go once sent no network's empty address list as null (19.248).
 type Sent = Awaited<ReturnType<typeof Start>>;
-const sent = (addresses: string[] | null | undefined): Sent => ({ running: true, port: 4774, addresses }) as unknown as Sent;
+// A plain object, cast: Wails' Info is a class, and a literal is not one.
+const sent = (addresses: string[] | null | undefined, running = true, port = 4774): Sent =>
+  ({ running, port, addresses }) as unknown as Sent;
 
 describe('startHosting', () => {
   beforeEach(() => {
@@ -34,7 +36,7 @@ describe('startHosting', () => {
 
   it('fails when nothing is hosted', async () => {
     vi.mocked(Start).mockRejectedValue(new Error('port taken'));
-    vi.mocked(Info).mockResolvedValue({ running: false, port: 0, addresses: [] });
+    vi.mocked(Info).mockResolvedValue(sent([], false, 0));
     await expect(startHosting()).rejects.toThrow('port taken');
   });
 });
