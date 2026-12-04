@@ -24,15 +24,17 @@ export function JoinScreen() {
   return path === 'lan' ? <LanConnect /> : <OnlineConnect />;
 }
 
-// LanConnect: host a game in this app, or join one on this network
-// (15.97). The list fills by itself; a started game this app held a
-// seat in offers Rejoin. Join sits at the row's game; a typed address
-// takes its one open game (19.149). The address field keeps only the
-// last address typed, and nothing goes to Recent.
+// LanConnect: host a game in this app, continue one saved here
+// (19.250), or join one on this network (15.97). The list fills by
+// itself; a started game this app held a seat in offers Rejoin. Join
+// sits at the row's game; a typed address takes its one open game
+// (19.149). The address field keeps only the last address typed, and
+// nothing goes to Recent.
 function LanConnect() {
   const settings = useApp((s) => s.settings);
   const error = useApp((s) => s.error);
   const joinServer = useApp((s) => s.joinServer);
+  const hostSaved = useApp((s) => s.hostSaved);
   const saveNickname = useApp((s) => s.saveNickname);
   const saveSettings = useApp((s) => s.saveSettings);
   const show = useApp((s) => s.show);
@@ -76,15 +78,33 @@ function LanConnect() {
   return (
     <div className="screen">
       <h1>{t('menu.lan')}</h1>
-      <button
-        type="button"
-        className="primary"
-        onClick={() => {
-          show('host');
-        }}
-      >
-        {t('host.title_host')}
-      </button>
+      {/* A saved game is continued here, beside Host a game (19.250). */}
+      <div className="row">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            show('host');
+          }}
+        >
+          {t('host.title_host')}
+        </button>
+        <button
+          type="button"
+          disabled={wait}
+          onClick={() => {
+            setBusy(true);
+            void (async () => {
+              if (await saveNickname(nickname)) {
+                await hostSaved();
+              }
+              setBusy(false);
+            })();
+          }}
+        >
+          {t('host.continue_saved')}
+        </button>
+      </div>
       <section className="panel" aria-label={t('lobby.lan.on_network')}>
         <label className="field">
           {t('lobby.nickname')}

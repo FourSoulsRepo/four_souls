@@ -2852,7 +2852,7 @@
   },
   "host.continue_saved": {
     "text": "Continue a saved game",
-    "note": "Host screen: button that hosts a game saved before."
+    "note": "LAN screen: button beside Host a game; hosts a game saved before in this app."
   },
   "host.create": {
     "text": "Create",

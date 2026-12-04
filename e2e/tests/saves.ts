@@ -149,9 +149,8 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
     await expect(page.getByText(tr('lobby.games.saved'))).toBeVisible();
   }
   edit(game);
-  // Back from the Games list is the LAN screen, with its Host button.
+  // Back from the Games list is the LAN screen, with Continue (19.250).
   await host.getByRole('button', { name: tr('lobby.back') }).click();
-  await host.getByRole('button', { name: tr('host.title_host') }).click();
   await host.getByRole('button', { name: tr('host.continue_saved') }).click();
   await host.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
   for (const page of guests) {

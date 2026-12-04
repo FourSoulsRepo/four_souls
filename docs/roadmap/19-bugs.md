@@ -54,7 +54,7 @@ This step never closes; new reports are appended.
 | S  | Sound: media players never released      | Client     | 19.135                                                 | 1     |
 | T  | Events and view: data sent too early     | Engine     | 19.142                                                 | 1     |
 | U  | Save and load: a running effect lost     | Engine     | 19.143                                                 | 1     |
-| V  | Flow: an extra step the player must take | Client     | 19.149                                                 | 1     |
+| V  | Flow: an extra step the player must take | Client     | 19.149, 19.250                                         | 2     |
 | W  | Undo and redo: replay differs            | Engine     | 19.177                                                 | 1     |
 | X  | Bots: a bot or its driver wrong          | Bots       | 19.199, 19.204, 19.205, 19.206, 19.207, 19.208, 19.209, 19.210, 19.211, 19.212, 19.213, 19.214, 19.215, 19.216, 19.221 | 15 |
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
@@ -63,13 +63,13 @@ This step never closes; new reports are appended.
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
 
-Totals by system (238 items):
+Totals by system (239 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 57 |
+| Client    | D–G, O, P, S, V, Y, AC | 58 |
 | Server    | H, N    | 5     |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
@@ -7752,7 +7752,7 @@ Totals by system (238 items):
    2. `make lint`: exit 0.
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 720 passed, 22 skipped.
 
-### [ ] 19.250 Continue a saved game: on the LAN screen
+### [x] 19.250 Continue a saved game: on the LAN screen
 
 1. Goal: a saved LAN game is continued from the LAN screen.
 2. Report (owner, 2026-12-04)
@@ -7762,19 +7762,45 @@ Totals by system (238 items):
    1. `HostScreen` shows it when not `remote`; it calls `hostSaved`.
    2. The LAN screen (`LanConnect`, `JoinScreen.tsx`) has only **Host a game**.
 4. Tasks:
-   1. [ ] Move the button to the LAN screen, beside **Host a game**.
-   2. [ ] It saves the LAN screen's nickname first, as Host did.
-   3. [ ] Remove it from the Host screen.
-   4. [ ] Locale key: `host.continue_saved` keeps its text; note updated.
-   5. [ ] e2e tests that press it: from the LAN screen.
-   6. [ ] Docs: UC-03, UC-09, UC-17; wiki pages that name it.
-   7. [ ] Screenshots: LAN and Host screens, before and after.
+   1. [x] Move the button to the LAN screen, beside **Host a game**.
+   2. [x] It saves the LAN screen's nickname first, as Host did.
+   3. [x] Remove it from the Host screen.
+   4. [x] Locale key: `host.continue_saved` keeps its text; note updated.
+   5. [x] e2e tests that press it: from the LAN screen.
+   6. [x] Docs: UC-03, UC-09, UC-17; wiki pages that name it.
+   7. [x] Screenshots: LAN and Host screens, before and after.
 5. Decisions (owner request, 2026-12-04)
    1. The two buttons sit in one row, Host a game first.
    2. A server's saves stay in its Games list (no change).
    3. Esc and Back from the saved games list: the LAN screen, as now.
 6. Done when:
    1. The LAN screen has both buttons; the Host screen has none.
+7. Fix (2026-12-04)
+   1. `LanConnect` (`JoinScreen.tsx`): a `row` with Host a game, then Continue.
+   2. Continue saves the LAN screen's nickname, then calls `hostSaved`.
+   3. It is off while the screen is busy, as Join and Connect are.
+   4. `HostScreen`: the button and its `hostSaved` are gone.
+   5. Back and Esc from the saved games list: `quit('join')`, the LAN screen; no change.
+   6. `en.json`: `host.continue_saved` note names the LAN screen; text kept.
+   7. e2e: `saveEditContinue`, `save.spec.ts`, `start.spec.ts` press it on the LAN screen.
+   8. `lobby.spec.ts` N-17 test: from the LAN screen.
+   9. New test: both buttons in one row, Host a game first; nickname saved; Host screen has none.
+   10. Docs: UC-03 1g, UC-09 4c, 4d, 4e, UC-17 1a.
+   11. Wiki: Client (save, LAN screen), Internal builds; `screen-lan.png` taken anew.
+8. Other places checked (5.26)
+   1. Host screen on a server (`remote`): never had it; UC-19 5b still holds.
+   2. Online screen: no hosting here; a server's saves are in its Games list.
+   3. Games list: its saved games and Continue unchanged (Decision 2).
+   4. `GameMenu` Save and leave: unchanged.
+   5. Every e2e press of `host.continue_saved`: the four above.
+   6. `lobby.spec.ts` create on a server: still checks no Continue there.
+   7. `ru.json`: text unchanged; the note lives only in `en.json`.
+   8. Wiki shots `screen-host.png`, `screen-host-challenge.png`: never showed it.
+   9. `store.hostSaved`: no change.
+9. Checks (2026-12-04)
+   1. The changed lobby tests alone, both browsers: 14 of 14.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 722 passed, 22 skipped.
 
 ### [ ] 19.251 Fan-game notice: any key or click skips it
 

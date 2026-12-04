@@ -19,7 +19,7 @@ The build contains the licensed card images. Share it only with the people in th
 
 ## A LAN play test
 
-The LAN screen finds the games on the network; **Host a game** starts one:
+The LAN screen finds the games on the network; **Host a game** starts one, **Continue a saved game** goes on with one saved before:
 
 ![The LAN screen](images/screen-lan.png)
 

@@ -179,8 +179,8 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
     await expect(page.getByText(tr('lobby.games.saved'))).toBeVisible();
   }
   twoEdens(game);
+  // Back is the LAN screen, with Continue (19.250).
   await cyd.getByRole('button', { name: tr('lobby.back') }).click();
-  await cyd.getByRole('button', { name: tr('host.title_host') }).click();
   await cyd.getByRole('button', { name: tr('host.continue_saved') }).click();
   await cyd.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();
   await dot.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();

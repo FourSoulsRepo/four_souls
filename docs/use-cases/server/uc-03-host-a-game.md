@@ -58,6 +58,8 @@
   * A difficulty it lacks: `bad_setup` (`error.no_difficulty`).
   * The game list shows the challenge and its difficulty.
   * The host screen picks it: "Game mode", challenge, difficulty (UC-41).
+* **1g. Continue a saved game:** on the LAN screen, beside **Host a game** (19.250).
+  * The host screen has no such button; see UC-09.
 
 ## Postconditions
 
