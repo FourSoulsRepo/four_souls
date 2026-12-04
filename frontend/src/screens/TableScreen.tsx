@@ -26,12 +26,19 @@ export function TableScreen() {
       <h1>{table.loaded ? t('lobby.seats.saved_title') : t('lobby.seats.title')}</h1>
       {hosting && (
         <div className="panel">
-          <span className="muted">{t('lobby.seats.join_at')}</span>
-          <ul className="list selectable" aria-label={t('lobby.seats.addresses')}>
-            {hosting.addresses.map((a) => (
-              <li key={a}>{a + port}</li>
-            ))}
-          </ul>
+          {hosting.addresses.length > 0 ? (
+            <>
+              <span className="muted">{t('lobby.seats.join_at')}</span>
+              <ul className="list selectable" aria-label={t('lobby.seats.addresses')}>
+                {hosting.addresses.map((a) => (
+                  <li key={a}>{a + port}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            // No network: the game still runs on this computer (19.248).
+            <span className="muted">{t('lobby.seats.no_address')}</span>
+          )}
         </div>
       )}
       <div className="panel">

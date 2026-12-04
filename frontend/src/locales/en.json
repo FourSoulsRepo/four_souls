@@ -3203,6 +3203,10 @@
     "text": "Leave",
     "note": "Table screen: button that leaves the seat."
   },
+  "lobby.seats.no_address": {
+    "text": "No network: friends cannot join now. You and bots can play.",
+    "note": "Table screen, for the host: shown instead of the address list when this computer has no network address (e.g. Wi-Fi off)."
+  },
   "lobby.seats.not_back": {
     "text": "not back yet",
     "note": "Table screen of a saved game, lower case after a dot: the player has not come back."

@@ -312,10 +312,11 @@ function withTestLanguage(list: unknown[]): unknown[] {
 }
 
 // Hosting points at a real dedicated server the e2e tests start
-// (?server=PORT), so two pages reach the same lobby.
+// (?server=PORT), so two pages reach the same lobby. ?noaddress hosts as
+// with no network: Go once sent the address list as null (19.248).
 const params = new URLSearchParams(window.location.search);
 const hostPort = Number(params.get('server') ?? '4774');
-const hostInfo = { running: true, port: hostPort, addresses: ['127.0.0.1'] };
+const hostInfo = { running: true, port: hostPort, addresses: params.has('noaddress') ? null : ['127.0.0.1'] };
 
 const w = window as unknown as {
   // Wails puts each bound struct under its Go package: go.<package>.<Struct> (ADR 030).

@@ -60,6 +60,10 @@
   * The host screen picks it: "Game mode", challenge, difficulty (UC-41).
 * **1g. Continue a saved game:** on the LAN screen, beside **Host a game** (19.250).
   * The host screen has no such button; see UC-09.
+* **2b. No network (e.g. Wi-Fi off):** the app still hosts, on 127.0.0.1 (19.248).
+  * The table screen shows one line in place of the addresses.
+  * It says friends cannot join now; the host and bots can play.
+  * Bots take the free seats; the game starts as usual (UC-47).
 
 ## Postconditions
 

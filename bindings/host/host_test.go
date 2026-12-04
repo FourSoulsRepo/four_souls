@@ -134,3 +134,15 @@ func readType(t *testing.T, ws *websocket.Conn, typ string, v any) {
 		}
 	}
 }
+
+// TestInfoAddressesNotNull: with no game hosted, or no network, the
+// address list goes to the client as [], never null (19.248).
+func TestInfoAddressesNotNull(t *testing.T) {
+	b, err := json.Marshal(New(t.TempDir(), t.TempDir()).Info())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"running":false,"port":0,"addresses":[]}`; string(b) != want {
+		t.Errorf("got %s, want %s", b, want)
+	}
+}

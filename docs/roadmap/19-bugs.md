@@ -62,15 +62,16 @@ This step never closes; new reports are appended.
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
+| AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
-Totals by system (240 items):
+Totals by system (241 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
-| Server    | H, N    | 5     |
+| Server    | H, N, AD | 6    |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -7674,7 +7675,7 @@ Totals by system (240 items):
 8. Owner notes (2026-12-03)
    1. Owner marks 19.247 solved.
 
-### [ ] 19.248 Host with Wi-Fi off: the screen hangs
+### [x] 19.248 Host with Wi-Fi off: the screen hangs
 
 1. Goal: Host works with no network, or says why it cannot.
 2. Report (owner, 2026-12-04)
@@ -7691,19 +7692,65 @@ Totals by system (240 items):
    6. `connect` and `server.Start` do not wait on the network.
 4. Tasks:
    1. [x] Find the cause.
-   2. [ ] Go: `LocalAddresses` returns an empty slice, never nil.
-   3. [ ] Bridge: a missing `addresses` becomes `[]`.
-   4. [ ] Table screen with no address: says friends cannot join now.
-   5. [ ] Check every binding slice the client maps or reads (5.26).
-   6. [ ] Tests: Go (empty, not nil), Vitest (bridge), e2e (no address).
-   7. [ ] Docs: use case UC-03, wiki.
-   8. [ ] Screenshots: the Table screen with no address, before and after.
+   2. [x] Go: `LocalAddresses` returns an empty slice, never nil.
+   3. [x] Bridge: a missing `addresses` becomes `[]`.
+   4. [x] Table screen with no address: says friends cannot join now.
+   5. [x] Check every binding slice the client maps or reads (5.26).
+   6. [x] Tests: Go (empty, not nil), Vitest (bridge), e2e (no address).
+   7. [x] Docs: use case UC-03, wiki.
+   8. [x] Screenshots: the Table screen with no address, before and after.
 5. Decisions (2026-12-04)
    1. With no address the game still hosts at 127.0.0.1; bots play.
    2. The address panel stays, with one line instead of the list.
    3. The line's text is a new locale key, with a translator note.
 6. Done when:
    1. With no address, Host shows the table; bots join; the game starts.
+7. Fix (2026-12-04)
+   1. `server.LocalAddresses`: an empty list, never nil.
+      1. Also when `net.Interfaces` fails.
+      2. The pick moved to `lanAddresses`, tested on fake interfaces.
+   2. `Host.info`: `[]` with no game hosted too.
+   3. Bridge `startHosting`: `hostingAt` reads a missing or null list as `[]`.
+      1. Both branches: a new host and one that runs already.
+   4. `TableScreen`: no address, one line in the panel.
+      1. `lobby.seats.no_address`, with a translator note in `en.json`.
+      2. "Friends join at" and the list show only with an address.
+   5. `ru.json` has no `lobby.seats` keys; none added.
+   6. Fake bridge: `?noaddress` sends the list as null.
+   7. Tests: Go `TestLanAddresses`, `TestLocalAddressesNeverNil`, `TestInfoAddressesNotNull`.
+   8. Vitest `bridge/index.test.ts`; e2e in `bots.spec.ts`.
+   9. Docs: UC-03 2b; wiki Client, Server, Frontend tests, Playing with bots.
+8. Other places checked (5.26)
+   1. Every binding's return value and its list fields, Go and bridge.
+   2. `About.Notice`: a fixed list; parts never nil.
+   3. `Setup.CardSets`, `Challenges`: fixed lists in the engine; never empty.
+   4. `Assets.Cards`: lists made non-nil in `cardinfo.build`; `artists` optional.
+   5. `Assets.Backs`, `Dice`, `Mats`, `Icons.sky`, `Sounds`: never nil.
+   6. `Prefs.Settings`: `recent` never nil; `host.sets` null on purpose.
+   7. `Records.List`, `Open`: every list made non-nil.
+   8. `Records.Step`: `events` null on purpose, typed `GameEvent[] | null`.
+   9. `Join.CheckSeat`, `ServerStatus`, `Updater.Check`: no lists.
+   10. `Join.FindGames`: the list was non-nil already.
+   11. Fixed: a found server's `games` was nil for an answer with none.
+       1. `lan.collect` makes it `[]`; `findGames` maps it.
+       2. Our server never answers with none; another app might.
+       3. Test `TestAnswerWithNoGames`.
+   12. Server messages: every list field without `omitempty` in `protocol.go`.
+   13. Typed `T[] | null` in `protocol.ts` and read with `??`: most of them.
+   14. Typed as a plain list: `setup.seats`, `pause.away`, `rollback_vote.voters`.
+       1. `seats`: one per seat, never empty.
+       2. `away`: sent only while someone is away.
+       3. `voters`: a vote opens only with voters; a voter's leave ends it.
+   15. Fixed: `explained.blocked` was nil with no reason.
+       1. E.g. a usable card, another's card, or a game that is over.
+       2. `GameScreen` reads `explained.length`: the same crash.
+       3. Server `explained` gives `[]`; test `TestExplainedNeverNull`.
+   16. Not checked: the rules website's wasm calls (no Go binding).
+9. Checks (2026-12-04)
+   1. Before: the Table screen with `?noaddress` was all grey.
+   2. The new e2e test alone, both browsers: 2 of 2.
+   3. `make build vet test lint`: exit 0.
+   4. `make frontend e2e`: exit 0; Vitest 912 passed; e2e 734 passed, 22 skipped.
 
 ### [x] 19.249 Settings screen: Esc does not go back
 

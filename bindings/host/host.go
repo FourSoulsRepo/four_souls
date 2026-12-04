@@ -87,9 +87,11 @@ func (h *Host) Info() Info {
 	return h.info()
 }
 
+// info never sends the address list as null: the client reads it as a
+// list (19.248).
 func (h *Host) info() Info {
 	if h.srv == nil {
-		return Info{}
+		return Info{Addresses: []string{}}
 	}
 	return Info{Running: true, Port: h.cfg.Port, Addresses: server.LocalAddresses()}
 }

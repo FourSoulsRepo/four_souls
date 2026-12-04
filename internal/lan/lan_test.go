@@ -96,6 +96,25 @@ func TestIgnoresStrangers(t *testing.T) {
 	}
 }
 
+// TestAnswerWithNoGames: an answer that lists no games, as another
+// app might send, is found with an empty list, never nil: the client
+// would get null and fail on it (19.248).
+func TestAnswerWithNoGames(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	port := freePort(t)
+	if err := Listen(ctx, port, func() (Answer, bool) { return Answer{ID: "s1", Port: 4774}, true }); err != nil {
+		t.Fatal(err)
+	}
+	found, err := Find(ctx, port, 200*time.Millisecond)
+	if err != nil || len(found) != 1 {
+		t.Fatalf("found %+v (%v), want one server", found, err)
+	}
+	if found[0].Games == nil || len(found[0].Games) != 0 {
+		t.Errorf("games %#v, want an empty list", found[0].Games)
+	}
+}
+
 func TestBroadcastAddress(t *testing.T) {
 	_, ipn, err := net.ParseCIDR("192.168.1.37/24")
 	if err != nil {

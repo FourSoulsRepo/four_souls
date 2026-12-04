@@ -17,9 +17,9 @@ const hard = () => tr('bot.level.hard');
 
 // hostTable opens a table of n seats from this app, with the Base Game
 // only, as startGame does: a forced attack (Krampus) is not this test's.
-async function hostTable(page: Page, name: string, n: number): Promise<Locator> {
+async function hostTable(page: Page, name: string, n: number, url = appURL()): Promise<Locator> {
   await realAssets(page);
-  await page.goto(appURL());
+  await page.goto(url);
   await openHost(page);
   await page.getByLabel(tr('lobby.nickname')).fill(name);
   await page.getByLabel(tr('host.players')).selectOption(String(n));
@@ -98,6 +98,23 @@ test('the host fills the table with 3 bots and starts alone', async ({ browser }
   // The bots throw their own first-player dice.
   await throwFirstRoll([ann]);
   await expect(ann.getByRole('main', { name: trRe('game.turn') })).toBeVisible();
+});
+
+// Host with Wi-Fi off (19.248): Go finds no address. Decisions 1 and 2:
+// the game still hosts and bots play; the address panel shows one line
+// instead of the list.
+test('a host with no network address shows the table and plays with a bot', async ({ browser }) => {
+  const ann = await (await browser.newContext()).newPage();
+  const seats = await hostTable(ann, 'Ann', 2, `${appURL()}&noaddress`);
+  await expect(ann.getByText(tr('lobby.seats.no_address'), { exact: true })).toBeVisible();
+  await expect(ann.getByText(tr('lobby.seats.join_at'), { exact: true })).toHaveCount(0);
+  await expect(ann.getByRole('list', { name: tr('lobby.seats.addresses') })).toHaveCount(0);
+  await shot(ann, 'table-no-address');
+
+  await addBot(ann, 1, standard());
+  await expect(seat(seats, 1)).toContainText(tr('bot.number', { n: 1 }));
+  await ann.getByRole('button', { name: tr('lobby.seats.ready'), exact: true }).click();
+  await expect(ann.getByRole('main', { name: new RegExp(`^${trRe('game.turn').source}`) })).toBeVisible();
 });
 
 test('the other players see the bots and their levels, with no buttons', async ({ browser }) => {
