@@ -23,7 +23,7 @@
    6. `ViewJudge` sees every hand, never deck order or the RNG.
    7. `Game.Clone` copies a game.
    8. A refusal carries a rule ID; an event does not.
-   9. Dice after `setup.rolls` come from `seed`; without one, each run differs.
+   9. Dice after `setup.rolls` come from `seed`; without one, from seed 0.
 
 ## Considered options
 
@@ -73,6 +73,8 @@ Use options 1 and 5.
    4. State: the open question (player, options), a waiting roll, the turn and phase.
    5. State: per player cents, HP, damage, items, hand count.
    6. Errors as `{"error": …}`, as the other functions.
+   7. Each player's hand cards too: the response editor offers the holder's (26.10).
+   8. Each item's roll, its ability's words and what it aims at (26.10).
 5. Why
    1. A refusal links its own rule.
    2. An event links the rule of its kind, from one map in `internal/website`.
@@ -86,6 +88,9 @@ Use options 1 and 5.
    5. Back drops the last move; Start over drops them all.
    6. Each move is a history entry, so the browser's back works.
    7. With an empty stack, Resolve is off; Pass stays.
+   8. A move the engine can't make is no refusal: the page says why.
+      1. The link keeps the moves before it (26.10).
+   9. A link with no data offers the site's stacked example (26.10).
 
 ## Consequences
 

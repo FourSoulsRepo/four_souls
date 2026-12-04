@@ -5382,6 +5382,242 @@
     "text": "There is no rule {rule}.",
     "note": "Rules website, rules page: a link named a rule ID the rules do not have. rule: that ID."
   },
+  "site.stack.act": {
+    "text": "What happens next",
+    "note": "Rules website, step-by-step stack: screen-reader name of the block with the buttons."
+  },
+  "site.stack.add": {
+    "text": "Add the response",
+    "note": "Rules website, step-by-step stack: button that puts the response on the stack."
+  },
+  "site.stack.aims": {
+    "text": "Aims at: {targets}",
+    "note": "Rules website, step-by-step stack: what a stack item targets. targets: players, cards or items, joined by commas."
+  },
+  "site.stack.back": {
+    "text": "Back",
+    "note": "Rules website, step-by-step stack: button: undo the last move."
+  },
+  "site.stack.bad_link": {
+    "text": "This stack link is cut or broken.",
+    "note": "Rules website, step-by-step stack: the link's data can't be read."
+  },
+  "site.stack.col.cents": {
+    "text": "¢",
+    "note": "Rules website, step-by-step stack: players' table column: cents."
+  },
+  "site.stack.col.damage": {
+    "text": "Damage",
+    "note": "Rules website, step-by-step stack: players' table column."
+  },
+  "site.stack.col.hand": {
+    "text": "Cards in hand",
+    "note": "Rules website, step-by-step stack: players' table column: how many."
+  },
+  "site.stack.col.hp": {
+    "text": "HP left",
+    "note": "Rules website, step-by-step stack: players' table column."
+  },
+  "site.stack.col.items": {
+    "text": "Items and souls",
+    "note": "Rules website, step-by-step stack: players' table column."
+  },
+  "site.stack.col.player": {
+    "text": "Player",
+    "note": "Rules website, step-by-step stack: players' table column."
+  },
+  "site.stack.dead": {
+    "text": "dead",
+    "note": "Rules website, step-by-step stack: after a dead player's name in the players' table."
+  },
+  "site.stack.empty": {
+    "text": "No stack yet. Build a situation with a stack in the constructor, or open the example.",
+    "note": "Rules website, step-by-step stack: shown when the link holds no stack."
+  },
+  "site.stack.error": {
+    "text": "The engine can't set up this stack",
+    "note": "Rules website, step-by-step stack: heading over the engine's error, in English."
+  },
+  "site.stack.example": {
+    "text": "Open the example: a roll, Bomb! and Lucky Foot",
+    "note": "Rules website, step-by-step stack: button that opens an example stack."
+  },
+  "site.stack.intro": {
+    "text": "Resolve the stack one step at a time. Each step says what happened and which rule made it so; you may respond between steps.",
+    "note": "Rules website, step-by-step stack: line at the top of the view."
+  },
+  "site.stack.kind.ability": {
+    "text": "ability",
+    "note": "Rules website, step-by-step stack: kind of a stack item: an activated ability."
+  },
+  "site.stack.kind.attack_roll": {
+    "text": "attack roll",
+    "note": "Rules website, step-by-step stack: kind of a stack item."
+  },
+  "site.stack.kind.damage": {
+    "text": "damage",
+    "note": "Rules website, step-by-step stack: kind of a stack item: damage waiting to be dealt."
+  },
+  "site.stack.kind.death": {
+    "text": "death",
+    "note": "Rules website, step-by-step stack: kind of a stack item: a death waiting to happen."
+  },
+  "site.stack.kind.death_penalty": {
+    "text": "death penalty",
+    "note": "Rules website, step-by-step stack: kind of a stack item."
+  },
+  "site.stack.kind.death_step": {
+    "text": "monster death step",
+    "note": "Rules website, step-by-step stack: kind of a stack item: a monster's death steps waiting for triggers."
+  },
+  "site.stack.kind.loot": {
+    "text": "loot card",
+    "note": "Rules website, step-by-step stack: kind of a stack item: a played loot card."
+  },
+  "site.stack.kind.roll": {
+    "text": "dice roll",
+    "note": "Rules website, step-by-step stack: kind of a stack item."
+  },
+  "site.stack.kind.trigger": {
+    "text": "triggered ability",
+    "note": "Rules website, step-by-step stack: kind of a stack item."
+  },
+  "site.stack.move.activate": {
+    "text": "Use {card}",
+    "note": "Rules website, step-by-step stack: a move in the list: an ability used in response."
+  },
+  "site.stack.move.choose": {
+    "text": "Answer: {choices}",
+    "note": "Rules website, step-by-step stack: a move in the list: a question answered. choices: the options picked."
+  },
+  "site.stack.move.pass": {
+    "text": "Pass",
+    "note": "Rules website, step-by-step stack: a move in the list: one pass."
+  },
+  "site.stack.move.play": {
+    "text": "Play {card}",
+    "note": "Rules website, step-by-step stack: a move in the list: a loot card played in response."
+  },
+  "site.stack.move.resolve": {
+    "text": "Resolve",
+    "note": "Rules website, step-by-step stack: a move in the list: the top item resolved."
+  },
+  "site.stack.move.throw": {
+    "text": "Throw",
+    "note": "Rules website, step-by-step stack: a move in the list: a dice roll thrown."
+  },
+  "site.stack.move_error": {
+    "text": "That move can't be made: {error}",
+    "note": "Rules website, step-by-step stack: a move the engine can't make. error: the engine's reason, in English."
+  },
+  "site.stack.moves": {
+    "text": "Moves",
+    "note": "Rules website, step-by-step stack: heading of the list of moves made so far."
+  },
+  "site.stack.no_abilities": {
+    "text": "No card this player has in play has such an ability.",
+    "note": "Rules website, step-by-step stack: hint when no card can be used."
+  },
+  "site.stack.no_hand": {
+    "text": "This player has no loot card in hand.",
+    "note": "Rules website, step-by-step stack: hint when a loot card is to be played but the hand is empty."
+  },
+  "site.stack.no_moves": {
+    "text": "No move yet.",
+    "note": "Rules website, step-by-step stack: shown instead of the list of moves."
+  },
+  "site.stack.none": {
+    "text": "The stack is empty.",
+    "note": "Rules website, step-by-step stack: shown instead of the list when nothing is on the stack."
+  },
+  "site.stack.over": {
+    "text": "The game is over.",
+    "note": "Rules website, step-by-step stack: the game ended during the moves."
+  },
+  "site.stack.pass": {
+    "text": "Pass",
+    "note": "Rules website, step-by-step stack: button: the player with priority passes once."
+  },
+  "site.stack.phase.action": {
+    "text": "action phase",
+    "note": "Rules website, step-by-step stack: phase name, used in the turn line."
+  },
+  "site.stack.phase.end": {
+    "text": "end phase",
+    "note": "Rules website, step-by-step stack: phase name, used in the turn line."
+  },
+  "site.stack.phase.loot": {
+    "text": "loot step",
+    "note": "Rules website, step-by-step stack: phase name: the start phase's loot step, used in the turn line."
+  },
+  "site.stack.phase.start": {
+    "text": "start phase",
+    "note": "Rules website, step-by-step stack: phase name, used in the turn line."
+  },
+  "site.stack.player": {
+    "text": "Player {n} ({character})",
+    "note": "Rules website, step-by-step stack: a player's name: seat number and character."
+  },
+  "site.stack.players": {
+    "text": "Players",
+    "note": "Rules website, step-by-step stack: heading of the players' table."
+  },
+  "site.stack.priority": {
+    "text": "{player} holds priority.",
+    "note": "Rules website, step-by-step stack: who may act or pass now."
+  },
+  "site.stack.question": {
+    "text": "{player} answers:",
+    "note": "Rules website, step-by-step stack: a card asks a player a question; its words follow, then the options as buttons."
+  },
+  "site.stack.refused": {
+    "text": "refused",
+    "note": "Rules website, step-by-step stack: after a move in the list: the engine refused it; it changed nothing."
+  },
+  "site.stack.resolve": {
+    "text": "Resolve the top item",
+    "note": "Rules website, step-by-step stack: button: every player passes until the top item has resolved."
+  },
+  "site.stack.resolve_off": {
+    "text": "Nothing to resolve: the stack is empty. Pass moves the game on.",
+    "note": "Rules website, step-by-step stack: hint when the Resolve button is off."
+  },
+  "site.stack.response": {
+    "text": "Add a response",
+    "note": "Rules website, step-by-step stack: heading of the block that adds a loot card or an ability to the stack."
+  },
+  "site.stack.response_hint": {
+    "text": "{player} holds priority and may play a loot card or use an ability on top of the stack.",
+    "note": "Rules website, step-by-step stack: line under the response heading."
+  },
+  "site.stack.rolled": {
+    "text": "rolled {n}",
+    "note": "Rules website, step-by-step stack: a dice roll item's current result. n: 1 to 6."
+  },
+  "site.stack.start_over": {
+    "text": "Start over",
+    "note": "Rules website, step-by-step stack: button: undo every move."
+  },
+  "site.stack.throw": {
+    "text": "Throw",
+    "note": "Rules website, step-by-step stack: button: throw the dice roll that waits."
+  },
+  "site.stack.throw_waits": {
+    "text": "{player}'s roll waits to be thrown.",
+    "note": "Rules website, step-by-step stack: a dice roll waits for its throw."
+  },
+  "site.stack.title": {
+    "text": "The stack, top first",
+    "note": "Rules website, step-by-step stack: heading of the list of items on the stack."
+  },
+  "site.stack.turn": {
+    "text": "Turn: {player}, {phase}",
+    "note": "Rules website, step-by-step stack: whose turn it is and its phase. phase: one of the phase lines."
+  },
+  "site.stack.waiting": {
+    "text": "The stack shows once the rules engine has loaded.",
+    "note": "Rules website, step-by-step stack: shown while the engine loads."
+  },
   "site.title": {
     "text": "Four Souls rules",
     "note": "Rules website: its name in the header and the browser tab."

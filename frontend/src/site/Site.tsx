@@ -9,6 +9,7 @@ import { LoadError, loadEngine, type Loaded, type NoticeLine } from './engine';
 import { hasImages } from './images';
 import { buildHash, checkHash, parseRoute, routeHash, rulesHash } from './route';
 import { RulesView } from './RulesView';
+import { StackView } from './StackView';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('hashchange', onChange);
@@ -87,6 +88,7 @@ export function Site() {
         {route.view === 'check' && <CheckView lang={route.lang} data={route.data} loaded={loaded} />}
         {route.view === 'rules' && <RulesView lang={route.lang} rule={route.rule} />}
         {route.view === 'build' && <BuildView lang={route.lang} step={route.step} data={route.data} loaded={loaded} />}
+        {route.view === 'stack' && <StackView lang={route.lang} data={route.data} loaded={loaded} />}
         {/* Under the check view: above it, its end moved the examples
             under the pointer, and a click missed (19.119). */}
         {route.view === 'check' && engine.state === 'loading' && (

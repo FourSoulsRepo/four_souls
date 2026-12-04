@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
 import { compact, encodePayload } from '../../frontend/src/site/link';
+import { decodeStackData, encodeStackData, type StackData } from '../../frontend/src/site/stackLink';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
 import { shot, shotOf } from './shot';
@@ -1197,4 +1198,167 @@ test('the stack, goal and review steps fit a phone', async ({ browser }) => {
     expect(await fits()).toBe(true);
     await shot(page, `site-build-${step}-phone`);
   }
+});
+
+// The step-by-step stack (26.10, ADR 039): the link holds the payload
+// and the moves; each move is a history entry. Expected values come
+// from the card texts and rules named next to each check.
+const stackExample = JSON.parse(readFileSync(join(root, 'internal', 'website', 'testdata', 'stacked-bomb-and-lucky-foot.json'), 'utf8')) as Record<string, unknown>;
+
+async function stackLink(payload: Record<string, unknown>, moves: StackData['moves'] = []): Promise<string> {
+  return `${site}#/en/stack/${await encodeStackData({ payload, moves })}`;
+}
+
+async function stackDataOfPage(page: Page): Promise<StackData> {
+  const m = /#\/en\/stack\/([A-Za-z0-9_-]+)$/.exec(page.url());
+  expect(m, page.url()).not.toBeNull();
+  return decodeStackData(m?.[1] ?? '');
+}
+
+function stackParts(page: Page) {
+  const now = page.getByRole('region', { name: en('site.stack.title') });
+  const act = page.getByRole('region', { name: en('site.stack.act') });
+  return {
+    items: now.getByRole('listitem'),
+    act,
+    resolve: act.getByRole('button', { name: en('site.stack.resolve') }),
+    pass: act.getByRole('button', { name: en('site.stack.pass'), exact: true }),
+    back: act.getByRole('button', { name: en('site.stack.back') }),
+    startOver: act.getByRole('button', { name: en('site.stack.start_over') }),
+    moves: page.getByRole('region', { name: en('site.stack.moves') }),
+    players: page.getByRole('region', { name: en('site.stack.players') }),
+  };
+}
+
+// damageOf reads a player's damage from the players' table.
+async function damageOf(page: Page, row: number): Promise<string> {
+  return (await stackParts(page).players.getByRole('row').nth(row + 1).getByRole('cell').nth(3).textContent()) ?? '';
+}
+
+test('a three-item stack resolves step by step and back; a reload keeps it', async ({ page }) => {
+  const s = stackParts(page);
+  // A link with no seed gets one, and the address keeps it (ADR 039, 1.4).
+  await page.goto(await stackLink(stackExample));
+  await expect(s.items).toHaveCount(3);
+  await expect.poll(async () => typeof (await stackDataOfPage(page)).payload.seed).toBe('number');
+  const seed = (await stackDataOfPage(page)).payload.seed;
+  // Top first: Lucky Foot went on last (R-STACK-02); its owner holds
+  // priority (wiki Situation-payload, Priority).
+  await expect(s.items.first()).toContainText('Lucky Foot');
+  await expect(s.items.nth(1)).toContainText('Bomb!');
+  await expect(s.items.nth(2)).toContainText(en('site.stack.rolled', { n: 2 }));
+  await expect(s.act).toContainText(en('site.stack.priority', { player: en('site.stack.player', { n: 1, character: 'Isaac' }) }));
+  await expect(s.back).toBeDisabled();
+
+  // Lucky Foot resolves (R-STACK-03) and asks how much: "up to 2".
+  await s.resolve.click();
+  await expect(s.act).toContainText(en('site.stack.question', { player: en('site.stack.player', { n: 1, character: 'Isaac' }) }));
+  await expect(s.resolve).toBeDisabled();
+  await s.act.getByRole('button', { name: '2', exact: true }).click();
+  // The roll of 2 is a 4 (Lucky Foot); Bomb! is on top.
+  await expect(s.items).toHaveCount(2);
+  await expect(s.items.first()).toContainText('Bomb!');
+  await expect(s.items.nth(1)).toContainText(en('site.stack.rolled', { n: 4 }));
+  // Each move says what happened, with the rule of each event.
+  await expect(s.moves.getByRole('link', { name: 'R-STACK-03' }).first()).toHaveAttribute('href', '#/en/rules/R-STACK-03');
+
+  // Bomb! deals 1 damage to Maggy: the damage goes on the stack and is
+  // marked when it resolves (R-MECH-15).
+  await s.resolve.click();
+  await expect(s.items.first()).toContainText(en('site.stack.kind.damage'));
+  await expect.poll(() => damageOf(page, 1)).toBe('0');
+  await s.resolve.click();
+  await expect(s.items).toHaveCount(1);
+  await expect.poll(() => damageOf(page, 1)).toBe('1');
+  await shot(page, 'site-stack');
+  await s.resolve.click();
+  await expect(s.items).toHaveCount(0);
+  await expect(page.getByText(en('site.stack.none'), { exact: true })).toBeVisible();
+  // An empty stack: Resolve is off, Pass stays (ADR 039, 6.7).
+  await expect(s.resolve).toBeDisabled();
+  await expect(s.pass).toBeEnabled();
+  expect((await stackDataOfPage(page)).moves).toEqual([{ kind: 'resolve' }, { kind: 'choose', choices: ['2'] }, { kind: 'resolve' }, { kind: 'resolve' }, { kind: 'resolve' }]);
+
+  // The browser's back drops the last move: the roll is there again.
+  await page.goBack();
+  await expect(s.items).toHaveCount(1);
+  await expect(s.items.first()).toContainText(en('site.stack.rolled', { n: 4 }));
+  // The page's Back drops one more: the damage waits.
+  await s.back.click();
+  await expect(s.items).toHaveCount(2);
+  await expect(s.items.first()).toContainText(en('site.stack.kind.damage'));
+  expect((await stackDataOfPage(page)).moves).toEqual([{ kind: 'resolve' }, { kind: 'choose', choices: ['2'] }, { kind: 'resolve' }]);
+
+  // A reload keeps the moves and the seed.
+  await page.reload();
+  await expect(s.items).toHaveCount(2);
+  await expect(s.items.first()).toContainText(en('site.stack.kind.damage'));
+  expect((await stackDataOfPage(page)).payload.seed).toBe(seed);
+
+  await s.startOver.click();
+  await expect(s.items).toHaveCount(3);
+  expect((await stackDataOfPage(page)).moves).toEqual([]);
+});
+
+test('a response goes on the stack between two steps; a refused one changes nothing', async ({ page }) => {
+  const s = stackParts(page);
+  const setup = stackExample.setup as { players: Record<string, unknown>[] };
+  const payload = { ...stackExample, seed: 5, setup: { ...setup, players: [{ ...setup.players[0], hand: ['a_penny'] }, { ...setup.players[1], hand: ['two_cents'] }] } };
+  await page.goto(await stackLink(payload, [{ kind: 'resolve' }, { kind: 'choose', choices: ['2'] }]));
+  await expect(s.items).toHaveCount(2);
+
+  // Isaac, the active player, has priority and a loot play (R-TURN-05,
+  // R-CARD-08): A Penny! goes on top of Bomb!.
+  const response = page.getByRole('region', { name: en('site.stack.response') });
+  await expect(response).toContainText(en('site.stack.response_hint', { player: en('site.stack.player', { n: 1, character: 'Isaac' }) }));
+  await response.getByRole('combobox', { name: en('site.build.goal.card') }).selectOption({ label: 'A Penny!' });
+  await response.getByRole('button', { name: en('site.stack.add') }).click();
+  await expect(s.items).toHaveCount(3);
+  await expect(s.items.first()).toContainText('A Penny!');
+  await s.resolve.click();
+  // "Gain 1¢" (A Penny!).
+  await expect(s.items.first()).toContainText('Bomb!');
+  await expect(s.players.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('1');
+
+  // Isaac passes once: Maggy is next (R-PRIO-03). She has no loot play
+  // on Isaac's turn (R-TURN-05, R-CARD-08).
+  await s.pass.click();
+  await expect(response).toContainText(en('site.stack.response_hint', { player: en('site.stack.player', { n: 2, character: 'Maggy' }) }));
+  await response.getByRole('combobox', { name: en('site.build.goal.card') }).selectOption({ label: '2 Cents!' });
+  await response.getByRole('button', { name: en('site.stack.add') }).click();
+  const refused = s.moves.getByRole('listitem').filter({ hasText: en('site.stack.refused') });
+  await expect(refused).toHaveCount(1);
+  await expect(refused.getByRole('link', { name: 'R-CARD-08' })).toHaveAttribute('href', '#/en/rules/R-CARD-08');
+  await expect(s.items).toHaveCount(2);
+  await expect(s.items.first()).toContainText('Bomb!');
+  await expect(s.players.getByRole('row').nth(2).getByRole('cell').nth(5)).toHaveText('1');
+  await shot(page, 'site-stack-response');
+});
+
+test('a move the engine cannot make stays out of the link; the stack view fits a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const s = stackParts(page);
+  // No link: the view offers the example.
+  await page.goto(`${site}#/en/stack`);
+  await page.getByRole('button', { name: en('site.stack.example') }).click();
+  await expect(s.items).toHaveCount(3);
+  await s.resolve.click();
+  await expect(s.act.getByRole('button', { name: '2', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, 'site-stack-phone');
+
+  // A response's choice with no question to answer: the engine says why
+  // and the link keeps its moves.
+  const setup = stackExample.setup as { players: Record<string, unknown>[] };
+  await page.goto(await stackLink({ ...stackExample, seed: 3, setup: { ...setup, players: [{ ...setup.players[0], hand: ['a_penny'] }, setup.players[1]] } }));
+  await expect(s.items).toHaveCount(3);
+  const response = page.getByRole('region', { name: en('site.stack.response') });
+  await response.getByRole('combobox', { name: en('site.build.goal.card') }).selectOption({ label: 'A Penny!' });
+  await response.getByRole('button', { name: en('site.build.choices.add') }).click();
+  await response.getByRole('combobox', { name: en('site.build.choices.choice', { n: 1 }) }).fill('bomb');
+  await response.getByRole('button', { name: en('site.stack.add') }).click();
+  await expect(page.getByRole('alert')).toContainText('left: no question is open');
+  expect((await stackDataOfPage(page)).moves).toEqual([]);
+  await expect(s.items).toHaveCount(3);
 });

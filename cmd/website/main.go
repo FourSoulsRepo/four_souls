@@ -38,6 +38,12 @@ func main() {
 			}
 			return website.MonsterHP(args.Index(0).String())
 		}),
+		"stack": export(func(args js.Value) string {
+			if args.Length() < 1 || args.Index(0).Type() != js.TypeString {
+				return `{"error":"stack needs the data as a string"}`
+			}
+			return website.Stack(args.Index(0).String())
+		}),
 		"notice": export(func(js.Value) string { return website.Notice() }),
 	}
 	js.Global().Set("fourSouls", js.ValueOf(api))

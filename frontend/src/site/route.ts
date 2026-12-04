@@ -3,13 +3,15 @@
 //   #/<lang>/check/<data>    a situation and its answer
 //   #/<lang>/rules/<rule ID> the rules text at that rule
 //   #/<lang>/build/<step>/<data> a wizard step and its draft (ADR 038, 6)
+//   #/<lang>/stack/<data>    a stack resolved step by step (ADR 039, 1)
 // Without <lang> the page uses the browser's language (fallback).
 import { isStep, steps, type StepId } from './draft';
 
 export type Route =
   | { lang: string; view: 'check'; data: string }
   | { lang: string; view: 'rules'; rule: string }
-  | { lang: string; view: 'build'; step: StepId; data: string };
+  | { lang: string; view: 'build'; step: StepId; data: string }
+  | { lang: string; view: 'stack'; data: string };
 
 // A language is a code of two or three letters; faq is a view (12.6).
 const langCode = /^[a-z]{2,3}$/;
@@ -35,6 +37,8 @@ export function parseRoute(hash: string, fallback: string): { route: Route; cano
     route = { lang, view: 'rules', rule: arg };
   } else if (view === 'check') {
     route = { lang, view: 'check', data: arg };
+  } else if (view === 'stack') {
+    route = { lang, view: 'stack', data: arg };
   } else {
     route = { lang, view: 'check', data: '' };
   }
@@ -58,6 +62,11 @@ export function rulesHash(lang: string, rule: string): string {
 // checkHash links a situation's data in a language.
 export function checkHash(lang: string, data: string): string {
   return routeHash({ lang, view: 'check', data });
+}
+
+// stackHash links a stack's data, step by step, in a language.
+export function stackHash(lang: string, data: string): string {
+  return routeHash({ lang, view: 'stack', data });
 }
 
 // buildHash links a wizard step with its draft's data in a language.

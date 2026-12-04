@@ -278,7 +278,7 @@ Order: 26.1 to 26.7, 26.13, 26.8, 26.9, 26.14, 26.10 to 26.12.
    23. Two full e2e runs failed on the strike test (webkit); logged and fixed as 19.247.
    24. Then `caffeinate -i make frontend e2e` with 26.9 in the tree: exit 0, 710 passed.
 
-### [ ] 26.10 Step-by-step stack (was 12.4)
+### [x] 26.10 Step-by-step stack (was 12.4)
 
 1. Goal: users learn how the stack resolves (LR-10).
 2. Tasks:
@@ -292,6 +292,21 @@ Order: 26.1 to 26.7, 26.13, 26.8, 26.9, 26.14, 26.10 to 26.12.
    2. Use case: solve a stack step by step.
 4. Design of the step state: an ADR sub-step first, in the main conversation.
    1. Done in 26.14: ADR 039.
+5. Result (2026-12-03)
+   1. `engine.Explore(payload, moves, sets)`: `explore.go`; no rule changes, no engine version bump.
+   2. Moves: resolve, pass, throw, choose, a play or activate response; at most 100.
+   3. Steps and moves share one label lookup (`answerIntent` in `situation.go`).
+   4. Go tests `cards/b2/explore_test.go`: the three-item stack, a response, a refusal, a throw, errors.
+   5. `website.Stack`: the moves with rules, the judge's table cut for the page.
+   6. Event-kind-to-rule map `eventRules`; `TestEventRulesExist` reads the rules text.
+   7. Wasm `fourSouls.stack(data)`; the smoke test calls it.
+   8. Page `#/<lang>/stack/<data>`: `StackView.tsx`, `stackLink.ts`; a seed is added once.
+   9. Add a response: the Goal step's editor, now `MoveEditor.tsx`.
+   10. A move the engine can't make shows why and stays out of the link (ADR 039 item 6.8).
+   11. No data: a button opens the site's stacked example (ADR 039 item 6.9).
+   12. Vitest `stackLink.test.ts`, route and `stackOf` tests; e2e: three items, back, reload, response, refusal, phone.
+   13. Screenshots `screen-site-stack`, `-response`, `-phone`.
+   14. UC-51; wiki `Website-wasm`, `Situation-payload`, `Rules-engine`; ADR 039 items 4.7, 4.8, 6.8, 6.9.
 
 ### [ ] 26.11 Goal: step by step
 

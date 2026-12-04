@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { monsterHPs, seatHPs, type Engine } from './engine';
+import { monsterHPs, seatHPs, stackOf, type Engine } from './engine';
 
 function engineAnswering(answer: string): Engine {
-  return { version: () => '', sets: () => '', cards: () => '', check: () => '', notice: () => '', image: () => null, hp: () => answer, monsterHP: () => answer };
+  return { version: () => '', sets: () => '', cards: () => '', check: () => '', notice: () => '', image: () => null, hp: () => answer, monsterHP: () => answer, stack: () => answer };
 }
 
 describe('seatHPs (26.13)', () => {
@@ -25,5 +25,18 @@ describe('monsterHPs (26.8)', () => {
   it('an error answer or a wrong shape throws', () => {
     expect(() => monsterHPs(engineAnswering('{"error":"situation: unknown card"}'), '{}')).toThrow('unknown card');
     expect(() => monsterHPs(engineAnswering('[1,"3"]'), '{}')).toThrow();
+  });
+});
+
+describe('stackOf (26.10)', () => {
+  it('reads the moves and the state', () => {
+    const answer = { moves: [{ allowed: true }], state: { stack: [], active: 0, phase: 'action', players: [] } };
+    expect(stackOf(engineAnswering(JSON.stringify(answer)), '{}')).toEqual({ answer });
+  });
+
+  it('an error answer or a wrong shape is an error, never a throw', () => {
+    expect(stackOf(engineAnswering('{"error":"explore: move 1 (throw): no roll"}'), '{}')).toEqual({ error: 'explore: move 1 (throw): no roll' });
+    expect(stackOf(engineAnswering('[1]'), '{}')).toHaveProperty('error');
+    expect(stackOf(engineAnswering('not json'), '{}')).toHaveProperty('error');
   });
 });

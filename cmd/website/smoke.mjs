@@ -93,5 +93,21 @@ assert.ok(cards.some((c) => c.ref === 'fly' && c.deck === 'monster'));
 // Abilities (26.9): Lucky Foot's one ↷ ability.
 assert.ok(cards.some((c) => c.ref === 'lucky_foot' && c.abilities?.length === 1 && c.abilities[0].kind === 'activated'));
 
+// Step by step (26.10, ADR 039): the stacked example, one move at a time.
+const stacked = JSON.parse(payload('stacked-bomb-and-lucky-foot.json'));
+const start = JSON.parse(api.stack(JSON.stringify({ payload: stacked, moves: [] })));
+assert.deepEqual(
+  start.state.stack.map((it) => it.kind),
+  ['ability', 'loot', 'roll'],
+  JSON.stringify(start),
+);
+assert.equal(start.state.priority, 0);
+const asked = JSON.parse(api.stack(JSON.stringify({ payload: stacked, moves: [{ kind: 'resolve' }] })));
+assert.ok(asked.state.question?.options.some((o) => o.label === '2'), JSON.stringify(asked.state));
+assert.ok(asked.moves[0].events.some((e) => e.rule === 'R-PRIO-05'));
+assert.match(JSON.parse(api.stack(JSON.stringify({ payload: stacked, moves: [{ kind: 'throw' }] }))).error, /move 1 \(throw\)/);
+assert.ok(JSON.parse(api.stack('not json')).error);
+assert.ok(JSON.parse(api.stack()).error);
+
 console.log(`site.wasm: engine ${version.engine}, ${cards.length} cards, ${withImage.length} thumbnails, sets ${sets.join(' ')}: ok`);
 process.exit(0);

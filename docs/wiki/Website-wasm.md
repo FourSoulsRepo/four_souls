@@ -23,6 +23,7 @@ Every function but `image` returns a JSON string. An error is `{"error": "…"}`
 | `check(payload)` | the engine's `Answer` for a [situation payload](Situation-payload) |
 | `hp(payload)` | each seat's max HP once the payload's table is set up, e.g. `[3,2]`: the character's HP and what the cards in play add, as the engine counts it (`Game.PlayerHP` with the seats' damage left out; 26.13). The constructor's damage limit uses it, so the page never copies a card's effect |
 | `monsterHP(payload)` | the max HP of the card in each monster slot once the payload's table is set up, in `setup.monsters` order, e.g. `[1,3]`: its HP and what the cards in play add, as a room's "Monsters have +1{HP}" (`Game.HP` with `setup.monster_damage` left out; 26.8). The Table step's damage limit uses it |
+| `stack(data)` | a [step-by-step stack](#step-by-step-stack) link's data after its moves (ADR 039): `moves`, each with `allowed`, a refusal's `rule`, `reason` and `say`, and its `events`, each with the `rule` of its kind; `state`, the table as the judge sees it: `stack` top first (`kind`, `card`, `owner`, a roll's `roll`, the ability's `text`, `aims`), `priority` (a seat, or none), the open `question` (`player`, `text`, `options` with each `label` and `say`), `throw` (the seat whose roll waits), `active`, `phase`, `over`, `winners`, and per seat `character`, `cents`, `hp` (left), `damage`, `dead`, `items`, `souls` and `hand` (26.10) |
 | `notice()` | the fan-game notice lines, as the app shows them |
 
 A refusal in `check` carries `rule`, the English `reason` for developers, and `say`: a message key with values (ADR 021) that the page shows in its language.
@@ -49,7 +50,7 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | File | What it does |
 |------|--------------|
 | `main.tsx`, `Site.tsx` | entry; header, the view the route names, footer with the fan-game notice and versions |
-| `engine.ts` | loads `wasm_exec.js` and `site.wasm.gz`, with progress; types of the answers; `checkPayload` asks `check()`; `seatHPs` reads `hp()`, `monsterHPs` `monsterHP()`; `abilitiesOf` lists a card's abilities of a kind |
+| `engine.ts` | loads `wasm_exec.js` and `site.wasm.gz`, with progress; types of the answers; `checkPayload` asks `check()`; `seatHPs` reads `hp()`, `monsterHPs` `monsterHP()`; `stackOf` asks `stack()`; `abilitiesOf` lists a card's abilities of a kind |
 | `images.ts` | object URLs of the card thumbnails, made once per path |
 | `route.ts` | the routes in the URL fragment |
 | `link.ts` | the `<data>` of a check link |
@@ -58,6 +59,8 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `BuildView.tsx` | the constructor: breadcrumbs, the current step, Back and Next |
 | `PlayersStep.tsx` … `ReviewStep.tsx` | one file per wizard step; `buildParts.tsx` and `buildUtil.ts` hold what they share |
 | `errorStep.ts` | the step an engine error's field belongs to (ADR 038 item 12) |
+| `MoveEditor.tsx` | the move editor: kind, card, ability, choices; the Goal step and the stack view's response share it |
+| `stackLink.ts`, `StackView.tsx` | the step-by-step stack: its `<data>` (payload and moves, the seed) and its view (26.10) |
 | `markdown.ts`, `RulesText.tsx` | the own Markdown reader and its React drawing |
 | `rules.ts`, `RulesView.tsx` | the rules files, the topic index, the rules page |
 | `site.css` | system fonts; light and dark by the browser's setting |
@@ -83,8 +86,10 @@ All routes live in the URL fragment, so GitHub Pages needs no rewrites and a pay
 | `#/<lang>/rules` | the rules page from the top |
 | `#/<lang>/build/<step>/<data>` | the situation constructor at that step, with the draft of `<data>` |
 | `#/<lang>/build/<step>` | the constructor with an empty draft; an unknown or missing step opens `players` |
+| `#/<lang>/stack/<data>` | the [step-by-step stack](#step-by-step-stack) of `<data>`: a payload and its moves |
+| `#/<lang>/stack` | the step-by-step stack with no data: a button opens the site's stacked example |
 
-`<lang>` is a code of two or three letters; without it, the page takes the browser's language among the locale files, else English, and rewrites the address. A language with no file shows English (`t()` falls back). FAQ (12.6) and stack (12.4) routes come later; anything else opens the check view.
+`<lang>` is a code of two or three letters; without it, the page takes the browser's language among the locale files, else English, and rewrites the address. A language with no file shows English (`t()` falls back). The FAQ route (12.6) comes later; anything else opens the check view.
 
 ### Check links
 
@@ -118,6 +123,16 @@ The Review step (26.9, ADR 038 items 8.8, 11.2, 12) shows the payload, read-only
 
 The card picker (`CardPicker.tsx`, ADR 038 item 10) is the wizard's one picker; later steps reuse it with their card types. It takes the step's types, a label, the picked card and the cards it may not pick, each with a note. `picker.ts` filters: only the constructor's sets (`constructorSets` in `draft.ts`, the one list), the step's types and front faces; a type filter when the step offers more than one type; a name search, any case, in the shown language or English; sorted by name. A card shows its thumbnail and name in a build with images, else a text card: name and text, icons as short labels.
 
+### Step-by-step stack
+
+The stack view (26.10, ADR 039, UC-51) resolves a situation's stack one move at a time. `<data>` is `{"payload": …, "moves": […]}`, encoded as a check link's (`stackLink.ts`); the payload is a normal [situation](Situation-payload), whose `action`, `steps` and `expect` are not used here. A payload with no `seed` gets a random one when the view opens (`withSeed`), and the address is replaced with it, so a reload or a shared link deals the same decks and dice. `readStackData` keeps a move's known fields only and fails on an unknown kind; a cut link says so.
+
+The page asks `stack()` with the whole data on every change; the engine replays every move (`engine.Explore`, wiki [Situation payload](Situation-payload#one-move-at-a-time)), so the page never decides a rule. The view shows the payload's title; the turn; the stack, top first, each item with its card (and thumbnail), kind, owner, a roll's value, its ability's words and what it aims at; and what the game waits for: who holds priority, the open question with its words, or the roll that waits. Buttons: Resolve the top item (off with an empty stack or no priority holder; Pass stays), Pass, Throw (while a roll waits), one per option of the open question, Back and Start over (off with no moves). Each move, Back and Start over open the new data as a new history entry, so the browser's back button drops the last move too. Before a move goes in, the page asks the engine: a move it can't make (an error, not a refusal) shows why and stays out of the link (ADR 039 item 6.8).
+
+"Add a response" is the Goal step's move editor (`MoveEditor.tsx`) for the priority holder: play a loot card from their hand, or use an activated ability of a card they have in play, with its ability and choices; the datalist offers the players' labels, the cards in play and in hand, and `ask.roll_of N` for the rolls on the stack. The moves list says what each move did: a refusal with its words and its rule link; each event as in the check view, with the rule of its kind as a link (`#/<lang>/rules/<ID>`). The rule comes from one map in Go, `eventRules` in `internal/website/stack.go` (ADR 039 item 5): a kind's usual rule, not the exact one for each case; a kind not in it shows no link. `TestEventRulesExist` checks every mapped ID is an anchor in the rules text and every kind an engine event kind. A table lists each player's cents, HP left, damage, items and souls, and hand size.
+
+The menu has no link to it yet: the constructor's Goal step opens it (26.11), and `#/<lang>/stack` offers the example.
+
 ### Answers
 
 Allowed or Refused, with the payload's `title`. A refusal shows `say` through `say()`, as the app shows server messages: cards by their names from `cards()` (text only), players as "Player N". The rule ID links to the rules page. With `expect`, the page says whether the answer matches, and lists `mismatch`. An allowed move lists its events: player, event kind, label, card, amount.
@@ -128,9 +143,9 @@ Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and 
 
 ### Tests
 
-* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs, the characters' starting items, the Stage windows, the players' cards and the table; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `stack.test.ts` the stack, priority and goal, the payload of the `b2` file `interactions/lucky-foot-bomb.json`, and the damage mark; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs` and `monsterHPs` read `hp()` and `monsterHP()`.
+* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs, the characters' starting items, the Stage windows, the players' cards and the table; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `stack.test.ts` the stack, priority and goal, the payload of the `b2` file `interactions/lucky-foot-bomb.json`, and the damage mark; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
 * Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `make e2e` runs `make site` first, so it tests the current build. Run without a build, the spec skips and says to run `make site`.
-* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
+* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9), `screen-site-stack` (the stacked example resolved down to its roll), `screen-site-stack-response` (a response and a refusal) and `screen-site-stack-phone` (26.10); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build
 
@@ -141,7 +156,7 @@ make site
 1. Builds `cmd/website` for `js/wasm` with `-tags embed` (card data inside, no images) and `-ldflags "-s -w"`.
 2. Gzips it to `.cache/site/site.wasm.gz` and deletes the raw file; the page unpacks it with `DecompressionStream("gzip")`.
 3. Prints the raw and gzip sizes and fails above the budget: 3,000,000 bytes of gzip.
-4. Runs `cmd/website/smoke.mjs` with Node: it loads the `.gz` with Go's `wasm_exec.js` (`$(go env GOROOT)/lib/wasm/`), calls every function, and checks one refused and one allowed payload from `internal/website/testdata/`. It checks that no card has an image path, that `image()` answers `null` for a missing or bad path, that `hp()` counts Breakfast's +1 HP, that `monsterHP()` counts Red Champions' +1 HP, that a monster has its `deck`, and that Lucky Foot has its one activated ability.
+4. Runs `cmd/website/smoke.mjs` with Node: it loads the `.gz` with Go's `wasm_exec.js` (`$(go env GOROOT)/lib/wasm/`), calls every function, and checks one refused and one allowed payload from `internal/website/testdata/`. It checks that no card has an image path, that `image()` answers `null` for a missing or bad path, that `hp()` counts Breakfast's +1 HP, that `monsterHP()` counts Red Champions' +1 HP, that a monster has its `deck`, that Lucky Foot has its one activated ability, and that `stack()` shows the stacked example top first, asks Lucky Foot's question after a resolve, and names a move it can't make.
 5. Copies that `wasm_exec.js` into `.cache/site/`; it must match the Go that built the `.wasm`.
 6. Runs `vite build --mode site`: `base` is `/four_souls/` (the GitHub Pages path), the public folder is `.cache/site/`, the output `frontend/dist-site/`. Then `site.html` becomes `index.html`.
 

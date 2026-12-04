@@ -5,7 +5,8 @@
 // with 26.11.
 import { useMemo } from 'react';
 import { t } from '../i18n';
-import { ChoicesEditor, Suggestions } from './buildParts';
+import { Suggestions } from './buildParts';
+import { MoveEditor } from './MoveEditor';
 import { cardLookup, labelSuggestions } from './buildUtil';
 import {
   actionCards,
@@ -15,11 +16,9 @@ import {
   goalGap,
   goalOf,
   maxAmount,
-  needsCard,
   priorityHolder,
   seatOf,
   setGoal,
-  type ActionKind,
   type AfterDraft,
   type AfterField,
   type Draft,
@@ -27,40 +26,6 @@ import {
 } from './draft';
 import { abilitiesOf, type Loaded } from './engine';
 import { whole } from './buildUtil';
-
-function kindName(k: ActionKind): string {
-  switch (k) {
-    case 'play':
-      return t('site.build.goal.kind.play');
-    case 'activate':
-      return t('site.build.goal.kind.activate');
-    case 'attack':
-      return t('site.build.goal.kind.attack');
-    case 'purchase':
-      return t('site.build.goal.kind.purchase');
-    case 'end_turn':
-      return t('site.build.goal.kind.end_turn');
-    case 'pass':
-      return t('site.build.goal.kind.pass');
-  }
-}
-
-function kindHint(k: ActionKind): string {
-  switch (k) {
-    case 'play':
-      return t('site.build.goal.kind.play_hint');
-    case 'activate':
-      return t('site.build.goal.kind.activate_hint');
-    case 'attack':
-      return t('site.build.goal.kind.attack_hint');
-    case 'purchase':
-      return t('site.build.goal.kind.purchase_hint');
-    case 'end_turn':
-      return t('site.build.goal.kind.end_turn_hint');
-    case 'pass':
-      return t('site.build.goal.kind.pass_hint');
-  }
-}
 
 function fieldName(f: AfterField): string {
   switch (f) {
@@ -97,7 +62,6 @@ export function GoalStep({ draft, change, loaded }: { draft: Draft; change: (nex
   const seatName = (i: number) => t('site.build.cards.seat_option', { n: i + 1, character: nameOf(seatOf(draft, i).character ?? '') });
   // An activation names a card with an activated ability.
   const cards = actionCards(draft, goal.kind, actor).filter((ref) => goal.kind !== 'activate' || abilitiesOf(byRef.get(ref), 'activated').length > 0);
-  const abilities = goal.kind === 'activate' && goal.card ? abilitiesOf(byRef.get(goal.card), 'activated') : [];
   const after = goal.after ?? [];
   const setAfter = (list: AfterDraft[]) => {
     change(setGoal(draft, { after: list.length ? list : undefined }));
@@ -155,69 +119,20 @@ export function GoalStep({ draft, change, loaded }: { draft: Draft; change: (nex
           ))}
           <p className="hint">{t('site.build.goal.player_hint', { player: seatName(priorityHolder(draft)) })}</p>
         </fieldset>
-        <fieldset className="choice windows">
-          <legend>{t('site.build.goal.kind.question')}</legend>
-          {actionKinds.map((k) => (
-            <label key={k}>
-              <input
-                type="radio"
-                name="action-kind"
-                checked={goal.kind === k}
-                onChange={() => {
-                  change(setGoal(draft, { kind: k }));
-                }}
-              />
-              <span>
-                {kindName(k)}
-                <span className="option-hint">{kindHint(k)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {needsCard(goal.kind) && (
-          <label>
-            {t('site.build.goal.card')}
-            <select
-              value={goal.card ?? ''}
-              onChange={(e) => {
-                const ref = e.target.value;
-                const first = abilitiesOf(byRef.get(ref), 'activated').at(0)?.index;
-                change(setGoal(draft, { card: ref === '' ? undefined : ref, ability: goal.kind === 'activate' && first ? first : undefined }));
-              }}
-            >
-              <option value="">{t('site.build.stack.pick_card')}</option>
-              {[...cards, ...(goal.card && !cards.includes(goal.card) ? [goal.card] : [])].map((ref) => (
-                <option key={ref} value={ref}>
-                  {nameOf(ref)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {needsCard(goal.kind) && cards.length === 0 && <p className="hint">{goal.kind === 'play' ? t('site.build.goal.no_hand') : t('site.build.stack.no_abilities')}</p>}
-        {abilities.length > 0 && (
-          <label>
-            {t('site.build.stack.ability')}
-            <select
-              value={goal.ability ?? 0}
-              onChange={(e) => {
-                change(setGoal(draft, { ability: Number(e.target.value) || undefined }));
-              }}
-            >
-              {abilities.map((a) => (
-                <option key={a.index} value={a.index}>
-                  {a.text}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <ChoicesEditor
-          label={t('site.build.goal.choices')}
+        <MoveEditor
+          kinds={actionKinds}
+          kind={goal.kind}
+          card={goal.card}
+          ability={goal.ability}
           choices={goal.choices ?? []}
+          cards={cards}
+          noCards={goal.kind === 'play' ? t('site.build.goal.no_hand') : t('site.build.stack.no_abilities')}
+          byRef={byRef}
+          nameOf={nameOf}
+          name="action-kind"
           suggest="goal-labels"
-          set={(choices) => {
-            change(setGoal(draft, { choices: choices.length ? choices : undefined }));
+          change={(patch) => {
+            change(setGoal(draft, patch));
           }}
         />
         {gap && <p className="note warn">{gapNote(gap)}</p>}

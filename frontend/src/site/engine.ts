@@ -17,6 +17,8 @@ export interface Engine {
   hp(payload: string): string;
   // monsterHP is each monster slot card's max HP after the setup (26.8).
   monsterHP(payload: string): string;
+  // stack is a stack link's data after its moves (ADR 039, 4).
+  stack(data: string): string;
   notice(): string;
   image(path: string): Uint8Array<ArrayBuffer> | null;
 }
@@ -148,6 +150,96 @@ export type Checked = { answer: Answer } | { error: string };
 export function checkPayload(engine: Engine, payload: string): Checked {
   try {
     return { answer: parse(engine.check(payload)) as Answer };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// StackEvent is one event of a move, with the rule of its kind
+// (internal/website StackEvent); item names a resolved item's kind.
+export interface StackEvent {
+  kind: string;
+  player: number;
+  card?: string;
+  amount?: number;
+  label?: Msg;
+  item?: string;
+  rule?: string;
+}
+
+// StackMoveResult is what one move did; a refusal has its rule.
+export interface StackMoveResult {
+  allowed: boolean;
+  rule?: string;
+  reason?: string;
+  say?: Msg;
+  events?: StackEvent[];
+}
+
+// StackAim is what a stack item aims at: a player, a card, or another
+// item (its kind, and its card if any).
+export interface StackAim {
+  player?: number;
+  card?: string;
+  item?: string;
+}
+
+// StackItem is one item on the stack: kind is loot, ability, trigger,
+// roll, attack_roll, damage, death, death_penalty or death_step.
+export interface StackItem {
+  kind: string;
+  card?: string;
+  owner: number;
+  roll?: number;
+  label?: Msg;
+  text?: string;
+  aims?: StackAim[];
+}
+
+// StackPlayer is one seat as the judge sees it.
+export interface StackPlayer {
+  character: string;
+  cents: number;
+  hp: number;
+  damage: number;
+  dead?: boolean;
+  items?: string[];
+  souls?: string[];
+  hand?: string[];
+}
+
+// StackState is the table after the last move: the stack top first,
+// who holds priority, the open question or the roll that waits.
+export interface StackState {
+  stack: StackItem[];
+  priority?: number;
+  question?: { player: number; text?: Msg; options: { label: string; say: Msg }[] };
+  throw?: number;
+  active: number;
+  phase: string;
+  over?: boolean;
+  winners?: number[];
+  players: StackPlayer[];
+}
+
+// StackAnswer is what stack() answers.
+export interface StackAnswer {
+  moves: StackMoveResult[];
+  state: StackState;
+}
+
+// Stacked is what stack() answered: the answer, or the engine's error.
+export type Stacked = { answer: StackAnswer } | { error: string };
+
+// stackOf asks the engine for a stack link's data after its moves; an
+// engine error comes back as the error, never as an exception.
+export function stackOf(engine: Engine, data: string): Stacked {
+  try {
+    const v = parse(engine.stack(data));
+    if (v === null || typeof v !== 'object' || !('state' in v) || !('moves' in v)) {
+      return { error: `stack: ${JSON.stringify(v)}` };
+    }
+    return { answer: v as StackAnswer };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }

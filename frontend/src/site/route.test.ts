@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHash, checkHash, parseRoute, routeHash, rulesHash } from './route';
+import { buildHash, checkHash, parseRoute, routeHash, rulesHash, stackHash } from './route';
 
 describe('routes (ADR 026, 6)', () => {
   it('reads a check link and a rule link', () => {
@@ -48,5 +48,12 @@ describe('routes (ADR 026, 6)', () => {
       expect(got.canonical, hash).toBe(false);
     }
     expect(parseRoute('#/en/build/nothing/xyz', 'en').route).toEqual({ lang: 'en', view: 'build', step: 'players', data: 'xyz' });
+  });
+
+  it('reads a step-by-step stack link (ADR 039, 1)', () => {
+    expect(parseRoute('#/en/stack/ab_-1', 'en')).toEqual({ route: { lang: 'en', view: 'stack', data: 'ab_-1' }, canonical: true });
+    expect(parseRoute('#/stack', 'ru')).toEqual({ route: { lang: 'ru', view: 'stack', data: '' }, canonical: false });
+    expect(stackHash('en', 'q1')).toBe('#/en/stack/q1');
+    expect(stackHash('en', '')).toBe('#/en/stack');
   });
 });
