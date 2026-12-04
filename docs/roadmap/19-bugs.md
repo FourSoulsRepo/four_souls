@@ -7672,3 +7672,91 @@ Totals by system (237 items):
    4. `make frontend e2e`, 26.9's files in the tree: exit 0; 710 passed.
 8. Owner notes (2026-12-03)
    1. Owner marks 19.247 solved.
+
+### [ ] 19.248 Host with Wi-Fi off: the screen hangs
+
+1. Goal: Host works with no network, or says why it cannot.
+2. Report (owner, 2026-12-04)
+   1. macOS laptop, Wi-Fi turned off.
+   2. LAN, Host a game, with bots; the owner presses **Host**.
+   3. The interface is stuck after the press.
+3. Cause: not found yet.
+   1. `connect` (`net.ts`) gives up after 5 s; `open` cannot hang.
+   2. `server.Start` does not wait on the network.
+      1. LAN discovery failing only logs a line.
+   3. So the hang is elsewhere: to be found with the app log.
+4. Tasks:
+   1. [ ] Find the cause: the app log of a run with Wi-Fi off.
+   2. [ ] Fix it; Host with no network plays at 127.0.0.1.
+   3. [ ] Anything that waits on the network has a time limit and an error.
+   4. [ ] Tests that cover it without turning the network off.
+   5. [ ] Docs: use case UC-03, wiki.
+5. Done when:
+   1. With Wi-Fi off, Host shows the table; bots join; the game starts.
+
+### [ ] 19.249 Settings screen: Esc does not go back
+
+1. Goal: Esc on the Settings screen goes back to the menu, as Back does.
+2. Report (owner, 2026-12-04)
+   1. On the Settings screen, Esc does nothing.
+3. Cause (the code)
+   1. `SettingsScreen` has no `useEscape` (`keys.ts`).
+   2. Other menu screens have it: menu, LAN, Host, Games, Records.
+4. Tasks:
+   1. [ ] `SettingsScreen`: Esc does what Back does.
+   2. [ ] Check every screen with a Back button (5.26).
+      1. `UpdateScreen` and `CardGallery` too.
+      2. Esc in an open dropdown only closes the dropdown.
+   3. [ ] e2e test: Esc on Settings shows the menu.
+   4. [ ] Docs: UC-10 and every use case of a screen that gains Esc.
+5. Decisions (owner request, 2026-12-04)
+   1. Esc never saves; it is the same as Back.
+   2. The Welcome screen (first start) gets no Esc: it has no level up.
+   3. The in-game settings keep their own Esc (the game menu).
+6. Done when:
+   1. Every menu screen with a Back button goes back on Esc.
+
+### [ ] 19.250 Continue a saved game: on the LAN screen
+
+1. Goal: a saved LAN game is continued from the LAN screen.
+2. Report (owner, 2026-12-04)
+   1. **Continue a saved game** is on the Host screen.
+   2. The owner wants it on the LAN screen, beside **Host a game**.
+3. Cause (the code)
+   1. `HostScreen` shows it when not `remote`; it calls `hostSaved`.
+   2. The LAN screen (`LanConnect`, `JoinScreen.tsx`) has only **Host a game**.
+4. Tasks:
+   1. [ ] Move the button to the LAN screen, beside **Host a game**.
+   2. [ ] It saves the LAN screen's nickname first, as Host did.
+   3. [ ] Remove it from the Host screen.
+   4. [ ] Locale key: `host.continue_saved` keeps its text; note updated.
+   5. [ ] e2e tests that press it: from the LAN screen.
+   6. [ ] Docs: UC-03, UC-09, UC-17; wiki pages that name it.
+   7. [ ] Screenshots: LAN and Host screens, before and after.
+5. Decisions (owner request, 2026-12-04)
+   1. The two buttons sit in one row, Host a game first.
+   2. A server's saves stay in its Games list (no change).
+   3. Esc and Back from the saved games list: the LAN screen, as now.
+6. Done when:
+   1. The LAN screen has both buttons; the Host screen has none.
+
+### [ ] 19.251 Fan-game notice: any key or click skips it
+
+1. Goal: the start notice can be skipped at once.
+2. Report (owner, 2026-12-04)
+   1. The notice always stays 5 s.
+   2. The owner wants any key or mouse button to skip it.
+3. Cause (the code)
+   1. `Splash.tsx` only waits for its 5 s timer (L-01).
+4. Tasks:
+   1. [ ] Any key, or any mouse button, ends the notice.
+   2. [ ] The next screen shows once, by key, click or timer.
+   3. [ ] A link in the notice opens it and does not skip.
+   4. [ ] e2e test: a key, and a click, skip the notice.
+   5. [ ] Docs: UC-01; `Frontend-tests.md` (`?nosplash`).
+5. Decisions (owner request, 2026-12-04)
+   1. L-01 still holds: the notice shows on every start.
+   2. A link click opens the link only (House; revisit with the owner).
+   3. A key held from before the notice showed does not skip (`repeat`).
+6. Done when:
+   1. A key or a click on the notice shows the next screen at once.
