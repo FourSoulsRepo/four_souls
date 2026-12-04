@@ -7681,19 +7681,29 @@ Totals by system (238 items):
    1. macOS laptop, Wi-Fi turned off.
    2. LAN, Host a game, with bots; the owner presses **Host**.
    3. The interface is stuck after the press.
-3. Cause: not found yet.
-   1. `connect` (`net.ts`) gives up after 5 s; `open` cannot hang.
-   2. `server.Start` does not wait on the network.
-      1. LAN discovery failing only logs a line.
-   3. So the hang is elsewhere: to be found with the app log.
+   4. The whole window turns grey and stays so.
+3. Cause (the code)
+   1. No network: `server.LocalAddresses` finds no address.
+   2. It returns a nil slice; Wails sends it as `null`.
+   3. `startHosting` (`bridge/index.ts`) passes `addresses: null` on.
+   4. `TableScreen` calls `hosting.addresses.map`: a TypeError.
+   5. React unmounts the whole tree: only the grey background is left.
+   6. `connect` and `server.Start` do not wait on the network.
 4. Tasks:
-   1. [ ] Find the cause: the app log of a run with Wi-Fi off.
-   2. [ ] Fix it; Host with no network plays at 127.0.0.1.
-   3. [ ] Anything that waits on the network has a time limit and an error.
-   4. [ ] Tests that cover it without turning the network off.
-   5. [ ] Docs: use case UC-03, wiki.
-5. Done when:
-   1. With Wi-Fi off, Host shows the table; bots join; the game starts.
+   1. [x] Find the cause.
+   2. [ ] Go: `LocalAddresses` returns an empty slice, never nil.
+   3. [ ] Bridge: a missing `addresses` becomes `[]`.
+   4. [ ] Table screen with no address: says friends cannot join now.
+   5. [ ] Check every binding slice the client maps or reads (5.26).
+   6. [ ] Tests: Go (empty, not nil), Vitest (bridge), e2e (no address).
+   7. [ ] Docs: use case UC-03, wiki.
+   8. [ ] Screenshots: the Table screen with no address, before and after.
+5. Decisions (2026-12-04)
+   1. With no address the game still hosts at 127.0.0.1; bots play.
+   2. The address panel stays, with one line instead of the list.
+   3. The line's text is a new locale key, with a translator note.
+6. Done when:
+   1. With no address, Host shows the table; bots join; the game starts.
 
 ### [x] 19.249 Settings screen: Esc does not go back
 
