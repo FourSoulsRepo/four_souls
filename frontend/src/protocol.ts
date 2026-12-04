@@ -564,6 +564,9 @@ export interface GameView {
   waiting: Prompt;
   over?: boolean;
   winners?: number[];
+  // teams is the team, 0 or 1, of each seat of a 2 vs 2 game; none in
+  // a free-for-all game (ADR 040, item 4.7).
+  teams?: number[];
   // win_souls is the soul value that wins; older servers send none (V-30).
   win_souls?: number;
   // options says what each choice option points at; only for the chooser.

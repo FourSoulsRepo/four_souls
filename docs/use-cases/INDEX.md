@@ -53,3 +53,4 @@
 | UC-49 | See a card under an item | `rules_engine`, `frontend` | Implemented | [app/uc-49-see-a-card-under-an-item.md](app/uc-49-see-a-card-under-an-item.md) |
 | UC-50 | Build a situation on the website | `frontend/src/site` | In progress | [website/uc-50-build-a-situation-on-the-website.md](website/uc-50-build-a-situation-on-the-website.md) |
 | UC-51 | Solve a stack step by step | `frontend/src/site`, `internal/website`, `rules_engine` | Implemented | [website/uc-51-solve-a-stack-step-by-step.md](website/uc-51-solve-a-stack-step-by-step.md) |
+| UC-52 | Open a server's address in a browser | `internal/server`, `cmd/server` | Implemented | [server/uc-52-help-page-in-a-browser.md](server/uc-52-help-page-in-a-browser.md) |

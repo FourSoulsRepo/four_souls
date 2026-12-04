@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Name}}{{.Name}} · {{end}}{{index .T "title"}}</title>
+<style>
+body { margin: 0; background: #1b1414; color: #eee3d0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1 { margin: 0 0 .25rem; font-size: 1.75rem; }
+h2 { margin: 2rem 0 .5rem; font-size: 1.2rem; }
+.name { margin: 0; color: #c9a86a; }
+a { color: #f0c674; }
+.button { display: inline-block; padding: .5rem 1rem; border-radius: .4rem; background: #8b2a2a; color: #fff; text-decoration: none; }
+.address { display: inline-block; margin: .25rem 0; padding: .3rem .6rem; border-radius: .3rem; background: #2c2222; font: 1.2rem ui-monospace, monospace; user-select: all; }
+footer { margin-top: 3rem; color: #9a8f80; font-size: .8rem; }
+footer p { margin: .2rem 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>{{index .T "title"}}</h1>
+{{if .Name}}<p class="name">{{.Name}}</p>{{end}}
+<p>{{index .T "lead"}}</p>
+<h2>{{index .T "download.title"}}</h2>
+<p>{{index .T "download.text"}}</p>
+<p><a class="button" href="{{.Releases}}">{{index .T "download.link"}}</a></p>
+<h2>{{index .T "connect.title"}}</h2>
+<ol>
+<li>{{index .T "connect.step1"}}</li>
+<li>{{index .T "connect.step2"}}</li>
+<li>{{index .T "connect.step3"}}<br><span class="address">{{.Address}}</span></li>
+</ol>
+<footer>
+<p>{{index .T "version"}}: {{.Version}}</p>
+{{range .Notice}}<p>{{range .Parts}}{{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}</p>
+{{end}}</footer>
+</main>
+</body>
+</html>

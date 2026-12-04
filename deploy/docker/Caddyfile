@@ -2,6 +2,7 @@
 # certificate for the domain by itself; ports 80 and 443 must be open
 # and the domain must point at this machine.
 {$DOMAIN} {
-	# WebSocket (/ws), record downloads (/record) and /healthz.
+	# WebSocket (/ws), record downloads (/record), /healthz, and the
+	# help page for a browser on the domain (/, N-24).
 	reverse_proxy server:4774
 }

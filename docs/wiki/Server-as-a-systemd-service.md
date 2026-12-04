@@ -65,6 +65,8 @@ EOF
 systemctl restart four-souls
 ```
 
+For the help page on port 80 ([Dedicated server on a VPS](Dedicated-server-on-a-VPS#help-page-in-a-browser)), add `FOUR_SOULS_WEB_PORT=80` there. The `four-souls` user may bind port 80 only with a capability: uncomment `AmbientCapabilities=CAP_NET_BIND_SERVICE` in the unit, then `systemctl daemon-reload` and restart. Open port 80 in the firewall.
+
 ## Updating
 
 Download the newest server over the old one and restart:

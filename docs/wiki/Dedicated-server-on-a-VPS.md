@@ -52,6 +52,15 @@ Once connected, the Games list shows the server's games and open tables:
 
 ![The Games list of a server](images/screen-games.png)
 
+## Help page in a browser
+
+A player who opens the server's address in a browser gets a short page instead of an error: where to download the game, and the address to type under **Play → Online**. It shows the server's name and version, in English or Russian by the browser's language. The page is on the game port's `/`, so `http://1.2.3.4:4774/` shows it.
+
+* With Caddy, `https://games.example.com/` shows it, and `http://` is sent on to HTTPS. Nothing to set.
+* Without Caddy, a browser asks port 80. Set `-web_port 80` (`FOUR_SOULS_WEB_PORT=80`) and open port 80 in the firewall. That port serves only the page, never games. Port 80 needs a capability with systemd and a port mapping with Docker; see their pages.
+* The page names the game port it runs on. If Docker maps another outside port (`-p 5000:4774`), the address on the page lacks `:5000`.
+* Only the dedicated server has the page; a game hosted from the app does not.
+
 ## Options
 
 Every option is a flag, an ENV variable, or a value in a JSON config file. ENV overrides the file; flags override both. An empty ENV variable counts as unset.
@@ -59,6 +68,7 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | Flag | ENV | Default | Meaning |
 |---|---|---|---|
 | `-port` | `FOUR_SOULS_PORT` | 4774 | TCP port for players |
+| `-web_port` | `FOUR_SOULS_WEB_PORT` | 0 (off) | also serve the [help page](#help-page-in-a-browser), and nothing else, over plain HTTP on this port, e.g. 80; leave it off behind Caddy |
 | `-addr` | `FOUR_SOULS_ADDR` | all addresses | listen only on this address |
 | `-records` | `FOUR_SOULS_RECORDS` | `records` | where match records are saved (A-12) |
 | `-retention` | `FOUR_SOULS_RETENTION` | 30 | days to keep records; 0 keeps them forever (RP-07) |

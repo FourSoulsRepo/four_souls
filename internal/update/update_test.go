@@ -73,14 +73,14 @@ func sums(files map[string][]byte) []byte {
 	return []byte(b.String())
 }
 
-var allTargets = []string{"linux-amd64.tar.gz", "linux-arm64.tar.gz", "windows-amd64.zip", "windows-arm64.zip", "macos-universal.zip"}
+var allTargets = []string{"linux-amd64.tar.gz", "windows-amd64.zip", "macos-universal.zip"}
 
 // fullRelease has every archive of both editions, each with its own body.
 func fullRelease(ver string) map[string][]byte {
 	files := map[string][]byte{}
 	for _, target := range allTargets {
 		for _, prefix := range []string{"", "for-poor-"} {
-			name := "four-souls-" + ver + "-" + prefix + target
+			name := "four-souls-" + prefix + ver + "-" + target
 			files[name] = []byte(name)
 		}
 	}
@@ -137,19 +137,18 @@ func TestAssetName(t *testing.T) {
 		{version.EditionFull, "darwin", "arm64", "four-souls-1.2.0-macos-universal.zip"},
 		{version.EditionFull, "darwin", "amd64", "four-souls-1.2.0-macos-universal.zip"},
 		{version.EditionFull, "windows", "amd64", "four-souls-1.2.0-windows-amd64.zip"},
-		{version.EditionFull, "windows", "arm64", "four-souls-1.2.0-windows-arm64.zip"},
 		{version.EditionFull, "linux", "amd64", "four-souls-1.2.0-linux-amd64.tar.gz"},
-		{version.EditionFull, "linux", "arm64", "four-souls-1.2.0-linux-arm64.tar.gz"},
-		{version.EditionForPoor, "darwin", "arm64", "four-souls-1.2.0-for-poor-macos-universal.zip"},
-		{version.EditionForPoor, "windows", "arm64", "four-souls-1.2.0-for-poor-windows-arm64.zip"},
-		{version.EditionForPoor, "linux", "amd64", "four-souls-1.2.0-for-poor-linux-amd64.tar.gz"},
+		{version.EditionForPoor, "darwin", "arm64", "four-souls-for-poor-1.2.0-macos-universal.zip"},
+		{version.EditionForPoor, "windows", "amd64", "four-souls-for-poor-1.2.0-windows-amd64.zip"},
+		{version.EditionForPoor, "linux", "amd64", "four-souls-for-poor-1.2.0-linux-amd64.tar.gz"},
 	} {
 		got, err := AssetName("v1.2.0", tc.edition, tc.goos, tc.goarch)
 		if err != nil || got != tc.want {
 			t.Errorf("%s %s/%s = %q, %v; want %q", tc.edition, tc.goos, tc.goarch, got, err, tc.want)
 		}
 	}
-	for _, sys := range [][2]string{{"linux", "386"}, {"windows", "386"}, {"freebsd", "amd64"}} {
+	// Linux and Windows on arm64 have no archive since 0.6.7 (owner, 2026-12-04).
+	for _, sys := range [][2]string{{"linux", "386"}, {"windows", "386"}, {"freebsd", "amd64"}, {"linux", "arm64"}, {"windows", "arm64"}} {
 		if _, err := AssetName("v1.2.0", version.EditionFull, sys[0], sys[1]); !errors.Is(err, ErrNoAsset) {
 			t.Errorf("%s/%s: err = %v, want ErrNoAsset", sys[0], sys[1], err)
 		}
@@ -163,9 +162,7 @@ func TestCheckPicksOwnArchive(t *testing.T) {
 			{"darwin", "amd64"},
 			{"darwin", "arm64"},
 			{"windows", "amd64"},
-			{"windows", "arm64"},
 			{"linux", "amd64"},
-			{"linux", "arm64"},
 		} {
 			c := newTestClient(t, ts, "1.1.0", edition, sys[0], sys[1])
 			st, err := c.Check(context.Background())
@@ -187,7 +184,7 @@ func TestCheckPicksOwnArchive(t *testing.T) {
 // Each edition sees only the other edition's archive: no update.
 func TestCheckNeverSwapsEdition(t *testing.T) {
 	for _, tc := range []struct{ edition, only string }{
-		{version.EditionFull, "four-souls-1.2.0-for-poor-windows-amd64.zip"},
+		{version.EditionFull, "four-souls-for-poor-1.2.0-windows-amd64.zip"},
 		{version.EditionForPoor, "four-souls-1.2.0-windows-amd64.zip"},
 	} {
 		files := map[string][]byte{tc.only: []byte("x")}

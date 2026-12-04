@@ -35,6 +35,7 @@ func fullUpdate() Update {
 			WinSouls:   10,
 			Over:       true,
 			Winners:    []engine.PlayerID{1},
+			Teams:      []int{0, 1, 0, 1},
 			Revealed:   &top,
 			Subject:    &top,
 			Ordering:   []engine.CardView{top},

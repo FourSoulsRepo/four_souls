@@ -231,6 +231,10 @@ The game adds and changes lines. After you update your copy (step 7, "Later"), r
 * A line whose English meaning changed gets a new key, so it shows as `missing`, and its old key as `stray`: translate the new one and delete the old one.
 * A small English fix (a typo) keeps its key; your line stays.
 
+### The server's help page
+
+A dedicated server shows a short page to a browser that opens its address. Its ten lines are not in `locales/`: they are in `internal/server/help/en.json`. Copy that file to `help/xx.json` and translate the values; the server picks it by the browser's language. Button names in it (**Play**, **Online**, **Connect**, **Server address**) must match your `xx.json`. Check with `go test ./internal/server -run TestHelpTexts`.
+
 ## 7. Send it
 
 Send your file as a pull request on GitHub. A half-done translation is welcome: missing lines show in English.

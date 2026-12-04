@@ -136,12 +136,14 @@ func replayViews(t *testing.T, setup engine.Setup, rec *record.Record) *engine.G
 
 // replaySetup rebuilds a game's engine setup from its record header, as
 // a replayer does (ADR 007, item 5.1): the sets, then the challenge's
-// own set, which the header's sets leave out (ADR 028).
+// own set, which the header's sets leave out (ADR 028), and the teams
+// (ADR 040, item 6).
 func replaySetup(t *testing.T, s record.Setup) engine.Setup {
 	t.Helper()
 	setup := engine.Setup{
 		Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls,
 		DeckRatios: s.DeckRatios, Rooms: s.RoomDeck, Difficulty: s.Difficulty,
+		Teams: s.Teams, // a 2 vs 2 game (ADR 040, item 6)
 	}
 	for _, code := range s.Sets {
 		set, ok := cards.Find(code)
@@ -347,5 +349,65 @@ func TestBotSeatRecordToken(t *testing.T) {
 		if resp.StatusCode != http.StatusForbidden {
 			t.Errorf("%s: %d, want forbidden", q, resp.StatusCode)
 		}
+	}
+}
+
+// ADR 040 item 6: a 2 vs 2 game's record keeps its teams, and the game
+// replays from the header with every checksum and judge view (ADR 031).
+func TestTeamRecordReplays(t *testing.T) {
+	dir := t.TempDir()
+	teams := []int{0, 1, 0, 1}                   // A B A B (R-WIN-06)
+	opts := protocol.Options{NoDeckRatios: true} // b2 alone is short of the deck ratios
+	setup := engineSetup(5, 4, []string{"b2"}, opts)
+	setup.Teams = teams
+	seats := []roomSeat{{name: "Ann", token: "a"}, {name: "Bo", token: "b"}, {name: "Cy", token: "c"}, {name: "Di", token: "d"}}
+	room, err := NewRoom(setup, opts, seats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room.recDir, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
+	room.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
+	room.play([]engine.CardRef{"isaac", "cain", "samson", "judas"})
+	g := room.game
+	for range 60 { // whoever is asked attacks, or answers with the first allowed intent
+		if g.Over {
+			break
+		}
+		for p := range 4 {
+			allowed := g.Allowed(engine.PlayerID(p))
+			if len(allowed) == 0 {
+				continue
+			}
+			in := allowed[0]
+			for _, a := range allowed {
+				if a.Kind == engine.IntentAttack {
+					in = a
+				}
+			}
+			if in.Kind == engine.IntentDiscard {
+				in.Objects = in.Objects[:g.Waiting.Count]
+			}
+			events, aerr := room.apply(in)
+			if aerr != nil {
+				t.Fatalf("apply %+v: %v", in, aerr)
+			}
+			room.after(events, true)
+			break
+		}
+	}
+	room.closeRecord(g.Over)
+	rec, err := record.ReadFile(room.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(rec.Header.Setup.Teams, teams) {
+		t.Fatalf("record teams %v, want %v", rec.Header.Setup.Teams, teams)
+	}
+	if len(rec.Steps) < 20 {
+		t.Fatalf("the record has %d steps", len(rec.Steps))
+	}
+	replayed := replayViews(t, replaySetup(t, rec.Header.Setup), rec)
+	if !slices.Equal(replayed.Teams, teams) {
+		t.Errorf("replayed teams %v, want %v", replayed.Teams, teams)
 	}
 }

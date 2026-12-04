@@ -63,6 +63,13 @@ type Config struct {
 	// such as "1.5s" (ADR 033, Decision 17.2.1): minBotThink to
 	// maxBotThink. An app's own host keeps the default.
 	BotThink string `json:"bot_think"`
+	// HelpPage serves a help page on "/" for a browser that opens the
+	// server's address (N-24). Only the dedicated server sets it; an
+	// app's host answers 404 there.
+	HelpPage bool `json:"-"`
+	// WebPort also serves the help page, and nothing else, over plain
+	// HTTP on this port, e.g. 80 (N-24). 0: off. Only with HelpPage.
+	WebPort int `json:"web_port"`
 }
 
 // The bounds of Config.BotThink: below a tenth of a second hard is
@@ -123,6 +130,10 @@ func (c Config) Check() error {
 	switch {
 	case c.Port < 1 || c.Port > 65535:
 		return fmt.Errorf("server: port %d is not 1 to 65535", c.Port)
+	case c.WebPort < 0 || c.WebPort > 65535:
+		return fmt.Errorf("server: web_port %d is not 0 to 65535", c.WebPort)
+	case c.WebPort != 0 && c.WebPort == c.Port:
+		return fmt.Errorf("server: web_port %d is the game port", c.WebPort)
 	case c.Retention < 0:
 		return errors.New("server: retention is days, 0 or more")
 	case c.EmptyMinutes < 0 || c.GameHours < 0:
@@ -151,6 +162,8 @@ type Server struct {
 	h      *Hub
 	http   *http.Server
 	ln     net.Listener
+	web    *http.Server // the help page's own port, or nil (N-24)
+	webLn  net.Listener
 	cancel context.CancelFunc
 	hub    sync.WaitGroup
 }
@@ -166,8 +179,15 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
+	var webLn net.Listener
+	if cfg.HelpPage && cfg.WebPort != 0 {
+		if webLn, err = lc.Listen(ctx, "tcp", net.JoinHostPort(cfg.Addr, strconv.Itoa(cfg.WebPort))); err != nil {
+			_ = ln.Close() //nolint:errcheck // the listen error is the one to report
+			return nil, fmt.Errorf("server: web_port: %w", err)
+		}
+	}
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Server{cfg: cfg, ln: ln, cancel: cancel}
+	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel}
 	hub := NewHub()
 	hub.records, hub.cards, hub.seed, hub.saves = cfg.Records, cardTexts(), cfg.Seed, cfg.Saves
 	hub.hostOnly, hub.presence, hub.testSeeds = cfg.HostOnly, cfg.Presence, cfg.TestSeeds
@@ -204,6 +224,14 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	mux.HandleFunc("/healthz", hub.healthz)
 	mux.HandleFunc("/seat", hub.seat)
 	mux.HandleFunc("/status", hub.status)
+	if cfg.HelpPage {
+		help := helpHandler(hub.name, cfg.Port)
+		mux.Handle("/", help)
+		if webLn != nil {
+			s.web = &http.Server{Handler: help, ReadHeaderTimeout: 10 * time.Second}
+			go func() { _ = s.web.Serve(webLn) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
+		}
+	}
 	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = s.http.Serve(ln) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
 	return s, nil
@@ -212,10 +240,21 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 // Addr is the address the server listens on.
 func (s *Server) Addr() string { return s.ln.Addr().String() }
 
+// WebAddr is the help page's own address, or "" when WebPort is off.
+func (s *Server) WebAddr() string {
+	if s.webLn == nil {
+		return ""
+	}
+	return s.webLn.Addr().String()
+}
+
 // Shutdown stops accepting clients and stops the lobby and every game.
 // With KeepGames they wait in restart files for the next start (N-20).
 func (s *Server) Shutdown(ctx context.Context) error {
 	err := s.http.Shutdown(ctx)
+	if s.web != nil {
+		err = errors.Join(err, s.web.Shutdown(ctx))
+	}
 	if s.h.restart != "" {
 		s.h.send(hubRequest{run: (*Hub).warnRestart})
 		select {

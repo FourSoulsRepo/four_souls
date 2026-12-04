@@ -38,7 +38,7 @@ A situation is a small JSON document: a table position, one action or several [s
 * `setup.rolls` — the next dice results, in order, each 1–6: `[6, 1]`. Any die rolled after them is random (from `seed`). In a test file every listed roll must be used: a roll left over at the end is an error (24.32); see [Leftover rolls and picks](#leftover-rolls-and-picks).
 * `setup.random` — the next random picks, in order, each named by its option label as in `choices`: `["player 2 (cain)"]`. Any pick after them is random (from `seed`). In a test file every listed pick must be used, as `rolls` (24.32). See [Random picks](#random-picks).
 * `setup.bosses`, `setup.minions` — final boss and minion slots, one card each (R-CHAL-02, R-CHAL-07). In a regular game `bosses` is only a slot; a challenge (`setup.game`) puts its own boss out, so `bosses` is then an error.
-* `setup.game` — the game type (24.34): `{"type": "regular"}`, the default, or a challenge started on the table, `{"type": "challenge", "id": "krampus", "difficulty": "normal"}`. See [Game type](#game-type).
+* `setup.game` — the game type (24.34): `{"type": "regular"}`, the default, a challenge started on the table, `{"type": "challenge", "id": "krampus", "difficulty": "normal"}`, or a 2 vs 2 game, `{"type": "team", "teams": [0, 1, 0, 1]}`. See [Game type](#game-type).
 * `setup.stack` — items already on the stack, bottom first: dice rolls, loot cards, abilities, triggers and attack rolls; see [Stacked items](#stacked-items).
 * `setup.priority` — the seat that holds priority at the start, from 0: `1`. See [Priority](#priority).
 * `setup.phase` — the turn's window the situation starts in: `start`, `loot`, `action` (the default) or `end` (24.10). See [Windows](#windows).
@@ -58,7 +58,7 @@ A situation is a small JSON document: a table position, one action or several [s
 |---|---|---|
 | `regular` | a regular game (the default) | none |
 | `challenge` | a challenge, started on the built table as a real game starts it (R-CHAL-01) | `id`, `difficulty`; for its state: `presents`, `holidays`, `rule_card` |
-| `team` | refused: team games are not in the engine yet (Q-03, parked) | — |
+| `team` | a 2 vs 2 game (ADR 040): a player's win is the team's win (R-WIN-07) | `teams` |
 
 ```json
 {
@@ -73,6 +73,26 @@ A situation is a small JSON document: a table position, one action or several [s
   },
   "steps": [{"player": 0, "kind": "attack", "expect": {"allowed": true, "prompt": {"player": 0, "options": ["leech", "fly", "ask.deck.monster"]}}}],
   "expect": {"allowed": true}
+}
+```
+
+A team game gives each seat its team in `teams`, 0 or 1, as `Setup.Teams` does: `[0, 1, 0, 1]` is the A B A B order, `[0, 0, 1, 1]` A A B B (R-WIN-06). It needs 4 players, two in each team (R-WIN-05); anything else is an error, as is a challenge field (`id fits only type challenge, not team`) or `teams` with another type (`teams fits only type team, not regular`). `expect.winners` then names both players of the winning team, alive or dead (R-WIN-07); the files are in the engine's `testdata/situations/win/`.
+
+```json
+{
+  "title": "2 vs 2, teams A B A B: player 1 kills a Boss for their 4th soul; does player 3, their teammate, win too?",
+  "source": ["R-WIN-01", "R-WIN-05", "R-WIN-07"],
+  "sets": ["test", "abilities"],
+  "setup": {
+    "game": {"type": "team", "teams": [0, 1, 0, 1]},
+    "players": [{"character": "hero_a", "souls": ["boss", "boss", "boss"]}, {"character": "hero_b"}, {"character": "hero_c"}, {"character": "hero_d"}],
+    "active": 0,
+    "monsters": ["boss", "gaper"],
+    "monster_damage": {"boss": 3},
+    "rolls": [6]
+  },
+  "steps": [{"player": 0, "kind": "attack", "choices": ["boss"]}],
+  "expect": {"allowed": true, "over": true, "winners": [0, 2]}
 }
 ```
 

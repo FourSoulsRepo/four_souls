@@ -33,6 +33,7 @@ docker logs -f four-souls         # its output
 * Records and saved games live in the `four-souls-data` volume (`/data` inside the container); they survive updates.
 * Settings are the `FOUR_SOULS_*` variables of the Options table, each with its own `-e`. Leave `FOUR_SOULS_RECORDS`, `FOUR_SOULS_SAVES` and `FOUR_SOULS_PORT` as they are; change the outside port with `-p 5000:4774` instead.
 * The server runs as the user `four-souls`, not root.
+* For the help page on port 80 ([Dedicated server on a VPS](Dedicated-server-on-a-VPS#help-page-in-a-browser)), add `-p 80:8080 -e FOUR_SOULS_WEB_PORT=8080`: the container's user cannot always bind port 80 itself.
 * The healthcheck asks `/healthz` every 30 seconds; `docker ps` and `docker inspect` show the result. Docker does not restart an unhealthy container by itself; `--restart unless-stopped` restarts it when it exits.
 * `docker stop four-souls` keeps every game in the volume; the next container goes on with them (N-20).
 

@@ -6,6 +6,15 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.6.7 - 2026-12-04
+
+- A dedicated server's address opened in a browser shows a help page: where to download the game and the address to type under **Play → Online**. English or Russian, by the browser's language.
+  - Server admins: behind Caddy it works over HTTPS by itself; without Caddy, `-web_port 80` serves the page on port 80 (off by default).
+- No more Linux and Windows arm64 game archives; the server keeps them.
+- The for-poor archives are now named `four-souls-for-poor-<version>-…`, after the full ones in the list.
+  - The Update button of a for-poor 0.6.6 or older cannot find them: download the new version by hand once.
+- Rules engine 0.5.12.
+
 ## 0.6.6 - 2026-12-04
 
 - Host a game with no network (e.g. Wi-Fi off) no longer turns the window grey: the table opens, bots join, and the address panel says friends cannot join now.

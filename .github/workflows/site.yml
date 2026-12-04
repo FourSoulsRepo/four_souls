@@ -59,8 +59,13 @@ jobs:
       - name: Build the site
         shell: bash
         run: make site TAGS=cardimages VERSION="main-${GITHUB_SHA::7}"
+      # One artifact name per attempt: a re-run keeps the first attempt's
+      # artifact, and deploy-pages fails on two with the same name.
       - uses: actions/upload-pages-artifact@v4
         with:
           path: frontend/dist-site
+          name: github-pages-${{ github.run_attempt }}
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

@@ -21,6 +21,8 @@ Restart=on-failure
 # On SIGTERM the server keeps its games in the saves folder within a
 # second; the next start goes on with them (N-20).
 TimeoutStopSec=15
+# For the help page on port 80 (FOUR_SOULS_WEB_PORT=80, N-24), uncomment:
+#AmbientCapabilities=CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

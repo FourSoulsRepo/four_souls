@@ -49,6 +49,8 @@ const unread: Record<string, string> = {
   'Turn.entered': "the engine's own step state",
   // A bot seat's memory reads it on the server (ADR 033, Decision 19.11).
   'DeckPlace.depth': 'the look shows the card; only a bot remembers where it lies',
+  // The table shows the teams from 27.6 (ADR 040, item 8.3).
+  'GameView.teams': 'a gap until 27.6 shows the teams',
 };
 
 // viewFields lists every field reachable from Update in protocol.ts, as
