@@ -54,7 +54,7 @@ This step never closes; new reports are appended.
 | S  | Sound: media players never released      | Client     | 19.135                                                 | 1     |
 | T  | Events and view: data sent too early     | Engine     | 19.142                                                 | 1     |
 | U  | Save and load: a running effect lost     | Engine     | 19.143                                                 | 1     |
-| V  | Flow: an extra step the player must take | Client     | 19.149, 19.250                                         | 2     |
+| V  | Flow: an extra step the player must take | Client     | 19.149, 19.250, 19.251                                 | 3     |
 | W  | Undo and redo: replay differs            | Engine     | 19.177                                                 | 1     |
 | X  | Bots: a bot or its driver wrong          | Bots       | 19.199, 19.204, 19.205, 19.206, 19.207, 19.208, 19.209, 19.210, 19.211, 19.212, 19.213, 19.214, 19.215, 19.216, 19.221 | 15 |
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
@@ -63,13 +63,13 @@ This step never closes; new reports are appended.
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
 
-Totals by system (239 items):
+Totals by system (240 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 58 |
+| Client    | D–G, O, P, S, V, Y, AC | 59 |
 | Server    | H, N    | 5     |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
@@ -7802,7 +7802,7 @@ Totals by system (239 items):
    2. `make lint`: exit 0.
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 722 passed, 22 skipped.
 
-### [ ] 19.251 Fan-game notice: any key or click skips it
+### [x] 19.251 Fan-game notice: any key or click skips it
 
 1. Goal: the start notice can be skipped at once.
 2. Report (owner, 2026-12-04)
@@ -7811,14 +7811,42 @@ Totals by system (239 items):
 3. Cause (the code)
    1. `Splash.tsx` only waits for its 5 s timer (L-01).
 4. Tasks:
-   1. [ ] Any key, or any mouse button, ends the notice.
-   2. [ ] The next screen shows once, by key, click or timer.
-   3. [ ] A link in the notice opens it and does not skip.
-   4. [ ] e2e test: a key, and a click, skip the notice.
-   5. [ ] Docs: UC-01; `Frontend-tests.md` (`?nosplash`).
+   1. [x] Any key, or any mouse button, ends the notice.
+   2. [x] The next screen shows once, by key, click or timer.
+   3. [x] A link in the notice opens it and does not skip.
+   4. [x] e2e test: a key, and a click, skip the notice.
+   5. [x] Docs: UC-01; `Frontend-tests.md` (`?nosplash`).
 5. Decisions (owner request, 2026-12-04)
    1. L-01 still holds: the notice shows on every start.
    2. A link click opens the link only (House; revisit with the owner).
    3. A key held from before the notice showed does not skip (`repeat`).
 6. Done when:
    1. A key or a click on the notice shows the next screen at once.
+7. Fix (2026-12-04)
+   1. `Splash.tsx`: `keydown` and `pointerdown` on `window` end the notice.
+   2. A `doneRef` guard: `onDone` runs once, by key, click or timer.
+   3. A key with `e.repeat` does not skip (Decision 3).
+   4. Any mouse button skips: left, right, middle.
+   5. A `pointerdown` inside a link does not skip (Decision 2).
+   6. The link's click still calls `openExternal`.
+   7. The timer and both listeners go on unmount.
+   8. Fake bridge: `BrowserOpenURL` lists pages in `window.fakeBrowsed`.
+   9. e2e (`shell.spec.ts`): a key skips; the timer then keeps Settings.
+   10. e2e: a left, right and middle click each skip.
+   11. e2e: a link click and a repeat key: the menu only after 5 s.
+   12. The old splash test still waits the 5 s.
+   13. Docs: UC-01 5a, 5b, 5c.
+   14. Wiki: Client (Menu screens), First start, Frontend tests (`?nosplash`).
+8. Other places checked (5.26)
+   1. Other screen timers: `MainMenu` banner, LAN search; none makes the player wait.
+   2. `NoticeOverlay`: a server notice (N-20) with its own OK; unchanged.
+   3. `?nosplash`: unchanged; the e2e tests that use it are untouched.
+   4. Tests that open `/?fake` without it: only `shell.spec.ts`.
+   5. Those press no key or click before the menu, but the new tests.
+   6. `App.tsx` `showMenu`: no change; the guard is in `Splash`.
+   7. A `--diagnose` probe: `showMenu` still shows nothing then (ADR 035).
+   8. L-01 in `docs/ideas.md`: still holds (Decision 1); unchanged.
+9. Checks (2026-12-04)
+   1. The splash tests alone, both browsers: 12 of 12.
+   2. `make lint`: exit 0.
+   3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 732 passed, 22 skipped.

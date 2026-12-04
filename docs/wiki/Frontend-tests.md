@@ -53,7 +53,7 @@ Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBr
 URL flags, dev server only:
 
 * `?fake` — fake Wails bindings.
-* `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01); one test checks it.
+* `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01), and any key or mouse button skips it (19.251); `shell.spec.ts` checks both.
 * `?firstrun` — start without a nickname, as on the first start; otherwise the fake starts as "Player".
 * `?anim=off` — start with animations off (until the player changes the setting).
 * With `?fake`, `window.fourSouls.drop()` fails the connection as the network would, to test reconnecting.
