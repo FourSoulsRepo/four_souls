@@ -321,6 +321,46 @@ test('the game menu changes the settings at the table', async ({ browser }) => {
   await expect(table).toHaveClass(/mat-cathedral/);
 });
 
+// 19.252: Esc in the game menu goes one level up, as each level's Back
+// or Cancel does: the end question and the settings back to the menu,
+// nothing saved; the menu closed. The game goes on under it.
+test('Esc closes the game menu one level at a time (19.252)', async ({ browser }) => {
+  const [ida] = await startGame(browser, ['Ida', 'Jon']);
+  if (!ida) {
+    throw new Error('no pages');
+  }
+  const open = ida.getByRole('button', { name: tr('game_menu.button') });
+  const menu = ida.getByRole('dialog', { name: tr('game_menu.label') });
+  const title = menu.getByRole('heading', { name: tr('game_menu.title') });
+
+  // The menu: Esc closes it, as Cancel.
+  await open.click();
+  await expect(title).toBeVisible();
+  await ida.keyboard.press('Escape');
+  await expect(ida.getByRole('dialog')).toHaveCount(0);
+  await expect(open).toBeVisible();
+
+  // The host's end question: Esc is Back, the menu; the game goes on.
+  await open.click();
+  await menu.getByRole('button', { name: tr('game_menu.end') }).click();
+  await expect(menu.getByRole('heading', { name: tr('game_menu.end_title') })).toBeVisible();
+  await ida.keyboard.press('Escape');
+  await expect(title).toBeVisible();
+
+  // Settings: Esc is Back, the menu; a changed field is not saved.
+  await menu.getByRole('button', { name: tr('game_menu.settings') }).click();
+  const form = ida.getByRole('dialog', { name: tr('settings.title') });
+  await form.getByLabel(tr('settings.scale')).fill('150');
+  await ida.keyboard.press('Escape');
+  await expect(title).toBeVisible();
+  await expect(ida.locator('html')).toHaveCSS('font-size', '16px');
+  await ida.keyboard.press('Escape');
+  await expect(ida.getByRole('dialog')).toHaveCount(0);
+  await open.click();
+  await menu.getByRole('button', { name: tr('game_menu.settings') }).click();
+  await expect(form.getByLabel(tr('settings.scale'))).toHaveValue('100');
+});
+
 // 19.249: Esc on Settings is Back. It shows the menu and never saves
 // (the item's Decision 1), from a text field or a closed dropdown too.
 test('Esc on Settings goes back to the menu, unsaved (19.249)', async ({ page }) => {

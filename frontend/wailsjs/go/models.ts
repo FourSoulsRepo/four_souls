@@ -504,6 +504,24 @@ export namespace records {
 	        this.winners = source["winners"];
 	    }
 	}
+	export class Seat {
+	    seat: number;
+	    name: string;
+	    bot?: string;
+	    bot_n?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Seat(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.seat = source["seat"];
+	        this.name = source["name"];
+	        this.bot = source["bot"];
+	        this.bot_n = source["bot_n"];
+	    }
+	}
 	export class Entry {
 	    path: string;
 	    name: string;
@@ -550,24 +568,7 @@ export namespace records {
 		    return a;
 		}
 	}
-	export class Seat {
-	    seat: number;
-	    name: string;
-	    bot?: string;
-	    bot_n?: number;
 	
-	    static createFrom(source: any = {}) {
-	        return new Seat(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.seat = source["seat"];
-	        this.name = source["name"];
-	        this.bot = source["bot"];
-	        this.bot_n = source["bot_n"];
-	    }
-	}
 	export class Step {
 	    index: number;
 	    n: number;

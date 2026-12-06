@@ -61,7 +61,7 @@ This step never closes; new reports are appended.
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
-| AC | Keys: a screen ignores Esc               | Client     | 19.249                                                 | 1     |
+| AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
 Totals by system (241 items):
@@ -7905,3 +7905,67 @@ Totals by system (241 items):
    3. `make frontend e2e`: exit 0; Vitest 908 passed; e2e 732 passed, 22 skipped.
 10. Owner notes (2026-12-04)
    1. Owner marks 19.251 solved.
+
+### [x] 19.252 Game menu: Esc does not close it
+
+1. Goal: Esc in the game menu goes one level up, as on menu screens.
+2. Report (owner, 2026-12-06)
+   1. In a game, the player opens **Menu**; Esc does not close it.
+3. Cause (the code)
+   1. `GameMenu` has no Esc handler (19.249, checked place 10).
+   2. 19.249 Decision 3 left the in-game form without Esc.
+4. Tasks:
+   1. [x] `GameMenu`: Esc goes one level up.
+      1. Menu: closes it, as **Cancel**.
+      2. End game question: the menu, as **Back**.
+      3. Settings: the menu, as **Back**; nothing saved.
+   2. [x] Esc in the menu never reaches the table under it.
+      1. An aim or a hand card drag stays as it was.
+   3. [x] e2e test: each level; the action menu (no aim: Fix 11, 12).
+   4. [x] Check every in-game window for the same gap (5.26).
+   5. [x] Docs: UC-10, UC-35; wiki Client, Layers if needed.
+5. Decisions (owner request, 2026-12-06)
+   1. Replaces 19.249 Decision 3: the in-game form now takes Esc.
+   2. Esc does not open the menu: only closes (House; revisit with the owner).
+6. Done when:
+   1. Esc closes the open game menu, one level at a time.
+7. Fix (2026-12-06)
+   1. `GameMenu`: `onKeyDown` on its dialog, as `EndTurnQuestion` does.
+   2. Esc: settings or end question to the menu; the menu closed.
+   3. Esc never saves: the form's Back only shows the menu.
+   4. The open menu takes focus at every level (`tabIndex` -1).
+   5. So `useKey` (Esc of an aim, B, A, E, Space) leaves it alone.
+   6. Its Esc stops there: an action menu under it stays.
+   7. `Overlays.css`: no focus outline on the menu's backdrop.
+   8. `ActionMenu`: the menu and the ability dialog close on Esc (5.26).
+   9. e2e (`settings.spec.ts`): each level, and the scale not saved.
+   10. e2e (`table.spec.ts`, Bone test): Esc closes both; nothing picked.
+   11. While aiming, a click on **Menu** ends the aim; the menu stays shut.
+   12. So no aim can sit under the open menu; no aim test.
+   13. Docs: UC-10 6c, UC-13 2s, UC-35 2b.
+   14. Wiki: Client (game menu Settings, action menu).
+8. Other places checked (5.26)
+   1. Action menu and ability dialog: no Esc; fixed here.
+   2. End turn question: Esc already (`TurnActions`).
+   3. Aim and a lifted hand card: Esc already (`useKey`).
+   4. Prompts that send a cancel (mode dialog, put back): the game waits.
+   5. Esc there would send a move; left as they are (House).
+   6. Rollback vote Cancel: sends `cancel` to the server; left as it is.
+   7. Look dialog OK ends the look for the game; left as it is.
+   8. Connection lost, server notice: no level up; unchanged.
+   9. Replay: `ReplayBar` Esc leaves; it has no game menu.
+   10. Layers: unchanged; no new window.
+9. Checks (2026-12-06)
+   1. The new and changed tests alone, both browsers: 6 of 6.
+   2. `make lint`: exit 0; Vitest 912 passed.
+   3. `make frontend e2e`, run 1: the Vite server (Node 26.13) crashed.
+      1. V8 abort "Lazy deopt after a fast API call"; 582 failed after it.
+   4. Run 2: exit 2; 733 passed, 3 failed, 22 skipped.
+      1. `growth.spec` long-game check, chromium: timeout.
+      2. `hidden-effects.spec` Sibling Rivalry, chromium: no aim mark.
+      3. `start.spec` two Edens, webkit: timeout.
+   5. Those three alone, twice each, both browsers: 10 passed, 2 skipped.
+   6. Evidence kept outside the repo for both runs.
+10. Owner notes (2026-12-06)
+   1. Owner marks 19.252 solved.
+   2. Committed on the owner's word after Check 4's three failures.

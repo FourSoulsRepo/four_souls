@@ -16,6 +16,11 @@
   z-index: var(--z-game-menu);
 }
 
+/* It takes focus for its Esc (19.252); the box shows it is open. */
+.overlay.game-menu-overlay:focus {
+  outline: none;
+}
+
 .overlay-box {
   display: flex;
   flex-direction: column;

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import type { Action } from '../actions';
 import { t } from '../i18n';
+import { useEscape } from '../keys';
 import { useApp } from '../store';
 import { CardDialog, type CardLine } from './CardDialog';
 import './Actions.css';
 
 // ActionMenu lists what the selected card can do, next to the card
 // (7.7). A card with two or more abilities opens the ability dialog
-// instead (C-05). A click anywhere else closes either.
+// instead (C-05). A click anywhere else, or Esc (19.252), closes either.
 export function ActionMenu({ actions }: { actions: Map<number, Action[]> }) {
   const selected = useApp((s) => s.selected);
   const select = useApp((s) => s.select);
@@ -26,6 +27,7 @@ export function ActionMenu({ actions }: { actions: Map<number, Action[]> }) {
 
 function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
+  useEscape(onClose);
   // Place the menu above the card, read once when it opens.
   const [at] = useState(() => {
     const r = document.querySelector(`[data-zone="obj-${String(id)}"]`)?.getBoundingClientRect();
@@ -66,6 +68,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
 // on the list, greyed, so the card reads in full.
 function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
+  useEscape(onClose);
   const card = useApp((s) =>
     s.game?.view.players.flatMap((p) => [p.character, ...(p.in_play ?? [])]).find((c) => c.id === id),
   );

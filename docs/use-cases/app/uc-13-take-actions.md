@@ -229,6 +229,8 @@
   * Mutant Spider's pick of one of its dice looks the same.
   * An amount (Jar of Flies, Mini Mush) stays a button.
   * Without the private images: plain dice with the number.
+* **2s. Esc (19.252):** closes the action menu (2a) or the ability dialog (2d).
+  * The same as **Cancel**; nothing is sent.
 
 ## Postconditions
 

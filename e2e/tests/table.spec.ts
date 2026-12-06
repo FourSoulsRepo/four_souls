@@ -586,10 +586,37 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   await expect(last).toBeDisabled();
   await shot(page, 'ability-dialog');
 
+  // Esc closes it as Cancel does, nothing picked (19.252).
+  const bone = page.getByRole('group', { name: tr('table.your_items') }).locator('[data-zone="obj-9001"]');
+  const picked = () => page.evaluate(() => (window as unknown as { picked?: { objects?: number[]; choice?: number } }).picked);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await picked()).toBeUndefined();
+  await bone.click();
+  await expect(dialog).toBeVisible();
+
   await dialog.getByRole('button', { name: /Remove 2 counters/ }).click();
   await expect(dialog).toBeHidden();
-  const picked = await page.evaluate(() => (window as unknown as { picked?: { objects?: number[]; choice?: number } }).picked);
-  expect(picked).toMatchObject({ kind: 7, objects: [9001], choice: 2 });
+  expect(await picked()).toMatchObject({ kind: 7, objects: [9001], choice: 2 });
+
+  // With one line left to use, the card opens the small action menu;
+  // Esc closes it too, nothing picked (19.252).
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      fourSouls: { store: { getState: () => { game: { allowed: unknown[] } }; setState: (s: object) => void } };
+      picked?: unknown;
+    };
+    const { store } = w.fourSouls;
+    const { game } = store.getState();
+    w.picked = undefined;
+    store.setState({ game: { ...game, allowed: game.allowed.slice(0, 1) } });
+  });
+  await bone.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  expect(await picked()).toBeUndefined();
 });
 
 test('souls show as crystals left of the character; a gained soul fills one more (15.39)', async ({ browser }) => {

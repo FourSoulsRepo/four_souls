@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { SettingsForm } from '../screens/SettingsScreen';
 import { useApp } from '../store';
@@ -6,7 +6,9 @@ import './Overlays.css';
 
 // GameMenu is the in-game menu: the host may save the game to continue
 // later (N-11), or end it for everyone after a confirm step (19.84);
-// anyone may leave or change the settings (ST-11, 18.19).
+// anyone may leave or change the settings (ST-11, 18.19). Esc goes one
+// level up: settings or the end question back to the menu, the menu
+// closed (19.252).
 export function GameMenu({ host }: { host: boolean }) {
   const saveGame = useApp((s) => s.saveGame);
   const endGame = useApp((s) => s.endGame);
@@ -15,6 +17,30 @@ export function GameMenu({ host }: { host: boolean }) {
   const [ending, setEnding] = useState(false);
   const [settings, setSettings] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Focus stays in the open menu, at every level: its keys are its own,
+  // and the table's (an aim's Esc, B, A, E) leave a dialog alone (19.252).
+  useEffect(() => {
+    if (open && !boxRef.current?.contains(document.activeElement)) {
+      boxRef.current?.focus();
+    }
+  }, [open, settings, ending]);
+  // up is Esc: the same as that level's Back or Cancel, nothing saved.
+  // It stops here: a card's action menu under it stays open.
+  const up = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.repeat) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (settings) {
+      setSettings(false);
+    } else if (ending) {
+      setEnding(false);
+    } else {
+      setOpen(false);
+    }
+  };
   // The right column's seat name keeps clear of this button by its width
   // (Table.css, --game-menu-width), which a translation changes (19.200).
   // The last width stays while the menu is open.
@@ -50,7 +76,7 @@ export function GameMenu({ host }: { host: boolean }) {
   }
   if (settings) {
     return (
-      <div className="overlay game-menu-overlay" role="dialog" aria-label={t('settings.title')}>
+      <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('settings.title')}>
         <div className="screen game-settings">
           <h2>{t('settings.title')}</h2>
           <SettingsForm
@@ -65,7 +91,7 @@ export function GameMenu({ host }: { host: boolean }) {
   }
   if (ending) {
     return (
-      <div className="overlay game-menu-overlay" role="dialog" aria-label={t('game_menu.label')}>
+      <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('game_menu.label')}>
         <div className="overlay-box">
           <h2>{t('game_menu.end_title')}</h2>
           <p className="muted">{t('game_menu.end_hint')}</p>
@@ -95,7 +121,7 @@ export function GameMenu({ host }: { host: boolean }) {
     );
   }
   return (
-    <div className="overlay game-menu-overlay" role="dialog" aria-label={t('game_menu.label')}>
+    <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('game_menu.label')}>
       <div className="overlay-box">
         <h2>{t('game_menu.title')}</h2>
         {host && <p className="muted">{t('game_menu.save_hint')}</p>}

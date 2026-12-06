@@ -66,7 +66,10 @@
   * Nothing is saved; typed changes are dropped.
   * Also from a text field or a closed dropdown.
   * An open dropdown takes Esc itself and only closes.
-  * The in-game form (1b) takes no Esc of its own.
+  * The in-game form (1b): see 6c.
+* **6c. Esc in a game (19.252):** the same as **Back**: the game menu.
+  * Nothing is saved; typed changes are dropped.
+  * A second Esc closes the game menu; the game goes on.
 
 ## Postconditions
 

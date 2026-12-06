@@ -24,6 +24,8 @@
   * Within 30 minutes; after that they just see the game list.
 * **1b. On the app's own server:** the server keeps running.
   * The host stays on its game list and may start a new game.
+* **2b. Esc (19.252):** the same as Back, as in 2a.
+  * Esc in the menu itself closes it, as **Cancel**; the game goes on.
 
 ## Postconditions
 

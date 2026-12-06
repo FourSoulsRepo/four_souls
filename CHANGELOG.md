@@ -6,6 +6,12 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.6.8 - 2026-12-06
+
+- Esc closes the in-game menu: from its Settings or the End game question it goes back to the menu first, never saving.
+- Esc also closes a card's action menu and its abilities dialog, as Cancel does.
+- Rules engine 0.5.12.
+
 ## 0.6.7 - 2026-12-04
 
 - A dedicated server's address opened in a browser shows a help page: where to download the game and the address to type under **Play → Online**. English or Russian, by the browser's language.
