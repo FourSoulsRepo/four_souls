@@ -24,7 +24,7 @@ const names = {
   card: (ref: string) => ref.toUpperCase(),
 };
 
-const none: Actions = { buttons: [], turn: {}, cards: new Map(), blocked: new Map(), choice: null, discard: null, order: null, throw: null };
+const none: Actions = { buttons: [], turn: {}, cards: new Map(), blocked: new Map(), choice: null, discard: null, order: null, throw: null, give: [] };
 const intent = (kind: number): Intent => ({ player: 0, kind });
 
 const loot: StackItem = {
@@ -74,6 +74,14 @@ describe('promptBanner', () => {
     const throwing = at({ kind: PromptKind.throw, player: 0, text: { key: 'event.attack_roll' } });
     expect(banner(throwing, 0)).toMatchObject({ kind: 'throw', title: 'Throw the dice', hint: 'For the attack roll' });
     expect(banner(throwing, 1)?.hint).toBe('Throw the dice for the attack roll');
+  });
+
+  it('tells an offer of ¢ from each side (ADR 041, item 7.5)', () => {
+    const gift = { ...view, waiting: { kind: PromptKind.choose, player: 1, purpose: Purpose.gift, text: { key: 'prompt.gift', args: { player: { player: 0 }, n: 3 } } } };
+    expect(banner(gift, 1)).toMatchObject({ kind: 'choose', mine: true, title: 'Ann offers you 3¢. Accept?' });
+    expect(banner(gift, 0)).toMatchObject({ mine: false, title: 'Waiting for Bo', hint: 'Answering your offer of 3¢' });
+    expect(banner(gift, 2)).toMatchObject({ mine: false, title: 'Waiting for Bo', hint: "Answering Ann's offer of 3¢" });
+    expect(stackPrompt(banner(gift, 0), names)).toBe('Bo: Answering your offer of 3¢');
   });
 
   it("says the player's own aim, and how to cancel it", () => {

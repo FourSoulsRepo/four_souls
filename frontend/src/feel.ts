@@ -515,6 +515,17 @@ export const feel = {
     times: [0, 0.2, 0.8, 1],
     longTimes: [0, 0.1, 0.9, 1],
   },
+  // give: cents given to another player (28.4, ADR 041): up to coins
+  // coins leave the giver's counter gap seconds apart; each flies in
+  // fly seconds on an arc lift px high. The whole effect takes time.
+  give: {
+    time: 1.5,
+    coins: 5,
+    gap: 0.09,
+    fly: 0.6,
+    lift: 60,
+    curve: curves.cubicInOut,
+  },
 } as const;
 
 export type HitSize = 1 | 2 | 3;

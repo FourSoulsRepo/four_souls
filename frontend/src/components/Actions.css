@@ -1408,3 +1408,117 @@
   min-width: 8.75rem;
   font-size: 1.125rem;
 }
+
+/* Give ¢ (28.4, ADR 041): a small paper button under the own coins,
+   and its dialog in the ability dialog's frame. */
+.give-cents {
+  padding: 0.125rem 0.625rem 0.0625rem;
+  border: 0.125rem solid #1d120a;
+  border-radius: 0.875rem 1rem 0.9375rem 0.8125rem / 0.8125rem 0.9375rem 1rem 0.875rem;
+  font-family: var(--font-game);
+  font-size: 0.875rem;
+  color: #1d120a;
+  background: linear-gradient(#ffe7a8, #e3b75a);
+  box-shadow: 0 0.125rem 0 #1d120a;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.give-cents:enabled:hover {
+  translate: 0 -1px;
+  box-shadow: 0 0.1875rem 0 #1d120a;
+}
+
+.give-cents:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.give-dialog {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  min-width: 18rem;
+  margin: 0;
+  color: var(--fg);
+}
+
+.give-dialog h2 {
+  margin: 0;
+  font-family: var(--font-game);
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: #f7de8f;
+  -webkit-text-stroke: 0.1875rem #1d120a;
+  paint-order: stroke fill;
+  rotate: -1.5deg;
+}
+
+.give-to {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.give-amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffd27a;
+}
+
+.give-amount input {
+  width: 4.5rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 0.375rem;
+  font: inherit;
+  text-align: center;
+  color: inherit;
+  background: rgb(0 0 0 / 35%);
+}
+
+.give-amount button {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--fg);
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.give-amount button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.give-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 75%);
+}
+
+.give-confirm {
+  padding: 0.375rem 1.125rem 0.25rem;
+  border: 0.1875rem solid #1d120a;
+  border-radius: 1.25rem 1.625rem 1.375rem 1.125rem / 1.125rem 1.375rem 1.625rem 1.25rem;
+  font-family: var(--font-game);
+  font-size: 1.125rem;
+  color: #1d120a;
+  background: linear-gradient(#ffe7a8, #e3b75a);
+  box-shadow: 0 0.1875rem 0 #1d120a;
+  rotate: -1deg;
+  cursor: pointer;
+}

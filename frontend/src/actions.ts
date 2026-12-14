@@ -16,6 +16,7 @@ export const IntentKind = {
   activate: 7,
   order: 8,
   throw: 9,
+  give: 10,
 } as const;
 
 export const PromptKind = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
@@ -131,7 +132,7 @@ export interface Choice {
 
 // Purpose.purchase: a "deck" option means the treasure deck, otherwise
 // the monster deck.
-export const Purpose = { attackTarget: 1, monsterSlot: 2, penaltyItem: 3, penaltyLoot: 4, purchase: 5, target: 6, triggerOrder: 7, mode: 8, answer: 9, startingItem: 10 } as const;
+export const Purpose = { attackTarget: 1, monsterSlot: 2, penaltyItem: 3, penaltyLoot: 4, purchase: 5, target: 6, triggerOrder: 7, mode: 8, answer: 9, startingItem: 10, gift: 21 } as const;
 
 export interface Actions {
   // buttons are the actions that need no card: pass.
@@ -150,6 +151,9 @@ export interface Actions {
   order: { title: string; intent: Intent } | null;
   // throw throws the die of a roll (15.61); the prompt's text names it.
   throw: { label: string; intent: Intent } | null;
+  // give are the offers of ¢ the player may make (ADR 041, item 4): one
+  // per other player, amount all their ¢; send 1 to that.
+  give: Intent[];
 }
 
 // TurnActions are the declare intents and ending the turn, when allowed.
@@ -204,6 +208,7 @@ export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []):
     discard: null,
     order: null,
     throw: null,
+    give: [],
   };
   const allowed = u.allowed ?? [];
   const abilities = new Map<number, number>();
@@ -251,9 +256,14 @@ export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []):
       out.order = { title: choiceTitle(u.view.waiting, names), intent: a };
     } else if (a.kind === IntentKind.throw) {
       out.throw = { label: say(u.view.waiting.text, names), intent: a };
+    } else if (a.kind === IntentKind.give && (a.amount ?? 0) > 0) {
+      out.give.push(a);
     }
   }
-  if (out.turn.endTurn && allowed.every((a) => a.kind === IntentKind.endTurn || a.kind === IntentKind.pass)) {
+  // An offer of ¢ is no play left: it never holds up the turn (ADR 041,
+  // item 4.2), so End turn still glows with ¢ in hand.
+  const idle = (a: Intent) => a.kind === IntentKind.endTurn || a.kind === IntentKind.pass || a.kind === IntentKind.give;
+  if (out.turn.endTurn && allowed.every(idle)) {
     out.turn.idle = true;
   } else if (out.turn.endTurn) {
     out.turn.left = [...leftLabels()].filter(([kind]) => allowed.some((a) => a.kind === kind)).map(([, label]) => label);
@@ -381,6 +391,13 @@ function triggerLabel(m?: Msg): { card: string; line: string } | undefined {
 // orderIntent puts the cards back in the given order, top first.
 export function orderIntent(base: Intent, top: number[]): Intent {
   return { ...base, objects: top };
+}
+
+// giveIntent is an offer's template with the amount to send (ADR 041,
+// item 4.1): from 1 to the template's amount, all the giver's ¢.
+export function giveIntent(offer: Intent, amount: number): Intent {
+  const most = offer.amount ?? 0;
+  return { ...offer, amount: Math.max(1, Math.min(most, Math.round(amount))) };
 }
 
 // discardIntent is the discard of exactly the chosen hand cards.

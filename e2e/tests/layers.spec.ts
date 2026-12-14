@@ -7,6 +7,7 @@ import { startGame } from './game';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { tr, trRe } from './locale';
+import { activePage, click, Intent, may, until } from './turn';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -310,4 +311,20 @@ test('the band of a card under an item shows over the board; the item over its b
   // The item lies on its own band.
   expect(await onTop(holder.locator(':scope > .card'), band)).toBe(true);
   await shot(page, 'layers-under-board');
+});
+
+test('the Give ¢ dialog covers the hand and the Menu button (28.4)', async ({ browser }) => {
+  const pages = await startGame(browser, ['Gil', 'Hal'], { url: fast() });
+  const giver = await activePage(pages, click);
+  await until(giver, may(Intent.give));
+  await click(giver, giver.getByRole('button', { name: tr('give.button'), exact: true }));
+  const dialog = giver.getByRole('dialog', { name: tr('give.title') });
+  await expect(dialog).toBeVisible();
+  // The player opened it on purpose: its backdrop is over the table, the
+  // hand and the Menu button, as the ability dialog's (the menu layer).
+  const backdrop = giver.locator('.action-backdrop').filter({ has: dialog });
+  const hand = giver.getByRole('group', { name: tr('table.your_hand') }).locator('.card').first();
+  expect(await onTop(backdrop, hand)).toBe(true);
+  expect(await onTop(backdrop, giver.getByRole('button', { name: tr('game_menu.button') }))).toBe(true);
+  await shot(giver, 'layers-give');
 });

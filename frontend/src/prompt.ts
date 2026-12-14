@@ -52,7 +52,27 @@ export function promptBanner(
     const hint = ask.kind === 'turn' ? (mustAttackLine(view, n) ?? turnHint(actions)) : tablePick(actions.choice) ? t('banner.pick_table') : ask.hint;
     return { kind: ask.kind, mine: true, player: w.player, title: ask.title, ...(hint ? { hint } : {}) };
   }
-  return { kind: ask.kind, mine: false, player: w.player, title: t('banner.waiting_for', { player: n.player(w.player) }), hint: ask.other };
+  // An offer of ¢ is told from each side: the question says "you" only
+  // to its receiver (ADR 041, item 7.5).
+  const gift = giftOffer(view);
+  const other = !gift
+    ? ask.other
+    : gift.from === you
+      ? t('banner.gift_yours', { n: gift.n })
+      : t('banner.gift_other', { player: n.player(gift.from), n: gift.n });
+  return { kind: ask.kind, mine: false, player: w.player, title: t('banner.waiting_for', { player: n.player(w.player) }), hint: other };
+}
+
+// giftOffer is the open offer of ¢ (ADR 041): the giver and the ¢, from
+// the receiver's question; null when none is asked.
+export function giftOffer(view: GameView): { from: number; n: number } | null {
+  const w = view.waiting;
+  if (w.kind !== PromptKind.choose || w.purpose !== Purpose.gift) {
+    return null;
+  }
+  const from = w.text?.args?.player;
+  const n = w.text?.args?.n;
+  return typeof from === 'object' && 'player' in from && typeof n === 'number' ? { from: from.player, n } : null;
 }
 
 // asked is the prompt in words: title and hint for the asked player,

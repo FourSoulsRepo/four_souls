@@ -14,6 +14,7 @@ import { PlayerArea } from '../components/PlayerArea';
 import { PresenceLayer, PresenceSender } from '../components/Presence';
 import { HistoryPanel, TurnBadge } from '../components/InfoPanels';
 import { GameMenu } from '../components/GameMenu';
+import { GiveButton, GiveDialog } from '../components/GiveCents';
 import { HistoryStrip } from '../components/HistoryStrip';
 import { EndOverlay, LostOverlay, PauseOverlay, ReconnectBadge } from '../components/Overlays';
 import { ReplayBar } from '../components/ReplayBar';
@@ -33,7 +34,7 @@ import { seatPositions } from '../table';
 import '../components/Table.css';
 import './screens.css';
 
-const noActions: Actions = { buttons: [], turn: {}, cards: new Map(), blocked: new Map(), choice: null, discard: null, order: null, throw: null };
+const noActions: Actions = { buttons: [], turn: {}, cards: new Map(), blocked: new Map(), choice: null, discard: null, order: null, throw: null, give: [] };
 
 // GameScreen is the game table (7.5), drawn from the update on screen.
 // A record plays on it too (10.2): the seat it is seen from sits at the
@@ -110,6 +111,8 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   const takeAimed = useApp((s) => s.takeAimed);
   // The full history opens from the strip; the stack has its room (15.22).
   const [historyOpen, setHistoryOpen] = useState(false);
+  // The step the Give ¢ dialog was opened at (28.4): a new step closes it.
+  const [givingAt, setGivingAt] = useState<number | null>(null);
   // The player acts only on the latest state, and once per step. While
   // waiting, buttons stay but are disabled, so they do not blink. A
   // Soft rollback vote holds the game (ADR 020, item 5.8).
@@ -232,6 +235,16 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
               nextAttack={nextAttack}
               winSouls={view.win_souls ?? 0}
               ui={ui}
+              give={
+                p.id === you && !replaying && actions.give.length > 0 ? (
+                  <GiveButton
+                    disabled={!canAct}
+                    onOpen={() => {
+                      setGivingAt(game.step);
+                    }}
+                  />
+                ) : undefined
+              }
               tools={
                 p.id === you && !view.over && started && !replaying ? (
                   <TurnActions
@@ -309,6 +322,15 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
         wait={waitTurn(view, viewer, game.wait_turn ?? false)}
       />
       <ActionMenu actions={offered.cards} />
+      {givingAt === game.step && offered.give.length > 0 && (
+        <GiveDialog
+          offers={offered.give}
+          name={name}
+          onClose={() => {
+            setGivingAt(null);
+          }}
+        />
+      )}
       {canAct && <AimLayer />}
       {attackTargets && attacker !== undefined && <AttackAim source={attacker} targets={attackTargets} />}
       {!replaying && <DropLayer you={you} />}

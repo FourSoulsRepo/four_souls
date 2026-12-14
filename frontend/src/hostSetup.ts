@@ -28,6 +28,9 @@ export interface HostSetup {
   // e.g. 'krampus' and 'hard'; '': not set yet.
   challenge: string;
   difficulty: string;
+  // no_give_cents: players may not give ¢ (ADR 041, item 1.6); an
+  // older settings file loads giving on.
+  no_give_cents: boolean;
 }
 
 // noHostSetup is the setup before the first host.
@@ -46,6 +49,7 @@ export const noHostSetup: HostSetup = {
   mode: '',
   challenge: '',
   difficulty: '',
+  no_give_cents: false,
 };
 
 // ChallengeChoice is a challenge the host screen offers, with its
@@ -78,8 +82,8 @@ export const challengeSeats = 2;
 
 // createOptions are the create message's options (GS-10, ADR 028).
 // The simple setup sends none, unless it is a challenge: the challenge
-// and difficulty always go. A challenge sends no bonus souls choice:
-// the server plays it without them. The room deck goes only with rooms
+// and difficulty always go. A challenge sends no bonus souls and no
+// giving choice: the server plays it without them (R-COOP-06). The room deck goes only with rooms
 // in the sets (R-SETUP-16).
 export function createOptions(detailed: boolean, options: Options, rooms: boolean, challenge: ChallengePick | null): Options | undefined {
   const sent: Options | undefined = detailed ? { ...options, room_deck: rooms && !!options.room_deck } : undefined;
@@ -88,5 +92,6 @@ export function createOptions(detailed: boolean, options: Options, rooms: boolea
   }
   const out: Options = { ...sent, challenge: challenge.challenge, difficulty: challenge.difficulty };
   delete out.no_bonus_souls;
+  delete out.no_give_cents;
   return out;
 }

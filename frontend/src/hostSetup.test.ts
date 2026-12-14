@@ -3,7 +3,7 @@ import { createOptions, pickChallenge, type ChallengeChoice } from './hostSetup'
 import type { Options } from './protocol';
 
 const krampus: ChallengeChoice = { id: 'krampus', difficulties: ['normal', 'hard', 'ultra'] };
-const detailed: Options = { picking: 'random', draft_size: 3, response_timer: 90, no_bonus_souls: true, room_deck: true };
+const detailed: Options = { picking: 'random', draft_size: 3, response_timer: 90, no_bonus_souls: true, no_give_cents: true, room_deck: true };
 
 describe('pickChallenge', () => {
   it('keeps the remembered challenge and difficulty', () => {
@@ -31,9 +31,10 @@ describe('createOptions', () => {
   it('sends a challenge from the simple setup too', () => {
     expect(createOptions(false, detailed, true, { challenge: 'krampus', difficulty: 'hard' })).toEqual({ challenge: 'krampus', difficulty: 'hard' });
   });
-  it('sends a challenge with the detailed options, without bonus souls', () => {
+  it('sends a challenge with the detailed options, without bonus souls or giving', () => {
     const got = createOptions(true, detailed, true, { challenge: 'krampus', difficulty: 'ultra' });
     expect(got).toEqual({ picking: 'random', draft_size: 3, response_timer: 90, room_deck: true, challenge: 'krampus', difficulty: 'ultra' });
     expect(got).not.toHaveProperty('no_bonus_souls');
+    expect(got).not.toHaveProperty('no_give_cents');
   });
 });

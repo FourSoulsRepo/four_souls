@@ -39,6 +39,11 @@
     2. Characters and seats: picking, characters offered, random seats.
     3. Cards: bonus souls, deck ratios, room deck.
     4. Turns and undo: response timer, rollback.
+19. Giving ¢ (ADR 041): a check box "Giving ¢", on by default (UC-53).
+    1. In "Turns and undo", above the response timer.
+    2. A challenge: off and locked; the server forces it (R-COOP-06).
+    3. The host screen remembers it.
+    4. Off: the setup line says "no giving ¢".
 
 ## Alternative scenarios and errors
 

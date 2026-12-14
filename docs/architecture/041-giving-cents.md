@@ -87,7 +87,7 @@ Use option 1.
    2. The receiver answers it with a `choose` move.
    3. Situation files set the option in `game`; off when missing.
 7. Client
-   1. Detailed setup: "Players may give ¢", on by default.
+   1. Detailed setup: "Giving ¢", on by default.
       1. Off and disabled for a challenge.
    2. A "Give ¢" button by your ¢ when `Allowed` has a give.
    3. A dialog: the player, the amount, confirm.

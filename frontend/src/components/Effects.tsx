@@ -134,6 +134,8 @@ function Effect({ playing }: { playing: Playing }) {
       return <Draw from={effect.from} to={effect.to} card={effect.card} own={effect.own} pace={effect.pace} playing={playing} />;
     case 'steal':
       return <Steal from={effect.from} to={effect.to} amount={effect.amount} playing={playing} />;
+    case 'give':
+      return <Give from={effect.from} to={effect.to} amount={effect.amount} playing={playing} />;
     case 'popup':
       return <Popup at={effect.at} text={effect.text} tone={effect.tone} playing={playing} />;
     case 'dice':
@@ -750,6 +752,65 @@ function Steal({ from, to, amount, playing }: { from: string[]; to: string[]; am
         onAnimationComplete={playing.done}
       >
         {t('effect.stolen', { n: amount })}
+      </motion.div>
+    </>
+  );
+}
+
+// Give shows cents given to another player (28.4, ADR 041): "−N¢"
+// rises on the giver's coins, up to feel.give.coins coins fly one after
+// another to the receiver's, and "+N¢" rises there as the last lands.
+// Both coin counters are found the same way, the own big one and an
+// opponent's small one (coinAt).
+function Give({ from, to, amount, playing }: { from: string[]; to: string[]; amount: number; playing: Playing }) {
+  const [path] = useState(() => ({ a: coinAt(from), b: coinAt(to) }));
+  useSkip(!path.a || !path.b, playing.done);
+  if (!path.a || !path.b) {
+    return null;
+  }
+  const { a, b } = path;
+  const { time, coins, gap, fly, lift, curve } = feel.give;
+  const n = Math.min(amount, coins);
+  const total = time * playing.scale;
+  // The receiver's text shows as the last coin lands.
+  const landed = Math.min(0.9, ((n - 1) * gap + fly) / time);
+  return (
+    <>
+      {/* anim: popup */}
+      <motion.div
+        className="effect-popup effect-bad"
+        style={{ left: a.x, top: a.y }}
+        initial={{ opacity: 0, y: 0 }}
+        animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
+        transition={{ duration: 0.8 * playing.scale }}
+      >
+        −{amount}¢
+      </motion.div>
+      {Array.from({ length: n }, (_, i) => (
+        // anim: gift-coins
+        <motion.div
+          // A coin's place in the row never changes.
+          key={i}
+          className="effect-coin"
+          style={{ left: a.x, top: a.y }}
+          initial={{ x: 0, y: 0, scale: 1, opacity: 0 }}
+          animate={{ x: [0, (b.x - a.x) / 2, b.x - a.x], y: [0, (b.y - a.y) / 2 - lift, b.y - a.y], scale: [1, 1.5, 1], opacity: [1, 1, 0] }}
+          transition={{ duration: fly * playing.scale, delay: i * gap * playing.scale, ease: bezier(curve), opacity: { duration: fly * playing.scale, delay: i * gap * playing.scale, times: [0, 0.9, 1] } }}
+          data-testid="gift-coin"
+        >
+          <Coin />
+        </motion.div>
+      ))}
+      {/* anim: popup */}
+      <motion.div
+        className="effect-popup effect-good"
+        style={{ left: b.x, top: b.y }}
+        initial={{ opacity: 0, y: 0 }}
+        animate={{ opacity: [0, 0, 1, 1, 0], y: [0, 0, -12, -24, -32] }}
+        transition={{ duration: total, times: [0, landed, landed + 0.05, 0.9, 1] }}
+        onAnimationComplete={playing.done}
+      >
+        +{amount}¢
       </motion.div>
     </>
   );

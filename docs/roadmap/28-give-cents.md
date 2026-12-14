@@ -130,7 +130,7 @@ Order: 28.1 to 28.5.
    13. Fix: the fast update encoder dropped `amount` from `allowed`.
        1. `server_load` sent offers of 0¢; found by `make test`.
 
-### [ ] 28.4 Client
+### [x] 28.4 Client
 
 1. Goal: players give ¢ on the table.
 2. Tasks:
@@ -149,6 +149,19 @@ Order: 28.1 to 28.5.
    1. e2e: an offer accepted and one declined; the ¢ match.
    2. e2e: the button is hidden with the option off.
    3. Screenshots: host option, dialog, receiver prompt.
+4. Result (2026-12-14)
+   1. Host: "Giving ¢" in "Turns and undo"; saved; locked off in a challenge.
+      1. Not "Players may give ¢": it clashed with the Players field's label.
+   2. `Actions.give` lists the offers; they keep End turn idle.
+   3. `GiveCents.tsx`: the button under the own coins and its dialog.
+   4. The dialog uses the `menu` layer; a `layers.spec.ts` test.
+   5. The receiver's question is the plain choice dialog.
+   6. Banner for the others: "Answering your offer of 2¢" (`giftOffer`).
+   7. `gave_cents` plays `gift-coins`, also for cards that give ¢.
+   8. A decline pops "Declined"; history lines for offer and decline.
+   9. English and Russian texts, the 28.2 keys too.
+   10. UC-53; UC-05 item 19; wiki `Client.md`, `Animations.md`, `Layers.md`.
+   11. e2e: `give.spec.ts`; Vitest for actions, prompt, history, lobby, host setup.
 
 ### [ ] 28.5 Whole games and docs
 

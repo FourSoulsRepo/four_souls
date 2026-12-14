@@ -4,6 +4,7 @@ import {
   actionsFor,
   aimedOption,
   endTurnLook,
+  giveIntent,
   IntentKind,
   modeLines,
   orderIntent,
@@ -105,6 +106,21 @@ describe('actionsFor', () => {
     expect(a.buttons.map((b) => b.label)).toEqual(['Pass']);
     expect(a.turn.idle).toBe(true);
     expect(a.turn.left).toBeUndefined();
+  });
+
+  it('lists the offers of ¢; they keep the turn idle (ADR 041, item 4)', () => {
+    const a = actionsFor(
+      update({}, [
+        { player: 0, kind: IntentKind.pass },
+        { player: 0, kind: IntentKind.endTurn },
+        { player: 0, kind: IntentKind.give, choice: 1, amount: 3 },
+        { player: 0, kind: IntentKind.give, choice: 2, amount: 3 },
+      ]),
+      names,
+    );
+    expect(a.give.map((g) => g.choice)).toEqual([1, 2]);
+    expect(a.turn.idle).toBe(true);
+    expect(a.cards.size).toBe(0);
   });
 
   it('lists what is left before ending the turn (V-46)', () => {
@@ -484,5 +500,14 @@ describe('dice options', () => {
   it('keeps an amount a button', () => {
     const o = choice([m('ask.number', { n: 2 }), m('ask.no')])?.options;
     expect(o?.map((x) => x.dice)).toEqual([undefined, undefined]);
+  });
+});
+
+describe('giveIntent', () => {
+  it('sends from 1 to all the giver has (R-BARTER-05)', () => {
+    const offer = { player: 0, kind: IntentKind.give, choice: 2, amount: 6 };
+    expect(giveIntent(offer, 4)).toEqual({ ...offer, amount: 4 });
+    expect(giveIntent(offer, 0)).toEqual({ ...offer, amount: 1 });
+    expect(giveIntent(offer, 9)).toEqual({ ...offer, amount: 6 });
   });
 });
