@@ -42,6 +42,18 @@ describe('records', () => {
     expect(entryLine({ ...entry, finished: false, steps: 1 })).toBe('Unfinished · 1 step');
   });
 
+  it('names the winning team of a 2 vs 2 game, or a tie (ADR 040)', () => {
+    const players = ['Ann', 'Bo', 'Cid', 'Dee'].map((name, seat) => ({ seat, name }));
+    const team: RecordEntry = { ...entry, players, teams: [0, 1, 0, 1], winners: [1, 3] };
+    // R-WIN-07: Bo's win is Team B's, Dee's too.
+    expect(resultText(true, ['Bo', 'Dee'], { team: 1, seats: [1, 3] })).toBe('Won by Team B: Bo, Dee');
+    expect(entryLine(team)).toBe('Won by Team B: Bo, Dee · 840 steps');
+    // R-WIN-03: players of both teams won at once.
+    expect(resultText(true, ['Ann', 'Bo', 'Cid', 'Dee'], 'tie')).toBe('A tie: Ann, Bo, Cid, Dee');
+    expect(entryLine({ ...team, winners: [0, 1, 2, 3] })).toBe('A tie: Ann, Bo, Cid, Dee · 840 steps');
+    expect(entryLine({ ...team, finished: false, winners: [] })).toBe('Unfinished · 840 steps');
+  });
+
   it('names a bot as the game did, with its level (19.216)', () => {
     const bots: RecordEntry = { ...entry, players: [{ seat: 0, name: 'Ann' }, { seat: 1, name: 'Bot 1', bot: 'hard', bot_n: 1 }] };
     expect(recordTitle(bots)).toContain('Ann, Bot 1 (Hard)');

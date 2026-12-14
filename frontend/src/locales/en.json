@@ -3607,6 +3607,14 @@
     "text": "Saved to {path}",
     "note": "Game over dialog: status after saving the record. path: the file."
   },
+  "over.team_wins": {
+    "text": "{team} wins: {first} and {second}!",
+    "note": "Game over dialog title of a 2 vs 2 game, for the other team: the team that won and both its players. team: table.team_a or table.team_b; first, second: the players."
+  },
+  "over.tie": {
+    "text": "A tie: both teams win!",
+    "note": "Game over dialog title of a 2 vs 2 game: players of both teams won at once, so all four tie."
+  },
   "over.title": {
     "text": "Game over",
     "note": "Game over dialog: title with no winner, and its screen-reader name."
@@ -3622,6 +3630,10 @@
   "over.you_win": {
     "text": "You win!",
     "note": "Game over dialog title: the viewer won."
+  },
+  "over.you_win_with": {
+    "text": "You win with {player}!",
+    "note": "Game over dialog title of a 2 vs 2 game: the viewer's team won. player: the viewer's teammate."
   },
   "pause.kick": {
     "text": "Go on without them",
@@ -3797,6 +3809,14 @@
       "other": "{n} steps"
     },
     "note": "Records screen: how long a saved match is, in game steps (moves). n: the count."
+  },
+  "records.team_tie": {
+    "text": "A tie: {players}",
+    "note": "Records screen: a saved 2 vs 2 match where both teams won at once. players: all four, 'Ann, Bo, Cid, Dee'."
+  },
+  "records.team_won": {
+    "text": "Won by {team}: {players}",
+    "note": "Records screen: how a saved 2 vs 2 match ended. team: table.team_a or table.team_b; players: its two players, 'Ann, Bo'."
   },
   "records.title": {
     "text": "{date} · {players}",
@@ -4197,6 +4217,10 @@
   "replay.seat_pick": {
     "text": "Watch from {player}'s seat",
     "note": "Replay: tooltip of a player's character card; a click turns the table so that player sits at the bottom. player: a player's name."
+  },
+  "replay.seat_team": {
+    "text": "Seen from {player} · {team}",
+    "note": "Replay bar of a 2 vs 2 game: whose seat the table is seen from, and that player's team. player: a player's name; team: table.team_a or table.team_b."
   },
   "replay.show": {
     "text": "Show the controls",
@@ -6437,6 +6461,18 @@
       "other": "Souls: {souls} of {n}"
     },
     "note": "Game table: tooltip of a player's soul crystals. souls: souls gained; n: souls needed to win."
+  },
+  "table.team_a": {
+    "text": "Team A",
+    "note": "Table of a 2 vs 2 game: the team mark by a player's name, for each Team A player (ADR 040). Same word as lobby.teams.a."
+  },
+  "table.team_b": {
+    "text": "Team B",
+    "note": "Table of a 2 vs 2 game: the team mark by a player's name, for each Team B player (ADR 040). Same word as lobby.teams.b."
+  },
+  "table.team_mate": {
+    "text": "{team} · teammate",
+    "note": "Table of a 2 vs 2 game: the team mark on the viewer's teammate, who wins with them. team: table.team_a or table.team_b."
   },
   "table.under": {
     "text": "Under {card}",

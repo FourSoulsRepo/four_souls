@@ -10,6 +10,7 @@ import { tr, trRe } from './locale';
 import { openHost } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
+import { until } from './turn';
 
 // Played is the started game's seats, as the page's store has them.
 interface Played {
@@ -138,4 +139,69 @@ test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async (
     expect(got.seats.map((s) => s.bot_n ?? 0)).toEqual([0, 0, 1, 2]);
     expect(got.seats[1]?.name).toBe('Bo');
   }
+});
+
+// end plays a game's last update on the page, as pause.spec.ts does:
+// a whole game takes long. winners are the engine's, the teammate's
+// win included (R-WIN-07).
+async function end(page: Page, winners: number[]): Promise<void> {
+  await page.evaluate((won) => {
+    interface S {
+      game: { step: number; events: unknown; view: { over?: boolean; winners?: number[] } };
+      receive: (env: unknown) => void;
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const g = structuredClone(s.game);
+    g.step += 1;
+    g.events = won.map((w) => ({ kind: 'game_won', player: w }));
+    g.view.over = true;
+    g.view.winners = won;
+    s.receive({ type: 'update', data: g });
+  }, winners);
+}
+
+// The table marks each player's team, and the end screen names the
+// winning team (27.6, ADR 040, items 8.3 and 8.4; UC-53 steps 8 to 10).
+// Host and three bots in A B A B, where no human moves (19.254).
+test('the table marks the teams and the end screen names the winning team', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const [ann] = await startGame(browser, ['Ann'], {
+    setup: async (host) => {
+      await host.getByLabel(tr('host.mode')).selectOption('abab');
+    },
+    bots: ['standard', 'hard', 'standard'],
+  });
+  if (!ann) {
+    throw new Error('no pages');
+  }
+  // A B A B plays lobby seats 0, 2, 1, 3: Ann, Bot 2, Bot 1, Bot 3;
+  // teams [0,1,0,1] (ADR 040, items 3.4 and 3.5).
+  const got = await played(ann);
+  expect(got.teams).toEqual([0, 1, 0, 1]);
+  expect(got.seats.map((s) => s.bot_n ?? 0)).toEqual([0, 2, 1, 3]);
+  const bot = (n: number, level: string) => tr('bot.name', { n, level: tr(`bot.level.${level}`) });
+  const teamA = tr('table.team_a');
+  const teamB = tr('table.team_b');
+  // Ann sits at the bottom; seats go left, top, right (table.ts), so
+  // her teammate, game seat 2, sits across from her.
+  const mark = (where: string) => ann.locator(`.player-${where} .team-mark`);
+  await expect(mark('bottom')).toHaveText(teamA);
+  await expect(mark('top')).toHaveText(tr('table.team_mate', { team: teamA }));
+  await expect(mark('left')).toHaveText(teamB);
+  await expect(mark('right')).toHaveText(teamB);
+  await expect(ann.locator('.player-top')).toHaveAccessibleName(bot(1, 'standard'));
+  await shot(ann, 'game-teams');
+
+  // Bots play at their own pace: the faked end goes in while the game
+  // waits for Ann, so no bot's update comes after it.
+  await until(ann, (s) => s.ready && s.waiting === s.you, 60_000);
+  // Ann's team wins: she wins with Bot 1 (R-WIN-07).
+  await end(ann, [0, 2]);
+  const over = ann.getByRole('dialog', { name: tr('over.title') });
+  await expect(over.getByRole('heading')).toHaveText(tr('over.you_win_with', { player: bot(1, 'standard') }));
+  await shot(ann, 'game-over-teams');
+  // Had the other team won, Ann would see its name and both players.
+  await end(ann, [1, 3]);
+  await expect(over.getByRole('heading')).toHaveText(tr('over.team_wins', { team: teamB, first: bot(2, 'hard'), second: bot(3, 'standard') }));
+  await shot(ann, 'game-over-teams-other');
 });

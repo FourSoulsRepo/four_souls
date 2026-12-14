@@ -6,6 +6,7 @@ import { Role, type CardView, type PlayerView } from '../protocol';
 import { useApp } from '../store';
 import type { LinePart } from '../stack';
 import { copiesOf, isCurse, isSoul, playerColor, soulCards, soulSlots, type Position } from '../table';
+import { teamName } from '../teams';
 import { Card, useZoom, type CardSize } from './Card';
 import { Count, useCount, useFlip } from './Count';
 import { HandCard, useHandGap } from './HandCard';
@@ -42,6 +43,11 @@ interface Props {
   deckAttacks?: number;
   // nextAttack says who helps the active player's next attack (19.184).
   nextAttack?: string | undefined;
+  // team is the player's team in a 2 vs 2 game, 0 or 1; null in a
+  // free-for-all (ADR 040, item 8.3).
+  team?: number | null;
+  // mate: the player is the viewer's teammate.
+  mate?: boolean;
 }
 
 // useSpent tells if a character or item is used up until it recharges.
@@ -64,7 +70,7 @@ export function PlayerArea({ you, position, tools, give, watched, ...rest }: Pro
 // up when the view sends it (19.5). Curses stand at the far left
 // (15.55). At the top it mirrors the own area, the hand hanging past the top edge; in
 // a side column everything stacks in a narrow column (F-09).
-function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'tools' | 'give'>) {
+function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack, team = null, mate = false }: Omit<Props, 'you' | 'tools' | 'give'>) {
   const size: CardSize = position === 'left' || position === 'right' ? 'small' : 'table';
   const pick = ui.player(player.id);
   const spent = useSpent();
@@ -94,6 +100,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
               <Coin />
               <Count value={player.cents} />
             </span>
+            <TeamMark team={team} mate={mate} />
             <PlayerCounters player={player} />
             {player.dead && <span className="player-dead">{t('table.dead')}</span>}
             {kicked && (
@@ -188,7 +195,7 @@ function OwnCents({ cents }: { cents: number }) {
 // (15.55), the souls and the character centered with its live health
 // and attack, items to its right, and the hand fanned below, partly
 // off screen (F-05, F-06, H-02, H-03, H-15, H-18).
-function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watched, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'position'>) {
+function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watched, deckAttacks = 0, nextAttack, team = null }: Omit<Props, 'you' | 'position'>) {
   const label = watched ? name : t('table.own_name', { player: name });
   const pick = ui.player(player.id);
   const hand = player.hand ?? [];
@@ -214,6 +221,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
             {asked && <Hourglass player={player.id} />}
           </b>
           <OwnCents cents={player.cents} />
+          <TeamMark team={team} mate={false} />
           {give}
           <PlayerCounters player={player} />
           {player.dead && <span className="player-dead">{t('table.dead')}</span>}
@@ -478,6 +486,22 @@ function fanStyle(pose: FanPose): CSSProperties {
 function fan(n: number): CSSProperties {
   const overlap = n <= 3 ? 20 : Math.min(64, 20 + (n - 3) * 7);
   return { '--fan-overlap': rem(overlap) } as CSSProperties;
+}
+
+// TeamMark is a player's team in a 2 vs 2 game (ADR 040, item 8.3):
+// "Team A" or "Team B" in words, so it reads without colour too; each
+// team has its own tint. The viewer's teammate says "teammate". None
+// in a free-for-all.
+function TeamMark({ team, mate }: { team: number | null; mate: boolean }) {
+  if (team === null) {
+    return null;
+  }
+  const name = teamName(team);
+  return (
+    <span className={`team-mark team-${team === 0 ? 'a' : 'b'}${mate ? ' mate' : ''}`} data-team={team}>
+      {mate ? t('table.team_mate', { team: name }) : name}
+    </span>
+  );
 }
 
 // PlayerDot is the player's own color by their name; the stack names

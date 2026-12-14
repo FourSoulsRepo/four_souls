@@ -1,7 +1,7 @@
 # UC-53: Play 2 vs 2
 
-**Module:** `frontend`, `internal/settings`, `internal/server`
-**Status:** In progress
+**Module:** `frontend`, `internal/settings`, `internal/server`, `bindings/records`
+**Status:** Implemented
 **Actors:** Host (a player), other players
 **Goal:** Two teams of two play; a player's win is the team's win
 **Preconditions:** The host screen is open (UC-03)
@@ -27,6 +27,14 @@
    1. A A B B plays lobby seats 1, 2, 3, 4 in that order.
    2. A B A B plays them as 1, 3, 2, 4.
 7. A player with 4 souls wins; the teammate wins too (R-WIN-07).
+8. At the table each player area has a team tag (ADR 040, item 8.3).
+   1. "Team A" or "Team B", in words; each team its own tint.
+   2. The viewer's teammate's tag reads "Team A · teammate", filled.
+9. The end screen names the winning team (item 8.4).
+   1. A winner: "You win with Bo!"
+   2. The other team: "Team A wins: Ann and Bo!"
+10. The Records screen names the team: "Won by Team A: Ann, Bo".
+    1. A replay's seat line adds that seat's team.
 
 ## Alternative scenarios and errors
 
@@ -38,8 +46,13 @@
 * **6a. Random seats (UC-37):** the shuffle also mixes the teams.
   * The host screen says so under the box.
 * **1c. Back to "Regular game":** the chosen player count comes back.
+* **9a. Players of both teams win at once (R-WIN-03):** all four tie.
+  * The end screen says "A tie: both teams win!"
+  * The Records screen says "A tie: Ann, Bo, Cid, Dee".
+* **8a. A replay:** the tags show; no seat is marked "teammate".
 
 ## Postconditions
 
 * The game runs with two teams; the e2e test is `e2e/tests/teams.spec.ts`.
-* The table's team mark and the end screen come with 27.6.
+* The record keeps the teams; the Records screen and replays show them.
+* `make e2e-games` plays whole 2 vs 2 games with bots.

@@ -531,6 +531,7 @@ export namespace records {
 	    winners: number[];
 	    steps: number;
 	    challenge: string;
+	    teams?: number[];
 	    why: string;
 	
 	    static createFrom(source: any = {}) {
@@ -547,6 +548,7 @@ export namespace records {
 	        this.winners = source["winners"];
 	        this.steps = source["steps"];
 	        this.challenge = source["challenge"];
+	        this.teams = source["teams"];
 	        this.why = source["why"];
 	    }
 	
@@ -611,6 +613,7 @@ export namespace records {
 	    seats: Seat[];
 	    sets: string[];
 	    challenge: string;
+	    teams?: number[];
 	    difficulty: string;
 	    cards: Card[];
 	    steps: number;
@@ -630,6 +633,7 @@ export namespace records {
 	        this.seats = this.convertValues(source["seats"], Seat);
 	        this.sets = source["sets"];
 	        this.challenge = source["challenge"];
+	        this.teams = source["teams"];
 	        this.difficulty = source["difficulty"];
 	        this.cards = this.convertValues(source["cards"], Card);
 	        this.steps = source["steps"];

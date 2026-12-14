@@ -103,6 +103,11 @@
   "menu.soon_label": "{name} (скоро)",
   "menu.update": "Обновление",
   "menu.versions": "приложение {app} · движок правил {engine}",
+  "over.team_wins": "{team} побеждает: {first} и {second}!",
+  "over.tie": "Ничья: победили обе команды!",
+  "over.you_win_with": "Вы победили вместе с {player}!",
+  "records.team_tie": "Ничья: {players}",
+  "records.team_won": "Победа: {team} — {players}",
   "prompt.gift": "{player} предлагает вам {n}¢. Принять?",
   "refuse.deck_ratios": "Мало карт в этих наборах для {n} игроков: {groups}.",
   "refuse.give.amount": "Отдать можно от 1 до {n}¢",
@@ -136,6 +141,7 @@
   "refuse.ratio.trinkets": "Брелоки {have} из {need}",
   "refuse.ratio.two_cents": "Добыча на 2¢ {have} из {need}",
   "refuse.ratio.wildcards": "Таро и джокеры {have} из {need}",
+  "replay.seat_team": "Вид со стороны: {player} · {team}",
   "set.base_game": "Base v2",
   "set.four_souls_plus": "Four Souls+ v2",
   "set.gold_box": "Gold Box v2",
@@ -160,5 +166,8 @@
   "settings.speed.off": "Выкл.",
   "settings.speed.slow": "Медленно",
   "settings.title": "Настройки",
-  "settings.volume": "Громкость звука"
+  "settings.volume": "Громкость звука",
+  "table.team_a": "Команда А",
+  "table.team_b": "Команда Б",
+  "table.team_mate": "{team} · напарник"
 }

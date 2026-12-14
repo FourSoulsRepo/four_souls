@@ -46,6 +46,9 @@ type Entry struct {
 	Winners   []int  `json:"winners"` // seats
 	Steps     int    `json:"steps"`   // live steps
 	Challenge string `json:"challenge"`
+	// Teams is the team, 0 or 1, of each seat of a 2 vs 2 game (ADR
+	// 040, item 8.4); none in a free-for-all.
+	Teams []int `json:"teams,omitempty"`
 	// Why is "" when the record can be watched, else before_replays,
 	// newer or unreadable.
 	Why string `json:"why"`
@@ -97,6 +100,7 @@ type Summary struct {
 	Seats      []Seat   `json:"seats"`
 	Sets       []string `json:"sets"`
 	Challenge  string   `json:"challenge"`
+	Teams      []int    `json:"teams,omitempty"` // as Entry.Teams
 	Difficulty string   `json:"difficulty"`
 	Cards      []Card   `json:"cards"`
 	Steps      int      `json:"steps"` // live steps
@@ -151,6 +155,7 @@ func entry(path string) Entry {
 	}
 	h := rec.Header
 	e.Started, e.Challenge, e.Steps = h.Started.UnixMilli(), h.Setup.Challenge, len(rec.Live())
+	e.Teams = slices.Clone(h.Setup.Teams)
 	for _, s := range h.Seats {
 		e.Players = append(e.Players, seatOf(s))
 	}
@@ -201,7 +206,7 @@ func summary(path string, rp *replay.Replay) Summary {
 	s := Summary{
 		Path: path, Game: h.Game, Server: h.Server, Started: h.Started.UnixMilli(),
 		Seats: []Seat{}, Sets: append([]string{}, h.Setup.Sets...), Cards: []Card{}, Turns: []Turn{},
-		Challenge: h.Setup.Challenge, Difficulty: h.Setup.Difficulty, Steps: len(rp.Steps),
+		Challenge: h.Setup.Challenge, Teams: slices.Clone(h.Setup.Teams), Difficulty: h.Setup.Difficulty, Steps: len(rp.Steps),
 	}
 	for _, seat := range h.Seats {
 		s.Seats = append(s.Seats, seatOf(seat))

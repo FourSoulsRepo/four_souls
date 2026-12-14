@@ -197,7 +197,7 @@ Order: 27.1 to 27.6.
       3. `screen-table-teams-guest.png`.
    12. Docs: UC-53; UC-03 (1d, 4f); UC-37 (5a); wiki `Client.md`; ADR 040 8.1.
 
-### [ ] 27.6 Client: table, end screen, records
+### [x] 27.6 Client: table, end screen, records
 
 1. Goal: players see the teams during and after the game (ADR 040, item 8).
 2. Tasks:
@@ -210,3 +210,48 @@ Order: 27.1 to 27.6.
    1. e2e: teams shown on the table; the end screen names the team.
    2. Screenshots of the table and the end screen.
    3. Stop for the owner's review of the step.
+4. Result (2026-12-14)
+   1. `teams.ts`: `teamOf`, `teamName`, `teamWin`, `teamEndTitle`.
+   2. Table: a `TeamMark` tag in each player area, after the coins.
+      1. "Team A" or "Team B" in words; gold and blue tints.
+      2. The viewer's teammate: "Team A · teammate", filled.
+      3. A replay shows the tags, no "teammate".
+   3. End screen: `teamEndTitle` before the free-for-all `winTitle`.
+      1. A winner: "You win with Bo!"
+      2. The other team: "Team A wins: Ann and Bo!"
+      3. Winners of both teams (R-WIN-03): "A tie: both teams win!"
+   4. Records: `Entry.Teams`, `Summary.Teams` in `bindings/records`.
+      1. From `record.Setup.Teams`; omitted in a free-for-all.
+      2. `models.ts` edited by hand for the two fields.
+      3. `resultText`: "Won by Team A: Ann, Bo" or "A tie: …".
+      4. Replay bar: `seatLine` adds the seat's team.
+   5. Places that name a player, checked (CLAUDE.md 5.26):
+      1. `OwnArea`, `OpponentArea`: the tag.
+      2. `EndOverlay`: the team title.
+      3. `RecordsScreen` (`entryLine`), `ReplayBar` (`seatLine`): the team.
+      4. Replay seat picker (`seatPicks`): the areas' tags; unchanged.
+      5. Pick buttons ("Choose Ann"): in the area by the tag; unchanged.
+      6. `StackPanel`, `HistoryStrip`, `HistoryPanel`: names only; unchanged.
+      7. `TurnBadge`, `ActionBar`, `Throw`, `StartWait`: unchanged.
+      8. `PauseOverlay`, `RollbackVotePanel`, `LookDialog`: unchanged.
+      9. `ChoiceDialog`: no player names of its own; unchanged.
+      10. Winner banners and history: one per winner; unchanged.
+   6. `GameView.teams` is read now (`view.teams`); no `unread` entry.
+   7. Texts: 9 keys in English and Russian.
+   8. Tests
+      1. Vitest: `teams.test.ts`; `records.test.ts`, `replay.test.ts` cases.
+      2. Go: `TestTeams` in `bindings/records`.
+      3. e2e `teams.spec.ts`: host and 3 bots, A B A B; tags, then the end.
+      4. The end is a faked last update, as `pause.spec.ts` does.
+      5. It goes in while the game waits for Ann, so no bot update follows.
+   9. `make e2e-games`: two 2 vs 2 games, A A B B and A B A B (`teamOver`).
+      1. Run once, only these two (`-g "2 vs 2"`), random seeds.
+      2. A A B B, seed 49438: Team B won; 35 turns, 11 minutes.
+      3. A B A B, seed 712296: Team B won; 44 turns, 19 minutes.
+   10. Screenshots (`.cache/screenshots/`)
+       1. `screen-game-teams.png`: the table with the tags.
+       2. `screen-game-over-teams.png`: "You win with Bot 1 (Standard)!"
+       3. `screen-game-over-teams-other.png`: "Team B wins: …".
+   11. Docs: UC-53 Implemented, steps 8 to 10.
+       1. Wiki: `Playing-with-bots.md` (2 vs 2), its `Home.md` line.
+       2. Wiki: `Client.md`, `Frontend-tests.md`.

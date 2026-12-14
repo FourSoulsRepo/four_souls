@@ -148,6 +148,39 @@ func TestBotSeats(t *testing.T) {
 	}
 }
 
+// TestTeams: a 2 vs 2 record gives its teams in the list and in an
+// opened record, so the app names the winning team (ADR 040, item
+// 8.4); a free-for-all record gives none.
+func TestTeams(t *testing.T) {
+	dir := t.TempDir()
+	day := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	h := header("g1", day)
+	h.Setup.Players = 4
+	h.Setup.Teams = []int{0, 1, 0, 1}
+	h.Seats = append(h.Seats, record.Seat{Seat: 2, Name: "Cid"}, record.Seat{Seat: 3, Name: "Dee"})
+	team := filepath.Join(dir, "team"+record.Ext)
+	writeRecord(t, team, h, 1, &record.End{Ended: day.Add(time.Hour), Finished: true, Winners: []int{1, 3}})
+	writeRecord(t, filepath.Join(dir, "free"+record.Ext), header("g2", day.Add(-time.Hour)), 1, nil)
+	r := New(background{}, dir)
+	list, err := r.List()
+	if err != nil || len(list) != 2 {
+		t.Fatalf("list %v, %v", list, err)
+	}
+	if got := fmt.Sprint(list[0].Teams); got != "[0 1 0 1]" {
+		t.Errorf("team entry: teams %s", got)
+	}
+	if list[1].Teams != nil {
+		t.Errorf("free-for-all entry: teams %v", list[1].Teams)
+	}
+	s, err := r.Open(team)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(s.Teams); got != "[0 1 0 1]" {
+		t.Errorf("summary teams %s", got)
+	}
+}
+
 // TestOpen: a summary of seats, cards, steps, turns and the end; the
 // binding keeps the record. Old, newer and broken records give the
 // player's message.

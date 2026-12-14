@@ -634,6 +634,35 @@
   color: var(--muted);
 }
 
+/* A player's team in a 2 vs 2 game (ADR 040, item 8.3): the team's
+   name in a small tag, tinted per team; the viewer's teammate's tag is
+   filled. The words carry it, so the tint is only a help. */
+.team-mark {
+  padding: 0 0.375rem;
+  border: 1px solid var(--team-color);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--team-color);
+  white-space: nowrap;
+  text-shadow: none;
+  background: rgb(0 0 0 / 45%);
+}
+
+.team-mark.team-a {
+  --team-color: #ffd36b;
+}
+
+.team-mark.team-b {
+  --team-color: #8fd3ff;
+}
+
+.team-mark.mate {
+  color: #1b1408;
+  background: var(--team-color);
+}
+
 /* Counters on a player (14.31): a dot in the kind's colour, the number,
    the kind's word; the tooltip says more. Fear is on the character card
    (18.26). */

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { t } from '../i18n';
 import { BotText } from './BotIcon';
 import { useEscape } from '../keys';
-import { replaySpeeds, seatName, sliderFill, turnAt } from '../replay';
+import { replaySpeeds, seatLine, sliderFill, turnAt } from '../replay';
 import { useApp } from '../store';
 import './Replay.css';
 
@@ -210,7 +210,7 @@ export function ReplayBar() {
         </button>
       </div>
       <p className="replay-seat">
-        <BotText text={t('replay.seat', { player: seatName(summary, seat) })} />
+        <BotText text={seatLine(summary, seat)} />
       </p>
       <div className="replay-row">
         <button type="button" className="replay-leave" onClick={leave}>

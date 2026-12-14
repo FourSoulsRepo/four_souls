@@ -11,7 +11,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [First start](First-start) — getting past the macOS and Windows warnings; Linux packages.
 * [Playing over the internet](Playing-over-the-internet) — virtual LAN (Tailscale, ZeroTier, Radmin VPN, Hamachi) or port forwarding.
 * [Challenges](Challenges) — two players together against Pilfering Krampus or Mischievous The Haunt: hosting, rules, the table.
-* [Playing with bots](Playing-with-bots) — seat standard or hard bots on free seats; how they show at the table.
+* [Playing with bots](Playing-with-bots) — seat standard or hard bots on free seats; how they show at the table; 2 vs 2 in teams.
 * [Diagnostics](Diagnostics) — the game is slow: run `--diagnose` and send the report.
 * [Giving cents](Giving-cents) — offer some of your ¢ to another player; they accept or decline.
 
