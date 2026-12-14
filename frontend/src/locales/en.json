@@ -95,6 +95,10 @@
     "text": "{card}: {text}",
     "note": "An option that is an ability. card: its card; text: its words from the card (not translated yet)."
   },
+  "ask.accept": {
+    "text": "accept",
+    "note": "Option of an offer of ¢ from another player: take the ¢ (R-BARTER-07)."
+  },
   "ask.attack_random": {
     "text": "a random minion",
     "note": "Attack target option: the attack you owe goes to a minion the game picks at random (Pilfering Krampus, Normal). Shown beside another attack you must make."
@@ -186,6 +190,10 @@
   "ask.deck.treasure": {
     "text": "treasure deck",
     "note": "Option that is the treasure deck."
+  },
+  "ask.decline": {
+    "text": "decline",
+    "note": "Option of an offer of ¢ from another player: refuse it; nothing changes (R-BARTER-07). The response timer picks it."
   },
   "ask.destroy_which_of_your_souls": {
     "text": "Destroy which of your souls?",
@@ -3539,6 +3547,10 @@
     "text": "Put a room into discard?",
     "note": "Question at the end of a turn in which a monster died: the player may discard a room."
   },
+  "prompt.gift": {
+    "text": "{player} offers you {n}¢. Accept?",
+    "note": "Question to a player another player offers ¢ to. player: the giver's name; n: the ¢ offered."
+  },
   "prompt.pass_curse": {
     "text": "Give the curse to which player?",
     "note": "Question when a card passes a curse on to another player."
@@ -3697,6 +3709,22 @@
   "refuse.finish_purchase": {
     "text": "Finish the purchase first",
     "note": "Why Attack, Buy or End turn can't be used during a purchase."
+  },
+  "refuse.give.amount": {
+    "text": "Give from 1 to {n}¢",
+    "note": "Why an offer of ¢ is refused: the amount is below 1 or above the player's ¢ (R-BARTER-05). n: the player's ¢."
+  },
+  "refuse.give.no_cents": {
+    "text": "You have no ¢ to give",
+    "note": "Why ¢ can't be given: the player has none (R-BARTER-05)."
+  },
+  "refuse.give.off": {
+    "text": "Giving ¢ is off in this game",
+    "note": "Why ¢ can't be given: the host turned giving off, or the game is a challenge (R-BARTER-10)."
+  },
+  "refuse.give.other": {
+    "text": "Give ¢ to another player",
+    "note": "Why an offer of ¢ is refused: it names the giver or no player (R-BARTER-05)."
   },
   "refuse.items_forbidden": {
     "text": "A card forbids items this turn",

@@ -67,7 +67,7 @@ Order: 28.1 to 28.5.
    2. Q-05 Resolved again, with a row in "Rulings to revisit".
    3. ADR 041 Accepted; ADR 005 and ADR 040 point at it.
 
-### [ ] 28.2 Engine and records
+### [x] 28.2 Engine and records
 
 1. Goal: the engine plays an offer and its answer (ADR from 28.1).
 2. Tasks:
@@ -87,6 +87,17 @@ Order: 28.1 to 28.5.
    4. A dead player gives and receives.
    5. Teammates in a team game give to each other.
    6. A record with gifts replays with the same checksums.
+4. Result (2026-12-14)
+   1. `Setup.GiveCents`, kept as `Game.Giving`; off in a challenge.
+   2. `IntentGive` with `Intent.Amount`; `ChooseGift`; flow in `gift.go`.
+   3. Events `gift_offered`, `gift_declined`; refusal keys `refuse.give.*`.
+   4. `Allowed` lists the offers; `CanAct` ignores them.
+   5. Situation `give` action, step and Explore move; `setup.game.give_cents`.
+   6. `record.Setup.GiveCents`; rules engine 0.5.13.
+   7. Situation files in `barter/`, Social Goals and the Krampus challenge.
+   8. `gift_test.go`: Allowed and CanAct, kept passes, challenge, replay.
+   9. `FuzzAllCards` gives on even seeds.
+   10. Client: two `historyKinds` rows wait for 28.4; `protocol.ts` has `amount`.
 
 ### [ ] 28.3 Server, protocol and bots
 
@@ -98,6 +109,7 @@ Order: 28.1 to 28.5.
    4. Response timer and a kicked seat decline (option 0).
    5. Bots: never offer; accept every offer.
    6. Server keys in `server-keys.json` for new errors.
+   7. Records: `record.Setup.GiveCents` from `Setup.GiveCents` (28.2).
 3. Done when:
    1. Server tests: offer, accept, decline, timeout, option off, challenge.
    2. A bot receives an offer and accepts.

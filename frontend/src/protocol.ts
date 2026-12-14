@@ -709,6 +709,8 @@ export interface Intent {
   kind: number;
   objects?: number[];
   choice?: number;
+  // amount: the ¢ of a give; its allowed template holds all the giver's ¢ (ADR 041).
+  amount?: number;
 }
 
 export interface GameEvent {

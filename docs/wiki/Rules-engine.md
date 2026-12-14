@@ -195,6 +195,20 @@ A 2 vs 2 game (ADR 040; rules R-WIN-05 to R-WIN-09 in `docs/rules/win.md`) is a 
 * Records: `record.Setup.Teams`; a replay passes it back to `Setup.Teams`.
 * Tests: situation files in `testdata/situations/win/` and `cards/fsp2/testdata/situations/moms_heart/` (`setup.game` type `team`, wiki [Situation payload](Situation-payload#game-type)); `teams_test.go` for setup refusals, clone, save and view; `TestTeamRecordReplays` in `internal/server`.
 
+## Giving ¢
+
+A player gives ¢ to another player (ADR 041; rules R-BARTER-05 to R-BARTER-11 in `docs/rules/win.md`). `gift.go` holds the flow.
+
+* Option: `Setup.GiveCents`, kept as `Game.Giving`; a challenge never has it (R-BARTER-10). Off, every offer is refused. Saves and records from before it read as off.
+* Offer: `IntentGive`, `Choice` the receiver's seat, `Intent.Amount` the ¢. `check` sends it to `checkGift` before the usual priority check, so each refusal cites its R-BARTER rule and has player words (`refuse.give.*`; no priority gives `waitSay`'s words).
+* Answer: the offer emits `gift_offered` (Player the giver, Amount, By the receiver + 1) and opens a `ChooseGift` question for the receiver, alive or dead: option 0 `ask.decline`, option 1 `ask.accept`, so the response timer and a kicked seat decline. `Choice.Owner` is the giver, `Choice.Amount` the ¢.
+* Accept calls `GiveCents`, so `gave_cents` and its triggers (Social Goals goal 3) follow; giving is not gaining (R-BARTER-11). Decline emits `gift_declined`, same fields as the offer, and nothing else.
+* Then the giver holds priority again with `Priority` untouched: the passes in a row stay (R-BARTER-08). Triggers of the gift go on the stack first, through `openWindow`.
+* `Allowed`: one `IntentGive` per other player, `Amount` all the giver's ¢; send any `Amount` from 1 to it. `CanAct` ignores `IntentGive`, so the server still skips a player who could only pass or give (ADR 041, item 4.2).
+* Situations: a `give` action, step or Explore move with `to` and `amount`; `setup.game.give_cents` (wiki [Situation payload](Situation-payload#giving-)).
+* Records: `record.Setup.GiveCents`; `Intent.Amount` is left out of old intents, so old records replay unchanged.
+* Tests: `testdata/situations/barter/`, `cards/r/testdata/situations/social_goals/`, the Krampus challenge's `giving-cents-is-refused.json`, and `gift_test.go` (`Allowed` and `CanAct`, kept passes, challenge, a replayed record). `FuzzAllCards` gives on even seeds.
+
 ## The run loop must always settle
 
 `run()` keeps doing automatic work (queued actions, triggers, step changes) until the game waits on a prompt. Any path that leaves no prompt and changes nothing spins forever. Rules for new code:

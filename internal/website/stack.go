@@ -331,6 +331,8 @@ var eventRules = map[engine.EventKind]string{
 	engine.EvPaid:             "R-MECH-44",
 	engine.EvStole:            "R-MECH-38",
 	engine.EvGaveCents:        "R-MECH-37",
+	engine.EvGiftOffered:      "R-BARTER-05",
+	engine.EvGiftDeclined:     "R-BARTER-07",
 	engine.EvGaveCard:         "R-MECH-37",
 	engine.EvGainedTreasure:   "R-CARD-02",
 	engine.EvCounters:         "R-MECH-12",

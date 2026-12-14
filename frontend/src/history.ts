@@ -109,6 +109,8 @@ export const historyKinds: Record<string, string> = {
   game_won: told,
   gave_card: told,
   gave_cents: told,
+  gift_declined: 'No line yet: step 28.4 adds it (ADR 041).',
+  gift_offered: 'No line yet: step 28.4 adds it (ADR 041).',
   healed: 'Healing at the end of a turn is for everyone; HP shows on the card.',
   looked_at: told,
   loot_done: 'Each looted card has its line.',

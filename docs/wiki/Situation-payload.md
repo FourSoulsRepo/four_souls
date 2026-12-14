@@ -38,13 +38,14 @@ A situation is a small JSON document: a table position, one action or several [s
 * `setup.rolls` — the next dice results, in order, each 1–6: `[6, 1]`. Any die rolled after them is random (from `seed`). In a test file every listed roll must be used: a roll left over at the end is an error (24.32); see [Leftover rolls and picks](#leftover-rolls-and-picks).
 * `setup.random` — the next random picks, in order, each named by its option label as in `choices`: `["player 2 (cain)"]`. Any pick after them is random (from `seed`). In a test file every listed pick must be used, as `rolls` (24.32). See [Random picks](#random-picks).
 * `setup.bosses`, `setup.minions` — final boss and minion slots, one card each (R-CHAL-02, R-CHAL-07). In a regular game `bosses` is only a slot; a challenge (`setup.game`) puts its own boss out, so `bosses` is then an error.
-* `setup.game` — the game type (24.34): `{"type": "regular"}`, the default, a challenge started on the table, `{"type": "challenge", "id": "krampus", "difficulty": "normal"}`, or a 2 vs 2 game, `{"type": "team", "teams": [0, 1, 0, 1]}`. See [Game type](#game-type).
+* `setup.game` — the game type (24.34): `{"type": "regular"}`, the default, a challenge started on the table, `{"type": "challenge", "id": "krampus", "difficulty": "normal"}`, or a 2 vs 2 game, `{"type": "team", "teams": [0, 1, 0, 1]}`; `give_cents: true` lets players give ¢ (off when missing). See [Game type](#game-type).
 * `setup.stack` — items already on the stack, bottom first: dice rolls, loot cards, abilities, triggers and attack rolls; see [Stacked items](#stacked-items).
 * `setup.priority` — the seat that holds priority at the start, from 0: `1`. See [Priority](#priority).
 * `setup.phase` — the turn's window the situation starts in: `start`, `loot`, `action` (the default) or `end` (24.10). See [Windows](#windows).
 * `setup.declared` — `attack` or `purchase`: the active player has declared it in the action phase and not chosen the target or item yet (R-ATK-02, R-SHOP-02). See [Windows](#windows).
 * `setup.must_attack`, `setup.must_attacks`, `setup.must_attack_deck`, `setup.must_attack_one_of` — the attack duties in force this turn (19.235): a card the active player must attack (`"krampus"`), how many more attacks they must make (`1`), and how many of their next attacks must go to the monster deck (`1`). `setup.must_attack_one_of` names the cards an extra attack is owed on one of (`["monstro", "widow"]`, 19.241). A card in a slot does not set its duty; write the duty here if it is in force. See [Attack duties](#attack-duties).
-* `action.kind` — `play`, `activate`, `attack`, `purchase`, `end_turn` or `pass`; `card` and `ability` pick the card. `activate` names a card the player controls, or a room in a room slot (24.6): only the active player may use a room, so another player's `activate` is refused by R-CARD-33, as in a game. Also `throw`, `choose` and `reveal`, which mostly make sense as [steps](#steps).
+* `action.kind` — `play`, `activate`, `attack`, `purchase`, `end_turn`, `pass` or `give`; `card` and `ability` pick the card. `activate` names a card the player controls, or a room in a room slot (24.6): only the active player may use a room, so another player's `activate` is refused by R-CARD-33, as in a game. Also `throw`, `choose` and `reveal`, which mostly make sense as [steps](#steps).
+* `action.to`, `action.amount` — a `give`'s receiver seat, from 0, and its ¢ (ADR 041): `{"player": 0, "kind": "give", "to": 1, "amount": 6, "choices": ["ask.accept"]}`. The receiver answers with `ask.decline` or `ask.accept`, as the step's `choices` or a following `choose` step. See [Giving ¢](#giving-).
 * `action.choices` — answers to the prompts that follow, by option label: an option's plain form, with no language (`Game.Plain`, 16.4). A card is its ref (`"bomb"`), a player `"player 2 (hero_b)"`, a number its digits, a card's own words (a "choose one-" option) the words; any other option is its key, then its values (`"ask.deck.monster"`, `"ask.cancel"`, `"ask.yes"`, `"ask.slot_card 1 fly"`).
 * `steps` — several actions in a row, each with its own `choices` and an optional `expect`; a situation has `action` or `steps`, never both. See [Steps](#steps).
 * `expect` — optional: `allowed`, the refusal `rule`, `after` checks per player, and checks of monsters, decks, the turn, the game's end, the open question, the resolve order and events; see [Checks](#checks). `allowed` is a plain boolean: leaving it out expects a refusal.
@@ -59,6 +60,8 @@ A situation is a small JSON document: a table position, one action or several [s
 | `regular` | a regular game (the default) | none |
 | `challenge` | a challenge, started on the built table as a real game starts it (R-CHAL-01) | `id`, `difficulty`; for its state: `presents`, `holidays`, `rule_card` |
 | `team` | a 2 vs 2 game (ADR 040): a player's win is the team's win (R-WIN-07) | `teams` |
+
+Types `regular` and `team` also take `give_cents`: `true` lets the players give each other ¢ (ADR 041). Without it giving is off and every `give` is refused by R-BARTER-10, as when the host turns it off. A challenge never gives (R-BARTER-10), so `give_cents` there is an error.
 
 ```json
 {
@@ -294,6 +297,28 @@ Each of these is an error that names the item and the rule:
 * `from_deck` on a later roll of the attack: a deck attack reveals one card (R-ATK-08).
 * No attack left (R-TURN-07), as for any attack roll.
 
+## Giving ¢
+
+A `give` offers ¢ to another player (ADR 041, rules R-BARTER-05 to R-BARTER-11). The receiver, alive or dead, is asked first: options `ask.decline`, then `ask.accept`. An accept moves the ¢ (`gave_cents`); a decline sends `gift_declined` and changes nothing. Either way the giver holds priority again. The game needs `"give_cents": true` in `setup.game`.
+
+```json
+{
+  "title": "Social Goals in play: Isaac offers Cain 6¢ and Cain accepts; does goal 3 count it?",
+  "source": ["card social_goals", "R-BARTER-07", "R-BARTER-11"],
+  "sets": ["b2", "r"],
+  "setup": {
+    "game": {"type": "regular", "give_cents": true},
+    "players": [{"character": "isaac", "cents": 7}, {"character": "cain"}],
+    "active": 0,
+    "rooms": ["social_goals"]
+  },
+  "action": {"player": 0, "kind": "give", "to": 1, "amount": 6, "choices": ["ask.accept"]},
+  "expect": {"allowed": true, "after": [{"player": 0, "cents": 1}, {"player": 1, "cents": 6}]}
+}
+```
+
+Refusals: giving off or a challenge (R-BARTER-10), no priority (R-BARTER-06), to yourself or no such seat, an amount below 1 or above your ¢ (R-BARTER-05). Files: `testdata/situations/barter/` and `cards/r/testdata/situations/social_goals/`.
+
 ## Priority
 
 `setup.priority` names the seat that holds priority when the situation starts (24.4). Without it, priority goes to the top stacked item's owner, or to the active player.
@@ -514,6 +539,7 @@ ans, err := engine.RunSituation(data, b2.Set)
 | `throw` | throws the roll that waits |
 | `choose` | answers the open question with `choices`, by option label, as a step's; it stops when they run out |
 | `play`, `activate` | a response by the priority holder, with `card`, `ability` and `choices` as in `action`; the choices answer the questions that follow, and a choice left with no question open is an error |
+| `give` | the priority holder offers `amount`¢ to the seat `to`, as a `give` action (ADR 041); `choices` answer the receiver's question |
 
 A refused move stays in the answer with its rule and changes nothing; the moves after it still run. A move that can't be made (no roll waits, no player has priority, an unknown label) is an error that names it: `explore: move 2 (throw): throw: no roll waits to be thrown; the game waits for an answer`. At most 100 moves (`MaxExploreMoves`); more is an error that says so. The answer has each move's result, the table as the judge sees it (`ViewJudge`), the open question's option labels and each player's damage. Its Go tests are `cards/b2/explore_test.go`.
 
