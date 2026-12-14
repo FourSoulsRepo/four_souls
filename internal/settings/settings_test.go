@@ -258,6 +258,27 @@ func TestHostGameModeRemembered(t *testing.T) {
 	}
 }
 
+// The host screen keeps "Players may give ¢"; a file from before it
+// loads giving on, the default (ADR 041, items 1.2 and 1.6).
+func TestHostGiveCentsRemembered(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	old := `{"nickname":"Ann","host":{"seats":3,"sets":["b2"],"detailed":true,"no_bonus_souls":true}}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(path).Host; got.NoGiveCents || !got.NoBonusSouls {
+		t.Errorf("old host setup = %+v, want giving on", got)
+	}
+	in := Load(path)
+	in.Host.NoGiveCents = true
+	if _, err := Save(path, in); err != nil {
+		t.Fatal(err)
+	}
+	if !Load(path).Host.NoGiveCents {
+		t.Error("giving off was lost")
+	}
+}
+
 // End turn asks by default (V-46); the switch to stop it is kept.
 func TestNoEndTurnAsk(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")

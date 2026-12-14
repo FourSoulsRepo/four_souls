@@ -60,9 +60,11 @@ func (r *Room) openRecord(s engine.Setup) {
 	}
 	v := version.Get()
 	now := time.Now()
+	// GiveCents is the game's own: the engine turns it off in a
+	// challenge (R-BARTER-10, ADR 041, item 1.5).
 	h := record.Header{
 		App: v.App, Engine: v.Engine, Protocol: protocol.Version, Game: r.recInfo.game, Server: r.recInfo.server, Started: now.UTC(),
-		Setup: record.Setup{Seed: s.Seed, Players: s.Players, Sets: r.recInfo.sets, BonusSouls: s.BonusSouls, Characters: chars, Banned: banned, DeckRatios: s.DeckRatios, RoomDeck: s.Rooms, Challenge: r.opts.Challenge, Difficulty: r.opts.Difficulty, Teams: s.Teams},
+		Setup: record.Setup{Seed: s.Seed, Players: s.Players, Sets: r.recInfo.sets, BonusSouls: s.BonusSouls, Characters: chars, Banned: banned, DeckRatios: s.DeckRatios, RoomDeck: s.Rooms, Challenge: r.opts.Challenge, Difficulty: r.opts.Difficulty, Teams: s.Teams, GiveCents: r.game.Giving},
 		Seats: seats, Cards: r.recInfo.cards, Rollback: r.opts.Rollback,
 	}
 	w, err := record.Create(r.path, h)

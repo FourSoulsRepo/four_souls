@@ -54,7 +54,7 @@ func fullUpdate() Update {
 				Lost: true, Reason: engine.ReasonTimer.Msg(),
 			},
 		},
-		Allowed:      []engine.Intent{{Player: 1, Kind: engine.IntentPass}, {Player: 0, Kind: engine.IntentActivate, Objects: []engine.ObjectID{8, 9}, Choice: 2}},
+		Allowed:      []engine.Intent{{Player: 1, Kind: engine.IntentPass}, {Player: 0, Kind: engine.IntentActivate, Objects: []engine.ObjectID{8, 9}, Choice: 2}, {Player: 1, Kind: engine.IntentGive, Choice: 0, Amount: 5}},
 		Aims:         []engine.Aim{{Intent: 0}},
 		Blocked:      []engine.Block{{Kind: engine.IntentEndTurn}},
 		Seats:        []Seat{{Seat: 0, Name: "Ann", Connected: true, Ready: true, Kicked: true, Dice: "tear"}, {Seat: 1, Name: "Bot 1", Bot: BotHard, BotN: 1}},

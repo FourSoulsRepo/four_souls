@@ -99,7 +99,7 @@ Order: 28.1 to 28.5.
    9. `FuzzAllCards` gives on even seeds.
    10. Client: two `historyKinds` rows wait for 28.4; `protocol.ts` has `amount`.
 
-### [ ] 28.3 Server, protocol and bots
+### [x] 28.3 Server, protocol and bots
 
 1. Goal: clients send offers and answers; the host sets the option.
 2. Tasks:
@@ -114,6 +114,21 @@ Order: 28.1 to 28.5.
    1. Server tests: offer, accept, decline, timeout, option off, challenge.
    2. A bot receives an offer and accepts.
    3. A player with ¢ and nothing else to do is still skipped (N-05).
+4. Result (2026-12-14)
+   1. `Options.NoGiveCents` (`no_give_cents`) in Go and `protocol.ts`.
+   2. `engineSetup` passes `GiveCents: !NoGiveCents`.
+   3. `checkChallenge` always sets `NoGiveCents` (R-COOP-06).
+   4. `GameInfo` unchanged: it names no other detailed option.
+   5. Settings: `HostSetup.NoGiveCents`; `models.ts` mirrors it.
+   6. `hostSetup.ts` and the host screen wait for 28.4.
+   7. Record header `give_cents` from the engine's `Giving`; ADR 007 item 2.22.
+   8. Intents carry `amount`; no new message type; no new server errors.
+   9. Bots: `moves` drops offers and keeps only the accept.
+   10. `botFallbacks` drop offers; `bot_arena` names `give`.
+   11. Tests: `internal/server/gift_test.go`, `internal/bot/gift_test.go`.
+   12. Wiki: `Server.md`, `Bots.md`.
+   13. Fix: the fast update encoder dropped `amount` from `allowed`.
+       1. `server_load` sent offers of 0¢; found by `make test`.
 
 ### [ ] 28.4 Client
 

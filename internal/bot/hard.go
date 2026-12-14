@@ -334,7 +334,7 @@ func playout(w *engine.Game, p engine.PlayerID, in engine.Intent, seed uint64, s
 			break
 		}
 		q := who[0]
-		allowed := g.Allowed(q)
+		allowed := moves(g, q)
 		if len(allowed) == 0 {
 			break
 		}

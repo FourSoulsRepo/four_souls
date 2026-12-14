@@ -27,6 +27,8 @@ Bots fill free seats of a network game (ADR 033, step 23). This page is for deve
 
 `Choose` asks `World(0)` for `Allowed(seat)`. One allowed intent is the answer at once (a discard or an order gets its cards first); but a discard of part of the hand goes to standard and hard, which weigh its sets as any move, so a forced discard drops a cheap card. Else the level picks. The answer is always one of `Allowed`, a discard cut to the asked count and an order of the same cards. An error (no world, nothing allowed, an unknown level) is not a move: the caller sends its forced answer (N-07).
 
+A bot never offers ¢, and it accepts every offer (ADR 041, item 5): `moves` gives `Choose` and every playout `Allowed` without the `IntentGive` offers, and, at a `ChooseGift` question, only the accept. The server's `botFallbacks` leave the offers out too.
+
 Candidates (Decision 5): every allowed intent; a discard as up to 8 different sets of the asked count, picked at random; an order as the order now and up to 5 random orders.
 
 ## Levels

@@ -95,6 +95,7 @@ func appendIntents(b []byte, ins []engine.Intent) []byte {
 			b = append(b, ']')
 		}
 		b = appendIntIfSet(b, "choice", in.Choice)
+		b = appendIntIfSet(b, "amount", in.Amount) // an offer of ¢ (ADR 041)
 		b = append(b, '}')
 	}
 	return append(b, ']')

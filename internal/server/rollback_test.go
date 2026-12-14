@@ -212,7 +212,7 @@ func checkRollbackRecord(t *testing.T, dir string, rollbacks int) {
 		t.Fatalf("record: mode %q, %d rollbacks", rec.Header.Rollback, len(rec.Rollbacks))
 	}
 	s := rec.Header.Setup
-	setup := engine.Setup{Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls, DeckRatios: s.DeckRatios}
+	setup := engine.Setup{Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls, DeckRatios: s.DeckRatios, GiveCents: s.GiveCents}
 	for _, code := range s.Sets {
 		set, _ := cards.Find(code)
 		setup.Sets = append(setup.Sets, set)
