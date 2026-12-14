@@ -20,7 +20,10 @@
 // -memory=false. Each -challenge is a 2-seat line-up played at every
 // challenge and difficulty (Decision 15.5): it prints the challenges
 // won and lost, and has no gate but the refused intents and the loop
-// guards; with -challenge alone no regular line-up is played.
+// guards; with -challenge alone no regular line-up is played. -teams
+// aabb or -teams abab plays every -match 2 vs 2 (ADR 040), the first
+// two levels one team: without -match the default team line-ups; it
+// prints the wins by team, and has the finish gate but no win gate.
 package main
 
 import (
@@ -121,6 +124,13 @@ var defaultMatches = []string{
 	"policy,policy,policy,policy",
 }
 
+// defaultTeamMatches are the line-ups played with -teams and no -match:
+// the first two levels are one team, the last two the other.
+var defaultTeamMatches = []string{
+	"hard,hard,standard,standard",
+	"standard,standard,standard,standard",
+}
+
 // errGate is a failed gate; the report says which.
 var errGate = errors.New("a gate failed")
 
@@ -155,13 +165,20 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	turnCap := fs.Int("cap", arena.TurnCap, "game turns after which a game counts as unfinished")
 	playouts := fs.Int("playouts", arena.DefaultPlayouts, "the hard level's playouts a move")
 	memory := fs.Bool("memory", true, "give each hard seat a memory of the cards it saw (Decision 19)")
+	teams := fs.String("teams", "", "play every -match 2 vs 2 in this turn order: aabb or abab (ADR 040)")
 	var matches, challenges matchFlags
 	fs.Var(&matches, "match", "a line-up of levels, one per seat, comma-separated (repeat it)")
 	fs.Var(&challenges, "challenge", "a 2-seat line-up played at every challenge and difficulty (repeat it)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if len(matches) == 0 && len(challenges) == 0 {
+	if *teams != "" && len(challenges) > 0 {
+		return errors.New("-teams: a challenge is played without teams")
+	}
+	switch {
+	case len(matches) == 0 && *teams != "":
+		matches = defaultTeamMatches
+	case len(matches) == 0 && len(challenges) == 0:
 		matches = defaultMatches
 	}
 	var ms []arena.Match
@@ -170,7 +187,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		ms = append(ms, arena.Match{Levels: levels, Games: *games, Seed: *seed, Cap: *turnCap, Playouts: *playouts, NoMemory: !*memory})
+		ms = append(ms, arena.Match{Levels: levels, Games: *games, Seed: *seed, Cap: *turnCap, Playouts: *playouts, NoMemory: !*memory, Teams: *teams})
 	}
 	for _, s := range challenges {
 		levels, err := parseLevels(s)
@@ -263,8 +280,16 @@ func report(out *printer, r arena.Result, took time.Duration) bool {
 		if m.Challenge != nil {
 			break // both seats win or lose together
 		}
+		if m.Teams != "" {
+			break // by team, below
+		}
 		chance := float64(r.Seats[l]) / float64(len(m.Levels))
 		out.printf("  %-8s wins %d of %d games (%.1f by chance)\n", l, r.Wins[l], r.Games, chance)
+	}
+	if m.Teams != "" {
+		for t, n := range r.TeamWins {
+			out.printf("  team %s-%s wins %d of %d games\n", m.Levels[2*t], m.Levels[2*t+1], n, r.Games)
+		}
 	}
 	if r.Games > 0 && r.Moves > 0 && r.Steps > 0 {
 		turns := 0
@@ -297,7 +322,7 @@ func report(out *printer, r arena.Result, took time.Duration) bool {
 		out.printf("  FAIL: under %.0f%% of games with a winner (Decision 18.4)\n", 100*minFinished)
 		ok = false
 	}
-	if w, has := winGateOf(m.Levels); has && r.Games > 0 && m.Challenge == nil {
+	if w, has := winGateOf(m.Levels); has && r.Games > 0 && m.Challenge == nil && m.Teams == "" {
 		share := float64(r.Wins[w.Level]) / float64(r.Games)
 		if w.fails(share) {
 			out.printf("  FAIL: %s wins %.0f%% against %s, under %.0f%% (Decision 18)\n", w.Level, 100*share, w.Against, 100*w.Min)

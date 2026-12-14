@@ -98,7 +98,7 @@ Order: 27.1 to 27.6.
    10. Docs: ADR 006 items 41–42; wiki `Server.md` (A game's life, 13).
    11. Not fixed: a loaded save with Random seats is shuffled again at the start.
 
-### [ ] 27.4 Bots
+### [x] 27.4 Bots
 
 1. Goal: bots play for their team (ADR 040, item 7).
 2. Tasks:
@@ -107,6 +107,47 @@ Order: 27.1 to 27.6.
 3. Done when:
    1. Bot tests: a team score; no curse on the teammate.
    2. `make bots` runs a 2 vs 2 game to the end; result in this file.
+4. Result (2026-12-14)
+   1. `allied(g, p, q)` in `score.go`: the seat itself or its teammate.
+   2. Score: the allies' sums less the opponents' average, once per ally.
+      1. Free-for-all: one ally, so the score is unchanged.
+      2. 2 vs 2: the team's sums less the other team's.
+   3. Hard: `leadScore` adds the teammate; the other team by strength.
+   4. `lead` looks at opponents only; the teammate is no threat.
+   5. Policy: a curse weighs the teammate as the seat itself.
+   6. Bot places checked:
+      1. `scoreAs` win and loss: the engine names the teammate; unchanged.
+      2. `scoreAs` average: changed (5.2).
+      3. `teamScore`: challenges only; unchanged.
+      4. `leadScore`, `lead`: changed (4.3, 4.4).
+      5. `held`, `answers`: the seat's own cards; unchanged.
+      6. `side`: the teammate's hand counts its kind's mean (R-WIN-09).
+      7. Policy curse (`ChooseCursed`, `ChoosePassCurse`): changed.
+      8. Policy `ChooseTarget`, modes, copies: no seat preferred; unchanged.
+      9. Attack targets: monsters only; unchanged.
+      10. Damage, steal and player targets in standard and hard: by the score.
+      11. `outcome.see`: dig value for the seat's own kills only; unchanged.
+      12. `measure.go`: free-for-all games of `make bot-values`; unchanged.
+   7. Tests: `internal/bot/teams_test.go`.
+      1. `TestTeamGameScore`: teammate ahead beats opponent ahead (R-WIN-07).
+      2. `TestNoCurseOnTeammate`: the leading teammate is never cursed.
+      3. `TestHardSparesTeammate`: Razor Blade hits the opponent.
+      4. All three fail with the teammate taken as an opponent.
+   8. Arena: `Match.Teams`, `-teams aabb|abab`, `make bots BOT_TEAMS=aabb`.
+      1. Seats as the server does (ADR 040 item 3); odd games swap the teams.
+      2. Wins by team; finish gate kept; no win gate.
+      3. Tests: `TestTeams` (`internal/arena`), `TestRunTeams`.
+   9. 2 vs 2 arena run: `bot_arena -games 20 -teams aabb`, then `abab`.
+      1. Seeds 1 to 20; 150 playouts a hard move; about 40 minutes.
+      2. Only the arena part of `make bots`; the loop and server tests not rerun.
+      3. aabb, hard-hard against standard-standard: 14 to 6.
+      4. aabb, standard×4: 9 to 11.
+      5. abab, hard-hard against standard-standard: 16 to 4.
+      6. abab, standard×4: 10 to 10.
+      7. Every game ended with a winner; no refused intent, no guard.
+      8. Median game: 37 to 57 turns; max 115.
+   10. `values.json` unchanged: no new cards.
+   11. Docs: ADR 033 items 7.10 and 18.11; wiki `Bots.md`.
 
 ### [ ] 27.5 Client: host screen and lobby
 

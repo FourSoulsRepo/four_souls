@@ -25,6 +25,10 @@ SETS ?=
 # Games per line-up of make bots (ADR 033, Decision 18.3).
 BOT_GAMES ?= 50
 
+# make bots BOT_TEAMS=aabb (or abab): the 2 vs 2 line-ups instead of
+# the default ones (ADR 040, 27.4).
+BOT_TEAMS ?=
+
 # Flags of make bot-values, e.g. BOT_VALUES=-missing after a new set
 # (ADR 033, Decision 20.7).
 BOT_VALUES ?=
@@ -47,7 +51,7 @@ help: ## Show this help
 	@echo
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo "Variables: TAGS, GOLANGCI, PLATFORM, VERSION, FUZZTIME=$(FUZZTIME), MINIMIZE=$(MINIMIZE), FOCUS=$(FOCUS), SIMS=$(SIMS), SETS=$(SETS), BOT_GAMES=$(BOT_GAMES), BOT_VALUES=$(BOT_VALUES), E2E_WORKERS=$(E2E_WORKERS), LOCALE=$(LOCALE), AREA=$(AREA), PROFILE=$(PROFILE)"
+	@echo "Variables: TAGS, GOLANGCI, PLATFORM, VERSION, FUZZTIME=$(FUZZTIME), MINIMIZE=$(MINIMIZE), FOCUS=$(FOCUS), SIMS=$(SIMS), SETS=$(SETS), BOT_GAMES=$(BOT_GAMES), BOT_TEAMS=$(BOT_TEAMS), BOT_VALUES=$(BOT_VALUES), E2E_WORKERS=$(E2E_WORKERS), LOCALE=$(LOCALE), AREA=$(AREA), PROFILE=$(PROFILE)"
 
 # Tools and versions: scripts/versions.env, go.mod, e2e/package.json.
 doctor: ## Check the tools make needs, with versions (PROFILE=translator)
@@ -188,8 +192,8 @@ sims: ## Play SIMS whole random games with the real sets, then the challenges; t
 # TestStandardNoLoop: whole standard games that once looped (Decision
 # 8.6), too long for go test's timeout; and TestBotsGame's twenty games
 # of a player and bots on the server (23.8). Local.
-bots: ## Play whole games between bot levels and print wins (BOT_GAMES); then the loop replays
-	@go run ./cmd/bot_arena -games $(BOT_GAMES)
+bots: ## Play whole games between bot levels and print wins (BOT_GAMES, BOT_TEAMS); then the loop replays
+	@go run ./cmd/bot_arena -games $(BOT_GAMES) $(if $(BOT_TEAMS),-teams $(BOT_TEAMS))
 	@FOUR_SOULS_ARENA_GAMES=1 go test -count=1 -timeout 60m -run '^TestStandardNoLoop$$' -v ./internal/arena
 	@FOUR_SOULS_BOT_GAMES=1 go test -count=1 -timeout 60m -run '^TestBotsGame$$' ./internal/server
 

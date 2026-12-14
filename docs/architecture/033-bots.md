@@ -164,6 +164,13 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       3. The share is of the card property "gives a soul" (`Soul` above 0), over the monster deck of the seat's world: every card there is unseen, redealt by `Imagine` from the real unseen cards; no card names.
       4. Kills are counted from the settle's events: the seat got a monster's rewards. One function scores every settle and playout (`settledScore`); hard uses it too.
       5. Without it a kill of a monster with no soul rarely beats ending the turn: its reward is a few cents, a death costs an item.
+   10. A 2 vs 2 game (ADR 040 item 7, 27.4)
+      1. The teammate is an ally, not an opponent (`allied`).
+      2. Standard: the allies' sums less the other team's average, once per ally.
+      3. Hard: the same, with the other team weighted by strength.
+      4. Lead (7.6.7) looks at the opponents only.
+      5. The policy curses the teammate no more than itself.
+      6. Free-for-all scores stay as they were: one ally, the seat.
 8. Standard
    1. One imagined world.
    2. For each candidate: copy, apply, settle, score.
@@ -355,6 +362,10 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    8. Gate: no bot intent is refused, on every set, 2 to 4 players.
    9. CI plays a few games for the last gate only; win rates are a local check.
    10. A missed gate is tuned in the score and policy, never by a peek at hidden cards.
+   11. 2 vs 2 line-ups (ADR 040, 27.4)
+      1. `bot_arena -teams aabb` or `abab`; `make bots BOT_TEAMS=aabb`.
+      2. The first two levels are one team; odd games swap the teams' places.
+      3. It prints wins by team; the finish gate holds, no win gate.
 19. Memory (owner, 2026-11-16)
    1. The hard bot remembers cards it saw; standard does not.
    2. `world.Memory` in `internal/world`: one per hard seat, empty at the game start.
