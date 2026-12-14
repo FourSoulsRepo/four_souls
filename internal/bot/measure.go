@@ -44,7 +44,7 @@ func PlayGain(ctx context.Context, world World, p engine.PlayerID, id engine.Obj
 	}
 	var plays []engine.Intent
 	nothing, quietOK := engine.Intent{}, false
-	for _, in := range w.Allowed(p) {
+	for _, in := range moves(w, p) {
 		switch {
 		case quietRank(in) == 0 && !quietOK:
 			nothing, quietOK = in, true
@@ -117,7 +117,7 @@ func ItemPlayout(world World, p engine.PlayerID, seed uint64) (float64, error) {
 			break
 		}
 		q := who[0]
-		allowed := g.Allowed(q)
+		allowed := moves(g, q)
 		if len(allowed) == 0 {
 			break
 		}

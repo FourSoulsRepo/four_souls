@@ -145,8 +145,11 @@ describe('optionsText', () => {
     expect(optionsText({ no_deck_ratios: true, random_seats: true })).toBe('Random characters · random seats');
     // The room deck (14.13).
     expect(optionsText({ no_deck_ratios: true, room_deck: true })).toBe('Random characters · room deck');
-    // A challenge comes first; its bonus souls are always off (ADR 028).
-    expect(optionsText({ no_deck_ratios: true, no_bonus_souls: true, challenge: 'krampus', difficulty: 'ultra' })).toBe(
+    // Giving ¢ is on unless the host turned it off (R-BARTER-10).
+    expect(optionsText({ no_deck_ratios: true, no_give_cents: true })).toBe('Random characters · no giving ¢');
+    // A challenge comes first; its bonus souls and giving are always off
+    // (ADR 028, R-COOP-06).
+    expect(optionsText({ no_deck_ratios: true, no_bonus_souls: true, no_give_cents: true, challenge: 'krampus', difficulty: 'ultra' })).toBe(
       'Challenge: How the Krampus Stole Christmas, Ultra Hard · Random characters',
     );
   });

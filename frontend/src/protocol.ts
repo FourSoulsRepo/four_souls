@@ -113,6 +113,9 @@ export interface Options {
   ban_timer?: number; // seconds; 0: no timer
   host_bans?: string[];
   no_bonus_souls?: boolean;
+  // no_give_cents forbids giving ¢ (R-BARTER-10, ADR 041); none: on.
+  // A challenge always sets it.
+  no_give_cents?: boolean;
   no_deck_ratios?: boolean;
   // room_deck plays with the room deck (R-SETUP-16, 14.13); the server
   // turns it off when the sets have no rooms.
@@ -709,6 +712,8 @@ export interface Intent {
   kind: number;
   objects?: number[];
   choice?: number;
+  // amount: the ¢ of a give; its allowed template holds all the giver's ¢ (ADR 041).
+  amount?: number;
 }
 
 export interface GameEvent {

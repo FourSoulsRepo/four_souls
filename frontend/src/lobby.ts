@@ -288,6 +288,10 @@ export function optionsText(o: Options | undefined): string {
   if (o?.no_bonus_souls && !o.challenge) {
     parts.push(t('lobby.options.no_bonus_souls'));
   }
+  // Giving ¢ is on by default; a challenge never has it (R-BARTER-10).
+  if (o?.no_give_cents && !o.challenge) {
+    parts.push(t('lobby.options.no_give_cents'));
+  }
   if (o?.random_seats) {
     parts.push(t('lobby.options.random_seats'));
   }

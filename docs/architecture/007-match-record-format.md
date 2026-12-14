@@ -61,6 +61,9 @@ Use options 1 and 5.
    20. Format 2: each `step` also holds the judge view after it (ADR 031).
    21. A bot's seat says `bot` (its level) and `bot_n` (its number); a human's leaves both out (ADR 033).
        1. The format stays 2: a reader that does not know them skips them; an older record has none.
+   22. The setup says `give_cents` when players could give ¢ (ADR 041).
+       1. It is the game's own: off in a challenge.
+       2. An older record has none: off, and no offers.
 3. Writing
    1. Lines are flushed once a second, and at every stop (18.17).
       1. A crash leaves a readable record without `end`, up to a second short.

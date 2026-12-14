@@ -71,6 +71,9 @@ type Setup struct {
 	// 040, item 6); none in a free-for-all game. Readers that do not
 	// know it skip it: Format stays.
 	Teams []int `json:"teams,omitempty"`
+	// GiveCents: the players could give each other ¢ (ADR 041, item
+	// 1.5). Records from before it leave it out: off, and no offers.
+	GiveCents bool `json:"give_cents,omitempty"`
 }
 
 // Seat is one player of the match.

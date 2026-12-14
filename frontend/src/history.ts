@@ -109,6 +109,8 @@ export const historyKinds: Record<string, string> = {
   game_won: told,
   gave_card: told,
   gave_cents: told,
+  gift_declined: told,
+  gift_offered: told,
   healed: 'Healing at the end of a turn is for everyone; HP shows on the card.',
   looked_at: told,
   loot_done: 'Each looted card has its line.',
@@ -597,6 +599,29 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
             ? t('history.give.yours', { player, n: cents })
             : t('history.give.other', { player, n: cents, target: n.player(to) });
         add('⇄', text);
+        break;
+      }
+      case 'gift_offered': {
+        // An offer of ¢ (ADR 041); an accept is its gave_cents line.
+        const cents = e.amount ?? 0;
+        const to = (e.by ?? 0) - 1;
+        const text = mine(e.player)
+          ? t('history.gift_offer.you', { n: cents, target: n.player(to) })
+          : mine(to)
+            ? t('history.gift_offer.yours', { player, n: cents })
+            : t('history.gift_offer.other', { player, n: cents, target: n.player(to) });
+        add('⇄', text);
+        break;
+      }
+      case 'gift_declined': {
+        const cents = e.amount ?? 0;
+        const to = (e.by ?? 0) - 1;
+        const text = mine(to)
+          ? t('history.gift_decline.you', { player, n: cents })
+          : mine(e.player)
+            ? t('history.gift_decline.yours', { n: cents, target: n.player(to) })
+            : t('history.gift_decline.other', { player, n: cents, target: n.player(to) });
+        add('✗', text);
         break;
       }
       case 'discarded':

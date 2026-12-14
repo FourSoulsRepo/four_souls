@@ -95,6 +95,10 @@
     "text": "{card}: {text}",
     "note": "An option that is an ability. card: its card; text: its words from the card (not translated yet)."
   },
+  "ask.accept": {
+    "text": "accept",
+    "note": "Option of an offer of ¢ from another player: take the ¢ (R-BARTER-07)."
+  },
   "ask.attack_random": {
     "text": "a random minion",
     "note": "Attack target option: the attack you owe goes to a minion the game picks at random (Pilfering Krampus, Normal). Shown beside another attack you must make."
@@ -186,6 +190,10 @@
   "ask.deck.treasure": {
     "text": "treasure deck",
     "note": "Option that is the treasure deck."
+  },
+  "ask.decline": {
+    "text": "decline",
+    "note": "Option of an offer of ¢ from another player: refuse it; nothing changes (R-BARTER-07). The response timer picks it."
   },
   "ask.destroy_which_of_your_souls": {
     "text": "Destroy which of your souls?",
@@ -595,6 +603,14 @@
   "banner.either": {
     "text": "{a} or {b}",
     "note": "Prompt banner and the attack button's tooltip: two targets, either will do, in You must attack: {target} (Boss Rush!: Monstro or Widow). a, b: a monster or a player; a may itself be a list joined this way."
+  },
+  "banner.gift_other": {
+    "text": "Answering {player}'s offer of {n}¢",
+    "note": "Game table, prompt banner hint for everyone else while a player answers an offer of ¢. player: the giver; n: the ¢ offered."
+  },
+  "banner.gift_yours": {
+    "text": "Answering your offer of {n}¢",
+    "note": "Game table, prompt banner hint for the player who offered ¢ while the receiver answers (ADR 041). n: the ¢ offered."
   },
   "banner.idle": {
     "text": "Nothing left to do: end the turn",
@@ -1528,6 +1544,10 @@
     "text": "−{n}",
     "note": "Effect: rises from a challenge present that lost counters (Pilfering Krampus's roll). n: the counters taken."
   },
+  "effect.declined": {
+    "text": "Declined",
+    "note": "Effect: floating text over a player who declined an offer of ¢ (R-BARTER-07)."
+  },
   "effect.healed": {
     "text": "+{n} HP",
     "note": "Effect: floating text over a healed card. n: health healed."
@@ -2084,6 +2104,42 @@
     "text": "Menu",
     "note": "Game menu dialog: title."
   },
+  "give.amount": {
+    "text": "¢ to give, 1 to {n}",
+    "note": "Give ¢ dialog: label of the amount field (screen readers). n: all the player's ¢."
+  },
+  "give.button": {
+    "text": "Give ¢",
+    "note": "Game table: button by the own coins; opens the dialog to offer ¢ to another player (R-BARTER-05)."
+  },
+  "give.confirm": {
+    "text": "Give {n}¢ to {player}",
+    "note": "Give ¢ dialog: the button that sends the offer. n: the ¢; player: the receiver's name."
+  },
+  "give.hint": {
+    "text": "{player} is asked to accept first.",
+    "note": "Give ¢ dialog: the ¢ move only if the receiver accepts (R-BARTER-07). player: the receiver's name."
+  },
+  "give.less": {
+    "text": "One ¢ less",
+    "note": "Give ¢ dialog: the minus button by the amount (screen readers)."
+  },
+  "give.more": {
+    "text": "One ¢ more",
+    "note": "Give ¢ dialog: the plus button by the amount (screen readers)."
+  },
+  "give.tip": {
+    "text": "Offer some of your ¢ to another player",
+    "note": "Game table: tooltip of the Give ¢ button."
+  },
+  "give.title": {
+    "text": "Give ¢",
+    "note": "Give ¢ dialog: its title."
+  },
+  "give.to": {
+    "text": "To",
+    "note": "Give ¢ dialog: title over the list of players who may get the ¢."
+  },
   "history.a_card": {
     "text": "A card",
     "note": "History: a card the viewer can't see, at the start of a line."
@@ -2381,6 +2437,30 @@
   "history.gain.you": {
     "text": "You gain {card}",
     "note": "History: an item or treasure came to the viewer."
+  },
+  "history.gift_decline.other": {
+    "text": "{target} declines {player}'s {n}¢",
+    "note": "History: a player declined another player's offer of ¢. player: the giver; target: who declined; n: the ¢."
+  },
+  "history.gift_decline.you": {
+    "text": "You decline {player}'s {n}¢",
+    "note": "History: the viewer declined a player's offer of ¢. player: the giver; n: the ¢."
+  },
+  "history.gift_decline.yours": {
+    "text": "{target} declines your {n}¢",
+    "note": "History: a player declined the viewer's offer of ¢. target: who declined; n: the ¢."
+  },
+  "history.gift_offer.other": {
+    "text": "{player} offers {n}¢ to {target}",
+    "note": "History: a player offered another player ¢; the receiver answers next. n: the ¢."
+  },
+  "history.gift_offer.you": {
+    "text": "You offer {n}¢ to {target}",
+    "note": "History: the viewer offered a player ¢. n: the ¢."
+  },
+  "history.gift_offer.yours": {
+    "text": "{player} offers you {n}¢",
+    "note": "History: a player offered the viewer ¢. n: the ¢."
   },
   "history.give.other": {
     "text": "{player} gives {n}¢ to {target}",
@@ -2874,6 +2954,10 @@
     "text": "Characters offered",
     "note": "Host screen, detailed setup: label of the select for how many characters each player picks from in a draft."
   },
+  "host.give_cents": {
+    "text": "Giving ¢",
+    "note": "Host screen: check box, on by default; a player holding priority may offer ¢ to another player, who accepts or declines (R-BARTER-10). Off and locked for a challenge. Keep it apart from the Players field's words: tests find fields by their label."
+  },
   "host.group_cards": {
     "text": "Cards",
     "note": "Host screen, detailed setup: title over bonus souls, deck ratios and room deck."
@@ -2884,7 +2968,7 @@
   },
   "host.group_turns": {
     "text": "Turns and undo",
-    "note": "Host screen, detailed setup: title over the response timer and the rollback mode."
+    "note": "Host screen, detailed setup: title over the response timer and the rollback mode, and whether players may give ¢."
   },
   "host.host": {
     "text": "Host",
@@ -3146,6 +3230,10 @@
   "lobby.options.no_bonus_souls": {
     "text": "no bonus souls",
     "note": "Table screen, setup summary, lower case after a dot: the game plays without bonus souls."
+  },
+  "lobby.options.no_give_cents": {
+    "text": "no giving ¢",
+    "note": "Table screen, setup summary, lower case after a dot: players may not give each other ¢."
   },
   "lobby.options.random": {
     "text": "Random characters",
@@ -3539,6 +3627,10 @@
     "text": "Put a room into discard?",
     "note": "Question at the end of a turn in which a monster died: the player may discard a room."
   },
+  "prompt.gift": {
+    "text": "{player} offers you {n}¢. Accept?",
+    "note": "Question to a player another player offers ¢ to. player: the giver's name; n: the ¢ offered."
+  },
   "prompt.pass_curse": {
     "text": "Give the curse to which player?",
     "note": "Question when a card passes a curse on to another player."
@@ -3697,6 +3789,22 @@
   "refuse.finish_purchase": {
     "text": "Finish the purchase first",
     "note": "Why Attack, Buy or End turn can't be used during a purchase."
+  },
+  "refuse.give.amount": {
+    "text": "Give from 1 to {n}¢",
+    "note": "Why an offer of ¢ is refused: the amount is below 1 or above the player's ¢ (R-BARTER-05). n: the player's ¢."
+  },
+  "refuse.give.no_cents": {
+    "text": "You have no ¢ to give",
+    "note": "Why ¢ can't be given: the player has none (R-BARTER-05)."
+  },
+  "refuse.give.off": {
+    "text": "Giving ¢ is off in this game",
+    "note": "Why ¢ can't be given: the host turned giving off, or the game is a challenge (R-BARTER-10)."
+  },
+  "refuse.give.other": {
+    "text": "Give ¢ to another player",
+    "note": "Why an offer of ¢ is refused: it names the giver or no player (R-BARTER-05)."
   },
   "refuse.items_forbidden": {
     "text": "A card forbids items this turn",

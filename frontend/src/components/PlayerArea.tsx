@@ -29,6 +29,8 @@ interface Props {
   ui: Interact;
   // tools are the viewer's turn actions, shown by own name (15.19).
   tools?: ReactNode;
+  // give is the Give ¢ button, by the own coins (28.4, ADR 041).
+  give?: ReactNode;
   // doing is what this active player does now, for the others (15.30).
   doing?: LinePart[] | null;
   // watched: a record plays (10.2); the bottom seat is not the viewer's.
@@ -52,8 +54,8 @@ function useSpent(): (c: CardView) => boolean {
 
 // PlayerArea is one player's place at the table: name and counters,
 // character and cards in play, and the hand for the viewer (V-02).
-export function PlayerArea({ you, position, tools, watched, ...rest }: Props) {
-  return you ? <OwnArea tools={tools} watched={watched} {...rest} /> : <OpponentArea position={position} {...rest} />;
+export function PlayerArea({ you, position, tools, give, watched, ...rest }: Props) {
+  return you ? <OwnArea tools={tools} give={give} watched={watched} {...rest} /> : <OpponentArea position={position} {...rest} />;
 }
 
 // OpponentArea is another player's place (15.18): a small name with
@@ -62,7 +64,7 @@ export function PlayerArea({ you, position, tools, watched, ...rest }: Props) {
 // up when the view sends it (19.5). Curses stand at the far left
 // (15.55). At the top it mirrors the own area, the hand hanging past the top edge; in
 // a side column everything stacks in a narrow column (F-09).
-function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'tools'>) {
+function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'tools' | 'give'>) {
   const size: CardSize = position === 'left' || position === 'right' ? 'small' : 'table';
   const pick = ui.player(player.id);
   const spent = useSpent();
@@ -186,7 +188,7 @@ function OwnCents({ cents }: { cents: number }) {
 // (15.55), the souls and the character centered with its live health
 // and attack, items to its right, and the hand fanned below, partly
 // off screen (F-05, F-06, H-02, H-03, H-15, H-18).
-function OwnArea({ player, name, active, asked, winSouls, ui, tools, watched, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'position'>) {
+function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watched, deckAttacks = 0, nextAttack }: Omit<Props, 'you' | 'position'>) {
   const label = watched ? name : t('table.own_name', { player: name });
   const pick = ui.player(player.id);
   const hand = player.hand ?? [];
@@ -212,6 +214,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, watched, de
             {asked && <Hourglass player={player.id} />}
           </b>
           <OwnCents cents={player.cents} />
+          {give}
           <PlayerCounters player={player} />
           {player.dead && <span className="player-dead">{t('table.dead')}</span>}
           {active && (

@@ -510,6 +510,19 @@ describe('historyKinds', () => {
     ]);
   });
 
+  it('tells offers of ¢ and their answers from each side (ADR 041)', () => {
+    const events = [
+      { kind: 'gift_offered', player: 0, amount: 3, by: 2 },
+      { kind: 'gift_declined', player: 0, amount: 3, by: 2 },
+      { kind: 'gift_offered', player: 0, amount: 2, by: 2 },
+      { kind: 'gave_cents', player: 0, amount: 2, by: 2 },
+    ];
+    const seen = (you: number) => entriesFor(events, 1, you, n, 0).map((e) => e.text);
+    expect(seen(0)).toEqual(['You offer 3¢ to Bo', 'Bo declines your 3¢', 'You offer 2¢ to Bo', 'You give 2¢ to Bo']);
+    expect(seen(1)).toEqual(['Ann offers you 3¢', "You decline Ann's 3¢", 'Ann offers you 2¢', 'Ann gives 2¢ to you']);
+    expect(seen(2)).toEqual(['Ann offers 3¢ to Bo', "Bo declines Ann's 3¢", 'Ann offers 2¢ to Bo', 'Ann gives 2¢ to Bo']);
+  });
+
   it('names deaths, a destroyed item once, fizzles and cancels', () => {
     const lines = entriesFor(
       [

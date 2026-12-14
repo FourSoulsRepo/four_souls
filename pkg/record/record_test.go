@@ -390,6 +390,34 @@ func TestTeams(t *testing.T) {
 	}
 }
 
+// TestGiveCents: a record of a game with giving on keeps the option; a
+// record without it leaves the field out, so its line is the old one,
+// read as off, and Format stays (ADR 041, item 1.5).
+func TestGiveCents(t *testing.T) {
+	for _, on := range []bool{true, false} {
+		path := filepath.Join(t.TempDir(), "g1"+Ext)
+		h := header()
+		h.Setup.GiveCents = on
+		w, err := Create(path, h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cerr := w.Close(End{Finished: true, Winners: []int{0}}); cerr != nil {
+			t.Fatal(cerr)
+		}
+		rec, err := ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec.Header.Setup.GiveCents != on || rec.Header.Format != Format {
+			t.Errorf("give_cents %v, format %d; want %v, %d", rec.Header.Setup.GiveCents, rec.Header.Format, on, Format)
+		}
+		if has := bytes.Contains(headerLine(t, path), []byte(`"give_cents"`)); has != on {
+			t.Errorf("give_cents %v: the header has the field: %v", on, has)
+		}
+	}
+}
+
 // TestBotSeats: a bot seat keeps its level and number; a human's seat
 // leaves both out, so its line is the old one (ADR 033, Decision 16.5).
 // Both ways: this reader reads a record of the format before bots, and

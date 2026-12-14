@@ -41,6 +41,7 @@ Each level has its own robot: a Standard bot's is friendly, with round eyes and 
 * A bot is never away or disconnected, and the game never pauses for it.
 * Bots do not vote on a kick or a Soft rollback.
 * A bot stays in its seat through a save, a server restart and a match record.
+* A bot never offers ¢ and accepts every offer of ¢ (see [Giving cents](Giving-cents)).
 
 ## Challenges
 

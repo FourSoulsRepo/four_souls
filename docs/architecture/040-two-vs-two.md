@@ -13,6 +13,7 @@
    1. Turn order: A A B B or A B A B, by seat; the host picks.
    2. Win: a player with 4 souls wins; the teammate wins too.
    3. Card text unchanged; teammates share nothing.
+      1. Except ¢, since 2026-12-14: [ADR 041](041-giving-cents.md).
    4. Teams: the host sets them, or random seats as today.
    5. Rules: R-WIN-05 to R-WIN-09.
 3. What exists:

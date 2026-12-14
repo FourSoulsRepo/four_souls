@@ -212,6 +212,15 @@ describe('effectsFor', () => {
     ]);
   });
 
+  it('flies given cents from the giver to the receiver; a decline pops up (ADR 041)', () => {
+    const e: GameEvent = { kind: 'gave_cents', player: 0, amount: 3, by: 2 };
+    expect(effectsFor([e], ctx)).toEqual([{ kind: 'give', from: ['player-0'], to: ['player-1'], amount: 3 }]);
+    const no: GameEvent = { kind: 'gift_declined', player: 0, amount: 3, by: 2 };
+    expect(effectsFor([no], ctx)).toEqual([{ kind: 'popup', at: ['player-1'], text: 'Declined', tone: 'bad' }]);
+    // The offer itself plays nothing: the receiver's question shows it.
+    expect(effectsFor([{ ...e, kind: 'gift_offered' }], ctx)).toEqual([]);
+  });
+
   it('flies a loot card that leaves the stack from the stack (15.74)', () => {
     const e: GameEvent = { kind: 'discarded', player: 1, object: 80, prev: 70, card: 'bomb', text: 'stack' };
     expect(effectsFor([e], ctx)).toEqual([
@@ -643,6 +652,7 @@ describe('catchUp (20.12)', () => {
     { kind: 'deaths', at: [at] },
     { kind: 'turn', text: 'Pim', own: false },
     { kind: 'dice', value: 3, label: '', player: 0 },
+    { kind: 'give', from: at, to: at, amount: 1 },
   ];
   const key: Effect[] = [
     { kind: 'deaths', at: [at], player: true, sound: 'playerDied' },

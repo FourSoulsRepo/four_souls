@@ -6,6 +6,8 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+- Players may give ¢ to each other while they hold priority: **Give ¢** under your coins; the other player accepts or declines. A detailed-setup option, on by default; never in challenges.
+
 ## 0.6.8 - 2026-12-06
 
 - Esc closes the in-game menu: from its Settings or the End game question it goes back to the menu first, never saving.

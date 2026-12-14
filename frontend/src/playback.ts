@@ -63,6 +63,9 @@ export type Effect =
   // steal: cents leave the victim as a coin that flies to the thief
   // (15.75).
   | { kind: 'steal'; from: string[]; to: string[]; amount: number }
+  // give: cents given, by a card or an accepted offer (ADR 041): coins
+  // fly from the giver's coins to the receiver's.
+  | { kind: 'give'; from: string[]; to: string[]; amount: number }
   // deaths: a big skull on each dying card before it leaves (T-26).
   // player: a player died among them; the table shakes (20.3). sound
   // plays with the skulls when a player died (18.8), only on the
@@ -452,6 +455,18 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         }
         break;
       }
+      case 'gave_cents': {
+        // By is the receiver plus 1 (ADR 041).
+        const to = (e.by ?? 0) - 1;
+        if (to >= 0 && amount > 0) {
+          out.push({ kind: 'give', from: playerZones(e.player), to: playerZones(to), amount });
+        }
+        break;
+      }
+      case 'gift_declined':
+        // The answer, on the receiver who declined (ADR 041, item 7.5).
+        out.push({ kind: 'popup', at: playerZones((e.by ?? 0) - 1), text: t('effect.declined'), tone: 'bad' });
+        break;
       case 'card_revealed': {
         // An uncovered card (prev: its covered object) was in its slot
         // already, face up: no show, no flight; it pops in place (19.72).

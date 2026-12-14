@@ -99,7 +99,7 @@ func TestHostBansAnyCard(t *testing.T) {
 	if !slices.Equal(s.Banned, []string{"delirium", "stoney", "belly_button", "isaac"}) {
 		t.Fatalf("record bans %v", s.Banned)
 	}
-	setup := engine.Setup{Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls, Banned: bans}
+	setup := engine.Setup{Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls, Banned: bans, GiveCents: s.GiveCents}
 	for _, code := range s.Sets {
 		set, _ := cards.Find(code)
 		setup.Sets = append(setup.Sets, set)

@@ -508,14 +508,18 @@ func (r *Room) botMove(a *botAnswer) {
 // intent. forcedIntent completes a discard; the other allowed intents
 // are complete as they are. Priority's forced answer is a pass or the
 // end of the turn; when both are forbidden (a must-attack, R-ABIL-12),
-// an allowed action goes.
+// an allowed action goes. A bot never offers ¢ (ADR 041, item 5.1).
 func (r *Room) botFallbacks(p engine.PlayerID) []engine.Intent {
 	var out []engine.Intent
 	if in, ok := r.forcedIntent(p); ok {
 		out = append(out, in)
 	}
 	if r.game.PromptFor(p).Kind != engine.PromptDiscard {
-		out = append(out, r.game.Allowed(p)...)
+		for _, in := range r.game.Allowed(p) {
+			if in.Kind != engine.IntentGive {
+				out = append(out, in)
+			}
+		}
 	}
 	return out
 }

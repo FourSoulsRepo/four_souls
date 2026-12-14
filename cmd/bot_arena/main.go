@@ -322,13 +322,13 @@ var kindNames = map[engine.IntentKind]string{
 	engine.IntentPass: "pass", engine.IntentEndTurn: "end", engine.IntentDiscard: "discard",
 	engine.IntentPlayLoot: "loot", engine.IntentChoose: "choose", engine.IntentAttack: "attack",
 	engine.IntentPurchase: "buy", engine.IntentActivate: "use", engine.IntentOrder: "order",
-	engine.IntentThrow: "throw",
+	engine.IntentThrow: "throw", engine.IntentGive: "give",
 }
 
 // kinds prints intent counts in kind order, e.g. "pass 120 end 30".
 func kinds(c map[engine.IntentKind]int) string {
 	var b strings.Builder
-	for k := engine.IntentPass; k <= engine.IntentThrow; k++ {
+	for k := engine.IntentPass; k <= engine.IntentGive; k++ {
 		if c[k] > 0 {
 			b.WriteString(kindNames[k] + " " + strconv.Itoa(c[k]) + " ")
 		}

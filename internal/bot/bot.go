@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -97,7 +98,7 @@ func Choose(ctx context.Context, in Input) (engine.Intent, error) {
 	if err != nil {
 		return engine.Intent{}, fmt.Errorf("bot: world: %w", err)
 	}
-	allowed := w.Allowed(in.Seat)
+	allowed := moves(w, in.Seat)
 	if len(allowed) == 0 {
 		return engine.Intent{}, fmt.Errorf("bot: seat %d has nothing to do", in.Seat)
 	}
@@ -123,4 +124,24 @@ func Choose(ctx context.Context, in Input) (engine.Intent, error) {
 // the cards, so which ones is a choice.
 func partDiscard(w *engine.Game, p engine.PlayerID, in engine.Intent) bool {
 	return in.Kind == engine.IntentDiscard && w.PromptFor(p).Count < len(in.Objects)
+}
+
+// giftAccept is the accept option of an offer of ¢: 0 declines, 1
+// accepts (ADR 041, item 3.3).
+const giftAccept = 1
+
+// moves is what seat p may do as a bot: Allowed without the offers of
+// ¢, as a bot never offers; asked about an offer, only the accept, as a
+// bot takes every offer (ADR 041, item 5). Every bot move and every
+// move inside a playout comes from it.
+func moves(g *engine.Game, p engine.PlayerID) []engine.Intent {
+	allowed := g.Allowed(p)
+	if c := g.Choice; c != nil && c.Purpose == engine.ChooseGift && c.Player == p {
+		if i := slices.IndexFunc(allowed, func(in engine.Intent) bool {
+			return in.Kind == engine.IntentChoose && in.Choice == giftAccept
+		}); i >= 0 {
+			return allowed[i : i+1]
+		}
+	}
+	return slices.DeleteFunc(allowed, func(in engine.Intent) bool { return in.Kind == engine.IntentGive })
 }

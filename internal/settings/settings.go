@@ -107,6 +107,9 @@ type HostSetup struct {
 	// them against the challenges the app knows.
 	Challenge  string `json:"challenge"`
 	Difficulty string `json:"difficulty"`
+	// NoGiveCents: players may not give ¢ (ADR 041, item 1.6). An
+	// older file without it loads giving on, the default.
+	NoGiveCents bool `json:"no_give_cents"`
 }
 
 // ModeChallenge is the host screen's challenge mode (ADR 028).

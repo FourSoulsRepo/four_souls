@@ -481,6 +481,9 @@ type Options struct {
 	HostBans  []engine.CardRef `json:"host_bans,omitempty"`  // any card; never in the game (GS-02, GS-13)
 	// NoBonusSouls plays without the 3 bonus souls (R-SETUP-06).
 	NoBonusSouls bool `json:"no_bonus_souls,omitempty"`
+	// NoGiveCents forbids giving ¢ between players (R-BARTER-10, ADR
+	// 041); left out, giving is on. A challenge always sets it.
+	NoGiveCents bool `json:"no_give_cents,omitempty"`
 	// NoDeckRatios plays with whole decks instead of the deck ratios
 	// (R-SETUP-17, GS-07). The server sets it when the chosen sets have
 	// too few cards for the ratios.

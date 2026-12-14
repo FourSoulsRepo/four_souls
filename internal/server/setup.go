@@ -68,8 +68,9 @@ func startingItems(sets []engine.CardSet, chars []engine.CardRef) []engine.CardR
 
 // checkChallenge checks the challenge of the options (ADR 028, Decision
 // 10): a known one, one of its difficulties, exactly 2 seats. A
-// challenge plays without bonus souls, whatever the option said. It
-// returns the message a refusal shows; zero when the options pass.
+// challenge plays without bonus souls and without giving ¢, whatever
+// the options said. It returns the message a refusal shows; zero when
+// the options pass.
 func checkChallenge(o *protocol.Options, seats int) engine.Msg {
 	if o.Challenge == "" {
 		if o.Difficulty != "" {
@@ -88,6 +89,7 @@ func checkChallenge(o *protocol.Options, seats int) engine.Msg {
 		return errChallengeSeats.Msg(engine.N("n", challengeSeats))
 	}
 	o.NoBonusSouls = true // R-COOP-02
+	o.NoGiveCents = true  // R-COOP-06, R-BARTER-10
 	return engine.Msg{}
 }
 
@@ -114,6 +116,7 @@ func engineSetup(seed uint64, players int, codes []string, o protocol.Options) e
 	s := engine.Setup{
 		Seed: seed, Players: players, Sets: gameSets(codes, o), BonusSouls: !o.NoBonusSouls,
 		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck,
+		GiveCents: !o.NoGiveCents, // R-BARTER-10; the engine turns it off in a challenge
 	}
 	if c, ok := cards.FindChallenge(o.Challenge); ok {
 		s.Challenge, s.Difficulty, s.BonusSouls = c, o.Difficulty, false

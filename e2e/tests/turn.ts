@@ -7,7 +7,7 @@ import { tr, trRe } from './locale';
 
 // Engine enums the waits read, in Go's order (frontend/src/actions.ts
 // and stack.ts; pkg/rules_engine).
-export const Intent = { pass: 0, endTurn: 1, discard: 2, playLoot: 3, choose: 4, attack: 5, purchase: 6, activate: 7, order: 8, throw: 9 } as const;
+export const Intent = { pass: 0, endTurn: 1, discard: 2, playLoot: 3, choose: 4, attack: 5, purchase: 6, activate: 7, order: 8, throw: 9, give: 10 } as const;
 export const Ask = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
 export const Purpose = {
   replacement: 0,
@@ -31,6 +31,7 @@ export const Purpose = {
   passCurse: 18,
   room: 19,
   mayReplace: 20,
+  gift: 21,
 } as const;
 export const Item = { loot: 0, ability: 1, trigger: 2, roll: 3, damage: 4, death: 5, penalty: 6, deathStep: 7 } as const;
 
@@ -450,12 +451,13 @@ export function endTurnQuestion(page: Page) {
 
 // endTurn presses End turn and confirms when it asks: it asks unless it
 // glows, as nothing is left to do then (H-20, V-46). Whether it glows
-// comes from the store: nothing allowed but ending the turn or passing.
-// The button must show the same before it is pressed.
+// comes from the store: nothing allowed but ending the turn, passing or
+// giving ¢, which is no play left (ADR 041, item 4.2). The button must
+// show the same before it is pressed.
 export async function endTurn(page: Page, press: Tap = click) {
   const button = endTurnButton(page);
   const s = await seen(page);
-  const idle = s.allowed.includes(Intent.endTurn) && s.allowed.every((k) => k === Intent.endTurn || k === Intent.pass);
+  const idle = s.allowed.includes(Intent.endTurn) && s.allowed.every((k) => k === Intent.endTurn || k === Intent.pass || k === Intent.give);
   await (idle ? expect(button).toHaveClass(/\bidle\b/) : expect(button).not.toHaveClass(/\bidle\b/));
   await press(page, button);
   if (!idle) {

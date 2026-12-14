@@ -675,6 +675,7 @@ export namespace settings {
 	    mode: string;
 	    challenge: string;
 	    difficulty: string;
+	    no_give_cents: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new HostSetup(source);
@@ -696,6 +697,7 @@ export namespace settings {
 	        this.mode = source["mode"];
 	        this.challenge = source["challenge"];
 	        this.difficulty = source["difficulty"];
+	        this.no_give_cents = source["no_give_cents"];
 	    }
 	}
 	export class RecentServer {

@@ -143,7 +143,8 @@ func replaySetup(t *testing.T, s record.Setup) engine.Setup {
 	setup := engine.Setup{
 		Seed: s.Seed, Players: s.Players, BonusSouls: s.BonusSouls,
 		DeckRatios: s.DeckRatios, Rooms: s.RoomDeck, Difficulty: s.Difficulty,
-		Teams: s.Teams, // a 2 vs 2 game (ADR 040, item 6)
+		Teams:     s.Teams,     // a 2 vs 2 game (ADR 040, item 6)
+		GiveCents: s.GiveCents, // offers of ¢ (ADR 041, item 1.5)
 	}
 	for _, code := range s.Sets {
 		set, ok := cards.Find(code)

@@ -298,7 +298,7 @@ func settle(g *engine.Game, p engine.PlayerID, rng *rand.Rand, o *outcome) bool 
 			ev, err = g.Apply(engine.Intent{Player: q, Kind: engine.IntentPass})
 		}
 		if err != nil {
-			allowed := g.Allowed(q)
+			allowed := moves(g, q)
 			if len(allowed) == 0 {
 				return true
 			}

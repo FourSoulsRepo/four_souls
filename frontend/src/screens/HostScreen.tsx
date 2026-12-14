@@ -22,7 +22,7 @@ const simple: Options = { picking: 'random', draft_size: 3, ban_rounds: 0, ban_t
 // LAN's Host a game hosts in this app; Create a game in a server's
 // Games list creates it on that server (N-17, 15.98). The game mode is
 // a regular game or a co-op challenge (ADR 028): a challenge has 2
-// seats and no bonus souls.
+// seats, no bonus souls and no giving ¢.
 export function HostScreen() {
   const settings = useApp((s) => s.settings);
   const saveSettings = useApp((s) => s.saveSettings);
@@ -50,6 +50,7 @@ export function HostScreen() {
     response_timer: last.response_timer,
     no_bonus_souls: last.no_bonus_souls,
     no_deck_ratios: last.no_deck_ratios,
+    no_give_cents: last.no_give_cents,
     room_deck: last.room_deck,
     random_seats: last.random_seats,
     rollback: last.rollback === 'soft' || last.rollback === 'god' ? last.rollback : undefined,
@@ -137,6 +138,7 @@ export function HostScreen() {
                   mode: challengeMode ? 'challenge' : '',
                   challenge: known?.challenge ?? '',
                   difficulty: known?.difficulty ?? '',
+                  no_give_cents: options.no_give_cents ?? false,
                 },
               });
               const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick), password: password || undefined };
@@ -373,6 +375,19 @@ export function HostScreen() {
             </fieldset>
             <fieldset className="group">
               <legend>{t('host.group_turns')}</legend>
+              {/* On by default; a challenge forbids trading ¢, so it is
+                  off and locked there (R-BARTER-10, R-COOP-06). */}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!pick && !options.no_give_cents}
+                  disabled={pick !== null}
+                  onChange={(e) => {
+                    option({ no_give_cents: !e.target.checked });
+                  }}
+                />
+                {t('host.give_cents')}
+              </label>
               <div className="row">
                 <label className="field">
                   {t('host.timer')}
