@@ -158,7 +158,7 @@ Order: 27.1 to 27.6.
    3. Lobby: seats in Team A and Team B groups; the host's swap buttons.
    4. Lobby list shows the mode.
    5. English and Russian texts; `make i18n`.
-   6. Use case UC-52 "Play 2 vs 2"; row in `docs/use-cases/INDEX.md`.
+   6. Use case UC-53 "Play 2 vs 2" (UC-52 went to 18.39); row in `docs/use-cases/INDEX.md`.
 3. Done when:
    1. e2e: create a 2 vs 2 table, swap a bot into team A, start.
    2. Screenshots of the host screen and the lobby.
