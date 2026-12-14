@@ -72,3 +72,5 @@ Each sub-step is sized for one agent session.
 | 24 | [24-situation-tests.md](24-situation-tests.md) |
 | 25 | [25-diagnostics.md](25-diagnostics.md) |
 | 26 | [26-situation-constructor.md](26-situation-constructor.md) |
+| 27 | [27-two-vs-two.md](27-two-vs-two.md) |
+| 28 | [28-give-cents.md](28-give-cents.md) |

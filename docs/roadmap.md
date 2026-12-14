@@ -31,6 +31,7 @@ Each step ends in something that runs and is tested.
 | 24 | Situation tests | Most card tests are situation files, not Go code (ADR 034) | 4 | In progress |
 | 25 | Diagnostics | `--diagnose` measures the webview; later the game repairs itself (ADR 035) | 8 | In progress |
 | 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | In progress |
+| 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Not started |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -60,6 +61,7 @@ Step 25 added (owner, 2026-11-18): Linux is slow; `--diagnose` first, self-repai
 Step 18 items 18.28–18.32 run on the step 25 branch (owner, 2026-11-19).
 Items 18.30–18.38 run on the step 23 branch (owner, 2026-11-24).
 Step 27 added (owner, 2026-12-04): 2 vs 2 (GS-05, Q-03).
+Step 28 added (owner, 2026-12-14): giving ¢ (GS-14, Q-05).
 
 ---
 
@@ -408,6 +410,14 @@ Step 27 added (owner, 2026-12-04): 2 vs 2 (GS-05, Q-03).
 2. A player with 4 souls wins with their teammate.
 3. The host sets the teams in the lobby, or random seats.
 4. Ideas: GS-05; rules Q-03; decision: ADR 040.
+
+## 28. Giving ¢
+
+1. A player with priority offers ¢ to another player.
+2. The receiver accepts or declines.
+3. Social Goals! goal 3 becomes possible.
+4. A detailed-setup option, on by default; off in challenges.
+5. Ideas: GS-14; rules Q-05, R-BARTER-01 to R-BARTER-04.
 
 ## Future
 

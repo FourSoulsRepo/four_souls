@@ -110,6 +110,7 @@ Use options 2, 4 and 6.
    4. No undo for now; maybe later.
    5. Bartering is not implemented.
       1. Room is kept: intents that need no prompt are possible later.
+      2. Giving ¢ came in step 28: [ADR 041](041-giving-cents.md).
 
 ```go
 // Sketch of the public API; names may change in step 4.

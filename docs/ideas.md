@@ -1089,6 +1089,13 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    1. Banned cards are left out of every deck and never dealt.
    2. Players see the ban list (A-16: banned cards are public).
    3. Tests use the same bans for fixed deals.
+14. GS-14. Players give ¢ to each other (owner, 2026-12-14).
+   1. Bartering, R-BARTER-01; Q-05 had parked it.
+   2. Social Goals! needs it: give at least 6¢ at one time.
+   3. Only while holding priority; the receiver accepts first.
+   4. Teammates may give too; dead players may give and receive.
+   5. Detailed-setup option, on by default; never in challenges.
+   6. Planned in step 28.
 
 ## Spectators
 
