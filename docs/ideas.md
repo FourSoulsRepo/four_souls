@@ -1096,6 +1096,7 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    4. Teammates may give too; dead players may give and receive.
    5. Detailed-setup option, on by default; never in challenges.
    6. Planned in step 28.
+   7. Done in step 28 (2026-12-14).
 
 ## Spectators
 

@@ -163,7 +163,7 @@ Order: 28.1 to 28.5.
    10. UC-53; UC-05 item 19; wiki `Client.md`, `Animations.md`, `Layers.md`.
    11. e2e: `give.spec.ts`; Vitest for actions, prompt, history, lobby, host setup.
 
-### [ ] 28.5 Whole games and docs
+### [x] 28.5 Whole games and docs
 
 1. Goal: the feature holds in long games and is documented.
 2. Tasks:
@@ -173,3 +173,18 @@ Order: 28.1 to 28.5.
 3. Done when:
    1. `make e2e-games` passes with gifts.
    2. Stop for the owner's review of the step.
+4. Result (2026-12-14)
+   1. `games.spec.ts`: a "give" free move, weight 0.25.
+      1. A random receiver and 1¢ to all the giver's ¢.
+   2. The receiver's answer was already random: any choice option.
+      1. `settle` in `turn.ts` is not used by whole games; left as is.
+   3. Each game logs its offers, accepts and declines.
+      1. A bot's accept is not a page move; not counted.
+   4. Seed 2805: 2p 25 offers (11 accepted, 14 declined).
+      1. 3p 67 (36, 31); 4p 92 (42, 50); bots game 8 offers.
+      2. Challenges: no offers, as R-COOP-06 wants.
+   5. Wiki: new player page `Giving-cents.md`; Home and Sidebar rows.
+      1. `Playing-with-bots.md`: bots never offer and accept every offer.
+   6. GS-14 marked done; a CHANGELOG line under Unreleased.
+   7. `wails generate module`: `models.ts` unchanged.
+      1. It only flipped three runtime files to 0755; reverted.

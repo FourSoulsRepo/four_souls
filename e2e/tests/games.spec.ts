@@ -10,6 +10,9 @@
 // is random too (seed 0, ADR 032).
 // GAME_TURNS caps a game (default 300 turns).
 // GAME_SPEED sets the pages' animation speed (default fast, 19.137).
+// Players in the regular games sometimes offer ¢ to each other, and a
+// receiver accepts or declines at random (28.5, ADR 041); challenges
+// forbid giving (R-COOP-06). Each game logs its offers and answers.
 // Each page must also stay small and fast to the end: element count,
 // script time per step, live sounds (growth.ts, 22.9).
 import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -19,7 +22,7 @@ import { expect, test } from './fixtures';
 import { setSpeed, startGame } from './game';
 import { describe, measured, openMetrics, overLimits, sample, sampleEvery, type Sample } from './growth';
 import { serverPort } from './server';
-import { enabled, endTurnButton, endTurnQuestion, passButton, playSpot, reachable, seen, tablePicks, throwButton, turnAction, type Seen } from './turn';
+import { Ask, enabled, endTurnButton, endTurnQuestion, passButton, playSpot, Purpose, reachable, seen, tablePicks, throwButton, turnAction, type Seen } from './turn';
 import { tr, trRe } from './locale';
 
 const maxTurns = Number(process.env.GAME_TURNS ?? 300);
@@ -121,7 +124,33 @@ async function everySet(host: Page): Promise<void> {
 
 // Weights of the free moves: attacking moves a game toward its end, so
 // it is the likeliest; a player mostly lets others' stack resolve.
-const weights = { attack: 6, buy: 3, card: 2, endTurn: 1, passOwn: 1, passOther: 6 };
+// An offer of ¢ is rare, so gifts happen without starving the game.
+const weights = { attack: 6, buy: 3, card: 2, endTurn: 1, passOwn: 1, passOther: 6, give: 0.25 };
+
+// giveButton is the Give ¢ button by the own coins (28.4); it shows
+// only while the update allows an offer.
+function giveButton(page: Page): Locator {
+  return page.getByRole('button', { name: tr('give.button'), exact: true });
+}
+
+// give fills the open Give ¢ dialog: a random receiver and a random
+// amount up to all the giver's ¢ (ADR 041, item 4.1.2), then confirms.
+async function give(page: Page, rnd: Rnd): Promise<string | null> {
+  const dialog = page.getByRole('dialog', { name: tr('give.title') });
+  const to = one(rnd, await dialog.getByRole('radio').all());
+  if (!to) {
+    return null;
+  }
+  await to.check();
+  const amount = dialog.getByRole('spinbutton');
+  const most = Number(await amount.getAttribute('max'));
+  if (most < 1) {
+    return null;
+  }
+  await amount.fill(String(1 + Math.floor(rnd() * most)));
+  await dialog.locator('.give-confirm').click();
+  return 'give';
+}
 
 // move makes one random move for a page that must act. It returns what
 // it did, or null when nothing on the page could be pressed.
@@ -190,6 +219,10 @@ async function move(page: Page, s: Seen, rnd: Rnd): Promise<string | null> {
     await question.getByRole('button', { name: rnd() < 0.75 ? 'End turn' : 'Keep playing' }).click();
     return 'end turn question';
   }
+  // The Give ¢ dialog shares the ability dialog's look: fill it first.
+  if (await page.getByRole('dialog', { name: tr('give.title') }).isVisible()) {
+    return give(page, rnd);
+  }
   const ability = page.locator('.ability-dialog');
   if (await ability.isVisible()) {
     const line = one(rnd, await ability.locator('.ability-line:enabled').all());
@@ -212,8 +245,11 @@ async function move(page: Page, s: Seen, rnd: Rnd): Promise<string | null> {
     if (!pick) {
       return null;
     }
+    // An offer of ¢ is answered at random: Decline or Accept (ADR 041).
+    const gift = s.prompt.kind === Ask.choose && s.prompt.purpose === Purpose.gift;
+    const accept = gift && (await pick.textContent())?.trim().toLowerCase() === tr('ask.accept').toLowerCase();
     await pick.click();
-    return 'choice';
+    return gift ? (accept ? 'accept' : 'decline') : 'choice';
   }
   const pick = one(rnd, await reachable(tablePicks(page)));
   if (pick) {
@@ -236,6 +272,7 @@ async function move(page: Page, s: Seen, rnd: Rnd): Promise<string | null> {
   await add('buy', weights.buy, turnAction(page, 'Buy'));
   await add('end turn', weights.endTurn, endTurnButton(page));
   await add('pass', own ? weights.passOwn : weights.passOther, passButton(page));
+  await add('give', weights.give, giveButton(page));
   const card = one(rnd, await reachable(page.locator('.card.hl-act')));
   if (card) {
     free.push(['card', weights.card, card]);
@@ -245,7 +282,7 @@ async function move(page: Page, s: Seen, rnd: Rnd): Promise<string | null> {
     r -= w;
     if (r < 0) {
       await l.click();
-      return name;
+      return name === 'give' ? give(page, rnd) : name;
     }
   }
   return null;
@@ -271,6 +308,9 @@ interface Result {
   turns: number;
   steps: number;
   moves: number;
+  // gifts counts the offers of ¢ and the answers players gave; a bot's
+  // answer is not a page move, so it is not counted.
+  gifts: { give: number; accept: number; decline: number };
 }
 
 // roundMs bounds one round of the loop: a page that stops taking input
@@ -388,6 +428,7 @@ async function measure(pages: Page[], steps: number[], samples: Sample[][], last
 async function play(pages: Page[], names: string[], problems: string[], rnd: Rnd, samples: Sample[][]): Promise<Result> {
   const start = Date.now();
   let moves = 0;
+  const gifts = { give: 0, accept: 0, decline: 0 };
   let last = { step: -1, at: Date.now() };
   let reported = 0;
   // round looks once at every page and makes at most one move. It
@@ -404,7 +445,7 @@ async function play(pages: Page[], names: string[], problems: string[], rnd: Rnd
     }
     await measure(pages, states.map((x) => x.step), samples, first.over);
     if (first.over) {
-      return { seconds: (Date.now() - start) / 1000, turns: first.turn, steps: first.step, moves };
+      return { seconds: (Date.now() - start) / 1000, turns: first.turn, steps: first.step, moves, gifts };
     }
     if (first.turn >= reported + progressEvery) {
       reported = first.turn - (first.turn % progressEvery);
@@ -438,6 +479,9 @@ async function play(pages: Page[], names: string[], problems: string[], rnd: Rnd
       if (did) {
         acted = true;
         moves++;
+        if (did === 'give' || did === 'accept' || did === 'decline') {
+          gifts[did]++;
+        }
       } else {
         // An aim or a menu with nothing to press: back out of it.
         await page.keyboard.press('Escape');
@@ -652,7 +696,7 @@ test.describe('whole random games', () => {
         for (const page of pages) {
           ends.push(await game.over(page));
         }
-        const line = `${label}: ${ends[0] ?? ''}; ${r.seconds.toFixed(0)} s, ${String(r.turns)} turns, ${String(r.steps)} steps, ${String(r.moves)} moves`;
+        const line = `${label}: ${ends[0] ?? ''}; ${r.seconds.toFixed(0)} s, ${String(r.turns)} turns, ${String(r.steps)} steps, ${String(r.moves)} moves; ¢ offers ${String(r.gifts.give)}, accepted ${String(r.gifts.accept)}, declined ${String(r.gifts.decline)}`;
         console.log(line);
         test.info().annotations.push({ type: 'game', description: line });
         expect(problems).toEqual([]);
