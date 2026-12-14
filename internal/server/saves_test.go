@@ -260,3 +260,119 @@ func TestEndAndCreateAtOnce(t *testing.T) {
 	players[0].say(protocol.TypeCreate, protocol.Create{Seats: 2})
 	players[0].next(protocol.TypeTable, nil)
 }
+
+// ownSeat is the seat whose hand u shows: the viewer's own (a hand is
+// shown only to its player in a free-for-all or 2 vs 2 game).
+func ownSeat(t *testing.T, u protocol.Update) int {
+	t.Helper()
+	seat := -1
+	for i, pl := range u.View.Players {
+		if pl.Hand != nil {
+			if seat >= 0 {
+				t.Fatalf("two hands shown: seats %d and %d", seat, i)
+			}
+			seat = i
+		}
+	}
+	if seat < 0 {
+		t.Fatal("no hand shown")
+	}
+	return seat
+}
+
+// handIDs are the object IDs of a seat's hand in u.
+func handIDs(u protocol.Update, seat int) []engine.ObjectID {
+	var ids []engine.ObjectID
+	for _, c := range u.View.Players[seat].Hand {
+		ids = append(ids, c.ID)
+	}
+	return ids
+}
+
+// TestLoadedRandomSeatsKept: a saved game with Random seats on comes
+// back with every player in their saved seat, with their own hand and
+// character; a 2 vs 2 save keeps its teams too (19.253). Expected seats
+// come from the save itself: its game seats are final (UC-09 step 4,
+// N-11 "goes on exactly as saved"; ADR 040, item 2.5: a saved game
+// keeps its seats and teams).
+func TestLoadedRandomSeatsKept(t *testing.T) {
+	// The seed's shuffle moves the saved seats, so a second shuffle at
+	// load would show (checked below).
+	const seed = 7
+	for _, mode := range []string{"", protocol.TeamsABAB} {
+		t.Run("teams="+mode, func(t *testing.T) {
+			dir := t.TempDir()
+			h := NewHub()
+			h.saves, h.testSeeds = dir, true
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			go h.Run(ctx)
+			players := startTableWith(t, h, protocol.Create{Seats: 4, Options: &protocol.Options{RandomSeats: true, Seed: seed, Teams: mode}})
+			type held struct {
+				seat      int
+				character engine.ObjectID
+				hand      []engine.ObjectID
+			}
+			before := make([]held, len(players))
+			var first protocol.Update
+			host := -1
+			for i, p := range players {
+				var u protocol.Update
+				p.next(protocol.TypeUpdate, &u)
+				s := ownSeat(t, u)
+				before[i] = held{seat: s, character: u.View.Players[s].Character.ID, hand: handIDs(u, s)}
+				if s == 0 {
+					host = i
+				}
+				first = u
+			}
+			players[host].say(protocol.TypeSave, struct{}{})
+			var saved protocol.Saved
+			players[host].next(protocol.TypeSaved, &saved)
+			f, err := readSave(dir, saved.Save)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The save's seats are the game's seats (the source of truth).
+			want := make([]string, len(f.Seats))
+			again := make([]roomSeat, len(f.Seats))
+			for i, s := range f.Seats {
+				want[i], again[i] = s.Name, roomSeat{name: s.Name, token: s.Token}
+			}
+			if got := seatNames(first.Seats); !slices.Equal(got, want) {
+				t.Fatalf("saved seats %q, game seats %q", want, got)
+			}
+			shuffleSeats(again, seed)
+			if slices.EqualFunc(again, f.Seats, func(r roomSeat, s savedSeat) bool { return r.name == s.Name }) {
+				t.Fatalf("seed %d does not move the saved seats %q; pick another", seed, want)
+			}
+
+			players[host].say(protocol.TypeLoad, protocol.Load(saved))
+			players[host].next(protocol.TypeTable, nil)
+			for i, p := range players {
+				if i != host {
+					p.say(protocol.TypeJoin, protocol.Join{Game: saved.Save})
+					p.next(protocol.TypeTable, nil)
+				}
+			}
+			for _, p := range players {
+				p.say(protocol.TypeReady, protocol.Ready{Ready: true})
+			}
+			for i, p := range players {
+				var u protocol.Update
+				p.next(protocol.TypeUpdate, &u)
+				if got := seatNames(u.Seats); !slices.Equal(got, want) {
+					t.Errorf("continued game seats %q, want the saved %q", got, want)
+				}
+				s := ownSeat(t, u)
+				now := held{seat: s, character: u.View.Players[s].Character.ID, hand: handIDs(u, s)}
+				if now.seat != before[i].seat || now.character != before[i].character || !slices.Equal(now.hand, before[i].hand) {
+					t.Errorf("%s continues as %+v, saved as %+v", f.Seats[before[i].seat].Name, now, before[i])
+				}
+				if !slices.Equal(u.View.Teams, first.View.Teams) {
+					t.Errorf("continued teams %v, saved %v", u.View.Teams, first.View.Teams)
+				}
+			}
+		})
+	}
+}

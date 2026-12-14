@@ -7970,7 +7970,7 @@ Totals by system (243 items):
    1. Owner marks 19.252 solved.
    2. Committed on the owner's word after Check 4's three failures.
 
-### [ ] 19.253 Continue a saved game: random seats shuffle it again
+### [x] 19.253 Continue a saved game: random seats shuffle it again
 
 1. Goal: a loaded save starts with each player in their saved seat.
 2. Report (27.3 agent, 2026-12-14)
@@ -7982,10 +7982,37 @@ Totals by system (243 items):
    4. So players may continue in another player's seat and hand.
    5. In a 2 vs 2 save, also in the other team.
 4. Tasks:
-   1. [ ] Skip the shuffle for a loaded save.
-   2. [ ] Server test: a save with random seats keeps every seat.
+   1. [x] Skip the shuffle for a loaded save.
+   2. [x] Server test: a save with random seats keeps every seat.
 5. Done when:
    1. The test passes; it fails without the fix.
+6. Fix (2026-12-14)
+   1. `table.gameSeats` (`hub.go`): a loaded table returns its seats as they are.
+   2. No shuffle and no team order; the save's options keep Random seats.
+   3. Test `TestLoadedRandomSeatsKept` (`saves_test.go`): free-for-all and A B A B.
+      1. 4 players, Random seats, a test seed that moves the saved seats.
+      2. Expected: the save's own seats (UC-09 4, N-11, ADR 040 item 2.5).
+      3. Each player: same seat, character and hand; same seat names and teams.
+      4. Without the fix both cases fail: every player in another seat.
+   4. Docs: ADR 040 item 3.6; UC-37 5b; UC-09 6a; wiki Server.
+7. Other places checked (5.24, 5.26)
+   1. `Hub.start`: `engineSetup` for a loaded save; the engine state comes from the save.
+   2. `resumeLoaded`: teams from the saved state (`Game.Teams`); no reorder.
+   3. Record path: `resumeLoaded` takes the save's record file; seat names unchanged.
+   4. Bots: seated in their saved seats at load; `shuffleSeats`' seat-0 swap no longer runs.
+   5. `NewRoom` bot-on-seat-0 check: a save's seat 0 is its host, a human.
+   6. `promoteHost`: only for a table that is not loaded (`bot`, `leaveTable`).
+   7. `swap`: refused at a loaded table (`error.swap_saved`).
+   8. `seatLoaded`, `claim`: by token, then nickname; seats never move.
+   9. Rejoin in the game: `Room.seatOf` by token; seats fixed.
+   10. Restart: a loaded table is not kept; a running game keeps its seats (`restoreRoom`).
+   11. `restoreRoom`: seats as written; no shuffle there.
+   12. Lobby: the loaded table's summary still says "random seats".
+       1. It names the saved game's setup; left as it is (no client change).
+   13. 19.254 (client seat): a loaded table's lobby seat is now its game seat.
+8. Checks (2026-12-14)
+   1. The new test alone: fails before the fix, passes after.
+   2. `make lint test`: exit 0.
 
 ### [ ] 19.254 Random seats and A B A B: a player plays another's seat
 

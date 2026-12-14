@@ -689,7 +689,8 @@ func (h *Hub) start(t *table) {
 
 // gameSeats are the table's seats in game seat order: Random seats
 // shuffles them first, then a team table takes its team order (ADR
-// 040, item 3). A saved game's seats are its game seats already.
+// 040, item 3). A saved game's seats are its game seats already: its
+// options keep Random seats on, but nothing reorders them (19.253).
 func (t *table) gameSeats(seed uint64) []roomSeat {
 	seats := make([]roomSeat, len(t.seats))
 	for i, s := range t.seats {
@@ -698,12 +699,13 @@ func (t *table) gameSeats(seed uint64) []roomSeat {
 			seats[i].dice = s.client.dice
 		}
 	}
+	if t.loaded != nil {
+		return seats
+	}
 	if t.opts.RandomSeats {
 		shuffleSeats(seats, seed)
 	}
-	if t.loaded == nil {
-		teamOrder(seats, t.opts.Teams)
-	}
+	teamOrder(seats, t.opts.Teams)
 	return seats
 }
 
