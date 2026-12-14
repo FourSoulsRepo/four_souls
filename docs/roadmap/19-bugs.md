@@ -40,7 +40,7 @@ This step never closes; new reports are appended.
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
-| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198                          | 4     |
+| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253 | 5 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
@@ -7969,3 +7969,20 @@ Totals by system (241 items):
 10. Owner notes (2026-12-06)
    1. Owner marks 19.252 solved.
    2. Committed on the owner's word after Check 4's three failures.
+
+### [ ] 19.253 Continue a saved game: random seats shuffle it again
+
+1. Goal: a loaded save starts with each player in their saved seat.
+2. Report (27.3 agent, 2026-12-14)
+   1. Found while adding team seating to `Hub.start`; not seen in play.
+3. Cause (the code)
+   1. A save keeps the table's options, `RandomSeats` included (`saves.go`).
+   2. The loaded table's seats are the saved game's seats.
+   3. `table.gameSeats` (was `Hub.start`) shuffles them when `RandomSeats` is on.
+   4. So players may continue in another player's seat and hand.
+   5. In a 2 vs 2 save, also in the other team.
+4. Tasks:
+   1. [ ] Skip the shuffle for a loaded save.
+   2. [ ] Server test: a save with random seats keeps every seat.
+5. Done when:
+   1. The test passes; it fails without the fix.
