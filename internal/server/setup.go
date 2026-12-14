@@ -432,7 +432,7 @@ func (r *Room) sendSetup(c *Client) {
 	m := r.match
 	msg := protocol.Setup{
 		Phase: m.phase, Round: m.round, Turn: -1, Pool: slices.Clone(m.pool),
-		Banned: slices.Clone(m.banned), Seats: r.seatViews(),
+		Banned: slices.Clone(m.banned), Seats: r.seatViews(), You: c.seat,
 	}
 	if m.phase == protocol.PhaseBan {
 		msg.Turn = m.order[m.turn]

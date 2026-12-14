@@ -10,7 +10,7 @@ import { tr, trRe } from './locale';
 import { openHost } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
-import { until } from './turn';
+import { seen, until } from './turn';
 
 // Played is the started game's seats, as the page's store has them.
 interface Played {
@@ -108,37 +108,48 @@ test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async 
 });
 
 // A guest sees the mode in the game list and the teams at the table,
-// with no buttons (ADR 040, item 2.3: the host only). A A B B keeps
-// the guest's lobby seat as its game seat: in A B A B it moves, and the
-// app does not learn it yet (19.254).
+// with no buttons (ADR 040, item 2.3: the host only). In A B A B the
+// guest's lobby seat 1 plays as game seat 2 (item 3.4): the app learns
+// it from the server and plays from it (19.254).
 test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async ({ browser }) => {
   test.setTimeout(60_000);
+  // startGame throws the first-player roll on each page: Bo's page
+  // throws only when it plays Bo's seat (19.254).
   const pages = await startGame(browser, ['Ann', 'Bo'], {
     setup: async (host) => {
-      await host.getByLabel(tr('host.mode')).selectOption('aabb');
+      await host.getByLabel(tr('host.mode')).selectOption('abab');
       await expect(host.getByLabel(tr('host.players'))).toHaveValue('4');
     },
     listed: async (row) => {
-      await expect(row).toContainText(tr('lobby.options.teams_aabb'));
+      await expect(row).toContainText(tr('lobby.options.teams_abab'));
     },
     seated: async (bo) => {
       await expect(team(bo, 0)).toContainText('Ann');
       await expect(team(bo, 0)).toContainText(`Bo ${tr('lobby.seats.you')}`);
       await expect(team(bo, 1).locator('li[data-seat]')).toHaveCount(2);
-      await expect(bo.getByText(tr('lobby.options.teams_aabb'))).toBeVisible();
+      await expect(bo.getByText(tr('lobby.options.teams_abab'))).toBeVisible();
       await expect(bo.getByRole('list', { name: tr('lobby.seats.seats') }).getByRole('button')).toHaveCount(0);
       await shot(bo, 'table-teams-guest');
     },
     bots: ['standard', 'standard'],
   });
-  // A A B B plays lobby seats 0, 1, 2, 3: teams [0,0,1,1] (items 3.3,
-  // 3.5). Bo, lobby seat 1, is Ann's teammate.
+  // A B A B plays lobby seats 0, 2, 1, 3: Ann, Bot 1, Bo, Bot 2; teams
+  // [0,1,0,1] (items 3.4, 3.5). Bo, lobby seat 1, is Ann's teammate.
   for (const page of pages) {
     const got = await played(page);
-    expect(got.teams).toEqual([0, 0, 1, 1]);
-    expect(got.seats.map((s) => s.bot_n ?? 0)).toEqual([0, 0, 1, 2]);
-    expect(got.seats[1]?.name).toBe('Bo');
+    expect(got.teams).toEqual([0, 1, 0, 1]);
+    expect(got.seats.map((s) => s.bot_n ?? 0)).toEqual([0, 1, 0, 2]);
+    expect(got.seats[2]?.name).toBe('Bo');
   }
+  const bo = pages[1];
+  if (!bo) {
+    throw new Error('no guest page');
+  }
+  // Bo's page plays game seat 2: Bo's own area at the bottom, with
+  // Bo's hand (19.254).
+  expect((await seen(bo)).you).toBe(2);
+  await expect(bo.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Bo' }));
+  await expect(bo.locator('.player-bottom').getByRole('group', { name: tr('table.your_hand') })).toBeVisible();
 });
 
 // end plays a game's last update on the page, as pause.spec.ts does:

@@ -23,6 +23,8 @@
   * The host screen says so under the box.
 * **5b. A saved game goes on (UC-09):** no new shuffle (19.253).
   * Every player keeps their saved seat, hand and team.
+* **6a. A player's seat moved:** their app plays from the new seat (19.254).
+  * Their own area, hand and prompts are that seat's; so after a rejoin.
 
 ## Postconditions
 

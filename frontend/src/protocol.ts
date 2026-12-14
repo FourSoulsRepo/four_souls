@@ -165,6 +165,7 @@ export interface Setup {
   picked?: boolean[]; // who has picked, per seat
   deadline?: number; // Unix ms when the ban turn ends; 0: no timer
   seats: Seat[];
+  you?: number; // your game seat, as in Update (19.254)
 }
 
 // RollbackMode: soft, the others vote; god, anyone, at once.
@@ -810,6 +811,9 @@ export interface Update {
   // rollback_cut: the step where a server restart cut the history;
   // nothing up to it can be rolled back (ADR 020, item 10.6).
   rollback_cut?: number;
+  // you: this player's game seat. Random seats and the 2 vs 2 order
+  // move it from the lobby seat (19.254). None in a replay's update.
+  you?: number;
 }
 
 // RollbackStep: last is the move's last step when the answers its play

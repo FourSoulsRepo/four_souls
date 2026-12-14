@@ -50,6 +50,7 @@
   * The end screen says "A tie: both teams win!"
   * The Records screen says "A tie: Ann, Bo, Cid, Dee".
 * **8a. A replay:** the tags show; no seat is marked "teammate".
+* **6b. A B A B moves the players in lobby seats 2 and 3:** each app plays the new seat (19.254).
 
 ## Postconditions
 

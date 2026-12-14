@@ -416,10 +416,11 @@ export type Path = 'lan' | 'online';
 // noSeat is a forgotten saved seat.
 const noSeat: Rejoin = { address: '', token: '', game: '', via: '' };
 
-// seatOf is this player's seat: from the table, or, for an app that came
-// back to a running game after a restart, from the welcome.
+// seatOf is this player's seat: the game seat once the server named it
+// (19.254), else the table's, or, for an app that came back to a running
+// game after a restart, the welcome's.
 export function seatOf(s: Pick<Session, 'lobby'>): number {
-  return s.lobby.table?.you ?? Math.max(s.lobby.welcome?.seat ?? 0, 0);
+  return s.lobby.seat ?? s.lobby.table?.you ?? Math.max(s.lobby.welcome?.seat ?? 0, 0);
 }
 
 // viewerOf is the seat the game's words and effects are told for: none
@@ -980,7 +981,7 @@ export const useApp = create<AppState>()((set, get) => {
           forgetSeat();
           endRetry();
           stopPlayback();
-          set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null }, game: null }));
+          set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null }));
         }
       }
       if (env.type === 'presence') {

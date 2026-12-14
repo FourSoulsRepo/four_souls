@@ -79,6 +79,8 @@ Use options 1, 3, 5 and 10.
    4. `update` holds a step number, the new events, the full view and the allowed intents.
    5. Views and events are filtered per seat by the engine (A-07).
    6. A client that misses a step number sends `resync` and gets a fresh `update`.
+   7. `update` and `setup` carry `you`: the client's game seat (19.254).
+      1. Random seats and the 2 vs 2 order move it from the lobby seat.
 5. Compatibility
    1. The view, event and intent JSON is part of the protocol.
    2. Enum values are numbers and only ever appended, never reordered.

@@ -18,9 +18,13 @@ export interface Lobby {
   saved: string;
   // setup is the ban and pick phase before the game; null outside it.
   setup: Setup | null;
+  // seat is the game seat the server names in each setup and update;
+  // null at a table and out of a game. Random seats and the 2 vs 2
+  // order move it from the table's seat (19.254).
+  seat: number | null;
 }
 
-export const emptyLobby: Lobby = { welcome: null, games: [], saves: [], table: null, saved: '', setup: null };
+export const emptyLobby: Lobby = { welcome: null, games: [], saves: [], table: null, saved: '', setup: null, seat: null };
 
 // Session is the part of the store that server messages change.
 export interface Session {
@@ -44,16 +48,20 @@ export function onMessage(s: Session, env: Envelope): Session {
       return { ...s, lobby: { ...l, games: g.games ?? [], saves: g.saves ?? [] } };
     }
     case 'table':
-      return { screen: 'table', lobby: { ...l, table: env.data as Table, saved: '', setup: null }, game: null, error: '' };
-    case 'setup':
-      return { ...s, screen: 'game', lobby: { ...l, setup: env.data as Setup }, error: s.screen === 'game' ? s.error : '' };
+      return { screen: 'table', lobby: { ...l, table: env.data as Table, saved: '', setup: null, seat: null }, game: null, error: '' };
+    case 'setup': {
+      const setup = env.data as Setup;
+      return { ...s, screen: 'game', lobby: { ...l, setup, seat: setup.you ?? l.seat }, error: s.screen === 'game' ? s.error : '' };
+    }
     case 'update': {
-      // The update itself goes to playback, which shows it in turn.
-      const next = l.setup ? { ...s, lobby: { ...l, setup: null } } : s;
+      // The update itself goes to playback, which shows it in turn; its
+      // seat counts at once, for the words of the updates before it.
+      const seat = (env.data as Update).you ?? l.seat;
+      const next = l.setup || seat !== l.seat ? { ...s, lobby: { ...l, setup: null, seat } } : s;
       return s.screen === 'game' ? next : { ...next, screen: 'game', error: '' };
     }
     case 'saved':
-      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: (env.data as Saved).save }, game: null };
+      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: (env.data as Saved).save, seat: null }, game: null };
     case 'error':
       return { ...s, error: errorText(env.data as ProtocolError) };
     default:
@@ -64,7 +72,7 @@ export function onMessage(s: Session, env: Envelope): Session {
 // leftTable is the session after the player leaves the table: back to
 // the server's game list.
 export function leftTable(s: Session): Session {
-  return { screen: 'join', lobby: { ...s.lobby, table: null, setup: null }, game: null, error: '' };
+  return { screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null, error: '' };
 }
 
 // lost is the session after the connection dropped. A server error sent

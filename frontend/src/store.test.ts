@@ -149,6 +149,16 @@ describe('seatOf', () => {
     expect(seatOf({ lobby: { ...initial.lobby, welcome } })).toBe(1);
     expect(seatOf({ lobby: { ...initial.lobby, welcome: { ...welcome, seat: -1 } } })).toBe(0);
   });
+
+  // The game seat wins over the table's: Random seats (UC-37 step 5)
+  // and A B A B (ADR 040 item 3.4, lobby seat 1 plays as seat 2) move
+  // it (19.254).
+  it('takes the game seat over the table seat', () => {
+    const welcome = { protocol: 1, app: 'a', engine: 'e', token: 't', seat: 1 };
+    const table = { game: 'g1', you: 1, seats: null, sets: null };
+    expect(seatOf({ lobby: { ...initial.lobby, welcome, table, seat: 2 } })).toBe(2);
+    expect(seatOf({ lobby: { ...initial.lobby, welcome, seat: 0 } })).toBe(0);
+  });
 });
 
 describe('recent servers (N-18)', () => {

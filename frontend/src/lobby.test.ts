@@ -53,6 +53,24 @@ describe('onMessage', () => {
   it('ignores messages it does not know', () => {
     expect(onMessage(start, { type: 'something_new' })).toBe(start);
   });
+
+  // Random seats (UC-37 step 5) and A B A B (ADR 040 item 3.4) move a
+  // guest from its table seat; the server names the game seat (19.254).
+  it('keeps the game seat of the setup and each update until a new table', () => {
+    const guest = onMessage(start, { type: 'table', data: { ...table, you: 1 } });
+    expect(guest.lobby.seat).toBeNull();
+    const picking = onMessage(guest, { type: 'setup', data: { phase: 'pick', turn: -1, pool: [], banned: [], seats: [], you: 2 } });
+    expect(picking.lobby.seat).toBe(2);
+    const playing = onMessage(guest, { type: 'update', data: { step: 0, you: 2 } });
+    expect(playing.lobby.seat).toBe(2);
+    // A replay's update names no seat: the last one stays.
+    expect(onMessage(playing, { type: 'update', data: { step: 1 } }).lobby.seat).toBe(2);
+    expect(onMessage(playing, { type: 'table', data: table }).lobby.seat).toBeNull();
+    expect(onMessage(playing, { type: 'saved', data: { save: 'g1' } }).lobby.seat).toBeNull();
+    expect(leftTable(playing).lobby.seat).toBeNull();
+    // A lost connection in the game keeps it for the rejoin.
+    expect(lost({ ...playing, screen: 'game' }).lobby.seat).toBe(2);
+  });
 });
 
 describe('leaving', () => {

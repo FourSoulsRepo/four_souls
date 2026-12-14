@@ -217,6 +217,9 @@ type Update struct {
 	// RollbackCut is the step where a server restart cut the history:
 	// nothing up to it can be rolled back (ADR 020, item 10.6; 17.5).
 	RollbackCut int `json:"rollback_cut,omitempty"`
+	// You is this client's game seat: Random seats and the 2 vs 2 order
+	// move it from the lobby seat (19.254; UC-37, ADR 040 item 3).
+	You int `json:"you"`
 }
 
 // Rollback tells who rolled the game back to before step To, and how
@@ -570,6 +573,7 @@ type Setup struct {
 	Picked   []bool           `json:"picked,omitempty"`   // who has picked, per seat
 	Deadline int64            `json:"deadline,omitempty"` // Unix ms when the ban turn ends; 0: no timer
 	Seats    []Seat           `json:"seats"`
+	You      int              `json:"you"` // your game seat, as in Update (19.254)
 }
 
 // BanCard bans a character on the player's ban turn.
