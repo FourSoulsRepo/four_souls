@@ -272,11 +272,62 @@ export function botLevels(table: Table, welcome: Welcome | null): string[] {
   return welcome?.bots ?? [];
 }
 
+// TeamGroup is one team's lobby seats (ADR 040, item 2.1): team 0 is
+// Team A, 1 Team B.
+export interface TeamGroup {
+  team: number;
+  seats: Seat[];
+}
+
+// teamOfSeat is a lobby seat's team: seats 0 and 1 are Team A, 2 and 3
+// Team B (ADR 040, item 2.1).
+export function teamOfSeat(seat: number): number {
+  return seat < 2 ? 0 : 1;
+}
+
+// teamGroups splits a 2 vs 2 table's seats into Team A and Team B; null
+// at a free-for-all table and at a loaded save's, whose lobby seats are
+// not its teams (ADR 040, item 2.5).
+export function teamGroups(table: Table): TeamGroup[] | null {
+  if (!table.options?.teams || table.loaded) {
+    return null;
+  }
+  const seats = table.seats ?? [];
+  return [0, 1].map((team) => ({ team, seats: seats.filter((s) => teamOfSeat(s.seat) === team) }));
+}
+
+// swapWith is the seat a host's "Move to Team A" button swaps a Team B
+// seat with: seat 1, the host's teammate's seat; null for every other
+// seat, for a guest, and at a free-for-all or loaded table (ADR 040,
+// items 2.3 to 2.5). Who sits with the host is all a team sets.
+export function swapWith(table: Table, seat: number): number | null {
+  if (!teamGroups(table) || !isTableHost(table) || teamOfSeat(seat) !== 1) {
+    return null;
+  }
+  return 1;
+}
+
+// teamsText names a 2 vs 2 game's turn order, for the game list and the
+// table (ADR 040); an unknown one (a newer server's) shows its ID.
+export function teamsText(mode: string): string {
+  switch (mode) {
+    case 'aabb':
+      return t('lobby.options.teams_aabb');
+    case 'abab':
+      return t('lobby.options.teams_abab');
+    default:
+      return mode;
+  }
+}
+
 // optionsText sums up the match setup for the table.
 export function optionsText(o: Options | undefined): string {
   const parts = [o?.picking === 'draft' ? t('lobby.options.draft', { n: o.draft_size ?? 3 }) : t('lobby.options.random')];
   if (o?.challenge) {
     parts.unshift(challengeText(o.challenge, o.difficulty));
+  }
+  if (o?.teams) {
+    parts.unshift(teamsText(o.teams));
   }
   if (o?.ban_rounds) {
     parts.push(t('lobby.options.ban_rounds', { n: o.ban_rounds }));

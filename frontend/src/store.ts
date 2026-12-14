@@ -63,6 +63,7 @@ import {
   type Notice,
   type OptionView,
   type Presence,
+  type Swap,
   type Update,
   type Welcome,
 } from './protocol';
@@ -376,6 +377,9 @@ interface AppState extends Session {
   // seatBot seats a bot of the level, changes its level, or with level
   // '' takes it away; the host only (ADR 033, Decision 10.4).
   seatBot: (seat: number, level: string) => void;
+  // swapSeats swaps two of lobby seats 1–3 of a 2 vs 2 table before the
+  // start: people, bots and free seats alike; the host only (ADR 040).
+  swapSeats: (a: number, b: number) => void;
   // pick picks one of the player's draft offers (GS-01, 14.11).
   pick: (card: string) => void;
   leaveTable: () => Promise<void>;
@@ -1313,6 +1317,9 @@ export const useApp = create<AppState>()((set, get) => {
     },
     seatBot: (seat, level) => {
       send('bot', { seat, level } satisfies Bot);
+    },
+    swapSeats: (a, b) => {
+      send('swap', { a, b } satisfies Swap);
     },
     pick: (card) => {
       send('pick', { card });

@@ -149,7 +149,7 @@ Order: 27.1 to 27.6.
    10. `values.json` unchanged: no new cards.
    11. Docs: ADR 033 items 7.10 and 18.11; wiki `Bots.md`.
 
-### [ ] 27.5 Client: host screen and lobby
+### [x] 27.5 Client: host screen and lobby
 
 1. Goal: the host picks 2 vs 2 and sets the teams (ADR 040, items 2 and 8).
 2. Tasks:
@@ -162,6 +162,40 @@ Order: 27.1 to 27.6.
 3. Done when:
    1. e2e: create a 2 vs 2 table, swap a bot into team A, start.
    2. Screenshots of the host screen and the lobby.
+4. Result (2026-12-14)
+   1. "Game mode" got two entries: 2 vs 2 (A A B B), 2 vs 2 (A B A B).
+      1. One select, so a challenge and 2 vs 2 never go together.
+      2. `HostMode`, `hostMode`, `savedMode`, `teamsOf` in `hostSetup.ts`.
+      3. `createOptions` always sends `teams`, as it does a challenge.
+   2. 2 vs 2 locks Players at 4, with a line under it.
+      1. Back to "Regular game", the chosen count comes back.
+      2. Random seats gets a line in 2 vs 2: it also mixes the teams.
+   3. Host settings keep the mode; `internal/settings` takes `aabb`, `abab`.
+   4. Table: Team A and Team B lists inside the Seats list (`teamGroups`).
+      1. A free-for-all or loaded table shows the plain list.
+      2. The panel is wider at a team table.
+   5. Swap: "Move to Team A" on each Team B seat, for the host.
+      1. It trades places with seat 1: who sits with the host is the team.
+      2. People, bots and free seats alike; `swapWith` in `lobby.ts`.
+      3. Its screen-reader name: "Move to Team A: {name}".
+      4. `store.swapSeats` sends `swap`.
+   6. Game list and table line name the mode first (`teamsText`).
+   7. Texts: 12 keys in English and Russian; glossary term "team".
+   8. Tests
+      1. Vitest: `hostSetup.test.ts`, `lobby.test.ts`, `store.test.ts`.
+      2. Go: `TestHostGameModeRemembered` keeps both modes.
+      3. e2e `teams.spec.ts`: host, 3 bots, swap, A B A B start.
+      4. e2e: a guest sees the A A B B teams and no buttons.
+   9. `GameView.teams` left the `unread` list.
+      1. The name check now counts `options.teams` as its read.
+      2. 27.6 must draw it without that reminder.
+   10. Found: 19.254, a moved human plays another's seat.
+      1. The guest e2e test uses A A B B, where no human moves.
+   11. Screenshots (`.cache/screenshots/`)
+      1. `screen-host-teams.png`, `screen-host-teams-detailed.png`.
+      2. `screen-table-teams-host.png`, `screen-table-teams-swapped.png`.
+      3. `screen-table-teams-guest.png`.
+   12. Docs: UC-53; UC-03 (1d, 4f); UC-37 (5a); wiki `Client.md`; ADR 040 8.1.
 
 ### [ ] 27.6 Client: table, end screen, records
 

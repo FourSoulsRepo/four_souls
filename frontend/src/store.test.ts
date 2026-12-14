@@ -238,6 +238,13 @@ describe('bots (ADR 033)', () => {
   });
 });
 
+describe('teams (ADR 040)', () => {
+  it('swaps two lobby seats with the swap message', () => {
+    useApp.getState().swapSeats(1, 3);
+    expect(send).toHaveBeenCalledWith('swap', { a: 1, b: 3 });
+  });
+});
+
 describe('LAN Join (19.149)', () => {
   const game = { id: 'g1', host: 'Ann', seats: 2, taken: 1, sets: ['b2'], started: false, locked: true };
 

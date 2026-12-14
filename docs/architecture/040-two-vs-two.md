@@ -77,7 +77,7 @@ Use option 1.
    1. A team game scores the bot's team against the other team.
    2. A bot never picks its teammate as the soul leader to hurt.
 8. Client
-   1. Host screen: a play mode select with three entries; 2 vs 2 sets 4 seats.
+   1. Host screen: "Game mode" gets two 2 vs 2 entries; 2 vs 2 sets 4 seats.
    2. Lobby: seats in two team groups; the host's swap buttons.
    3. Table: a team mark on each player area.
    4. End screen and records: the winning team and both names.

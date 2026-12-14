@@ -3004,7 +3004,15 @@
   },
   "host.mode": {
     "text": "Game mode",
-    "note": "Host screen: label of the list of game modes: a regular game or a co-op challenge (ADR 028)."
+    "note": "Host screen: label of the list of game modes: a regular game, 2 vs 2 (two orders) or a co-op challenge (ADR 028, ADR 040)."
+  },
+  "host.mode_aabb": {
+    "text": "2 vs 2 (A A B B)",
+    "note": "Host screen, option of 'Game mode': two teams of two; a player's win is the team's win. Turns go Team A, Team A, Team B, Team B (ADR 040)."
+  },
+  "host.mode_abab": {
+    "text": "2 vs 2 (A B A B)",
+    "note": "Host screen, option of 'Game mode': two teams of two; a player's win is the team's win. Turns go Team A, Team B, Team A, Team B (ADR 040)."
   },
   "host.mode_challenge": {
     "text": "Challenge",
@@ -3041,6 +3049,10 @@
   "host.random_seats": {
     "text": "Random seats",
     "note": "Host screen: check box; the players sit in a random order when the game starts, not in the order they joined."
+  },
+  "host.random_seats_teams": {
+    "text": "In 2 vs 2 this also mixes the teams.",
+    "note": "Host screen: line under the Random seats check box when the game mode is 2 vs 2: the random order also decides who plays with whom (ADR 040)."
   },
   "host.rollback": {
     "text": "Rollback",
@@ -3081,6 +3093,10 @@
   "host.sets": {
     "text": "Card sets",
     "note": "Host screen: heading over the card set check boxes."
+  },
+  "host.team_seats": {
+    "text": "A 2 vs 2 game is played by exactly {n} players: two teams of two.",
+    "note": "Host screen: line under the locked player count when the game mode is 2 vs 2. n: the players, 4."
   },
   "host.timer": {
     "text": "Response timer",
@@ -3283,6 +3299,14 @@
     "text": "room deck",
     "note": "Table screen, setup summary, lower case after a dot: the game plays with the room deck."
   },
+  "lobby.options.teams_aabb": {
+    "text": "2 vs 2 (A A B B)",
+    "note": "Game list and table screen: the game is 2 vs 2, with turns Team A, Team A, Team B, Team B (ADR 040)."
+  },
+  "lobby.options.teams_abab": {
+    "text": "2 vs 2 (A B A B)",
+    "note": "Game list and table screen: the game is 2 vs 2, with turns Team A, Team B, Team A, Team B (ADR 040)."
+  },
   "lobby.options.timer": {
     "text": "{n} s to respond",
     "note": "Table screen, setup summary: the response timer. n: seconds a player has to answer."
@@ -3358,6 +3382,30 @@
   "lobby.seats.you": {
     "text": "(you)",
     "note": "Table screen: after the viewer's own name on their seat."
+  },
+  "lobby.teams.a": {
+    "text": "Team A",
+    "note": "Table screen of a 2 vs 2 game: title over the first two seats, the host's team; also the screen-reader name of that seat list (ADR 040)."
+  },
+  "lobby.teams.b": {
+    "text": "Team B",
+    "note": "Table screen of a 2 vs 2 game: title over the last two seats; also the screen-reader name of that seat list (ADR 040)."
+  },
+  "lobby.teams.free_seat": {
+    "text": "free seat",
+    "note": "Table screen of a 2 vs 2 game, for the host: names an empty seat in lobby.teams.move_label."
+  },
+  "lobby.teams.move": {
+    "text": "Move to Team A",
+    "note": "Table screen of a 2 vs 2 game, for the host: button on a Team B seat; that seat trades places with the host's teammate, who goes to Team B (ADR 040)."
+  },
+  "lobby.teams.move_label": {
+    "text": "Move to Team A: {name}",
+    "note": "Table screen, for the host: screen-reader name of the lobby.teams.move button; it must start with that button's text. name: the seat's player, bot (Bot N) or lobby.teams.free_seat."
+  },
+  "lobby.teams.move_title": {
+    "text": "Trades places with your teammate's seat.",
+    "note": "Table screen, for the host: tooltip of the lobby.teams.move button."
   },
   "look.hand_of": {
     "text": "{player}'s hand",

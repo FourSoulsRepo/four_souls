@@ -99,8 +99,9 @@ type HostSetup struct {
 	// DraftSize is the characters a draft offers each player; 0: the
 	// default.
 	DraftSize int `json:"draft_size"`
-	// Mode is the game mode (ADR 028): "" a regular game, ModeChallenge
-	// a co-op challenge. An older file without it loads a regular game.
+	// Mode is the game mode (ADR 028, ADR 040): "" a regular game,
+	// ModeChallenge a co-op challenge, protocol.TeamsAABB or TeamsABAB
+	// a 2 vs 2 game. An older file without it loads a regular game.
 	Mode string `json:"mode"`
 	// Challenge and Difficulty are the last challenge and its difficulty,
 	// e.g. "krampus" and "hard"; "": not set yet. The host screen checks
@@ -144,7 +145,7 @@ func (h HostSetup) clean() HostSetup {
 	if h.DraftSize < MinDraft || h.DraftSize > MaxDraft {
 		h.DraftSize = 0
 	}
-	if h.Mode != ModeChallenge {
+	if !slices.Contains([]string{ModeChallenge, protocol.TeamsAABB, protocol.TeamsABAB}, h.Mode) {
 		h.Mode = ""
 	}
 	if !setCode.MatchString(h.Challenge) {

@@ -40,7 +40,7 @@ This step never closes; new reports are appended.
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
-| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253 | 5 |
+| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
@@ -64,14 +64,14 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
-Totals by system (242 items):
+Totals by system (243 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
-| Server    | H, N, AD | 7    |
+| Server    | H, N, AD | 8    |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -7986,3 +7986,26 @@ Totals by system (242 items):
    2. [ ] Server test: a save with random seats keeps every seat.
 5. Done when:
    1. The test passes; it fails without the fix.
+
+### [ ] 19.254 Random seats and A B A B: a player plays another's seat
+
+1. Goal: each player's app knows its game seat when the game starts.
+2. Report (27.5 agent, 2026-12-14)
+   1. e2e: Ann hosts 2 vs 2 A B A B; Bo joins lobby seat 1; two bots.
+   2. The first-player roll never ended: the game waited for Bo.
+   3. Bo's page took seat 1, a bot's; Bo's game seat is 2.
+   4. Evidence: `teams.spec.ts` first run, error context kept outside the repo.
+3. Cause (the code)
+   1. The client's seat is `table.you`, the lobby seat (`seatOf`, `store.ts`).
+   2. `Hub.start` reorders seats: Random seats (UC-37), then the team order.
+   3. `NewRoom` sets `client.seat` to the game seat.
+   4. No message tells the client its new seat: `Update` has none.
+   5. So any human whose seat moved sees another seat as theirs.
+   6. Seen with A B A B; Random seats with 2+ humans should do the same.
+   7. Not seen before: no e2e test starts Random seats with 2 humans.
+4. Tasks:
+   1. [ ] The server tells each client its game seat at the start.
+   2. [ ] The client uses it (`seatOf`).
+   3. [ ] e2e: a guest whose seat moves (A B A B, Random seats) plays its own seat.
+5. Done when:
+   1. The e2e test passes; it fails without the fix.
