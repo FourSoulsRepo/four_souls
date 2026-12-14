@@ -74,6 +74,10 @@ func TestGolden(t *testing.T) {
 		{TypeBot, 24, Bot{Seat: 2, Level: BotHard}},
 		{TypeBot, 25, Bot{Seat: 2}},
 		{TypeTable, 0, Table{Game: "g3", You: 0, Seats: []Seat{{Seat: 0, Name: "Ann", Connected: true}, {Seat: 1, Name: "Bot 1", Ready: true, Bot: BotStandard, BotN: 1}, {Seat: 2}}, Sets: []string{"b2"}, Options: &Options{}}},
+		// Two vs two (ADR 040, items 1 and 2).
+		{TypeCreate, 27, Create{Seats: 4, Sets: []string{"b2"}, Options: &Options{Teams: TeamsABAB}}},
+		{TypeGames, 0, Games{Games: []GameInfo{{ID: "g4", Host: "Ann", Seats: 4, Taken: 1, Sets: []string{"b2"}, Teams: TeamsAABB}}}},
+		{TypeSwap, 28, Swap{A: 1, B: 3}},
 	}
 	var got bytes.Buffer
 	for _, m := range messages {

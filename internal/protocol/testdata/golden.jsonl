@@ -38,3 +38,6 @@
 {"type":"bot","id":24,"data":{"seat":2,"level":"hard"}}
 {"type":"bot","id":25,"data":{"seat":2,"level":""}}
 {"type":"table","data":{"game":"g3","you":0,"seats":[{"seat":0,"name":"Ann","connected":true},{"seat":1,"name":"Bot 1","connected":false,"ready":true,"bot":"standard","bot_n":1},{"seat":2,"name":"","connected":false}],"sets":["b2"],"options":{}}}
+{"type":"create","id":27,"data":{"seats":4,"sets":["b2"],"options":{"teams":"abab"}}}
+{"type":"games","data":{"games":[{"id":"g4","host":"Ann","seats":4,"taken":1,"sets":["b2"],"started":false,"teams":"aabb"}]}}
+{"type":"swap","id":28,"data":{"a":1,"b":3}}

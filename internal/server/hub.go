@@ -291,6 +291,8 @@ func (h *Hub) handle(req hubRequest) {
 		h.load(c, env)
 	case protocol.TypeBot:
 		h.bot(c, env)
+	case protocol.TypeSwap:
+		h.swap(c, env)
 	default:
 		c.fail(env.ID, protocol.ErrBadMessage, errNotInGame.Msg(engine.Str("type", env.Type)))
 	}
@@ -411,6 +413,10 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 		return
 	}
 	if msg := checkChallenge(&opts, m.Seats); !msg.IsZero() {
+		c.fail(env.ID, protocol.ErrBadSetup, msg)
+		return
+	}
+	if msg := checkTeams(opts, m.Seats); !msg.IsZero() {
 		c.fail(env.ID, protocol.ErrBadSetup, msg)
 		return
 	}
@@ -580,6 +586,39 @@ func (h *Hub) bot(c *Client, env protocol.Envelope) {
 	h.startIfReady(t)
 }
 
+// swap swaps two lobby seats of a team table (ADR 040, item 2): only
+// the host, only two of seats 1 to 3, not at a saved game's table. A
+// started game's room refuses the message itself.
+func (h *Hub) swap(c *Client, env protocol.Envelope) {
+	var m protocol.Swap
+	if err := env.Unpack(&m); err != nil {
+		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		return
+	}
+	t := c.table
+	seat := func(i int) bool { return i >= 1 && i < len(t.seats) }
+	switch {
+	case t == nil:
+		c.fail(env.ID, protocol.ErrNotSeated, errSitFirst.Msg())
+		return
+	case t.seats[0].client != c:
+		c.fail(env.ID, protocol.ErrNotHost, errHostSwaps.Msg())
+		return
+	case t.loaded != nil:
+		// A saved game keeps its seats and teams (ADR 040, item 2.5).
+		c.fail(env.ID, protocol.ErrBadSetup, errSwapSaved.Msg())
+		return
+	case t.opts.Teams == "":
+		c.fail(env.ID, protocol.ErrBadSetup, errSwapTeams.Msg())
+		return
+	case !seat(m.A) || !seat(m.B) || m.A == m.B:
+		c.fail(env.ID, protocol.ErrBadSetup, errSwapSeat.Msg())
+		return
+	}
+	t.seats[m.A], t.seats[m.B] = t.seats[m.B], t.seats[m.A]
+	h.tableChanged(t)
+}
+
 // botName is a bot seat's name in records and logs; the app shows a
 // translated one (ADR 033, Decision 10.2).
 func botName(n int) string { return "Bot " + strconv.Itoa(n) }
@@ -617,13 +656,6 @@ func (t *table) hasBots() bool {
 
 // start turns a table into a running game.
 func (h *Hub) start(t *table) {
-	seats := make([]roomSeat, len(t.seats))
-	for i, s := range t.seats {
-		seats[i] = roomSeat{name: s.name, token: s.token, client: s.client, bot: s.bot, botN: s.botN}
-		if s.client != nil {
-			seats[i].dice = s.client.dice
-		}
-	}
 	gameSeed := seed()
 	if h.seed != 0 {
 		gameSeed = h.seed + uint64(t.n) //nolint:gosec // n is positive
@@ -631,9 +663,7 @@ func (h *Hub) start(t *table) {
 	if t.opts.Seed != 0 {
 		gameSeed = t.opts.Seed // a test server's chosen deal (ADR 032)
 	}
-	if t.opts.RandomSeats {
-		shuffleSeats(seats, gameSeed)
-	}
+	seats := t.gameSeats(gameSeed)
 	setup := engineSetup(gameSeed, len(t.seats), t.sets, t.opts)
 	room, err := NewRoom(setup, t.opts, seats)
 	if err != nil {
@@ -655,6 +685,26 @@ func (h *Hub) start(t *table) {
 		}
 	}
 	h.run(room, gameInfo(t.id, t.host, len(t.seats), len(t.seats), t.sets, t.opts))
+}
+
+// gameSeats are the table's seats in game seat order: Random seats
+// shuffles them first, then a team table takes its team order (ADR
+// 040, item 3). A saved game's seats are its game seats already.
+func (t *table) gameSeats(seed uint64) []roomSeat {
+	seats := make([]roomSeat, len(t.seats))
+	for i, s := range t.seats {
+		seats[i] = roomSeat{name: s.name, token: s.token, client: s.client, bot: s.bot, botN: s.botN}
+		if s.client != nil {
+			seats[i].dice = s.client.dice
+		}
+	}
+	if t.opts.RandomSeats {
+		shuffleSeats(seats, seed)
+	}
+	if t.loaded == nil {
+		teamOrder(seats, t.opts.Teams)
+	}
+	return seats
 }
 
 // setUpRoom gives a new room the server's settings.
@@ -770,11 +820,11 @@ func (h *Hub) list() protocol.Games {
 }
 
 // gameInfo is a started game's row in the game list; it names its
-// rollback mode and its challenge (ADR 020, ADR 028).
+// rollback mode, its challenge and its teams (ADR 020, 028, 040).
 func gameInfo(id, host string, seats, taken int, sets []string, o protocol.Options) protocol.GameInfo {
 	return protocol.GameInfo{
 		ID: id, Host: host, Seats: seats, Taken: taken, Sets: sets, Started: true,
-		Rollback: o.Rollback, Challenge: o.Challenge, Difficulty: o.Difficulty,
+		Rollback: o.Rollback, Challenge: o.Challenge, Difficulty: o.Difficulty, Teams: o.Teams,
 	}
 }
 

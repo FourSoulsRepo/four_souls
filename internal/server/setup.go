@@ -96,6 +96,46 @@ func checkChallenge(o *protocol.Options, seats int) engine.Msg {
 // challengeSeats is the seats of a co-op challenge (R-COOP-01).
 const challengeSeats = 2
 
+// checkTeams checks the team mode of the options (ADR 040, item 1.2):
+// free-for-all, or A A B B or A B A B with exactly 4 seats and no
+// challenge. It returns the message a refusal shows; zero when the
+// options pass.
+func checkTeams(o protocol.Options, seats int) engine.Msg {
+	switch {
+	case o.Teams == "":
+		return engine.Msg{}
+	case o.Teams != protocol.TeamsAABB && o.Teams != protocol.TeamsABAB:
+		return errTeamsMode.Msg(engine.Str("teams", o.Teams))
+	case o.Challenge != "":
+		return errTeamsChallenge.Msg()
+	case seats != protocol.TeamSeats:
+		return errTeamsSeats.Msg(engine.N("n", protocol.TeamSeats))
+	}
+	return engine.Msg{}
+}
+
+// teamsOf is the team of each game seat in a team mode (ADR 040, item
+// 3.5); nil is free-for-all. The start seats the lobby in this order
+// (teamOrder), so game seats always have these teams.
+func teamsOf(mode string) []int {
+	switch mode {
+	case protocol.TeamsAABB:
+		return []int{0, 0, 1, 1}
+	case protocol.TeamsABAB:
+		return []int{0, 1, 0, 1}
+	}
+	return nil
+}
+
+// teamOrder puts a team table's lobby seats in game seat order (ADR
+// 040, item 3): lobby seats 0 and 1 are team A, 2 and 3 team B; A A B B
+// keeps them, A B A B plays 0, 2, 1, 3. Seat 0 stays where it is.
+func teamOrder(seats []roomSeat, mode string) {
+	if mode == protocol.TeamsABAB && len(seats) == protocol.TeamSeats {
+		seats[1], seats[2] = seats[2], seats[1]
+	}
+}
+
 // gameSets are the engine's card sets of a game: the table's sets, then
 // the challenge's own set, which no table lists (ADR 028, Decision 1.4).
 // Saves, restart files and records keep only the table's codes; the
@@ -115,7 +155,7 @@ func gameSets(codes []string, o protocol.Options) []engine.CardSet {
 func engineSetup(seed uint64, players int, codes []string, o protocol.Options) engine.Setup {
 	s := engine.Setup{
 		Seed: seed, Players: players, Sets: gameSets(codes, o), BonusSouls: !o.NoBonusSouls,
-		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck,
+		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck, Teams: teamsOf(o.Teams),
 		GiveCents: !o.NoGiveCents, // R-BARTER-10; the engine turns it off in a challenge
 	}
 	if c, ok := cards.FindChallenge(o.Challenge); ok {

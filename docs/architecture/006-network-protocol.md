@@ -149,6 +149,8 @@ Use options 1, 3, 5 and 10.
    38. `create` options and `games` carry `challenge` and `difficulty` (ADR 028).
    39. Bots (ADR 033, Decision 10): the host sends `bot` `{seat, level}`; an empty level takes the bot away.
    40. `table` and `update` seats carry `bot` (the level) and `bot_n`; `welcome` → `bots` lists the levels the server allows.
+   41. 2 vs 2 (ADR 040): `create` options and `games` carry `teams`, `aabb` or `abab`.
+   42. The host sends `swap` `{a, b}`: two of lobby seats 1–3 change places before the start.
 9. Playing over the internet, until a relay exists
    1. A virtual LAN (Tailscale, ZeroTier, Hamachi, Radmin VPN), or port forwarding.
    2. Or a dedicated server on a rented VPS.

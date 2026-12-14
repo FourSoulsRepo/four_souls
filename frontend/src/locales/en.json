@@ -1656,6 +1656,10 @@
     "text": "Only the host saves the game.",
     "note": "Error from the server, shown in the lobby or on the table. Save from a player who is not the host."
   },
+  "error.host_swaps": {
+    "text": "Only the host moves players between teams.",
+    "note": "Error from the server, shown in the lobby. A player who is not the host tries to swap two seats of a 2 vs 2 table (ADR 040)."
+  },
   "error.hosting": {
     "text": "a game is hosted already",
     "note": "Error shown to the player. Hosting again while this app hosts a game."
@@ -1883,6 +1887,30 @@
   "error.started": {
     "text": "That game has started.",
     "note": "Error from the server, shown in the lobby or on the table. Joining a game that already started."
+  },
+  "error.swap_saved": {
+    "text": "A saved game keeps its teams.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap two seats at the table of a loaded saved game (ADR 040)."
+  },
+  "error.swap_seat": {
+    "text": "Swap two different seats other than the host's.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap their own seat, one seat with itself, or a seat that does not exist (ADR 040)."
+  },
+  "error.swap_teams": {
+    "text": "Only a 2 vs 2 table has teams to change.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap two seats at a free-for-all table (ADR 040)."
+  },
+  "error.teams_challenge": {
+    "text": "A challenge can't be played 2 vs 2.",
+    "note": "Error from the server, shown in the lobby. A new game asked for both a co-op challenge and 2 vs 2 teams (ADR 040)."
+  },
+  "error.teams_mode": {
+    "text": "Unknown 2 vs 2 mode: {teams}.",
+    "note": "Error from the server, shown in the lobby. A new game asked for a team mode the server does not know (a bug or an older server). teams: the mode's code, e.g. aabb."
+  },
+  "error.teams_seats": {
+    "text": "A 2 vs 2 game has exactly {n} seats.",
+    "note": "Error from the server, shown in the lobby. A new 2 vs 2 game asked for another number of seats. n: the seats, 4."
   },
   "error.test_seed": {
     "text": "This server does not let a game choose its own deal.",

@@ -89,6 +89,9 @@ const (
 
 	// Bots (ADR 033, Decision 10).
 	TypeBot = "bot" // client → server: the host seats, changes or removes a bot
+
+	// Two vs two (ADR 040, item 2.3).
+	TypeSwap = "swap" // client → server: the host swaps two of lobby seats 1–3
 )
 
 // Bot levels a player meets (ADR 033, Decision 1). The server allows
@@ -108,6 +111,14 @@ func BotLevels() []string { return []string{BotStandard, BotHard} }
 type Bot struct {
 	Seat  int    `json:"seat"`
 	Level string `json:"level"`
+}
+
+// Swap swaps lobby seats A and B of a team table before the start (ADR
+// 040, item 2): people, bots and free seats alike. Only the host sends
+// it, for two of seats 1 to 3.
+type Swap struct {
+	A int `json:"a"`
+	B int `json:"b"`
 }
 
 // Envelope wraps every message. ID is set by the client on requests;
@@ -382,6 +393,8 @@ type GameInfo struct {
 	// Challenge and Difficulty name a challenge game (ADR 028).
 	Challenge  string `json:"challenge,omitempty"`
 	Difficulty string `json:"difficulty,omitempty"`
+	// Teams is the game's team mode (ADR 040, item 1.3); "": free-for-all.
+	Teams string `json:"teams,omitempty"`
 }
 
 // SeatInfo answers GET /seat?token=… (15.99): whether the token still
@@ -507,11 +520,24 @@ type Options struct {
 	// Difficulty is the challenge's difficulty: "normal", "hard" or
 	// "ultra" (engine.DifficultyNormal …).
 	Difficulty string `json:"difficulty,omitempty"`
+	// Teams makes a 2 vs 2 game (ADR 040, item 1): "" is free-for-all,
+	// else TeamsAABB or TeamsABAB. It needs 4 seats and no challenge.
+	// Lobby seats 0 and 1 are team A, seats 2 and 3 team B.
+	Teams string `json:"teams,omitempty"`
 	// Seed, if not 0, is the game's seed: the same seed deals the same
 	// game. Only a server started with -test_seeds takes it; others
 	// refuse the create (ADR 032).
 	Seed uint64 `json:"seed,omitempty"`
 }
+
+// Team modes (ADR 040, item 3): the turn order of the two teams.
+const (
+	TeamsAABB = "aabb" // A A B B: lobby seats 0, 1, 2, 3 in that order
+	TeamsABAB = "abab" // A B A B: lobby seats 0, 2, 1, 3
+)
+
+// TeamSeats is the number of seats of a team game (ADR 040, item 1.2).
+const TeamSeats = 4
 
 // Rollback modes (ADR 020, item 1).
 const (

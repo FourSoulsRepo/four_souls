@@ -23,6 +23,7 @@ import {
   type RollbackTo,
   type RollbackVoteAnswer,
   type Saved,
+  type Swap,
   type Table,
   type Update,
   type Welcome,
@@ -182,6 +183,13 @@ const modeled: Record<string, Envelope | Envelope[]> = {
         games: [{ id: 'g2', host: 'Ann', seats: 2, taken: 1, sets: ['b2'], started: false, challenge: 'krampus', difficulty: 'hard' }],
       } satisfies Games,
     },
+    // A 2 vs 2 game (ADR 040).
+    {
+      type: 'games',
+      data: {
+        games: [{ id: 'g4', host: 'Ann', seats: 4, taken: 1, sets: ['b2'], started: false, teams: 'aabb' }],
+      } satisfies Games,
+    },
   ],
   create: {
     type: 'create',
@@ -204,6 +212,11 @@ const modeled: Record<string, Envelope | Envelope[]> = {
     type: 'create',
     id: 23,
     data: { seats: 2, sets: ['b2'], options: { challenge: 'krampus', difficulty: 'hard' } } satisfies Create,
+  },
+  'create#27': {
+    type: 'create',
+    id: 27,
+    data: { seats: 4, sets: ['b2'], options: { teams: 'abab' } } satisfies Create,
   },
   join: { type: 'join', id: 6, data: { game: 'g1' } satisfies Join },
   ready: { type: 'ready', id: 7, data: { ready: true } satisfies Ready },
@@ -245,6 +258,8 @@ const modeled: Record<string, Envelope | Envelope[]> = {
   },
   bot: { type: 'bot', id: 24, data: { seat: 2, level: 'hard' } satisfies Bot },
   'bot#25': { type: 'bot', id: 25, data: { seat: 2, level: '' } satisfies Bot },
+  // Two vs two (ADR 040).
+  swap: { type: 'swap', id: 28, data: { a: 1, b: 3 } satisfies Swap },
   saved: { type: 'saved', data: { save: 'g1' } satisfies Saved },
   load: { type: 'load', id: 14, data: { save: 'g1' } satisfies Load },
   wait_turn: { type: 'wait_turn', id: 15, data: { on: true } },

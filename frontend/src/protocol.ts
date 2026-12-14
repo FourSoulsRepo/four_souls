@@ -90,6 +90,8 @@ export interface GameInfo {
   // challenge and difficulty name a challenge game (ADR 028).
   challenge?: string;
   difficulty?: Difficulty;
+  // teams is the game's team mode (ADR 040); none: free-for-all.
+  teams?: TeamMode;
 }
 
 export interface SaveInfo {
@@ -127,6 +129,9 @@ export interface Options {
   // regular game (ADR 028). It needs 2 seats; bonus souls are off.
   challenge?: string;
   difficulty?: Difficulty;
+  // teams makes a 2 vs 2 game (ADR 040); none: free-for-all. It needs
+  // 4 seats and no challenge. Lobby seats 0 and 1 are team A, 2 and 3 B.
+  teams?: TeamMode;
   // seed fixes the deal; only a test server takes it (ADR 032). The
   // app never sends it; e2e tests do.
   seed?: number;
@@ -134,6 +139,10 @@ export interface Options {
 
 // Difficulty is a challenge's difficulty (ADR 028, Decision 4.2).
 export type Difficulty = 'normal' | 'hard' | 'ultra';
+
+// TeamMode is the turn order of a 2 vs 2 game (ADR 040, item 3):
+// aabb plays lobby seats 0, 1, 2, 3; abab plays 0, 2, 1, 3.
+export type TeamMode = 'aabb' | 'abab';
 
 // Ban is one banned character; seat -1 is the host's list.
 export interface Ban {
@@ -199,6 +208,13 @@ export interface Seat {
 export interface Bot {
   seat: number;
   level: string;
+}
+
+// Swap swaps two of lobby seats 1 to 3 of a team table before the
+// start: people, bots and free seats alike; the host only (ADR 040).
+export interface Swap {
+  a: number;
+  b: number;
 }
 
 export interface Table {

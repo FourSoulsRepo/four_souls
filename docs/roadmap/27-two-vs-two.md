@@ -71,7 +71,7 @@ Order: 27.1 to 27.6.
    9. `record.Setup.Teams`; the server header fills it from `Setup.Teams`.
    10. Wiki: `Rules-engine.md` (Teams), `Situation-payload.md` (Game type).
 
-### [ ] 27.3 Server and protocol
+### [x] 27.3 Server and protocol
 
 1. Goal: the host creates a team table; the game starts in team order (ADR 040, items 1 to 3).
 2. Tasks:
@@ -85,6 +85,18 @@ Order: 27.1 to 27.6.
    2. Random seats: the host stays human in seat 0; teams stay pairs.
    3. `swap` is refused for a guest, seat 0, a started or loaded game.
    4. Teams with 2 or 3 seats, or with a challenge, are refused.
+4. Result (2026-12-14)
+   1. `Options.Teams`, `GameInfo.Teams`, message `swap`; Go and `protocol.ts`.
+   2. `checkTeams` in `setup.go`: unknown mode, challenge, not 4 seats.
+   3. `Hub.swap`: host only, seats 1–3, team table, not a loaded save.
+   4. `table.gameSeats`: Random seats shuffle, then `teamOrder`.
+   5. A loaded save's table skips the team order.
+   6. `engineSetup` takes `Setup.Teams` from the mode (`teamsOf`).
+   7. Seven server keys; English texts only, as other server errors.
+   8. Tests: `internal/server/teams_test.go`; golden lines for `create`, `games`, `swap`.
+   9. Random seats make the teams: the host's teammate varies by seed.
+   10. Docs: ADR 006 items 41–42; wiki `Server.md` (A game's life, 13).
+   11. Not fixed: a loaded save with Random seats is shuffled again at the start.
 
 ### [ ] 27.4 Bots
 
