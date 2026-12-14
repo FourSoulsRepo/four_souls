@@ -64,14 +64,14 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
-Totals by system (241 items):
+Totals by system (242 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
-| Server    | H, N, AD | 6    |
+| Server    | H, N, AD | 7    |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
