@@ -8110,7 +8110,7 @@ Totals by system (244 items):
 9. Owner notes (2026-12-15)
    1. Owner marks 19.254 solved.
 
-### [ ] 19.255 Timer runs out on an owed attack: the game stands
+### [x] 19.255 Timer runs out on an owed attack: the game stands
 
 1. Goal: a player who owes an attack still moves when the timer runs out.
 2. Report (owner, 2026-12-14)
@@ -8187,3 +8187,5 @@ Totals by system (244 items):
    1. `make test`: exit 0.
    2. `make lint`: exit 0.
    3. No frontend change: `make frontend e2e` not needed.
+10. Owner notes (2026-12-15)
+   1. Owner marks 19.255 solved.
