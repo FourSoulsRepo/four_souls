@@ -906,6 +906,9 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    1. A card-only language is a choice in Settings.
    2. A half-done interface file ships; English fills the rest.
    3. Translators may keep card images in their own repo.
+10. LO-10. Russian card texts read from the Russian card images (owner, 2026-12-15).
+   1. Base Game V2 first; one card group at a time.
+   2. Plan: step 29.
 
 ## Settings
 

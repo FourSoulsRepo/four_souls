@@ -1,0 +1,163 @@
+# Step 29. Russian card texts
+
+Goal: Base Game V2 cards carry their Russian text; the client shows it.
+
+Ideas: LO-10, LO-04, LO-06; decision: ADR 021 item 13.
+
+Order: 29.1 to 29.11; one batch of cards per sub-step.
+
+## Owner request (2026-12-15)
+
+1. Read the Russian text off the cards into the game.
+2. Start with Base Game V2, characters first.
+3. Go step by step: one card group per sub-step.
+
+## What exists
+
+1. Every card has `text.ru.name` (16.5); nothing else in Russian.
+2. Russian images: `pkg/card_db/images/ru/b2/`, all 287 `b2` cards (18.20).
+   1. 600 px WebP; the text reads well (checked on Isaac).
+   2. The images are private; the text read from them goes to the public data.
+3. The old site (`FourSoulsRepo/foursouls.ru`) has no card texts.
+   1. Only `title_ru`, `quote_ru`, `back_title_ru`.
+   2. So the images are the only source.
+4. `scraper build` keeps every other language's text on a re-scrape.
+   1. `keepTranslations` in `tools/scraper/build.go`.
+5. The client gets English text only.
+   1. `cardinfo.build` sends `en` effects and footnotes.
+   2. `inLanguage` in `frontend/src/cards.ts` picks name and image only.
+6. Stack and history show an ability's words in English (ADR 021 9.16).
+
+## Rules for reading a card
+
+1. Source: the card's image in `images/ru/b2/`, read by eye.
+   1. Convert to PNG in the scratchpad to view it; never commit it.
+2. Fields as in English: `effects`, `footnotes`, `notes`.
+   1. One Russian line per English line, same order.
+   2. A field the English data lacks stays out (e.g. "Стартовый предмет").
+3. Icons: copy the English tokens: `{Tap Effect}`, `{HP}`, `{ATK}`, `{DC}`, `¢`.
+   1. The same tokens per line as in English.
+4. Letter case: sentence case, not the card's capitals.
+   1. Names of cards and characters keep their capital.
+5. Text as printed; a suspected typo goes to the sub-step's result for the **Owner**.
+6. Edit `pkg/card_db/data/b2.json` by hand; keep its key order and indent.
+7. A word that cannot be read: ask the **Owner**; never guess.
+
+## Open questions
+
+1. **Owner**: credit for texts: the five names of 16.5, or others?
+2. **Owner**: printed typos: keep as printed, or fix?
+3. **Owner**: "ё" where Russian needs it, or "е" as printed?
+4. **Owner**: stack and history words in Russian too (29.11), or later?
+
+---
+
+### [ ] 29.1 Characters
+
+1. Goal: the 11 `b2` characters have Russian text.
+2. Tasks:
+   1. Cards: Blue Baby, Cain, Eden, Eve, Isaac, Judas, Lazarus.
+   2. Cards: Lilith, Maggy, Samson, The Forgotten.
+   3. Read each by the rules above; write `text.ru`.
+   4. Go test in `pkg/card_db`: a translation matches English.
+      1. Same count of effects, footnotes and notes.
+      2. Same `{…}` tokens and `¢` per line.
+      3. Every language but English; every set.
+   5. Owner checks the 11 texts against the images.
+3. Done when:
+   1. The test passes; `make test lint`.
+   2. **Owner** approves the texts and the reading rules.
+
+### [ ] 29.2 Russian card text in the client
+
+1. Goal: a player with Russian selected sees the Russian text.
+2. Tasks:
+   1. `cardinfo.CardInfo` gets `texts`: effects and footnotes per language.
+   2. `inLanguage` picks the text too; English when the card has none.
+   3. The whole text falls back, never single lines.
+   4. Every place that draws `effects` uses the picked card.
+   5. Text cards without images, the zoom, the website card picker.
+   6. Records keep English text; no record field changes.
+   7. ADR 021 item 13: append the text rows; edit in place.
+   8. Use case of card languages (UC-32): the text, in the same change.
+   9. Wiki `Translate-cards.md`: the reading rules and the check.
+3. Done when:
+   1. A text-only build shows Isaac's Russian text with Russian selected.
+   2. Vitest and e2e cover it; `make frontend e2e site`.
+
+### [ ] 29.3 Eternal items, soul treasures, bonus souls
+
+1. Goal: 15 more `b2` cards have Russian text.
+2. Tasks:
+   1. Eternal Treasure (10), Soul Treasure (2), Bonus Soul (3).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.4 Active, paid and one-use treasures
+
+1. Goal: 49 more `b2` cards have Russian text.
+2. Tasks:
+   1. Active Treasure (37), Paid Treasure (8), One-Use Treasure (4).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.5 Passive treasures
+
+1. Goal: 54 more `b2` cards have Russian text.
+2. Tasks:
+   1. Passive Treasure (54).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.6 Loot
+
+1. Goal: 51 more `b2` cards have Russian text.
+2. Tasks:
+   1. Wildcard (22), Trinket (9), Pill/Rune (6).
+   2. Coins (4 kinds), Nickel, Bomb, Battery, Dice Shard/Soul Heart.
+   3. Butter Bean, Lost Soul.
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.7 Monsters
+
+1. Goal: 50 more `b2` cards have Russian text.
+2. Tasks:
+   1. Basic Monster (39), Cursed Monster (6), Holy/Charmed Monster (5).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.8 Bosses
+
+1. Goal: 35 more `b2` cards have Russian text.
+2. Tasks:
+   1. Boss (31), Epic Boss (4).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.9 Events and curses
+
+1. Goal: the last 22 `b2` cards have Russian text.
+2. Tasks:
+   1. Good Event (12), Bad Event (5), Curse (5).
+3. Done when:
+   1. The 29.1 test passes; **Owner** checks the texts.
+
+### [ ] 29.10 Whole set check
+
+1. Goal: every `b2` card has Russian text, checked in the app.
+2. Tasks:
+   1. Go test: every `b2` card has `text.ru` effects where English has them.
+   2. `make screenshots LOCALE=ru` on a text-only build.
+   3. Owner reads a sample in the app.
+3. Done when:
+   1. **Owner** approves step 29.
+
+### [ ] 29.11 Stack and history words
+
+1. Goal: decide whether ability words show in Russian (open question 4).
+2. Tasks:
+   1. Research where the stack's `{text}` comes from (ADR 021 9.16).
+   2. Write the answer and a plan here; no code before the **Owner** agrees.
+3. Done when:
+   1. **Owner** picks: plan it here, or move it to an idea.

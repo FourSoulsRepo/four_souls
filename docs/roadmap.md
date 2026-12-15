@@ -32,6 +32,7 @@ Each step ends in something that runs and is tested.
 | 25 | Diagnostics | `--diagnose` measures the webview; later the game repairs itself (ADR 035) | 8 | In progress |
 | 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | Done |
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
+| 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -64,6 +65,7 @@ Step 27 added (owner, 2026-12-04): 2 vs 2 (GS-05, Q-03).
 Step 28 added (owner, 2026-12-14): giving ¢ (GS-14, Q-05).
 Step 28 done (owner, 2026-12-14): merged into `main`.
 Step 27 done (owner, 2026-12-15): merged into `main`.
+Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
 
 ---
 
@@ -420,6 +422,13 @@ Step 27 done (owner, 2026-12-15): merged into `main`.
 3. Social Goals! goal 3 becomes possible.
 4. A detailed-setup option, on by default; off in challenges.
 5. Ideas: GS-14; rules Q-05, R-BARTER-01 to R-BARTER-04.
+
+## 29. Russian card texts
+
+1. Base Game V2 texts read off the Russian card images (18.20).
+2. One card group per sub-step; characters first.
+3. The client shows the text in the chosen language; English is the fallback.
+4. Ideas: LO-10, LO-04, LO-06; decision: ADR 021 item 13.
 
 ## Future
 
