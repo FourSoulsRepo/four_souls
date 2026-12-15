@@ -8013,6 +8013,8 @@ Totals by system (243 items):
 8. Checks (2026-12-14)
    1. The new test alone: fails before the fix, passes after.
    2. `make lint test`: exit 0.
+9. Owner notes (2026-12-15)
+   1. Owner marks 19.253 solved.
 
 ### [x] 19.254 Random seats and A B A B: a player plays another's seat
 
@@ -8104,3 +8106,5 @@ Totals by system (243 items):
    5. `make lint test`, run 2: exit 0.
    6. `make frontend e2e`: exit 0; Vitest 932 passed, 1 skipped.
       1. Playwright: 744 passed, 26 skipped.
+9. Owner notes (2026-12-15)
+   1. Owner marks 19.254 solved.
