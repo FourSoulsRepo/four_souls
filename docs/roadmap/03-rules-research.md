@@ -195,3 +195,15 @@ Ideas: R-01 – R-07.
    7. Q-61's bug is 19.256; fix it under the step 19 rules.
 4. Done when:
    1. Every "Holds" and decided row has a test.
+5. Progress (2026-12-15)
+   1. Fixed with tests: Q-58, Q-59, Q-60, Q-62, Q-63, Q-64, Q-65, Q-68.
+   2. Also Q-69, Q-70, Q-71, Q-72, Q-73, Q-74, Q-77, Q-79.
+   3. Source form `S-DCR #<N>` added (ADR 034 item 9.10).
+   4. Left: Q-66, Q-67, Q-75, Q-76, Q-78; each changes how the engine works.
+      1. Q-75: triggers choose targets as they go on the stack; a new prompt.
+      2. Q-66: Glitch as a replacement before start-of-turn triggers.
+      3. Q-67: values read on the stack, for every such ability.
+      4. Q-76: Monster Manual first among forced attacks; R-ATK-03 changes.
+      5. Q-78: events leave their slot as their abilities go on the stack; R-CARD-15 changes.
+   5. Left: tests for the "Holds" rows that have none.
+   6. Q-61 is bug 19.256.
