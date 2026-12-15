@@ -68,6 +68,7 @@ Step 27 done (owner, 2026-12-15): merged into `main`.
 Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
 Item 3.9 added (owner, 2026-12-15): Discord rules corrections, on the step 29 branch.
 Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then tests.
+Item 3.12 added (owner, 2026-12-15): trigger targets on the stack (ADR 042, Proposed).
 
 ---
 
@@ -108,6 +109,8 @@ Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then t
 5. List open questions: mulligan, first player, others.
 6. Ideas: R-01 – R-07.
 7. Later: the Discord rules corrections channel, its screenshots read by OCR (3.9).
+8. Later: S-DCR rulings compared (3.10), made into tests (3.11).
+9. Later: trigger targets chosen on the stack (3.12, ADR 042).
 
 ## 4. Engine core
 

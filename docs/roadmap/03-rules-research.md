@@ -193,6 +193,26 @@ Ideas: R-01 – R-07.
    5. The owner follows Yuggy on Q-58 to Q-79 (2026-12-15).
    6. Rule texts change with the code: R-ATK-03 (Q-76), R-CARD-15 (Q-78), R-CARD-40 (Q-79).
    7. Q-61's bug is 19.256; fix it under the step 19 rules.
+   8. Holds-row tests in five batches, one subagent each, in order (owner, 2026-12-15).
+      1. Batch 1: rows 1–33.
+      2. Batch 2: rows 35–57.
+      3. Batch 3: rows 58–92.
+      4. Batch 4: rows 93–133.
+      5. Batch 5: rows 138–173.
+      6. Each batch is one commit; its rows name their tests.
+   9. Rules for a batch row.
+      1. Rows with "Holds", "Likely holds" or "Not checked" status.
+      2. An existing test that checks the ruling counts; name it in the row.
+      3. Otherwise a new situation file, `source` `S-DCR #<row>`.
+      4. A cross-set case goes into `cards/testdata/situations/interactions/`.
+      5. A rule with no card goes into the rule topic tests (`pkg/rules_engine/testdata/situations/`).
+      6. Rows "As row N" name the same test as row N.
+      7. Skip a row whose cards are not in the game; its status already says so.
+      8. A row with nothing to play out (a word's meaning): "Holds; no test: <reason>".
+      9. A test that fails: log a bug in `19-bugs.md` first (step 19 rules).
+      10. A small, clear fix: fix it game-wide (5.24) in that batch.
+      11. A large or unclear one: stop the batch and report to the main session.
+      12. The status becomes `Holds; test <card>/<case>`; a fix makes it **Fixed**.
 4. Done when:
    1. Every "Holds" and decided row has a test.
 5. Progress (2026-12-15)
@@ -212,3 +232,37 @@ Ideas: R-01 – R-07.
    9. Q-75 added `Ability.ChooseOnStack`; only Finger! uses it so far.
       1. Other triggers still ask on resolution; R-ABIL-05 says on the stack.
    10. Still left: tests for the "Holds" rows that have none.
+   11. Holds-row tests: five batches, planned in task 8 (owner, 2026-12-15).
+
+### [ ] 3.12 Trigger targets chosen on the stack
+
+1. Goal: every triggered ability picks its targets as it goes on the stack (R-ABIL-05).
+2. When: after the **Owner** accepts ADR 042 and answers its open questions.
+3. Tasks:
+   1. Engine: `Ability.OnStack` questions, as ADR 042 decides.
+   2. Move the shared helpers first, then single cards (5.24).
+   3. Bots answer push questions (`internal/bot`).
+   4. Situation and e2e tests follow the new order.
+   5. A situation test per moved helper: another player responds to the target.
+4. Group A (66, audit 2026-12-15): clear targets; move them.
+   1. Haunts: Baby, Daddy, Mama, Fetal Haunt; Cursed Soul (give this away).
+   2. Fetal Haunt end of turn: the player on push, the card on resolution.
+   3. Damage to a player: Brimstone, Host Hat, Tape Worm, Mulliboom, Charmed Bony.
+   4. Also Isaac (monster), Red Ghost, Golden Troll Bomb!.
+   5. Damage to a monster or player: Daddy Long Legs (fsp2), Red Candle, Blood Puppy.
+   6. Also The Wiz, Pestilence (divided), TNT Barrel.
+   7. Items: Charged Baby, The Habit, The Left Hand, Holy Mom's Eye, 9 Volt, The Lost.
+   8. Also Hourglass, Game Breaking Bug, Eden's Blessing (room), Golden Trinket.
+   9. Also Lemegeton (lingering), Playdough Cookie, Dressing Table!, Mom's Dead Hand.
+   10. Souls and kills: Curse of Loss, Death, Satan, Rag Mega, Soulbond, Conjoined Twin.
+   11. Players: Greedling, Mom's Eye, Greed!, Mom's Heart, Book of Virtues, Charmed Keeper.
+   12. Also `afterRewardsAnotherPlayer` (7 cards), Double Treasure!, Lust For Blood!, Betrayal!.
+   13. Also Sisters Vis, Soul of Envy, Soul of Sloth (2), You Don't Scare Me.
+   14. Mixed: Dank Globin, Pride, Wizoob, The Lamb (player on push, the rest later).
+   15. Monsters and rooms: Spider Mod, Broken Remote, Lodestone.
+   16. Shop items: Undefined, Restock.
+   17. Modes ("choose one-"): Devil Deal!, Gimpy.
+5. Group C (20): the owner's answers in ADR 042 decide.
+6. Group B (62) stays: "you may", looks and orders, hand cards, random picks.
+7. Done when:
+   1. No group A or decided group C trigger asks its target on resolution.
