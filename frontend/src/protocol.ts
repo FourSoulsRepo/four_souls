@@ -468,6 +468,8 @@ export interface Turn {
   // comes up from under a dead one still counts (19.241, owner 2026-11-24).
   must_attack_one_of_cards?: string[];
   deck_attacks?: number;
+  // attack_now: an owed additional attack comes before any purchase (Q-62).
+  attack_now?: boolean;
   // deck_attacks_made: attacks on the monster deck this turn (Ambush!, Q-64).
   deck_attacks_made?: number;
   end_declared?: boolean;
