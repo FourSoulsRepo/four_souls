@@ -156,7 +156,7 @@ Ideas: R-01 – R-07.
    3. Yuggy answers in 140 screenshots; source S-DCR, trust high.
    4. Next: 3.10 compares it with our rules; 3.11 makes tests.
 
-### [ ] 3.10 Compare S-DCR with our rules
+### [x] 3.10 Compare S-DCR with our rules
 
 1. Goal: every S-DCR ruling checked against our rules and the engine.
 2. Tasks:
@@ -172,6 +172,14 @@ Ideas: R-01 – R-07.
 3. Done when:
    1. Every message of the digest has a row or is noted as not a ruling.
    2. Every "Differs" and "Open" row has a Q-NN.
+4. Result:
+   1. 178 rows in `open-questions.md`, section S-DCR.
+   2. 107 hold, 23 are cards the game lacks, 6 superseded, 6 not rulings.
+   3. 30 differ or are open: 22 cases, Q-58 to Q-79, for the **Owner**.
+   4. 6 not settled by reading the code: tests in 3.11 decide.
+   5. Found a bug: Placebo copying Pandora's Box takes a box from the discard (Q-61).
+   6. Rule texts to update if the owner follows Yuggy: R-ATK-03, R-CARD-15, R-CARD-40.
+   7. Row 54 supports option (b) of the open Q-57.
 
 ### [ ] 3.11 Tests from S-DCR rulings
 
