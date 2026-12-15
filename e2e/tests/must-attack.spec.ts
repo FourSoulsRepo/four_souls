@@ -128,15 +128,16 @@ test('Ambush!: the attack button is red and names the monster deck (18.35)', asy
   await untilPick(pages, click, active, Purpose.attackTarget);
   await click(active, active.locator('[data-zone="deck-monster"] .card.hl-pick'));
   // Ambush!: "The active player must attack the monster deck 2 times
-  // this turn." Wait for the exact state (5.16.10): 2 deck attacks owed,
-  // the revealing attack over, the turn back in its action step.
+  // this turn." The revealing attack counts toward the 2 (S-DCR #114,
+  // Q-64). Wait for the exact state (5.16.10): 1 deck attack owed, the
+  // revealing attack over, the turn back in its action step.
   await settle(pages, click, async () => {
     const o = await owed(active);
-    return o.mustAttacks === 2 && o.mustAttackDeck === 2 && (await free(active));
+    return o.mustAttacks === 1 && o.mustAttackDeck === 1 && (await free(active));
   });
   const button = turnAction(active, 'Attack');
   await expect(button).toHaveClass(/\bmust\b/);
-  await expect(button).toHaveAttribute('title', tip(tr('banner.must_attack_left', { target: tr('banner.monster_deck'), n: 2 })));
+  await expect(button).toHaveAttribute('title', tip(tr('banner.must_attack_left', { target: tr('banner.monster_deck'), n: 1 })));
   for (const page of pages) {
     await expect(page.locator('[data-zone="deck-monster"]')).toHaveClass(/\bmust-attack\b/);
   }

@@ -117,6 +117,7 @@ func appendTurn(b []byte, t engine.Turn) []byte {
 		b = append(b, `,"random_attack_made":true`...)
 	}
 	b = appendIntIfSet(b, "deck_attacks", t.DeckAttacks)
+	b = appendIntIfSet(b, "deck_attacks_made", t.DeckAttacksMade)
 	b = appendIntIfSet(b, "shop_bought", t.ShopBought)
 	if t.FreeShopItem {
 		b = append(b, `,"free_shop_item":true`...)
