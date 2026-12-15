@@ -514,6 +514,8 @@ export interface StackItem {
   kind: number;
   controller: number;
   source: number;
+  // noted: what its ability counts, read as it went on the stack (Q-67).
+  noted?: number[];
   card?: string;
   roll?: number;
   amount?: number;
