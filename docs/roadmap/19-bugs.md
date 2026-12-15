@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243 | 34 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256 | 35 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
@@ -8189,3 +8189,24 @@ Totals by system (244 items):
    3. No frontend change: `make frontend e2e` not needed.
 10. Owner notes (2026-12-15)
    1. Owner marks 19.255 solved.
+
+### [ ] 19.256 A copied "becomes a soul" takes another card from the discard
+
+1. Goal: a copy of Pandora's Box's ↷ makes the copying card the soul.
+2. Report (found in 3.10, 2026-12-15; owner asked to log it)
+   1. Placebo copies Pandora's Box's ↷ and rolls a 6.
+   2. The ruling: Placebo becomes a soul worth 0 (S-DCR row 27, Q-61).
+3. Cause (the code)
+   1. The 6 calls `SoulFromDiscard` with the card name `pandoras_box`.
+   2. It takes the newest Pandora's Box from the treasure discard.
+   3. With none there, nothing happens.
+   4. With one there, the player gains a box they never used, worth 1.
+   5. Experimental Treatment does the same with its own name.
+4. Tasks:
+   1. [ ] The soul is the card the ability belongs to, not a name.
+   2. [ ] Its soul value is its own: 0 without a soul icon (S-DCR row 27).
+   3. [ ] Check every copier: Placebo, ? Card, Golden Trinket, Glitch, Modeling Clay.
+   4. [ ] Check every `SoulFromDiscard` call and other name lookups (5.24).
+   5. [ ] Situation tests from the ruling, with a box in the discard.
+5. Done when:
+   1. A copied "becomes a soul" never takes another card.

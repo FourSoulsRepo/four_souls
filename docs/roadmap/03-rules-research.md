@@ -190,5 +190,8 @@ Ideas: R-01 – R-07.
    2. The expected value comes from the ruling; name the S-DCR row.
    3. A test that fails is an engine bug: fix it game-wide (5.24).
    4. The row's status names the test.
+   5. The owner follows Yuggy on Q-58 to Q-79 (2026-12-15).
+   6. Rule texts change with the code: R-ATK-03 (Q-76), R-CARD-15 (Q-78), R-CARD-40 (Q-79).
+   7. Q-61's bug is 19.256; fix it under the step 19 rules.
 4. Done when:
    1. Every "Holds" and decided row has a test.
