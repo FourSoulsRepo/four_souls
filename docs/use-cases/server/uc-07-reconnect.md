@@ -57,6 +57,9 @@
   * "Left for good" by the player's name.
   * The seat fades, as a dead player's does.
   * Its tooltip says a vote kicked them.
+* **2g. A kicked seat owes an attack (19.255):** the server attacks for it at once.
+  * It can't pass or end the turn then (R-ATK-03).
+  * The target question takes its first option; the game goes on.
 
 ## Postconditions
 

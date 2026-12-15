@@ -34,6 +34,11 @@
   * They are asked as usual and may answer, e.g. play a card before it is stolen.
   * A card that picks its victim as it resolves counts too (15.85).
   * E.g. XV. The Devil, Joker; Dead Bird only for the player who rolled.
+* **6c. The timer runs out while the player owes an attack (19.255):** the server attacks for them.
+  * They can't pass or end the turn then (R-ATK-03).
+  * The target question takes its first option, as any choice.
+  * A random attack (Pilfering Krampus) goes where the game picks.
+* **6d. The timer runs out and no answer fits:** the timer starts again; it never stays at zero.
 
 ## Postconditions
 

@@ -506,9 +506,9 @@ func (r *Room) botMove(a *botAnswer) {
 // botFallbacks are a bot's moves when its own is missing or refused:
 // first the forced answer of the response timer, then each allowed
 // intent. forcedIntent completes a discard; the other allowed intents
-// are complete as they are. Priority's forced answer is a pass or the
-// end of the turn; when both are forbidden (a must-attack, R-ABIL-12),
-// an allowed action goes. A bot never offers ¢ (ADR 041, item 5.1).
+// are complete as they are. Priority's forced answer is a pass, the
+// end of the turn, or an owed attack (19.255). A bot never offers ¢
+// (ADR 041, item 5.1).
 func (r *Room) botFallbacks(p engine.PlayerID) []engine.Intent {
 	var out []engine.Intent
 	if in, ok := r.forcedIntent(p); ok {
