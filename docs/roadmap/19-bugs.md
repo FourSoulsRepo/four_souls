@@ -8215,13 +8215,70 @@ Totals by system (244 items):
    4. With one there, the player gains a box they never used, worth 1.
    5. Experimental Treatment does the same with its own name.
 4. Tasks:
-   1. [ ] The soul is the card the ability belongs to, not a name.
-   2. [ ] Its soul value is its own: 0 without a soul icon (S-DCR row 27).
-   3. [ ] Check every copier: Placebo, ? Card, Golden Trinket, Glitch, Modeling Clay.
-   4. [ ] Check every `SoulFromDiscard` call and other name lookups (5.24).
-   5. [ ] Situation tests from the ruling, with a box in the discard.
+   1. [x] The soul is the card the ability belongs to, not a name.
+   2. [x] Its soul value is its own: 0 without a soul icon (S-DCR row 27).
+   3. [x] Check every copier: Placebo, ? Card, Golden Trinket, Glitch, Modeling Clay.
+   4. [x] Check every `SoulFromDiscard` call and other name lookups (5.24).
+   5. [x] Situation tests from the ruling, with a box in the discard.
+   6. [x] "This" is the ability's source, followed into the discard (`Game.Follow`, Q-78).
+      1. One shared engine helper; both cards use it; no name lookup.
+      2. The copier was destroyed by the copied cost: it is in the discard too.
+   7. Owner: fix it now (2026-12-15).
 5. Done when:
    1. A copied "becomes a soul" never takes another card.
+6. Fix (2026-12-15)
+   1. New `Game.ThisInDiscard` (`monsters.go`): "this" followed into its discard.
+      1. It follows the ability's source with `Game.Follow`.
+      2. A copy's source is the copier, so it finds the copier.
+   2. New effect `GainThisSoul` (`ability.go`): that card becomes the soul.
+      1. "Gain it" is gaining: Curse of the Soulless stops it (Q-60).
+      2. As a soul it keeps its abilities (R-CARD-38).
+   3. Pandora's Box and Experimental Treatment use it; no name lookup.
+   4. `BecomeSoul` for an event in discard (Q-78) uses the same helpers.
+   5. `soulsOf` (`turn.go`): a soul is worth its printed value.
+      1. Before, every soul was worth at least 1.
+      2. Now a card without a soul icon is worth 0 (S-DCR row 27).
+   6. Sticky Nickel's "give this" uses `ThisInDiscard` too (5.24).
+   7. `SoulFromDiscard` stays for the challenge whole-game tests only.
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Copiers:
+      1. Placebo: copies the box's ↷; it is destroyed, then becomes the soul.
+      2. Modeling Clay: a copy of either card; the clay becomes the soul.
+      3. Golden Trinket: gains either ability; it goes to the loot discard.
+         1. It becomes the soul from there, worth 0.
+      4. ? Card: on the stack it can't be destroyed; no roll, no soul.
+      5. Glitch: eternal; it can't be destroyed or pay "Destroy this".
+      6. Placebo and ? Card copy only ↷: not Experimental Treatment ($).
+   2. Name lookups of "this": every card file naming its own ref.
+      1. Pandora's Box, Experimental Treatment: fixed.
+      2. Sticky Nickel: took the newest Sticky Nickel in the loot discard.
+         1. Now its own card only; no other card has the bug.
+      3. Peep ("a card named The Bloat"): a real name; not "this".
+   3. Engine: `SoulFromDiscard` was the only name lookup into a discard.
+   4. Other "becomes a soul": `BecomeSoul`, `SoulWhenDestroyed`.
+      1. Both already take their own object; unchanged.
+   5. Souls worth 0 before: only test setups.
+      1. A dead monster becomes a soul only with a soul icon (R-DEATH-08).
+      2. Bonus souls and Charmed Monstro have a value of 1.
+8. Tests
+   1. `placebo/copies-pandoras-box-6-placebo-becomes-the-soul`.
+      1. Placebo is the soul, worth 0; the box in discard stays.
+   2. `pandoras_box/on-6-this-box-becomes-the-soul`: worth 1; the other stays.
+   3. `experimental_treatment/copied-by-modeling-clay-6-the-clay-becomes-the-soul`.
+   4. Without the fix the Placebo and Modeling Clay files fail.
+   5. `TestViewSaysWhatEachSoulIsWorth`: a soul with no value is worth 0.
+   6. Test setups with "fly" souls now use Monstro, worth 1.
+      1. Krampus situation files, `souls()` in `krampus_test.go`.
+      2. Whole-game tests take only monsters worth 1.
+      3. `TestTrickWholeGames` hard: seed 7, a won game again.
+   7. `TestCheckEventsPlayerDamageAndSouls`: a soul worth 1.
+9. Open (for the owner)
+   1. The client draws a soul worth 0 as one filled crystal (`soulCards`).
+      1. Its counter still says 0; how to show such a soul is not decided.
+10. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
 
 ### [ ] 19.257 Effect-icons e2e test times out once in webkit
 
