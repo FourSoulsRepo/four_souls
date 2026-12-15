@@ -1,6 +1,7 @@
 // Whole games with every card set, played by random moves through the
 // UI, for 2, 3 and 4 players (owner request, 2026-10-15), one player
-// with three bots (23.12), and the Krampus (14.26) and Trick or Treat
+// with three bots (23.12), the same in 2 vs 2 in each turn order
+// (27.6), and the Krampus (14.26) and Trick or Treat
 // (14.34) challenges for 2 at each difficulty. A game must end
 // with a winner, or a challenge won or lost, with no server error, no page error and no console
 // error or warning on any page. Each test logs how long its game took.
@@ -592,6 +593,46 @@ async function botsOver(page: Page): Promise<string> {
   return `won by ${won.map((level) => level || 'the player').join(', ')}`;
 }
 
+// teamOver: a 2 vs 2 game ends with a whole team winning, or a tie
+// (R-WIN-07, R-WIN-03); the end screen names the team (ADR 040, item
+// 8.4).
+async function teamOver(page: Page): Promise<string> {
+  const over = page.getByRole('dialog', { name: tr('over.title') });
+  await expect(over).toBeVisible();
+  const g = await page.evaluate(() => {
+    interface S {
+      game: { view: { winners?: number[]; teams?: number[] }; seats?: { seat: number; name: string; bot?: string; bot_n?: number }[] } | null;
+      lobby: { table: { you: number } | null };
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    return { winners: s.game?.view.winners ?? [], teams: s.game?.view.teams ?? [], seats: s.game?.seats ?? [], you: s.lobby.table?.you ?? 0 };
+  });
+  const name = (p: number) => {
+    const seat = g.seats.find((x) => x.seat === p);
+    return seat?.bot ? tr('bot.name', { n: seat.bot_n ?? 0, level: tr(`bot.level.${seat.bot}`) }) : (seat?.name ?? '');
+  };
+  expect(g.teams).toHaveLength(4);
+  const won = new Set(g.winners.map((w) => g.teams[w]));
+  expect(won.size).toBeGreaterThan(0);
+  const heading = over.getByRole('heading');
+  if (won.size > 1) {
+    // R-WIN-03: winners of both teams at once; all four tie.
+    expect(g.winners).toHaveLength(4);
+    await expect(heading).toHaveText(tr('over.tie'));
+    return 'a tie';
+  }
+  // R-WIN-07: the teammate wins too, so both of the team win.
+  const team = g.teams[g.winners[0] ?? 0] ?? 0;
+  const seats = g.teams.flatMap((x, seat) => (x === team ? [seat] : []));
+  expect([...g.winners].sort((a, b) => a - b)).toEqual(seats);
+  const [first = 0, second = 0] = seats;
+  const text = seats.includes(g.you)
+    ? tr('over.you_win_with', { player: name(first === g.you ? second : first) })
+    : tr('over.team_wins', { team: tr(team === 0 ? 'table.team_a' : 'table.team_b'), first: name(first), second: name(second) });
+  await expect(heading).toHaveText(text);
+  return `won by ${team === 0 ? 'Team A' : 'Team B'}: ${seats.map(name).join(', ')}`;
+}
+
 // challengeOver: a challenge ends won or lost, and a loss says why
 // (ADR 028 Decision 11.6, UC-42). Random play mostly loses.
 async function challengeOver(page: Page): Promise<string> {
@@ -626,6 +667,19 @@ const games: Game[] = [
     setup: everySet,
     over: botsOver,
   },
+  // The same in 2 vs 2 (27.6, ADR 040), in each turn order: the player
+  // and a bot against two bots.
+  ...(['aabb', 'abab'] as const).map((mode) => ({
+    title: `1 player and 3 bots finish a 2 vs 2 (${mode}) game with every card set`,
+    run: `2${mode.slice(0, 2)}`,
+    players: 1,
+    bots: ['standard', 'hard', 'standard'],
+    setup: async (host: Page) => {
+      await everySet(host);
+      await host.getByLabel(tr('host.mode')).selectOption(mode);
+    },
+    over: teamOver,
+  })),
   // Krampus (14.26): 2 players, each difficulty, played to its end.
   ...['normal', 'hard', 'ultra'].map((difficulty) => ({
     title: `2 players finish the Krampus challenge at ${difficulty}`,

@@ -31,6 +31,7 @@ import { PickScreen } from './PickScreen';
 import { activity, askedSeat, mustAttackTip, myMove, picking, promptBanner, stackPrompt, tablePick } from '../prompt';
 import { beforeStart, helpLine, seatNames, waitTurn, type Names } from '../stack';
 import { seatPositions } from '../table';
+import { teamOf } from '../teams';
 import '../components/Table.css';
 import './screens.css';
 
@@ -218,6 +219,8 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
     <main className={`game ${look.className}${dim ? ' picking' : ''}`} style={look.style} aria-label={t('game.turn', { n: view.turn.number })}>
       {seatPositions(view.players.length, you).map(({ position, player }) => {
         const p = view.players.at(player);
+        // A 2 vs 2 game marks each player's team (ADR 040, item 8.3).
+        const team = teamOf(view.teams, player);
         return (
           p && (
             <PlayerArea
@@ -234,6 +237,8 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
               deckAttacks={view.turn.deck_attacks ?? 0}
               nextAttack={nextAttack}
               winSouls={view.win_souls ?? 0}
+              team={team}
+              mate={!replaying && player !== you && team !== null && team === teamOf(view.teams, you)}
               ui={ui}
               give={
                 p.id === you && !replaying && actions.give.length > 0 ? (

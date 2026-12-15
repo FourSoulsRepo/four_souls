@@ -36,7 +36,7 @@ func TestGolden(t *testing.T) {
 		{TypeWelcome, 1, Welcome{Protocol: Version, App: "0.1.0", Engine: "0.1.0", Token: "t0k3n", Seat: 0, Presence: true, Name: "Basement"}},
 		{TypeIntent, 2, Intent{Intent: engine.Intent{Kind: engine.IntentPass}}},
 		{TypeResync, 3, struct{}{}},
-		{TypeUpdate, 0, Update{Step: 1, Events: []engine.Event{{Kind: engine.EvLooted, Player: 0, Card: "a_dime"}, {Kind: engine.EvStackResolved, Player: 1, Card: "the_d6", Label: msg(t, "event.copy_of", engine.CardArg("card", "a_dime"))}}, View: view, Allowed: g.Allowed(p), Aims: []engine.Aim{{Intent: 0, Targets: []engine.OptionView{{Object: 320, Player: engine.NoPlayer}, {Player: 1, IsPlayer: true}}, Reason: msg(t, "refuse.pick.monster_or_player")}}, Blocked: []engine.Block{{Kind: engine.IntentAttack, Reason: msg(t, "refuse.not_your_turn")}, {Kind: engine.IntentPlayLoot, Object: 314, Reason: msg(t, "refuse.loot_your_turn")}}, Seats: []Seat{{Seat: 0, Name: "Ann", Connected: true, Dice: "tear"}, {Seat: 1, Name: "Bo"}}, RollbackMode: RollbackGod, RollbackFrom: 1, Rollback: &Rollback{Seat: 1, To: 1, Undid: 3}, RollbackLast: &RollbackStep{Step: 2, Seat: 0, Last: 3}, RollbackVote: &RollbackVote{Step: 2, Seat: 1, Author: 0, Undo: 1, Voters: []int{1}, Votes: []RollbackBallot{{Seat: 1, Yes: true}}, Need: 1, Deadline: 1760000000000}, RollbackEnd: &RollbackEnd{Step: 2, Seat: 1, Why: VoteDeclined}, RollbackCut: 9}},
+		{TypeUpdate, 0, Update{Step: 1, Events: []engine.Event{{Kind: engine.EvLooted, Player: 0, Card: "a_dime"}, {Kind: engine.EvStackResolved, Player: 1, Card: "the_d6", Label: msg(t, "event.copy_of", engine.CardArg("card", "a_dime"))}}, View: view, Allowed: g.Allowed(p), Aims: []engine.Aim{{Intent: 0, Targets: []engine.OptionView{{Object: 320, Player: engine.NoPlayer}, {Player: 1, IsPlayer: true}}, Reason: msg(t, "refuse.pick.monster_or_player")}}, Blocked: []engine.Block{{Kind: engine.IntentAttack, Reason: msg(t, "refuse.not_your_turn")}, {Kind: engine.IntentPlayLoot, Object: 314, Reason: msg(t, "refuse.loot_your_turn")}}, Seats: []Seat{{Seat: 0, Name: "Ann", Connected: true, Dice: "tear"}, {Seat: 1, Name: "Bo"}}, RollbackMode: RollbackGod, RollbackFrom: 1, Rollback: &Rollback{Seat: 1, To: 1, Undid: 3}, RollbackLast: &RollbackStep{Step: 2, Seat: 0, Last: 3}, RollbackVote: &RollbackVote{Step: 2, Seat: 1, Author: 0, Undo: 1, Voters: []int{1}, Votes: []RollbackBallot{{Seat: 1, Yes: true}}, Need: 1, Deadline: 1760000000000}, RollbackEnd: &RollbackEnd{Step: 2, Seat: 1, Why: VoteDeclined}, RollbackCut: 9, You: 1}},
 		{TypeError, 2, Error{Code: ErrRefused, Message: "no loot play available", Rule: "R-CARD-08", Text: ptr(msg(t, "refuse.no_loot_plays"))}},
 		{TypeError, 3, Error{Code: ErrBadName, Message: "error.bad_name 20", Text: ptr(msg(t, "error.bad_name", engine.N("n", 20)))}},
 		{TypeList, 4, struct{}{}},
@@ -46,7 +46,7 @@ func TestGolden(t *testing.T) {
 		{TypeReady, 7, Ready{Ready: true}},
 		{TypeLeave, 8, struct{}{}},
 		{TypeTable, 0, Table{Game: "g1", You: 1, Seats: []Seat{{Seat: 0, Name: "Ann", Connected: true, Ready: true, Dice: "tear"}, {Seat: 1, Name: "Bo", Connected: true}}, Sets: []string{"b2"}, Options: &Options{Picking: PickRandom}}},
-		{TypeSetup, 0, Setup{Phase: PhaseBan, Round: 1, Turn: 0, Pool: []engine.CardRef{"isaac", "cain"}, Banned: []Ban{{Seat: -1, Card: "eden"}}, Deadline: 1760000000000, Seats: []Seat{{Seat: 0, Name: "Ann"}}}},
+		{TypeSetup, 0, Setup{Phase: PhaseBan, Round: 1, Turn: 0, Pool: []engine.CardRef{"isaac", "cain"}, Banned: []Ban{{Seat: -1, Card: "eden"}}, Deadline: 1760000000000, Seats: []Seat{{Seat: 0, Name: "Ann"}}, You: 2}},
 		{TypeBan, 9, BanCard{Card: "cain"}},
 		{TypePick, 10, PickCard{Card: "isaac"}},
 		{TypeVote, 12, Vote{Kick: true}},
@@ -74,6 +74,10 @@ func TestGolden(t *testing.T) {
 		{TypeBot, 24, Bot{Seat: 2, Level: BotHard}},
 		{TypeBot, 25, Bot{Seat: 2}},
 		{TypeTable, 0, Table{Game: "g3", You: 0, Seats: []Seat{{Seat: 0, Name: "Ann", Connected: true}, {Seat: 1, Name: "Bot 1", Ready: true, Bot: BotStandard, BotN: 1}, {Seat: 2}}, Sets: []string{"b2"}, Options: &Options{}}},
+		// Two vs two (ADR 040, items 1 and 2).
+		{TypeCreate, 27, Create{Seats: 4, Sets: []string{"b2"}, Options: &Options{Teams: TeamsABAB}}},
+		{TypeGames, 0, Games{Games: []GameInfo{{ID: "g4", Host: "Ann", Seats: 4, Taken: 1, Sets: []string{"b2"}, Teams: TeamsAABB}}}},
+		{TypeSwap, 28, Swap{A: 1, B: 3}},
 	}
 	var got bytes.Buffer
 	for _, m := range messages {

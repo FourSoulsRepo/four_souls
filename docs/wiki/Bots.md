@@ -48,13 +48,15 @@ The policy (`internal/bot/policy.go`, Decision 6) weighs each allowed intent and
 * Attack odds: the chance to kill a monster before it kills the attacker, from the attacker's ATK and HP and the monster's HP, evasion and ATK. A roll of 1 counts as a miss, as abilities may raise the evasion during the fight. The monster deck's top is judged as an average monster (HP 3, evasion 4, ATK 1; `TestDeckMonsterMean` keeps them within 1 of the mean monster of every set), with the world's share of soul cards there as its souls (`soulShare`, which `digValue` uses too).
 * Attack target: weight from the odds, counted twice, and the target's souls.
 * A choice that cancels a play (a target, a mode, a copied ability) gets no weight, so a play is never taken back and tried again for ever.
-* A curse goes to another seat, the more souls the likelier.
+* A curse goes to another seat, the more souls the likelier; never by preference to the seat's teammate in a 2 vs 2 game, or its partner in a challenge.
 
 ### Score
 
 `Score(g, p)` (`internal/bot/score.go`, Decision 7) is a table from seat `p`'s side: a won game is the top value, a lost one the bottom. Else it is the seat's own sum less the opponents' average. A sum counts souls, cents, loot cards in hand, items, curses, HP left and being alive this turn; a card's base value comes from `cardValue`, which reads the measured card values (below). Every weight is a constant in that file. A soul (100) outweighs every other part of a table; HP (0.5 each) and being alive (3) weigh little, as both heal at the end of the turn; the flat values, which the `flat` level and the measure keep, are an item 12 (`wItemFlat`), more than the 10¢ it costs, and a loot card in hand 0.75 (`wLootFlat`), less than a cent, so a card that gives 1¢ is played and one that does nothing now is kept. They are constants of their own, as before the card values: a tuning of `wItem` (15, the average measured item) moves neither `flat` nor the measure.
 
 In a challenge (Decision 15) both seats play together: `teamScore` adds every seat's sum (the partner's hand by its kind's mean) and takes off 2 (`wBossHP`) for each HP a final boss has left; no opponents, no leader. A won challenge is the top for both seats, a lost one the bottom. The policy then never prefers to curse the partner.
+
+In a 2 vs 2 game (ADR 040 item 7) the teammate is an ally, not an opponent (`allied`): its win is the seat's win (R-WIN-07), so its sum counts for the seat as the seat's own does (its hand by its kind's mean), and the other team's average counts against it once per ally. Standard so scores the team's sums less the other team's; hard weighs the other team by strength, and its lead looks at the opponents only. With one ally, the seat itself, this is the free-for-all score unchanged. `TestTeamGameScore`, `TestNoCurseOnTeammate` and `TestHardSparesTeammate` (`internal/bot/teams_test.go`) check it.
 
 A settled copy is scored by `settledScore`: its `Score`, plus `digValue` for each monster the seat killed in the settle (its rewards went to the seat). A kill lets in the next card of the monster deck, which may give a soul: `digValue` is the soul weight times the share of soul cards (card property `Soul`) in the world's monster deck, times `digShare` (0.5). Without it a kill of a monster with no soul rarely beat ending the turn.
 
@@ -146,7 +148,7 @@ A new engine move of a deck card out of sight that keeps the deck's size needs a
 
 `cmd/bot_arena` plays whole seeded games with every set: bonus souls on, the room deck in odd seeds, deck ratios in every third. Each `-match` is one line-up of levels; game `k` plays seed `-seed`+k and rotates the line-up by `k` seats, so each level plays from each seat. Games run side by side on every core; the results do not depend on it.
 
-Its flags: `-games` (50 a line-up; `make bots` passes `BOT_GAMES`), `-seed` (1), `-cap` (150 game turns), `-playouts` (150 a hard move), `-memory` (true: each hard seat remembers), `-match` and `-challenge` (repeat them). Without `-match` and `-challenge` it plays the default line-ups below.
+Its flags: `-games` (50 a line-up; `make bots` passes `BOT_GAMES`), `-seed` (1), `-cap` (150 game turns), `-playouts` (150 a hard move), `-memory` (true: each hard seat remembers), `-match` and `-challenge` (repeat them), `-teams` (`aabb` or `abab`: every line-up 2 vs 2; `make bots BOT_TEAMS=aabb`). Without `-match` and `-challenge` it plays the default line-ups below; with `-teams` and no `-match`, the team line-ups `hard,hard,standard,standard` and `standard,standard,standard,standard`.
 
 ```sh
 make bots                     # BOT_GAMES=50 per default line-up: standard against random, standard against flat, hard against standard, one hard among three standard, standard×2–4, policy×2–4; then TestStandardNoLoop and TestBotsGame's 20 server games
@@ -154,7 +156,11 @@ go run ./cmd/bot_arena -games 20 -playouts 500 -match hard,standard
 go run ./cmd/bot_arena -games 20 -match policy,random -match policy,policy,policy
 go run ./cmd/bot_arena -games 20 -cap 400 -match policy,policy,policy,policy
 go run ./cmd/bot_arena -games 50 -challenge hard,hard -challenge random,random
+make bots BOT_TEAMS=aabb       # the 2 vs 2 line-ups in A A B B order instead of the default ones; then the same tests
+go run ./cmd/bot_arena -games 20 -teams abab -match hard,hard,standard,standard
 ```
+
+With `-teams` (`Match.Teams`, ADR 040) a line-up has 4 levels: the first two are one team, the last two the other. The arena seats them as the server seats a team table (`teamSeats`): `aabb` keeps them, `abab` seats them 0, 2, 1, 3; odd games swap the teams' places, so each team plays first. It prints the wins by team (`Result.TeamWins`; a game counts once, a tie of all four for neither) instead of by level. The finish gate holds; the win gates are not for team line-ups. `-teams` with `-challenge` is refused.
 
 Each `-challenge` is a 2-seat line-up played at every challenge and difficulty (`Match.Challenge`, Decision 15.5): no bonus souls, no rooms, no deck ratios. It prints the challenges won, lost and unfinished; it has no finish or win gate, only the refused intents and the loop guards. With `-challenge` alone no regular line-up is played; `make bots` plays none. `TestChallenges` (`internal/arena`) plays every challenge and difficulty with random seats to the end and with standard and hard for two turns, and fails on a refused intent or a guard.
 

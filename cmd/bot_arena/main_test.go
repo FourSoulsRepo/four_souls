@@ -143,3 +143,20 @@ func TestRunChallenges(t *testing.T) {
 		t.Error("a 3-seat challenge: no error")
 	}
 }
+
+// TestRunTeams: -teams plays a 2 vs 2 line-up and prints the wins by
+// team (ADR 040); it refuses a challenge.
+func TestRunTeams(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"-games", "2", "-cap", "2", "-teams", "abab", "-match", "policy,policy,random,random"}, &out); err != nil {
+		t.Errorf("err %v, want no gate", err)
+	}
+	for _, want := range []string{"2v2 abab", "team policy-policy wins", "team random-random wins"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in:\n%s", want, out.String())
+		}
+	}
+	if err := run(context.Background(), []string{"-teams", "aabb", "-challenge", "policy,policy"}, &out); err == nil {
+		t.Error("-teams with -challenge: no error")
+	}
+}

@@ -32,6 +32,9 @@
 * **4d. The LAN screen's nickname:** saved first, as **Host a game** does (19.250).
   * An empty or bad nickname: the LAN screen shows why and stays.
 * **4e. Back or Esc from the saved games list:** the LAN screen (19.250).
+* **6a. Random seats or 2 vs 2:** the saved seats stay (19.253).
+  * No new shuffle, no new team order.
+  * Each player gets back their own seat, hand and team.
 
 ## Postconditions
 

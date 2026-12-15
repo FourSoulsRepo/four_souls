@@ -46,3 +46,16 @@ Each level has its own robot: a Standard bot's is friendly, with round eyes and 
 ## Challenges
 
 A bot can be your partner in a challenge: seat it on the second seat. It plays for the team and wins or loses with you. See [Challenges](Challenges).
+
+## 2 vs 2
+
+Four players can play in two teams of two, friends and bots alike: a bot on your team plays for the team. When one player reaches 4 souls, the teammate wins too, alive or dead. Card text is unchanged: "another player" includes your teammate, and teammates share no cents, loot or items.
+
+1. On the host screen pick **Game mode → 2 vs 2 (A A B B)** or **2 vs 2 (A B A B)**: the turn order by team. Players is then fixed at 4.
+2. The table screen shows **Team A** (you and the seat under you) and **Team B**. Add bots or wait for friends.
+3. To pick your teammate, press **Move to Team A** on a Team B seat: it trades places with your teammate's seat.
+4. At the table each player's name has a tag: **Team A** or **Team B**. Your teammate's tag says **teammate** and is filled.
+5. The game end names the winning team: "You win with Bo!" for the winners, "Team A wins: Ann and Bo!" for the others. When players of both teams win at once, all four tie.
+6. The Records screen shows "Won by Team A: Ann, Bo"; a replay names the team of the seat you watch from.
+
+**Random seats** also mixes the teams.

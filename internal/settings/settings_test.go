@@ -234,7 +234,8 @@ func TestHostSetupRemembered(t *testing.T) {
 }
 
 // The host screen remembers the game mode, challenge and difficulty
-// (ADR 028, 14.24); a file from before them loads a regular game.
+// (ADR 028, 14.24) and the 2 vs 2 modes (ADR 040); a file from before
+// them loads a regular game.
 func TestHostGameModeRemembered(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	old := `{"nickname":"Ann","host":{"seats":3,"sets":["b2"],"detailed":true}}`
@@ -251,6 +252,13 @@ func TestHostGameModeRemembered(t *testing.T) {
 	}
 	if got := Load(path).Host; got.Mode != ModeChallenge || got.Challenge != "krampus" || got.Difficulty != "hard" {
 		t.Errorf("host setup = %+v, want the Krampus challenge at Hard", got)
+	}
+	// Both 2 vs 2 modes are kept (ADR 040, item 8.1).
+	for _, mode := range []string{protocol.TeamsAABB, protocol.TeamsABAB} {
+		in.Host.Mode = mode
+		if out, err := Save(path, in); err != nil || out.Host.Mode != mode {
+			t.Errorf("mode %q: %+v, %v; want it kept", mode, out.Host, err)
+		}
 	}
 	in.Host.Mode, in.Host.Challenge, in.Host.Difficulty = "chaos", "Bad ID", "very hard"
 	if out, err := Save(path, in); err != nil || out.Host.Mode != "" || out.Host.Challenge != "" || out.Host.Difficulty != "" {

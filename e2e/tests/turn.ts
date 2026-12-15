@@ -83,7 +83,7 @@ export async function seen(page: Page): Promise<Seen> {
           attack?: { target?: number };
         };
       } | null;
-      lobby: { table: { you: number } | null };
+      lobby: { table: { you: number } | null; seat: number | null };
       behind: boolean;
       sent: number | null;
     }
@@ -93,7 +93,9 @@ export async function seen(page: Page): Promise<Seen> {
     return {
       step: g?.step ?? -1,
       waiting: g?.view.waiting.player ?? -1,
-      you: s.lobby.table?.you ?? -1,
+      // The game seat: Random seats and A B A B move it from the
+      // table's (19.254).
+      you: s.lobby.seat ?? s.lobby.table?.you ?? -1,
       ready,
       turn: g?.view.turn.number ?? 0,
       active: g?.view.turn.active ?? -1,

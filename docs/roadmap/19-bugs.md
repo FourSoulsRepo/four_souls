@@ -40,7 +40,7 @@ This step never closes; new reports are appended.
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
-| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198                          | 4     |
+| H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
@@ -64,14 +64,14 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 
-Totals by system (241 items):
+Totals by system (243 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
-| Server    | H, N, AD | 6    |
+| Server    | H, N, AD | 8    |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -7969,3 +7969,138 @@ Totals by system (241 items):
 10. Owner notes (2026-12-06)
    1. Owner marks 19.252 solved.
    2. Committed on the owner's word after Check 4's three failures.
+
+### [x] 19.253 Continue a saved game: random seats shuffle it again
+
+1. Goal: a loaded save starts with each player in their saved seat.
+2. Report (27.3 agent, 2026-12-14)
+   1. Found while adding team seating to `Hub.start`; not seen in play.
+3. Cause (the code)
+   1. A save keeps the table's options, `RandomSeats` included (`saves.go`).
+   2. The loaded table's seats are the saved game's seats.
+   3. `table.gameSeats` (was `Hub.start`) shuffles them when `RandomSeats` is on.
+   4. So players may continue in another player's seat and hand.
+   5. In a 2 vs 2 save, also in the other team.
+4. Tasks:
+   1. [x] Skip the shuffle for a loaded save.
+   2. [x] Server test: a save with random seats keeps every seat.
+5. Done when:
+   1. The test passes; it fails without the fix.
+6. Fix (2026-12-14)
+   1. `table.gameSeats` (`hub.go`): a loaded table returns its seats as they are.
+   2. No shuffle and no team order; the save's options keep Random seats.
+   3. Test `TestLoadedRandomSeatsKept` (`saves_test.go`): free-for-all and A B A B.
+      1. 4 players, Random seats, a test seed that moves the saved seats.
+      2. Expected: the save's own seats (UC-09 4, N-11, ADR 040 item 2.5).
+      3. Each player: same seat, character and hand; same seat names and teams.
+      4. Without the fix both cases fail: every player in another seat.
+   4. Docs: ADR 040 item 3.6; UC-37 5b; UC-09 6a; wiki Server.
+7. Other places checked (5.24, 5.26)
+   1. `Hub.start`: `engineSetup` for a loaded save; the engine state comes from the save.
+   2. `resumeLoaded`: teams from the saved state (`Game.Teams`); no reorder.
+   3. Record path: `resumeLoaded` takes the save's record file; seat names unchanged.
+   4. Bots: seated in their saved seats at load; `shuffleSeats`' seat-0 swap no longer runs.
+   5. `NewRoom` bot-on-seat-0 check: a save's seat 0 is its host, a human.
+   6. `promoteHost`: only for a table that is not loaded (`bot`, `leaveTable`).
+   7. `swap`: refused at a loaded table (`error.swap_saved`).
+   8. `seatLoaded`, `claim`: by token, then nickname; seats never move.
+   9. Rejoin in the game: `Room.seatOf` by token; seats fixed.
+   10. Restart: a loaded table is not kept; a running game keeps its seats (`restoreRoom`).
+   11. `restoreRoom`: seats as written; no shuffle there.
+   12. Lobby: the loaded table's summary still says "random seats".
+       1. It names the saved game's setup; left as it is (no client change).
+   13. 19.254 (client seat): a loaded table's lobby seat is now its game seat.
+8. Checks (2026-12-14)
+   1. The new test alone: fails before the fix, passes after.
+   2. `make lint test`: exit 0.
+
+### [x] 19.254 Random seats and A B A B: a player plays another's seat
+
+1. Goal: each player's app knows its game seat when the game starts.
+2. Report (27.5 agent, 2026-12-14)
+   1. e2e: Ann hosts 2 vs 2 A B A B; Bo joins lobby seat 1; two bots.
+   2. The first-player roll never ended: the game waited for Bo.
+   3. Bo's page took seat 1, a bot's; Bo's game seat is 2.
+   4. Evidence: `teams.spec.ts` first run, error context kept outside the repo.
+3. Cause (the code)
+   1. The client's seat is `table.you`, the lobby seat (`seatOf`, `store.ts`).
+   2. `Hub.start` reorders seats: Random seats (UC-37), then the team order.
+   3. `NewRoom` sets `client.seat` to the game seat.
+   4. No message tells the client its new seat: `Update` has none.
+   5. So any human whose seat moved sees another seat as theirs.
+   6. Seen with A B A B; Random seats with 2+ humans should do the same.
+   7. Not seen before: no e2e test starts Random seats with 2 humans.
+   8. Confirmed for Random seats in a free-for-all, 2 humans (e2e, seed 2).
+      1. Bo, lobby seat 1, plays game seat 0; Bo's page showed Ann's seat.
+   9. Since Random seats came: `ffbefa07` (18.12, 2026-10-28).
+      1. That commit shuffled the room seats; the client kept `table.you`.
+      2. A B A B (27.3, `ea9ac434`) added a second way to move a seat.
+   10. A reconnect in the game had it too: the table stays, so `table.you`.
+4. Tasks:
+   1. [x] The server tells each client its game seat at the start.
+   2. [x] The client uses it (`seatOf`).
+   3. [x] e2e: a guest whose seat moves (A B A B, Random seats) plays its own seat.
+5. Done when:
+   1. The e2e test passes; it fails without the fix.
+6. Fix (2026-12-14)
+   1. Protocol: `Update.you` and `Setup.you`, the client's game seat.
+      1. Fields only added; the version stays 7 (ADR 006, 5.4).
+      2. Golden file: both lines gain `you`; `protocol.ts` has them.
+   2. Server: `Room.update` and `sendSetup` set it from `client.seat`.
+      1. One source: the seat the room plays the client as.
+      2. So every update has it: start, resync, rollback, rejoin, restart.
+      3. A draft's or ban's `setup` has it before the first update.
+   3. Client: `lobby.seat` keeps the last `you` (`onMessage`, `lobby.ts`).
+      1. Set on `setup` and `update` at once, before playback shows it.
+      2. Cleared on `table`, `saved`, leaving and a game's end notice.
+      3. A lost connection in the game keeps it (`lost`).
+   4. `seatOf`: `lobby.seat`, else `table.you`, else the welcome's seat.
+      1. `viewerOf` and every screen read the seat through `seatOf`.
+   5. Why on every message, not once at the start:
+      1. A rejoin, resync or restart sends no start message.
+      2. A field on each update cannot be missed or arrive late.
+      3. The `table` message was not reused: it sends the app to the table screen.
+   6. e2e helper `seen` (`turn.ts`) reads the game seat the same way.
+   7. Docs: ADR 006 item 4.7; ADR 040 item 3.7; UC-37 6a; UC-54 6b.
+   8. Wiki: Client (`seatOf`), Server (setup).
+7. Other places checked (5.24, 5.26)
+   1. Client, all through `seatOf` or `viewerOf`:
+      1. `GameScreen`: own area at the bottom, hand, Throw, Start wait.
+      2. Prompts, Choice and Look dialogs, played card, stack wait.
+      3. History "you" lines and moves (`entriesFor`, `moveOf`, `rolledBack`).
+      4. Effects on you, looks (`lookedAt`, `Pile`), playback `ctx.you`.
+      5. Rollback vote panel, pause and vote overlay, end screen.
+      6. Presence layer (own arrow skipped), drop layer.
+      7. Info panels (bots panel), `PickScreen` (ban turn, offers).
+      8. Game menu: Save only for seat 0, the server's host seat (`save`).
+         1. Before the fix a moved host saw Save and got `not_host`.
+   2. Client, the lobby seat is right there:
+      1. `TableScreen` (ready, "(you)"), `isTableHost`, `botLevels`.
+   3. Client, no live seat:
+      1. Replay: its own seat (`replay.seat`); `viewerOf` is -1.
+      2. Saved-seat memory (`keepSeat`, `forgetSeat`): token and game, no seat.
+      3. Restart: the welcome's seat is the game seat (`Room.seatOf`).
+   4. Server, each maps a client to its game seat:
+      1. `NewRoom` (`client.seat`), `attach` (token), `hello` rejoin.
+      2. `intent`, `presence`, `vote`, `rollback`, `save`, `drop`: `client.seat`.
+      3. `restoreRoom` after a restart: seats as kept; `attach` again.
+      4. A loaded save: lobby seats are the saved game seats (19.253).
+   5. e2e helpers: `seen` now reads the game seat.
+      1. Specs that read `table.you` start games where no seat moves.
+      2. `games.spec.ts` `teamOver`: the host, lobby and game seat 0.
+8. Checks (2026-12-14)
+   1. `TestGameSeatSent` (`seat_test.go`): Random seats, A B A B, A B A B draft.
+      1. Expected: ADR 040 item 3.4 (lobby seat 1 plays seat 2), UC-37 5.
+      2. The guest's seat is the one whose hand the update shows (A-07).
+      3. Also after a rejoin: the welcome and the update name it.
+      4. Without the server fix all three fail: `you` stays 0.
+   2. Vitest: `seatOf` takes the game seat; `onMessage` keeps and clears it.
+      1. Without the `seatOf` fix the new test fails.
+   3. e2e `teams.spec.ts` guest test now A B A B; new `random-seats.spec.ts`.
+      1. Both pass in both browsers; without the fix both fail.
+      2. Bo's own area was another seat's.
+   4. `make lint test`, run 1: exit 2; `TestLongGameEnds` timed out ("no games message").
+      1. Not this change: it fails 1 in 40 alone on the HEAD before it too.
+   5. `make lint test`, run 2: exit 0.
+   6. `make frontend e2e`: exit 0; Vitest 932 passed, 1 skipped.
+      1. Playwright: 744 passed, 26 skipped.

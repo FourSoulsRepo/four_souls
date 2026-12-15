@@ -4,8 +4,10 @@
 import { PromptKind } from './actions';
 import type { RecordStep, RecordSummary } from './bridge';
 import type { CardInfo } from './cards';
+import { t } from './i18n';
 import { seatName as named } from './lobby';
 import type { Update } from './protocol';
+import { teamName, teamOf } from './teams';
 
 // replaySpeeds are the player's speeds (ADR 031, 4.5).
 export const replaySpeeds = [0.5, 1, 2, 4] as const;
@@ -33,6 +35,14 @@ export interface Replaying {
 export function seatName(summary: Pick<RecordSummary, 'seats'>, seat: number): string {
   const s = summary.seats.find((x) => x.seat === seat);
   return s ? named(s) : String(seat);
+}
+
+// seatLine says whose seat the replay is seen from; in a 2 vs 2 game
+// also that player's team (ADR 040, item 8.4).
+export function seatLine(summary: Pick<RecordSummary, 'seats' | 'teams'>, seat: number): string {
+  const team = teamOf(summary.teams, seat);
+  const player = seatName(summary, seat);
+  return team === null ? t('replay.seat', { player }) : t('replay.seat_team', { player, team: teamName(team) });
 }
 
 // replayUpdate is a step as playback takes it (ADR 031, 3.4, 3.5): its

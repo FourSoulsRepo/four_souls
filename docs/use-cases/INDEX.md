@@ -55,3 +55,4 @@
 | UC-51 | Solve a stack step by step | `frontend/src/site`, `internal/website`, `rules_engine` | Implemented | [website/uc-51-solve-a-stack-step-by-step.md](website/uc-51-solve-a-stack-step-by-step.md) |
 | UC-52 | Open a server's address in a browser | `internal/server`, `cmd/server` | Implemented | [server/uc-52-help-page-in-a-browser.md](server/uc-52-help-page-in-a-browser.md) |
 | UC-53 | Give ¢ to another player | `rules_engine`, `frontend` | Implemented | [app/uc-53-give-cents-to-another-player.md](app/uc-53-give-cents-to-another-player.md) |
+| UC-54 | Play 2 vs 2 | `frontend`, `internal/settings`, `internal/server`, `bindings/records` | Implemented | [app/uc-54-play-2-vs-2.md](app/uc-54-play-2-vs-2.md) |

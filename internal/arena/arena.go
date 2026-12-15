@@ -66,6 +66,12 @@ type Match struct {
 	// deck ratios.
 	Challenge  *engine.ChallengeDef
 	Difficulty string
+	// Teams, when set, plays each game 2 vs 2 (ADR 040): "aabb" or
+	// "abab", the turn orders of Options.Teams. Levels then has 4
+	// seats: Levels[0:2] are one team, Levels[2:4] the other. Odd games
+	// swap the teams' places; the seats keep their teams' order
+	// (teamSeats). No challenge.
+	Teams string
 	// Watch, when set, sees the real game of game k before each bot
 	// move, at step. It runs on that game's goroutine, games side by
 	// side, and must copy what it keeps: make bot-values keeps positions
@@ -83,6 +89,9 @@ func (m Match) Name() string {
 	name := strings.Join(names, "-")
 	if m.Challenge != nil {
 		name += " " + m.Challenge.ID + "/" + m.Difficulty
+	}
+	if m.Teams != "" {
+		name += " 2v2 " + m.Teams
 	}
 	return name
 }
@@ -123,6 +132,9 @@ type Result struct {
 	Stalls []Stall
 	// Guards lists each game a loop guard ended, with its seed.
 	Guards []string
+	// TeamWins counts a 2 vs 2 match's won games by line-up team:
+	// Levels[0:2], then Levels[2:4]. A game counts once.
+	TeamWins [2]int
 }
 
 // LevelCount is one level's play over a match: its seats' moves and
@@ -200,6 +212,14 @@ func Play(ctx context.Context, m Match) (Result, error) {
 	if n := len(m.Levels); n < 2 || n > 4 {
 		return Result{}, fmt.Errorf("arena: %d seats; a game is for 2 to 4", n)
 	}
+	if m.Teams != "" {
+		if _, _, err := teamSeats(m.Teams, 0); err != nil {
+			return Result{}, err
+		}
+		if len(m.Levels) != 4 || m.Challenge != nil {
+			return Result{}, fmt.Errorf("arena: 2 vs 2 is for 4 seats and no challenge, not %d seats", len(m.Levels))
+		}
+	}
 	games := make([]Result, m.Games)
 	errs := make([]error, m.Games)
 	next := make(chan int)
@@ -237,6 +257,9 @@ func (r *Result) add(g Result) {
 	r.Lost += g.Lost
 	for l, n := range g.Wins {
 		r.Wins[l] += n
+	}
+	for t, n := range g.TeamWins {
+		r.TeamWins[t] += n
 	}
 	for l, n := range g.Seats {
 		r.Seats[l] += n
@@ -285,6 +308,18 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 			Challenge: c, Difficulty: m.Difficulty,
 		}
 	}
+	// lineup is the line-up index of each seat: rotated by k seats, or
+	// in 2 vs 2 by teamSeats.
+	lineup := make([]int, n)
+	for i := range n {
+		lineup[i] = (i + k) % n
+	}
+	if m.Teams != "" {
+		var err error
+		if lineup, s.Teams, err = teamSeats(m.Teams, k); err != nil {
+			return err
+		}
+	}
 	g, setup, err := engine.NewGame(s)
 	if err != nil {
 		return fmt.Errorf("arena: game %d: %w", seed, err)
@@ -292,7 +327,7 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 	levels := make([]bot.Level, n)
 	rngs := make([]*rand.Rand, n)
 	for i := range n {
-		levels[i] = m.Levels[(i+k)%n]
+		levels[i] = m.Levels[lineup[i]]
 		r.Seats[levels[i]]++
 		rngs[i] = rand.New(rand.NewPCG(seed, uint64(i)+1)) //nolint:gosec // bot moves, not security
 	}
@@ -387,6 +422,14 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 		for _, w := range g.Winners {
 			r.Wins[levels[w]]++
 		}
+		if m.Teams != "" && len(g.Winners) > 0 {
+			// Both winners are of one team, but in a tie of all four
+			// (R-WIN-03): it counts for neither.
+			t := lineup[g.Winners[0]] / 2
+			if !slices.ContainsFunc(g.Winners, func(w engine.PlayerID) bool { return lineup[w]/2 != t }) {
+				r.TeamWins[t]++
+			}
+		}
 		return nil
 	}
 	st := Stall{Seed: seed, Turns: min(g.Turn.Number, m.Cap), Last: map[engine.IntentKind]int{}}
@@ -398,6 +441,26 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 	}
 	r.Stalls = append(r.Stalls, st)
 	return nil
+}
+
+// teamSeats is the line-up index of each game seat of a 2 vs 2 game k,
+// and each seat's team (Setup.Teams), as the server seats a team table
+// (ADR 040 item 3): lobby seats 0 and 1 are one team, 2 and 3 the
+// other; "aabb" keeps them, "abab" seats them as 0, 2, 1, 3. The lobby
+// is the line-up, its teams swapped in odd games, so each team plays
+// first and second.
+func teamSeats(mode string, k int) (lineup, teams []int, err error) {
+	lobby := []int{0, 1, 2, 3}
+	if k%2 == 1 {
+		lobby = []int{2, 3, 0, 1}
+	}
+	switch mode {
+	case "aabb":
+		return lobby, []int{0, 0, 1, 1}, nil
+	case "abab":
+		return []int{lobby[0], lobby[2], lobby[1], lobby[3]}, []int{0, 1, 0, 1}, nil
+	}
+	return nil, nil, fmt.Errorf("arena: teams %q; want aabb or abab", mode)
 }
 
 // memories are the seats' memories: one for each hard seat, unless

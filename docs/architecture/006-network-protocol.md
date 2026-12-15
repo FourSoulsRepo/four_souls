@@ -79,6 +79,8 @@ Use options 1, 3, 5 and 10.
    4. `update` holds a step number, the new events, the full view and the allowed intents.
    5. Views and events are filtered per seat by the engine (A-07).
    6. A client that misses a step number sends `resync` and gets a fresh `update`.
+   7. `update` and `setup` carry `you`: the client's game seat (19.254).
+      1. Random seats and the 2 vs 2 order move it from the lobby seat.
 5. Compatibility
    1. The view, event and intent JSON is part of the protocol.
    2. Enum values are numbers and only ever appended, never reordered.
@@ -149,6 +151,8 @@ Use options 1, 3, 5 and 10.
    38. `create` options and `games` carry `challenge` and `difficulty` (ADR 028).
    39. Bots (ADR 033, Decision 10): the host sends `bot` `{seat, level}`; an empty level takes the bot away.
    40. `table` and `update` seats carry `bot` (the level) and `bot_n`; `welcome` → `bots` lists the levels the server allows.
+   41. 2 vs 2 (ADR 040): `create` options and `games` carry `teams`, `aabb` or `abab`.
+   42. The host sends `swap` `{a, b}`: two of lobby seats 1–3 change places before the start.
 9. Playing over the internet, until a relay exists
    1. A virtual LAN (Tailscale, ZeroTier, Hamachi, Radmin VPN), or port forwarding.
    2. Or a dedicated server on a rented VPS.

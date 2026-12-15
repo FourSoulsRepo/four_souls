@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoJoinStep, botLead, botLevelName, botLevels, canCreate, namePieces, seatMarks, seatNameOf, challengeText, isAway, isTableHost, seatName, emptyLobby, lanRows, oneOpenGame, leftTable, forgotten, lost, onMessage, optionsText, remember, renamed, serverLabel, upText, type Session } from './lobby';
+import { autoJoinStep, botLead, botLevelName, botLevels, canCreate, namePieces, seatMarks, seatNameOf, challengeText, isAway, isTableHost, seatName, emptyLobby, lanRows, oneOpenGame, leftTable, forgotten, lost, onMessage, optionsText, remember, renamed, serverLabel, swapWith, teamGroups, teamsText, upText, type Session } from './lobby';
 import type { Seat, Table, Welcome } from './protocol';
 
 const start: Session = { screen: 'join', lobby: emptyLobby, game: null, error: '' };
@@ -52,6 +52,24 @@ describe('onMessage', () => {
 
   it('ignores messages it does not know', () => {
     expect(onMessage(start, { type: 'something_new' })).toBe(start);
+  });
+
+  // Random seats (UC-37 step 5) and A B A B (ADR 040 item 3.4) move a
+  // guest from its table seat; the server names the game seat (19.254).
+  it('keeps the game seat of the setup and each update until a new table', () => {
+    const guest = onMessage(start, { type: 'table', data: { ...table, you: 1 } });
+    expect(guest.lobby.seat).toBeNull();
+    const picking = onMessage(guest, { type: 'setup', data: { phase: 'pick', turn: -1, pool: [], banned: [], seats: [], you: 2 } });
+    expect(picking.lobby.seat).toBe(2);
+    const playing = onMessage(guest, { type: 'update', data: { step: 0, you: 2 } });
+    expect(playing.lobby.seat).toBe(2);
+    // A replay's update names no seat: the last one stays.
+    expect(onMessage(playing, { type: 'update', data: { step: 1 } }).lobby.seat).toBe(2);
+    expect(onMessage(playing, { type: 'table', data: table }).lobby.seat).toBeNull();
+    expect(onMessage(playing, { type: 'saved', data: { save: 'g1' } }).lobby.seat).toBeNull();
+    expect(leftTable(playing).lobby.seat).toBeNull();
+    // A lost connection in the game keeps it for the rejoin.
+    expect(lost({ ...playing, screen: 'game' }).lobby.seat).toBe(2);
   });
 });
 
@@ -152,6 +170,50 @@ describe('optionsText', () => {
     expect(optionsText({ no_deck_ratios: true, no_bonus_souls: true, no_give_cents: true, challenge: 'krampus', difficulty: 'ultra' })).toBe(
       'Challenge: How the Krampus Stole Christmas, Ultra Hard · Random characters',
     );
+  });
+});
+
+describe('teams (ADR 040)', () => {
+  const four: Table = {
+    game: 'g1',
+    you: 0,
+    seats: [
+      { seat: 0, name: 'Ann', connected: true },
+      { seat: 1, name: 'Bo', connected: true },
+      { seat: 2, name: 'Bot 1', connected: false, bot: 'hard', bot_n: 1 },
+      { seat: 3, name: '', connected: false },
+    ],
+    sets: ['b2'],
+    options: { teams: 'aabb' },
+  };
+
+  it('names the mode first, in the list and on the table', () => {
+    expect(teamsText('aabb')).toBe('2 vs 2 (A A B B)');
+    expect(teamsText('abab')).toBe('2 vs 2 (A B A B)');
+    expect(teamsText('newer')).toBe('newer');
+    expect(optionsText({ no_deck_ratios: true, teams: 'abab' })).toBe('2 vs 2 (A B A B) · Random characters');
+  });
+
+  it('groups lobby seats 0 and 1 as Team A, 2 and 3 as Team B (item 2.1)', () => {
+    expect(teamGroups(four)?.map((g) => [g.team, g.seats.map((s) => s.seat)])).toEqual([
+      [0, [0, 1]],
+      [1, [2, 3]],
+    ]);
+  });
+
+  it('has no groups at a free-for-all table or a loaded save (item 2.5)', () => {
+    expect(teamGroups({ ...four, options: {} })).toBeNull();
+    expect(teamGroups({ ...four, loaded: 's1' })).toBeNull();
+  });
+
+  it('lets the host move a Team B seat, bot, player or free, into seat 1 (items 2.3, 2.4)', () => {
+    expect([0, 1, 2, 3].map((i) => swapWith(four, i))).toEqual([null, null, 1, 1]);
+  });
+
+  it('gives a guest, a free-for-all table and a loaded save no swap', () => {
+    expect(swapWith({ ...four, you: 1 }, 2)).toBeNull();
+    expect(swapWith({ ...four, options: {} }, 2)).toBeNull();
+    expect(swapWith({ ...four, loaded: 's1' }, 2)).toBeNull();
   });
 });
 

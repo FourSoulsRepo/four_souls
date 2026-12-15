@@ -59,6 +59,10 @@ Use option 1.
    3. Then the order: `aabb` keeps lobby seats 0, 1, 2, 3.
    4. `abab` seats them as 0, 2, 1, 3.
    5. Teams per game seat: `aabb` is `[0,0,1,1]`; `abab` is `[0,1,0,1]`.
+   6. A loaded save skips the shuffle and the order (19.253).
+      1. Its seats are the saved game seats; its teams stay.
+   7. Each client learns its game seat from `you` (19.254).
+      1. Every `setup` and `update` carries it.
 4. Engine
    1. `Setup.Teams []int`: the team (0 or 1) of each seat; nil is free-for-all.
    2. Valid: 4 players, two in each team, no challenge.
@@ -77,7 +81,7 @@ Use option 1.
    1. A team game scores the bot's team against the other team.
    2. A bot never picks its teammate as the soul leader to hurt.
 8. Client
-   1. Host screen: a play mode select with three entries; 2 vs 2 sets 4 seats.
+   1. Host screen: "Game mode" gets two 2 vs 2 entries; 2 vs 2 sets 4 seats.
    2. Lobby: seats in two team groups; the host's swap buttons.
    3. Table: a team mark on each player area.
    4. End screen and records: the winning team and both names.

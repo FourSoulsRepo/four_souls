@@ -116,7 +116,9 @@ type scoring struct {
 
 // Score is the table g from seat p's side (Decision 7): a win is the
 // top value and a loss the bottom one; else p's own sum less the
-// opponents' average (Decision 7.5).
+// opponents' average (Decision 7.5). In a 2 vs 2 game the teammate is
+// no opponent: its sum counts for p, and the other team's sums
+// against it (allied, ADR 040 item 7).
 func Score(g *engine.Game, p engine.PlayerID) float64 {
 	return scoreAs(g, p, scoring{})
 }
@@ -126,6 +128,7 @@ func Score(g *engine.Game, p engine.PlayerID) float64 {
 // (Decision 7.6). A challenge is scored for the team (teamScore).
 func scoreAs(g *engine.Game, p engine.PlayerID, sc scoring) float64 {
 	if g.Over {
+		// A team's win names the teammate too (R-WIN-07).
 		for _, w := range g.Winners {
 			if w == p {
 				return scoreWin
@@ -139,19 +142,32 @@ func scoreAs(g *engine.Game, p engine.PlayerID, sc scoring) float64 {
 	if sc.lead {
 		return leadScore(g, p, sc)
 	}
+	// The allies' sums less the opponents' average, once per ally: in
+	// free-for-all p's own sum less the others' average; in 2 vs 2 the
+	// team's sums less the other team's.
 	others, n := 0.0, 0
+	own, allies := 0.0, 0
 	for i := range g.Players {
 		q := engine.PlayerID(i)
-		if q != p {
-			others += side(g, q, p, sc.flat)
-			n++
+		if allied(g, p, q) {
+			own += side(g, q, p, sc.flat)
+			allies++
+			continue
 		}
+		others += side(g, q, p, sc.flat)
+		n++
 	}
-	own := side(g, p, p, sc.flat)
 	if n == 0 {
 		return own
 	}
-	return own - others/float64(n)
+	return own - float64(allies)*others/float64(n)
+}
+
+// allied: seat q plays for seat p: p itself, or p's teammate in a 2 vs
+// 2 game (ADR 040 item 7, R-WIN-07). Every other seat is an opponent.
+// A challenge's partner is scored by teamScore.
+func allied(g *engine.Game, p, q engine.PlayerID) bool {
+	return q == p || q == g.Teammate(p)
 }
 
 // teamScore is a challenge's table (Decision 15): both players play
@@ -175,34 +191,44 @@ func teamScore(g *engine.Game, p engine.PlayerID, sc scoring) float64 {
 // the holding value of its answers still held, less the opponents'
 // sums weighted by strength. Each opponent's weight is exp(sum /
 // wStrength), shared out over the opponents: equal opponents count as
-// their average, one far ahead counts nearly alone.
+// their average, one far ahead counts nearly alone. In 2 vs 2 the
+// teammate's sum counts for p, and the other team's weighted average
+// counts once per ally (allied, ADR 040 item 7).
 func leadScore(g *engine.Game, p engine.PlayerID, sc scoring) float64 {
 	var buf [4]float64
 	sides := buf[:0]
 	for i := range g.Players {
 		sides = append(sides, side(g, engine.PlayerID(i), p, sc.flat))
 	}
-	own := sides[p] + holdShare(lead(sides, p))*held(g, p, sc.answers, sc.flat)
-	if len(sides) == 1 {
+	mate := g.Teammate(p)
+	own := sides[p] + holdShare(lead(sides, p, mate))*held(g, p, sc.answers, sc.flat)
+	allies := 1
+	if mate != engine.NoPlayer {
+		own += sides[mate]
+		allies++
+	}
+	if len(sides) == allies {
 		return own
 	}
 	top := slices.Max(sides)
 	others, weights := 0.0, 0.0
 	for q, s := range sides {
-		if engine.PlayerID(q) != p {
+		if !allied(g, p, engine.PlayerID(q)) {
 			w := math.Exp((s - top) / wStrength)
 			others += w * s
 			weights += w
 		}
 	}
-	return own - others/weights
+	return own - float64(allies)*others/weights
 }
 
-// lead is how clearly one opponent of p is the strongest seat: 0 when
-// none is ahead of the rest, towards 1 as one pulls away. It is the
+// lead is how clearly one opponent is the strongest seat: 0 when none
+// is ahead of the rest, towards 1 as one pulls away. It is the
 // strongest opponent's share of the strength weights of every seat,
-// p's own too, past an even share.
-func lead(sides []float64, p engine.PlayerID) float64 {
+// the allies' too, past an even share. allies are the seats that are
+// no opponent: the scoring seat, and its teammate in 2 vs 2
+// (NoPlayer in free-for-all, which matches no seat).
+func lead(sides []float64, allies ...engine.PlayerID) float64 {
 	n := len(sides)
 	if n < 2 {
 		return 0
@@ -212,7 +238,7 @@ func lead(sides []float64, p engine.PlayerID) float64 {
 	for q, s := range sides {
 		w := math.Exp((s - top) / wStrength)
 		sum += w
-		if engine.PlayerID(q) != p {
+		if !slices.Contains(allies, engine.PlayerID(q)) {
 			best = max(best, w)
 		}
 	}

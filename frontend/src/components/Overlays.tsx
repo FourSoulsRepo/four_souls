@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import type { Update } from '../protocol';
 import { noticeText } from '../reconnect';
 import { useApp } from '../store';
+import { teamEndTitle } from '../teams';
 import { BotText } from './BotIcon';
 import './Overlays.css';
 
@@ -153,8 +154,25 @@ export function PauseOverlay({ game, you, name }: { game: Update; you: number; n
   );
 }
 
+// winTitle is the end screen's title of a free-for-all: the winner, or
+// the winners of a tie (R-WIN-03).
+function winTitle(winners: number[], you: number, name: (p: number) => string): string {
+  if (winners.includes(you)) {
+    return t('over.you_win');
+  }
+  if (winners.length === 1) {
+    return t('over.wins', { player: name(winners[0] ?? 0) });
+  }
+  if (winners.length > 1) {
+    return t('over.win', { players: winners.slice(0, -1).map(name).join(', '), last: name(winners.at(-1) ?? 0) });
+  }
+  return t('over.title');
+}
+
 // EndOverlay: the winner, and the match record to keep (RP-05). A
-// challenge says won or lost, and why it was lost (ADR 028, 11.6).
+// challenge says won or lost, and why it was lost (ADR 028, 11.6). A
+// 2 vs 2 game names the winning team and both its players, or a tie
+// (ADR 040, item 8.4).
 export function EndOverlay({ game, you, name }: { game: Update; you: number; name: (p: number) => string }) {
   const saveRecord = useApp((s) => s.saveRecord);
   const quit = useApp((s) => s.quit);
@@ -164,15 +182,8 @@ export function EndOverlay({ game, you, name }: { game: Update; you: number; nam
   const [saved, setSaved] = useState('');
   const winners = game.view.winners ?? [];
   const challenge = challengeEnd(game.view, { player: name, card: cardName });
-  const title = challenge
-    ? challenge.title
-    : winners.includes(you)
-      ? t('over.you_win')
-      : winners.length === 1
-        ? t('over.wins', { player: name(winners[0] ?? 0) })
-        : winners.length > 1
-          ? t('over.win', { players: winners.slice(0, -1).map(name).join(', '), last: name(winners.at(-1) ?? 0) })
-          : t('over.title');
+  const team = teamEndTitle(winners, game.view.teams, you, name);
+  const title = challenge?.title ?? team ?? winTitle(winners, you, name);
   return (
     <div className="overlay" role="dialog" aria-label={t('over.title')}>
       <div className="overlay-box">

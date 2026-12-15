@@ -59,6 +59,8 @@ func appendUpdate(b []byte, u Update) []byte {
 		b = append(b, `,"rollback_cut":`...)
 		b = strconv.AppendInt(b, int64(u.RollbackCut), 10)
 	}
+	b = append(b, `,"you":`...)
+	b = strconv.AppendInt(b, int64(u.You), 10)
 	return append(b, '}')
 }
 

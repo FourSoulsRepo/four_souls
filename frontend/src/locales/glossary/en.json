@@ -21,6 +21,7 @@
   "shop": "The treasure slots where a player buys items for 10¢.",
   "soul": "What players collect; four souls win the game.",
   "stack": "The list of plays and rolls waiting to resolve, last first.",
+  "team": "In a 2 vs 2 game, two players who win together.",
   "treasure": "The deck of item cards, and a card from it.",
   "turn": "One player's go: start, actions, end."
 }

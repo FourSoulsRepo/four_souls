@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
@@ -128,4 +129,98 @@ func names(seats []roomSeat) string {
 		out += s.name + ","
 	}
 	return out
+}
+
+// movingSeed is a seed whose Random seats shuffle moves lobby seat 1 of
+// a 3-seat table to seat 2: the test needs a guest who changes seats,
+// to one that no zero value names.
+func movingSeed(t *testing.T) uint64 {
+	t.Helper()
+	for seed := uint64(1); seed <= 100; seed++ {
+		tb := &table{opts: protocol.Options{RandomSeats: true}, seats: []tableSeat{{name: "P0", token: "a"}, {name: "P1", token: "b"}, {name: "P2", token: "c"}}}
+		if tb.gameSeats(seed)[2].name == "P1" {
+			return seed
+		}
+	}
+	t.Fatal("no seed moves the guest")
+	return 0
+}
+
+// TestGameSeatSent: every client learns its game seat from the setup
+// and every update, at the start and after a rejoin (19.254). Random
+// seats moves a guest (UC-37 step 5); A B A B plays lobby seats 0, 2,
+// 1, 3, so lobby seat 1 plays game seat 2 (ADR 040, item 3.4). The
+// seat whose hand the update shows is the client's own (A-07).
+func TestGameSeatSent(t *testing.T) {
+	type tc struct {
+		name string
+		opts protocol.Options
+		n    int
+		want int // lobby seat 1's game seat; -1: not fixed by a rule
+	}
+	h := startHub(t)
+	done := make(chan struct{})
+	h.send(hubRequest{run: func(h *Hub) { h.testSeeds = true; close(done) }})
+	<-done
+	for _, c := range []tc{
+		{"random seats", protocol.Options{RandomSeats: true, Seed: movingSeed(t)}, 3, -1},
+		{"abab", protocol.Options{Teams: protocol.TeamsABAB}, 4, 2},
+		{"abab draft", protocol.Options{Teams: protocol.TeamsABAB, Picking: protocol.PickDraft, DraftSize: 2}, 4, 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			host, _ := arrive(t, h, "P0", "")
+			host.say(protocol.TypeCreate, protocol.Create{Seats: c.n, Options: &c.opts})
+			var tb protocol.Table
+			host.next(protocol.TypeTable, &tb)
+			players := []*player{host}
+			tokens := []string{""}
+			for i := 1; i < c.n; i++ {
+				p, w := arrive(t, h, "P"+strconv.Itoa(i), "")
+				p.say(protocol.TypeJoin, protocol.Join{Game: tb.Game})
+				var mine protocol.Table
+				p.next(protocol.TypeTable, &mine)
+				if mine.You != i {
+					t.Fatalf("P%d took lobby seat %d", i, mine.You)
+				}
+				players, tokens = append(players, p), append(tokens, w.Token)
+			}
+			for _, p := range players {
+				p.say(protocol.TypeReady, protocol.Ready{Ready: true})
+			}
+			guest := players[1]
+			if c.opts.Picking == protocol.PickDraft {
+				var s protocol.Setup
+				guest.next(protocol.TypeSetup, &s)
+				if s.You != c.want {
+					t.Fatalf("setup names seat %d, want %d", s.You, c.want)
+				}
+				// Each picks the first offer; the game then starts.
+				for _, p := range players {
+					offers := s.Offers
+					if p != guest {
+						var mine protocol.Setup
+						p.next(protocol.TypeSetup, &mine)
+						offers = mine.Offers
+					}
+					p.say(protocol.TypePick, protocol.PickCard{Card: offers[0]})
+				}
+			}
+			var u protocol.Update
+			guest.next(protocol.TypeUpdate, &u)
+			own := ownSeat(t, u)
+			if u.You != own || u.Seats[own].Name != "P1" {
+				t.Fatalf("update names seat %d; P1's hand is at seat %d, named %q", u.You, own, u.Seats[own].Name)
+			}
+			if own == 1 || (c.want >= 0 && own != c.want) {
+				t.Fatalf("P1 plays game seat %d; want a moved seat (%d)", own, c.want)
+			}
+			// A rejoin: the welcome and the update name the same seat.
+			back, w := arrive(t, h, "P1", tokens[1])
+			var again protocol.Update
+			back.next(protocol.TypeUpdate, &again)
+			if w.Seat != own || again.You != own {
+				t.Fatalf("after a rejoin: welcome seat %d, update seat %d; want %d", w.Seat, again.You, own)
+			}
+		})
+	}
 }

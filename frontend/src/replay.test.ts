@@ -3,7 +3,7 @@ import type { RecordStep } from './bridge';
 import type { GameView } from './protocol';
 import type { CardInfo } from './cards';
 import type { GameEvent, PlayerView, Update } from './protocol';
-import { animates, autoplayPause, clampStep, hideHands, replayUpdate, seatName, sliderFill, turnAt, withoutRecordCards, withRecordCards } from './replay';
+import { animates, autoplayPause, clampStep, hideHands, replayUpdate, seatLine, seatName, sliderFill, turnAt, withoutRecordCards, withRecordCards } from './replay';
 
 const turns = [
   { number: 0, active: 0, step: 0 },
@@ -62,6 +62,11 @@ describe('replay', () => {
     expect(seatName(seats, 0)).toBe('Ann');
     expect(seatName(seats, 2)).toBe('Cy');
     expect(seatName(seats, 5)).toBe('5');
+    expect(seatLine(seats, 1)).toBe('Seen from Bo');
+    // A 2 vs 2 record adds the seat's team (ADR 040, item 8.4).
+    const team = { seats: [...seats.seats, { seat: 3, name: 'Dee' }], teams: [0, 0, 1, 1] };
+    expect(seatLine(team, 1)).toBe('Seen from Bo · Team A');
+    expect(seatLine(team, 3)).toBe('Seen from Dee · Team B');
   });
 
   it('pauses 0.8 s after events and 0.2 s after none at 1×, divided by the speed', () => {

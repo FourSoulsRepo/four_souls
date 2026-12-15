@@ -340,6 +340,9 @@ export interface RecordEntry {
   winners: number[]; // seats
   steps: number;
   challenge: string;
+  // teams is the team, 0 or 1, of each seat of a 2 vs 2 game (ADR
+  // 040); none in a free-for-all.
+  teams?: number[];
   why: RecordWhy;
 }
 
@@ -361,6 +364,7 @@ export interface RecordSummary {
   seats: RecordSeat[];
   sets: string[];
   challenge: string;
+  teams?: number[]; // as RecordEntry.teams
   difficulty: string;
   cards: { ref: string; name: string; type: string; effects: string[] }[];
   steps: number;
@@ -380,6 +384,7 @@ export async function listRecords(): Promise<RecordEntry[]> {
     winners: e.winners,
     steps: e.steps,
     challenge: e.challenge,
+    ...(e.teams ? { teams: e.teams } : {}),
     why: recordWhy(e.why),
   }));
 }

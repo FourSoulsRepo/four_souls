@@ -458,7 +458,7 @@ func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 	}
 	u := protocol.Update{
 		Step: r.step, Events: engine.FilterEvents(events, v), View: r.game.ViewFor(base, v), Allowed: allowed, Seats: r.seatViews(),
-		Aims: r.game.Aims(allowed), Blocked: blocked,
+		Aims: r.game.Aims(allowed), Blocked: blocked, You: c.seat,
 	}
 	if !r.deadline.IsZero() {
 		u.Deadline = r.deadline.UnixMilli()

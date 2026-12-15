@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -192,6 +193,50 @@ func TestChallenges(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+// TestTeams: a 2 vs 2 match seats the line-up as the server seats a
+// team table (ADR 040 item 3), plays whole policy games with no refused
+// intent, and counts each won game once, for the winners' team
+// (R-WIN-07). Bad team matches are refused.
+func TestTeams(t *testing.T) {
+	for _, c := range []struct {
+		mode   string
+		k      int
+		lineup []int
+		teams  []int
+	}{
+		{"aabb", 0, []int{0, 1, 2, 3}, []int{0, 0, 1, 1}},
+		{"aabb", 1, []int{2, 3, 0, 1}, []int{0, 0, 1, 1}},
+		{"abab", 0, []int{0, 2, 1, 3}, []int{0, 1, 0, 1}},
+		{"abab", 1, []int{2, 0, 3, 1}, []int{0, 1, 0, 1}},
+	} {
+		lineup, teams, err := teamSeats(c.mode, c.k)
+		if err != nil || !slices.Equal(lineup, c.lineup) || !slices.Equal(teams, c.teams) {
+			t.Errorf("%s game %d: line-up %v teams %v (%v), want %v %v", c.mode, c.k, lineup, teams, err, c.lineup, c.teams)
+		}
+	}
+	four := []bot.Level{bot.Policy, bot.Policy, bot.Random, bot.Random}
+	for _, mode := range []string{"aabb", "abab"} {
+		r, err := Play(context.Background(), Match{Levels: four, Games: 2, Seed: 5, Teams: mode})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range r.Refused {
+			t.Error("refused:", x)
+		}
+		if won := r.TeamWins[0] + r.TeamWins[1]; won > r.Finished || r.Finished > 0 && won == 0 {
+			t.Errorf("%s: team wins %v of %d finished games", mode, r.TeamWins, r.Finished)
+		}
+	}
+	for _, m := range []Match{
+		{Levels: four[:3], Games: 1, Teams: "aabb"},
+		{Levels: four, Games: 1, Teams: "abba"},
+	} {
+		if _, err := Play(context.Background(), m); err == nil {
+			t.Errorf("%d seats, teams %q: no error", len(m.Levels), m.Teams)
 		}
 	}
 }

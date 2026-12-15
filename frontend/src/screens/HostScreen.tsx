@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { deckRatiosBlocked, getCardSets, getChallenges } from '../bridge';
-import { challengeSeats, createOptions, pickChallenge, type ChallengeChoice } from '../hostSetup';
+import { challengeSeats, createOptions, hostMode, pickChallenge, savedMode, teamSeats, teamsOf, type ChallengeChoice, type HostMode } from '../hostSetup';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { challengeName, difficultyName } from '../lobby';
@@ -21,8 +21,8 @@ const simple: Options = { picking: 'random', draft_size: 3, ban_rounds: 0, ban_t
 // from the last hosted setup; the first time every card set is ticked.
 // LAN's Host a game hosts in this app; Create a game in a server's
 // Games list creates it on that server (N-17, 15.98). The game mode is
-// a regular game or a co-op challenge (ADR 028): a challenge has 2
-// seats, no bonus souls and no giving ¢.
+// a regular game, a co-op challenge (ADR 028) or 2 vs 2 (ADR 040): a
+// challenge has 2 seats, no bonus souls and no giving ¢; 2 vs 2 has 4 seats.
 export function HostScreen() {
   const settings = useApp((s) => s.settings);
   const saveSettings = useApp((s) => s.saveSettings);
@@ -37,8 +37,8 @@ export function HostScreen() {
   const [nickname, setNickname] = useState(settings.nickname);
   const [seats, setSeats] = useState(last.seats || 2);
   const [detailed, setDetailed] = useState(last.detailed);
-  // The game mode, and the challenges this app knows (ADR 028).
-  const [challengeMode, setChallengeMode] = useState(last.mode === 'challenge');
+  // The game mode, and the challenges this app knows (ADR 028, ADR 040).
+  const [mode, setMode] = useState<HostMode>(() => hostMode(last.mode));
   const [challenges, setChallenges] = useState<ChallengeChoice[]>([]);
   const [challenge, setChallenge] = useState(last.challenge);
   const [difficulty, setDifficulty] = useState(last.difficulty);
@@ -84,8 +84,11 @@ export function HostScreen() {
   // pick is the challenge to send: the chosen one, or the first the app
   // knows; null in a regular game or when the app knows none.
   const known = pickChallenge(challenges, challenge, difficulty);
-  const pick = challengeMode ? known : null;
-  const playing = pick ? challengeSeats : seats;
+  const pick = mode === 'challenge' ? known : null;
+  const teams = teamsOf(mode);
+  const playing = pick ? challengeSeats : teams ? teamSeats : seats;
+  // A challenge the app can't offer shows as a regular game.
+  const shown: HostMode = mode === 'challenge' && !pick ? 'regular' : mode;
   const levels = challenges.find((c) => c.id === known?.challenge)?.difficulties ?? [];
 
   // The deck ratios need enough cards in each group (GS-07).
@@ -135,13 +138,13 @@ export function HostScreen() {
                   rollback: options.rollback ?? '',
                   picking: options.picking === 'draft' ? 'draft' : '',
                   draft_size: options.draft_size ?? 3,
-                  mode: challengeMode ? 'challenge' : '',
+                  mode: savedMode(mode),
                   challenge: known?.challenge ?? '',
                   difficulty: known?.difficulty ?? '',
                   no_give_cents: options.no_give_cents ?? false,
                 },
               });
-              const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick), password: password || undefined };
+              const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick, teams), password: password || undefined };
               if (remote) {
                 createGame(game);
               } else {
@@ -165,18 +168,22 @@ export function HostScreen() {
           </label>
         )}
         {/* A challenge: which one and how hard, beside the mode. The
-            aria-labels keep each name exact: "Challenge" is also a mode. */}
+            aria-labels keep each name exact: "Challenge" is also a mode.
+            2 vs 2 is a mode of the same select, so it never goes with a
+            challenge (ADR 040, item 1.2). */}
         <div className="row">
           <label className="field">
             {t('host.mode')}
             <select
               aria-label={t('host.mode')}
-              value={pick ? 'challenge' : 'regular'}
+              value={shown}
               onChange={(e) => {
-                setChallengeMode(e.target.value === 'challenge');
+                setMode(hostMode(e.target.value));
               }}
             >
               <option value="regular">{t('host.mode_regular')}</option>
+              <option value="aabb">{t('host.mode_aabb')}</option>
+              <option value="abab">{t('host.mode_abab')}</option>
               <option value="challenge" disabled={known === null}>
                 {t('host.mode_challenge')}
               </option>
@@ -219,13 +226,14 @@ export function HostScreen() {
             </>
           )}
         </div>
-        {/* A challenge is played by exactly 2 (R-COOP, ADR 028). */}
+        {/* A challenge is played by exactly 2 (R-COOP, ADR 028), 2 vs 2
+            by exactly 4 (ADR 040). */}
         <label className="field">
           {t('host.players')}
           <select
             value={playing}
-            disabled={pick !== null}
-            aria-describedby={pick ? 'challenge-seats' : undefined}
+            disabled={pick !== null || teams !== null}
+            aria-describedby={pick ? 'challenge-seats' : teams ? 'team-seats' : undefined}
             onChange={(e) => {
               setSeats(Number(e.target.value));
             }}
@@ -238,6 +246,11 @@ export function HostScreen() {
         {pick && (
           <p id="challenge-seats" className="muted hint">
             {t('host.challenge_seats', { n: challengeSeats })}
+          </p>
+        )}
+        {teams && (
+          <p id="team-seats" className="muted hint">
+            {t('host.team_seats', { n: teamSeats })}
           </p>
         )}
         <fieldset className="sets">
@@ -319,17 +332,24 @@ export function HostScreen() {
                   </label>
                 )}
               </div>
-              {/* Off: the players sit in the order they joined. */}
+              {/* Off: the players sit in the order they joined. In 2 vs 2
+                  the shuffle also makes the teams (ADR 040, item 3.1). */}
               <label className="check">
                 <input
                   type="checkbox"
                   checked={!!options.random_seats}
+                  aria-describedby={teams ? 'random-seats-teams' : undefined}
                   onChange={(e) => {
                     option({ random_seats: e.target.checked });
                   }}
                 />
                 {t('host.random_seats')}
               </label>
+              {teams && (
+                <p id="random-seats-teams" className="muted hint">
+                  {t('host.random_seats_teams')}
+                </p>
+              )}
             </fieldset>
             <fieldset className="group">
               <legend>{t('host.group_cards')}</legend>

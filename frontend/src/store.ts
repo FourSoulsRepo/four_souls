@@ -63,6 +63,7 @@ import {
   type Notice,
   type OptionView,
   type Presence,
+  type Swap,
   type Update,
   type Welcome,
 } from './protocol';
@@ -376,6 +377,9 @@ interface AppState extends Session {
   // seatBot seats a bot of the level, changes its level, or with level
   // '' takes it away; the host only (ADR 033, Decision 10.4).
   seatBot: (seat: number, level: string) => void;
+  // swapSeats swaps two of lobby seats 1–3 of a 2 vs 2 table before the
+  // start: people, bots and free seats alike; the host only (ADR 040).
+  swapSeats: (a: number, b: number) => void;
   // pick picks one of the player's draft offers (GS-01, 14.11).
   pick: (card: string) => void;
   leaveTable: () => Promise<void>;
@@ -412,10 +416,11 @@ export type Path = 'lan' | 'online';
 // noSeat is a forgotten saved seat.
 const noSeat: Rejoin = { address: '', token: '', game: '', via: '' };
 
-// seatOf is this player's seat: from the table, or, for an app that came
-// back to a running game after a restart, from the welcome.
+// seatOf is this player's seat: the game seat once the server named it
+// (19.254), else the table's, or, for an app that came back to a running
+// game after a restart, the welcome's.
 export function seatOf(s: Pick<Session, 'lobby'>): number {
-  return s.lobby.table?.you ?? Math.max(s.lobby.welcome?.seat ?? 0, 0);
+  return s.lobby.seat ?? s.lobby.table?.you ?? Math.max(s.lobby.welcome?.seat ?? 0, 0);
 }
 
 // viewerOf is the seat the game's words and effects are told for: none
@@ -976,7 +981,7 @@ export const useApp = create<AppState>()((set, get) => {
           forgetSeat();
           endRetry();
           stopPlayback();
-          set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null }, game: null }));
+          set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null }));
         }
       }
       if (env.type === 'presence') {
@@ -1313,6 +1318,9 @@ export const useApp = create<AppState>()((set, get) => {
     },
     seatBot: (seat, level) => {
       send('bot', { seat, level } satisfies Bot);
+    },
+    swapSeats: (a, b) => {
+      send('swap', { a, b } satisfies Swap);
     },
     pick: (card) => {
       send('pick', { card });

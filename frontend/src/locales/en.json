@@ -1656,6 +1656,10 @@
     "text": "Only the host saves the game.",
     "note": "Error from the server, shown in the lobby or on the table. Save from a player who is not the host."
   },
+  "error.host_swaps": {
+    "text": "Only the host moves players between teams.",
+    "note": "Error from the server, shown in the lobby. A player who is not the host tries to swap two seats of a 2 vs 2 table (ADR 040)."
+  },
   "error.hosting": {
     "text": "a game is hosted already",
     "note": "Error shown to the player. Hosting again while this app hosts a game."
@@ -1883,6 +1887,30 @@
   "error.started": {
     "text": "That game has started.",
     "note": "Error from the server, shown in the lobby or on the table. Joining a game that already started."
+  },
+  "error.swap_saved": {
+    "text": "A saved game keeps its teams.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap two seats at the table of a loaded saved game (ADR 040)."
+  },
+  "error.swap_seat": {
+    "text": "Swap two different seats other than the host's.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap their own seat, one seat with itself, or a seat that does not exist (ADR 040)."
+  },
+  "error.swap_teams": {
+    "text": "Only a 2 vs 2 table has teams to change.",
+    "note": "Error from the server, shown in the lobby. The host tries to swap two seats at a free-for-all table (ADR 040)."
+  },
+  "error.teams_challenge": {
+    "text": "A challenge can't be played 2 vs 2.",
+    "note": "Error from the server, shown in the lobby. A new game asked for both a co-op challenge and 2 vs 2 teams (ADR 040)."
+  },
+  "error.teams_mode": {
+    "text": "Unknown 2 vs 2 mode: {teams}.",
+    "note": "Error from the server, shown in the lobby. A new game asked for a team mode the server does not know (a bug or an older server). teams: the mode's code, e.g. aabb."
+  },
+  "error.teams_seats": {
+    "text": "A 2 vs 2 game has exactly {n} seats.",
+    "note": "Error from the server, shown in the lobby. A new 2 vs 2 game asked for another number of seats. n: the seats, 4."
   },
   "error.test_seed": {
     "text": "This server does not let a game choose its own deal.",
@@ -2976,7 +3004,15 @@
   },
   "host.mode": {
     "text": "Game mode",
-    "note": "Host screen: label of the list of game modes: a regular game or a co-op challenge (ADR 028)."
+    "note": "Host screen: label of the list of game modes: a regular game, 2 vs 2 (two orders) or a co-op challenge (ADR 028, ADR 040)."
+  },
+  "host.mode_aabb": {
+    "text": "2 vs 2 (A A B B)",
+    "note": "Host screen, option of 'Game mode': two teams of two; a player's win is the team's win. Turns go Team A, Team A, Team B, Team B (ADR 040)."
+  },
+  "host.mode_abab": {
+    "text": "2 vs 2 (A B A B)",
+    "note": "Host screen, option of 'Game mode': two teams of two; a player's win is the team's win. Turns go Team A, Team B, Team A, Team B (ADR 040)."
   },
   "host.mode_challenge": {
     "text": "Challenge",
@@ -3013,6 +3049,10 @@
   "host.random_seats": {
     "text": "Random seats",
     "note": "Host screen: check box; the players sit in a random order when the game starts, not in the order they joined."
+  },
+  "host.random_seats_teams": {
+    "text": "In 2 vs 2 this also mixes the teams.",
+    "note": "Host screen: line under the Random seats check box when the game mode is 2 vs 2: the random order also decides who plays with whom (ADR 040)."
   },
   "host.rollback": {
     "text": "Rollback",
@@ -3053,6 +3093,10 @@
   "host.sets": {
     "text": "Card sets",
     "note": "Host screen: heading over the card set check boxes."
+  },
+  "host.team_seats": {
+    "text": "A 2 vs 2 game is played by exactly {n} players: two teams of two.",
+    "note": "Host screen: line under the locked player count when the game mode is 2 vs 2. n: the players, 4."
   },
   "host.timer": {
     "text": "Response timer",
@@ -3255,6 +3299,14 @@
     "text": "room deck",
     "note": "Table screen, setup summary, lower case after a dot: the game plays with the room deck."
   },
+  "lobby.options.teams_aabb": {
+    "text": "2 vs 2 (A A B B)",
+    "note": "Game list and table screen: the game is 2 vs 2, with turns Team A, Team A, Team B, Team B (ADR 040)."
+  },
+  "lobby.options.teams_abab": {
+    "text": "2 vs 2 (A B A B)",
+    "note": "Game list and table screen: the game is 2 vs 2, with turns Team A, Team B, Team A, Team B (ADR 040)."
+  },
   "lobby.options.timer": {
     "text": "{n} s to respond",
     "note": "Table screen, setup summary: the response timer. n: seconds a player has to answer."
@@ -3330,6 +3382,30 @@
   "lobby.seats.you": {
     "text": "(you)",
     "note": "Table screen: after the viewer's own name on their seat."
+  },
+  "lobby.teams.a": {
+    "text": "Team A",
+    "note": "Table screen of a 2 vs 2 game: title over the first two seats, the host's team; also the screen-reader name of that seat list (ADR 040)."
+  },
+  "lobby.teams.b": {
+    "text": "Team B",
+    "note": "Table screen of a 2 vs 2 game: title over the last two seats; also the screen-reader name of that seat list (ADR 040)."
+  },
+  "lobby.teams.free_seat": {
+    "text": "free seat",
+    "note": "Table screen of a 2 vs 2 game, for the host: names an empty seat in lobby.teams.move_label."
+  },
+  "lobby.teams.move": {
+    "text": "Move to Team A",
+    "note": "Table screen of a 2 vs 2 game, for the host: button on a Team B seat; that seat trades places with the host's teammate, who goes to Team B (ADR 040)."
+  },
+  "lobby.teams.move_label": {
+    "text": "Move to Team A: {name}",
+    "note": "Table screen, for the host: screen-reader name of the lobby.teams.move button; it must start with that button's text. name: the seat's player, bot (Bot N) or lobby.teams.free_seat."
+  },
+  "lobby.teams.move_title": {
+    "text": "Trades places with your teammate's seat.",
+    "note": "Table screen, for the host: tooltip of the lobby.teams.move button."
   },
   "look.hand_of": {
     "text": "{player}'s hand",
@@ -3531,6 +3607,14 @@
     "text": "Saved to {path}",
     "note": "Game over dialog: status after saving the record. path: the file."
   },
+  "over.team_wins": {
+    "text": "{team} wins: {first} and {second}!",
+    "note": "Game over dialog title of a 2 vs 2 game, for the other team: the team that won and both its players. team: table.team_a or table.team_b; first, second: the players."
+  },
+  "over.tie": {
+    "text": "A tie: both teams win!",
+    "note": "Game over dialog title of a 2 vs 2 game: players of both teams won at once, so all four tie."
+  },
   "over.title": {
     "text": "Game over",
     "note": "Game over dialog: title with no winner, and its screen-reader name."
@@ -3546,6 +3630,10 @@
   "over.you_win": {
     "text": "You win!",
     "note": "Game over dialog title: the viewer won."
+  },
+  "over.you_win_with": {
+    "text": "You win with {player}!",
+    "note": "Game over dialog title of a 2 vs 2 game: the viewer's team won. player: the viewer's teammate."
   },
   "pause.kick": {
     "text": "Go on without them",
@@ -3721,6 +3809,14 @@
       "other": "{n} steps"
     },
     "note": "Records screen: how long a saved match is, in game steps (moves). n: the count."
+  },
+  "records.team_tie": {
+    "text": "A tie: {players}",
+    "note": "Records screen: a saved 2 vs 2 match where both teams won at once. players: all four, 'Ann, Bo, Cid, Dee'."
+  },
+  "records.team_won": {
+    "text": "Won by {team}: {players}",
+    "note": "Records screen: how a saved 2 vs 2 match ended. team: table.team_a or table.team_b; players: its two players, 'Ann, Bo'."
   },
   "records.title": {
     "text": "{date} · {players}",
@@ -4121,6 +4217,10 @@
   "replay.seat_pick": {
     "text": "Watch from {player}'s seat",
     "note": "Replay: tooltip of a player's character card; a click turns the table so that player sits at the bottom. player: a player's name."
+  },
+  "replay.seat_team": {
+    "text": "Seen from {player} · {team}",
+    "note": "Replay bar of a 2 vs 2 game: whose seat the table is seen from, and that player's team. player: a player's name; team: table.team_a or table.team_b."
   },
   "replay.show": {
     "text": "Show the controls",
@@ -6361,6 +6461,18 @@
       "other": "Souls: {souls} of {n}"
     },
     "note": "Game table: tooltip of a player's soul crystals. souls: souls gained; n: souls needed to win."
+  },
+  "table.team_a": {
+    "text": "Team A",
+    "note": "Table of a 2 vs 2 game: the team mark by a player's name, for each Team A player (ADR 040). Same word as lobby.teams.a."
+  },
+  "table.team_b": {
+    "text": "Team B",
+    "note": "Table of a 2 vs 2 game: the team mark by a player's name, for each Team B player (ADR 040). Same word as lobby.teams.b."
+  },
+  "table.team_mate": {
+    "text": "{team} · teammate",
+    "note": "Table of a 2 vs 2 game: the team mark on the viewer's teammate, who wins with them. team: table.team_a or table.team_b."
   },
   "table.under": {
     "text": "Under {card}",

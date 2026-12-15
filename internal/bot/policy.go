@@ -38,7 +38,7 @@ const (
 	// Other choices.
 	wDeckBuy     = 0.6 // the treasure deck's top, against 1 for a shop item
 	wCurseSelf   = 0.05
-	wCurseLeader = 1.0 // plus one per soul of the seat that gets it
+	wCurseLeader = 1.0 // plus one per soul of the opponent that gets it
 )
 
 // policyPick picks one allowed intent of seat p by the policy weights
@@ -145,8 +145,9 @@ func choiceWeights(g *engine.Game, p engine.PlayerID, w engine.Prompt, allowed [
 		case engine.ChooseCursed, engine.ChoosePassCurse:
 			if o < len(c.Slots) {
 				q := engine.PlayerID(c.Slots[o])
-				// In a challenge the other seat is a partner, no leader.
-				ws[i] = pick(q == p || g.Challenge != nil, wCurseSelf, wCurseLeader+float64(g.SoulValue(q)))
+				// In a challenge the other seat is a partner, no leader;
+				// in 2 vs 2 the teammate is no opponent (ADR 040 item 7).
+				ws[i] = pick(allied(g, p, q) || g.Challenge != nil, wCurseSelf, wCurseLeader+float64(g.SoulValue(q)))
 			}
 		}
 	}
