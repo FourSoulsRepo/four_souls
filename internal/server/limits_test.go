@@ -127,11 +127,10 @@ func TestLongGameEnds(t *testing.T) {
 	clock.Add(2 * time.Hour)
 	for _, p := range players {
 		var n protocol.Notice
-		p.next(protocol.TypeNotice, &n)
+		p.noticeAndLobby(&n) // back in the lobby
 		if n.Kind != protocol.NoticeIdle || n.Reason != protocol.IdleLong {
 			t.Errorf("notice %+v, want idle, long", n)
 		}
-		p.next(protocol.TypeGames, nil) // back in the lobby
 	}
 	untilNoGames(t, h)
 }
@@ -181,11 +180,10 @@ func TestHostEndsGame(t *testing.T) {
 	bo.c.Leave()
 	ann.say(protocol.TypeEnd, struct{}{})
 	var n protocol.Notice
-	ann.next(protocol.TypeNotice, &n)
+	ann.noticeAndLobby(&n) // back in the lobby
 	if n.Kind != protocol.NoticeEnded {
 		t.Errorf("notice %+v, want ended", n)
 	}
-	ann.next(protocol.TypeGames, nil) // back in the lobby
 	untilNoGames(t, h)
 
 	back, w := arrive(t, h, "Bo", tokens[1])

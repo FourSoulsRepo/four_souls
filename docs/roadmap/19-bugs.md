@@ -46,7 +46,7 @@ This step never closes; new reports are appended.
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
-| M  | Go test setup: the code was right        | Go tests   | 19.68                                                  | 1     |
+| M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245                                          | 2     |
 | N  | A missing control: no way to do it       | Server     | 19.84                                                  | 1     |
 | O  | Reconnect: old connection state kept     | Client     | 19.78, 19.86, 19.190                                   | 3     |
 | P  | A missing setting: no way to change it   | Client     | 19.93                                                  | 1     |
@@ -60,7 +60,6 @@ This step never closes; new reports are appended.
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
-| AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
@@ -7518,7 +7517,7 @@ Totals by system (244 items):
    2. A row with a card under: scrollbar drag may not work; keep it.
    3. Owner marks 19.244 solved.
 
-### [ ] 19.245 TestLongGameEnds fails about two runs in three
+### [x] 19.245 TestLongGameEnds fails about two runs in three
 
 1. Goal: the server's long-game limit test passes every run.
 2. Report (main session, 2026-11-25, gate for Q-27/Q-28)
@@ -7536,10 +7535,20 @@ Totals by system (244 items):
    1. The test moves a fake clock past 24 hours.
    2. Each player gets the idle notice, then waits for a games message.
    3. The games message does not come within the wait.
+   4. Found 2026-12-15 (gate for 3.11, Q-63): the test, not the server.
+   5. `endWith` hands the players back to the lobby, then sends the notice (19.198).
+   6. The hub sends the lobby's games list on its own goroutine.
+   7. So the list may come first; `next` skips it while it waits for the notice.
+   8. Then the wait for the list finds nothing: "no games message".
 4. Tasks:
-   1. Find why the games message is missing or late.
-   2. Fix the server or the test; wait for the exact state (5.16.10).
-   3. Check the other limit tests for the same pattern (5.26).
+   1. [x] Find why the games message is missing or late.
+   2. [x] Fix the server or the test; wait for the exact state (5.16.10).
+      1. Test helper `noticeAndLobby`: the notice and the list, in either order.
+   3. [x] Check the other limit tests for the same pattern (5.26).
+      1. `TestLongGameEnds` and `TestHostEndsGame` had it; both use the helper.
+      2. `challenge_test.go`, `hub_test.go`: they wait for the list alone; safe.
+5. Done when:
+   1. Both tests pass every run: 6 of 6 alone after the fix (2 of 4 failed before).
 
 
 ### [x] 19.246 Turn banner pass test fails in a full e2e run

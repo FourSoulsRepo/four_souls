@@ -52,6 +52,34 @@ type player struct {
 	id   int
 }
 
+// noticeAndLobby waits for the notice that ends a game, into n, and the
+// games list of the lobby, in either order: the room sends the notice,
+// the hub the list, so neither comes first for sure (19.245).
+func (p *player) noticeAndLobby(n *protocol.Notice) {
+	p.t.Helper()
+	gotNotice, gotGames := false, false
+	for !gotNotice || !gotGames {
+		select {
+		case msg := <-p.conn.out:
+			e, err := protocol.Decode(msg)
+			if err != nil {
+				p.t.Fatal(err)
+			}
+			switch e.Type {
+			case protocol.TypeNotice:
+				if err := e.Unpack(n); err != nil {
+					p.t.Fatal(err)
+				}
+				gotNotice = true
+			case protocol.TypeGames:
+				gotGames = true
+			}
+		case <-time.After(5 * time.Second):
+			p.t.Fatalf("notice %v, games %v: one is missing", gotNotice, gotGames)
+		}
+	}
+}
+
 // next waits for the next message of the given type, into v.
 func (p *player) next(typ string, v any) protocol.Envelope {
 	p.t.Helper()
