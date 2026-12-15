@@ -134,3 +134,24 @@ Ideas: R-01 – R-07.
    1. `pkg/rules_engine/docs/rules/open-questions.md`.
    2. The owner parked all open decisions for later (2026-10-09).
    3. They return when the engine or server needs an answer.
+
+### [x] 3.9 Discord rules corrections
+
+1. Goal: the channel "#правки-дополнения" of "Турнирный сервер" in a digest.
+2. Tasks:
+   1. Channel 839098621928407040, same server as 3.6.
+   2. Each message: a short Russian summary and screenshots of a ruling.
+   3. Most of the ruling is only in the screenshots.
+   4. `scraper discord -images` downloads each message's attachments.
+   5. Attachment links are signed and expire; download in the same run.
+   6. OCR turns each screenshot into text in the digest.
+   7. Same terms risk as 3.6; the owner accepts it for this channel too.
+   8. Add the source to `pkg/rules_engine/docs/sources.md` with its trust.
+3. Done when:
+   1. Every message is in the digest with its summary and image text.
+   2. OCR errors in card names are checked by hand on a sample.
+4. Result:
+   1. Tools: `scraper discord -images`, then `scraper discord-ocr` (macOS Vision).
+   2. 258 messages, 2021-05-06 to 2026-12-15; 190 screenshots, all read.
+   3. Yuggy answers in 140 screenshots; source S-DCR, trust high.
+   4. Later: search it for every card's rulings, as 8.7 did for S-DIS.

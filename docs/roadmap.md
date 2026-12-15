@@ -66,6 +66,7 @@ Step 28 added (owner, 2026-12-14): giving ¢ (GS-14, Q-05).
 Step 28 done (owner, 2026-12-14): merged into `main`.
 Step 27 done (owner, 2026-12-15): merged into `main`.
 Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
+Item 3.9 added (owner, 2026-12-15): Discord rules corrections, on the step 29 branch.
 
 ---
 
@@ -105,6 +106,7 @@ Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
 4. Check Ed's rulings against current rules.
 5. List open questions: mulligan, first player, others.
 6. Ideas: R-01 – R-07.
+7. Later: the Discord rules corrections channel, its screenshots read by OCR (3.9).
 
 ## 4. Engine core
 
