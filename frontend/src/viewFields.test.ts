@@ -27,6 +27,7 @@ const unread: Record<string, string> = {
   // A trigger keeps its event for the engine; the history line before
   // it shows that event.
   'StackItem.noted': 'the engine resolves the ability with it (Q-67)',
+  'StackItem.chose': 'the engine resolves the trigger with it (Q-75)',
   'StackItem.event_player': 'the engine resolves the trigger with it',
   'StackItem.event_amount': 'the engine resolves the trigger with it',
   'StackItem.event_stack': 'the engine resolves the trigger with it',

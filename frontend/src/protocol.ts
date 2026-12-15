@@ -516,6 +516,8 @@ export interface StackItem {
   source: number;
   // noted: what its ability counts, read as it went on the stack (Q-67).
   noted?: number[];
+  // chose: its targets were chosen as it went on the stack (Q-75).
+  chose?: boolean;
   card?: string;
   roll?: number;
   amount?: number;
