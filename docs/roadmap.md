@@ -67,6 +67,7 @@ Step 28 done (owner, 2026-12-14): merged into `main`.
 Step 27 done (owner, 2026-12-15): merged into `main`.
 Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
 Item 3.9 added (owner, 2026-12-15): Discord rules corrections, on the step 29 branch.
+Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then tests.
 
 ---
 

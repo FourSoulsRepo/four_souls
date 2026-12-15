@@ -154,4 +154,33 @@ Ideas: R-01 – R-07.
    1. Tools: `scraper discord -images`, then `scraper discord-ocr` (macOS Vision).
    2. 258 messages, 2021-05-06 to 2026-12-15; 190 screenshots, all read.
    3. Yuggy answers in 140 screenshots; source S-DCR, trust high.
-   4. Later: search it for every card's rulings, as 8.7 did for S-DIS.
+   4. Next: 3.10 compares it with our rules; 3.11 makes tests.
+
+### [ ] 3.10 Compare S-DCR with our rules
+
+1. Goal: every S-DCR ruling checked against our rules and the engine.
+2. Tasks:
+   1. Read the digest in date order: the summary and its screenshots.
+   2. One row per ruling in `open-questions.md`, section S-DCR.
+   3. Row: cards, ruling in our own words, status.
+   4. Status "Holds": our rules or the engine agree; name the rule or test.
+   5. Status "Differs": they disagree; a new Q-NN for the **Owner**.
+   6. Status "Open": nothing in our rules covers it; a new Q-NN.
+   7. Status "Not in the game": a set or mode the game lacks.
+   8. A later ruling that replaces an earlier one: the old row says so.
+   9. No code or test changes in this sub-step.
+3. Done when:
+   1. Every message of the digest has a row or is noted as not a ruling.
+   2. Every "Differs" and "Open" row has a Q-NN.
+
+### [ ] 3.11 Tests from S-DCR rulings
+
+1. Goal: the settled S-DCR rulings become tests.
+2. When: after the **Owner** has decided every Q-NN of 3.10.
+3. Tasks:
+   1. A situation test per ruling that has none (ADR 034).
+   2. The expected value comes from the ruling; name the S-DCR row.
+   3. A test that fails is an engine bug: fix it game-wide (5.24).
+   4. The row's status names the test.
+4. Done when:
+   1. Every "Holds" and decided row has a test.
