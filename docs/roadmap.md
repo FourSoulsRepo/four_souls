@@ -30,7 +30,7 @@ Each step ends in something that runs and is tested.
 | 23 | Bots | Standard and hard bots fill free seats in network games (ADR 033) | 8, 14 | In progress |
 | 24 | Situation tests | Most card tests are situation files, not Go code (ADR 034) | 4 | In progress |
 | 25 | Diagnostics | `--diagnose` measures the webview; later the game repairs itself (ADR 035) | 8 | In progress |
-| 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | In progress |
+| 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | Done |
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
@@ -63,6 +63,7 @@ Items 18.30–18.38 run on the step 23 branch (owner, 2026-11-24).
 Step 27 added (owner, 2026-12-04): 2 vs 2 (GS-05, Q-03).
 Step 28 added (owner, 2026-12-14): giving ¢ (GS-14, Q-05).
 Step 28 done (owner, 2026-12-14): merged into `main`.
+Step 27 done (owner, 2026-12-15): merged into `main`.
 
 ---
 
