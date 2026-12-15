@@ -233,6 +233,10 @@ Ideas: R-01 – R-07.
       1. Other triggers still ask on resolution; R-ABIL-05 says on the stack.
    10. Still left: tests for the "Holds" rows that have none.
    11. Holds-row tests: five batches, planned in task 8 (owner, 2026-12-15).
+   12. Batch 1 (rows 1–33) done: 21 rows.
+      1. 18 new test files; 11 existing tests named.
+      2. No row left without a test; row 33 is tested in part.
+      3. Bugs: 19.258 and 19.259 fixed; 19.260 (Boss Rush! order) logged, not fixed.
 
 ### [ ] 3.12 Trigger targets chosen on the stack
 

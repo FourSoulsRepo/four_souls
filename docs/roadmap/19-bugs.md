@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256 | 35 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260 | 38 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (244 items):
+Totals by system (247 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 58 |
+| Engine    | A, B, T, U, W, AA | 61 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
 | Server    | H, N, AD, AE | 9 |
@@ -8294,3 +8294,100 @@ Totals by system (244 items):
 4. Tasks:
    1. Find what the aim highlight waits on after the click.
    2. Wait for the exact state (5.16.10), not the highlight's timing.
+
+### [ ] 19.258 A discarded The Harbingers goes to the monster discard
+
+1. Goal: The Harbingers put into discard leaves the game (R-CARD-40).
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. Test `dogma-the-harbingers-discarded-leaves-the-game` failed.
+   2. Isaac declares an attack on Dogma; The Harbingers is in slot 2.
+   3. Dogma's trigger puts it into discard: it lands in the monster discard.
+   4. Isaac kills Dogma: The Harbingers does not come back.
+   5. The ruling: it is not part of the monster deck, so it leaves the game (S-DCR row 19).
+3. Cause (the code)
+   1. `Game.discard` puts every card on its deck's pile.
+   2. An outside card has no pile; R-ZONE-06 removes it from the game.
+   3. `PlaceFromOutside` sees the card in the discard as in the game.
+4. Tasks:
+   1. [x] An outside monster card put into discard goes outside the game.
+   2. [x] Check every path into the monster discard (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Dogma brings The Harbingers back after it was discarded.
+6. Fix (2026-12-15)
+   1. `Game.discard` (`zones.go`): an outside card bound for the monster discard goes outside.
+   2. Its own card decides, not a copy (`Game.CardOf` is not used).
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Every pile entry goes through `Game.discard`; no other path appends to a pile.
+   2. Callers for the monster discard: `DiscardMonster`, `finishEvent`, `dropCurses`, monster deaths, `MillTop`.
+   3. Outside monster cards: The Harbingers, The Beast, the challenge bosses.
+      1. Challenge bosses are held in their slots; never discarded (R-CHAL-04).
+   4. Outside treasure cards (starting items, Dead Weight) are unchanged.
+      1. No ruling for them; `the_bone/soul-can-be-destroyed` keeps the treasure discard.
+   5. Go-only test monsters `mixed_bag`, `bare_mob` are outside cards too.
+      1. Their two challenge files now expect an empty monster discard (R-ZONE-06).
+8. Tests
+   1. `dogma-the-harbingers-discarded-leaves-the-game` (`cards/r`, interactions).
+   2. `dogma-the-harbingers-in-play-nothing-comes`: with none outside, nothing comes.
+   3. Without the fix the first file fails.
+9. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.259 ? Card may copy Decoy's swap
+
+1. Goal: ? Card can't copy Decoy (S-DCR row 14).
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. Test `questionmark-card-decoy-cannot-be-copied` failed.
+   2. Cain's Decoy is the only ↷ item; Isaac's ? Card offers to copy it.
+   3. The ruling (Yuggy): you can't give what you don't control.
+      1. Nobody controls a loot card on the stack.
+      2. "It's the same reason why ? Card can't copy the ability of Decoy."
+   4. The copy would steal the item and give nothing back.
+3. Cause (the code)
+   1. `copyRefusal` checks limits and targets only.
+   2. Decoy's ability states no need for "this" to be your item.
+4. Tasks:
+   1. [x] Decoy needs "this" in play under your control (`ActsOn`, R-ABIL-40).
+   2. [x] Check every ↷ ability that swaps or gives "this" (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. ? Card never offers Decoy's ability.
+6. Fix (2026-12-15)
+   1. Decoy's ability has a need: "this" is an item in play its user controls.
+   2. `copyRefusal` reads it, so ? Card does not offer Decoy.
+   3. With Decoy the only ↷ item, ? Card is refused by R-ABIL-40.
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Loot copiers: only ? Card (`CopiesTapOnPlay`).
+   2. Item copiers keep "this" an item they control: Placebo, Modeling Clay, Golden Trinket, Glitch.
+   3. ↷ abilities that swap or give "this":
+      1. Decoy: the whole effect is the swap; fixed.
+      2. Magic Skin, Keeper's Penny: the gain part works; "give this" does nothing (`GainControl`).
+      3. Keeper's Sack ($), Incubus, Finger!: not ↷ swaps of "this".
+8. Tests
+   1. `questionmark-card-decoy-cannot-be-copied` (`cards`, interactions).
+   2. `questionmark-card-magic-skin`: the treasure is gained; the give does nothing.
+   3. Without the fix the first file fails.
+9. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.260 Boss Rush!: the player can't choose the bosses' order
+
+1. Goal: the active player picks the order the two bosses go into slots.
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. S-DCR row 33 (Yuggy): both bosses may share a slot.
+   2. "You would get to choose the order": which boss ends on top.
+   3. The engine places them in the order revealed; the second is on top.
+3. Cause (the code)
+   1. `revealTwoBosses` (`cards/fsp2/common.go`) asks one slot per boss, in reveal order.
+   2. No question asks which boss goes first.
+4. Tasks:
+   1. [ ] A question for the order, as Yuggy rules.
+   2. [ ] New message key and translations; bots answer it.
+   3. [ ] Boss Rush situation files answer the new question.
+5. Not fixed in 3.11 batch 1: a new prompt, keys and every Boss Rush test change.
+   1. Reported to the main session; waits for the owner.
+
