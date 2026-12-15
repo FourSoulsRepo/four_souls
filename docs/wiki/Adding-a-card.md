@@ -172,7 +172,7 @@ Every test file has `source`: a non-empty list of what its `expect` values come 
 
 * `card <ref>`: the card's own text.
 * `R-<TOPIC>-<NN>`: a rule in `pkg/rules_engine/docs/rules/`.
-* `Q-<NN>`: a resolved question in `open-questions.md`; `R-07 #<N>`: an old ruling re-checked there; an `https://` link: a ruling outside the repo.
+* `Q-<NN>`: a resolved question in `open-questions.md`; `R-07 #<N>`: an old ruling re-checked there; `S-DCR #<N>`: a Discord corrections row there; an `https://` link: a ruling outside the repo.
 * An open question only in a file whose `title` says it waits for it: "(waits for Q-27, still open: checks the engine's current answer, (a))" (ADR 034 9.8). Such a file checks what the engine does today, until the owner answers.
 
 The runner checks each form, and that the card, rule or question exists.
