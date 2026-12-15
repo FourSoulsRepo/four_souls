@@ -207,3 +207,8 @@ Ideas: R-01 – R-07.
       5. Q-78: events leave their slot as their abilities go on the stack; R-CARD-15 changes.
    5. Left: tests for the "Holds" rows that have none.
    6. Q-61 is bug 19.256.
+   7. Then fixed with tests too: Q-66, Q-67, Q-75, Q-76, Q-78 (owner, 2026-12-15).
+   8. Every decided case is fixed; Q-61 waits as 19.256.
+   9. Q-75 added `Ability.ChooseOnStack`; only Finger! uses it so far.
+      1. Other triggers still ask on resolution; R-ABIL-05 says on the stack.
+   10. Still left: tests for the "Holds" rows that have none.
