@@ -527,9 +527,9 @@ func passOrForced(u protocol.Update) (engine.Intent, bool) {
 }
 
 // TestBotsMustAttackFallback: with the response timer off, a bot that
-// must attack (no pass, no end of turn: R-ABIL-12, R-TURN-09) and has
+// must attack (no pass, no end of turn: R-ATK-03, R-TURN-09) and has
 // no move, or gives one the engine refuses, still moves: the forced
-// answer has none, so an allowed attack goes, and the game goes on.
+// answer is the attack (19.255), and the game goes on.
 func TestBotsMustAttackFallback(t *testing.T) {
 	for _, a := range []botAnswer{
 		{err: context.Canceled},
@@ -542,8 +542,8 @@ func TestBotsMustAttackFallback(t *testing.T) {
 				slices.ContainsFunc(g.Allowed(1), func(x engine.Intent) bool { return x.Kind == engine.IntentAttack })
 		})
 		r.game.Turn.MustAttacks = 1
-		if _, ok := r.forcedIntent(1); ok {
-			t.Fatalf("a forced answer while the bot must attack: allowed %+v", r.game.Allowed(1))
+		if in, ok := r.forcedIntent(1); !ok || in.Kind != engine.IntentAttack { // R-ATK-03: the owed attack
+			t.Fatalf("forced %+v %v while the bot must attack, want the attack; allowed %+v", in, ok, r.game.Allowed(1))
 		}
 		th, step := r.thinkers[1], r.step
 		a.seat, a.id, a.step = 1, th.id, th.step

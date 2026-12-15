@@ -63,15 +63,16 @@ This step never closes; new reports are appended.
 | AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
+| AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 
-Totals by system (243 items):
+Totals by system (244 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 58 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
-| Server    | H, N, AD | 8    |
+| Server    | H, N, AD, AE | 9 |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -8108,3 +8109,81 @@ Totals by system (243 items):
       1. Playwright: 744 passed, 26 skipped.
 9. Owner notes (2026-12-15)
    1. Owner marks 19.254 solved.
+
+### [ ] 19.255 Timer runs out on an owed attack: the game stands
+
+1. Goal: a player who owes an attack still moves when the timer runs out.
+2. Report (owner, 2026-12-14)
+   1. A game with the response timer on (N-07).
+   2. An effect says the active player must attack a monster.
+   3. The player does nothing; the timer runs out.
+   4. Asked: does the player then attack by themselves?
+3. Cause (the code)
+   1. `timeUp` applies `forcedIntent` (`internal/server/flow.go`).
+   2. For priority it is only Pass or End turn.
+   3. End turn is refused while an attack is owed (R-ATK-03, R-KRAMPUS-13).
+   4. Pass is refused for the active player in the action phase (R-TURN-09).
+   5. So no forced answer: `timeUp` applies nothing.
+   6. The timer is not restarted; it stays at zero.
+   7. The game waits for that player with no limit.
+   8. A kicked seat is worse (N-08): `autoIntent` gets no answer either.
+   9. Nobody can move for an empty seat: the game stands for good.
+   10. Bots are safe: `botFallbacks` takes an allowed action.
+   11. `TestBotsMustAttackFallback` covers bots only.
+4. Tasks:
+   1. [x] `forcedIntent`: when Pass and End turn are refused, attack.
+   2. [x] The target choice then takes the first option, as any choice.
+   3. [x] Every duty: `MustAttack`, `MustAttackOneOfCards`.
+   4. [x] Also `MustAttacks`, `MustAttackDeck`, the random attack (Q-31).
+   5. [x] Server tests: timer out and kicked seat, each duty.
+   6. [x] Check every other wait that can block the forced answer (5.24).
+      1. Result in "Other places checked" below: only the owed attack.
+   7. [x] Docs: the N-07 and N-08 use cases; wiki Server if needed.
+   8. [x] A failed forced answer restarts the timer; never stuck at zero.
+   9. [x] Random games: a forced answer exists at every step, as `Allowed` is checked.
+5. Decisions
+   1. The forced attack's target: the first option, as any choice (owner, 2026-12-15).
+6. Done when:
+   1. Timer out or a kicked seat with an owed attack: the attack goes.
+   2. The game never stands with no one able to move.
+7. Other places checked (2026-12-14, the code)
+   1. End turn is refused only by the owed attack.
+      1. R-ATK-03: `owedTargets` (`MustAttack`, `MustAttackOneOfCards`).
+      2. R-ATK-03: `MustAttacks` (`MustAttackDeck` is a part of it).
+      3. R-KRAMPUS-13: `randomAttackDue` (Q-31).
+   2. Pass is refused only by R-TURN-09: active player, open action phase.
+   3. So the only stuck priority: active player, open action phase, owed attack.
+   4. That attack is always allowed then.
+      1. Every duty checks `canAttack`: an attack left, the attack tax paid.
+      2. The attack checks the same two (R-TURN-07, R-ABIL-12).
+      3. A player who can't attack may end the turn ("if able").
+   5. Discard: `Count` is the hand minus the hand limit; never too big.
+   6. Choose: option 0 always works.
+      1. Fuzz checks a waiting player always has an allowed intent.
+      2. Offer of ¢ (ADR 041): option 0 declines; safe.
+      3. Start-of-game choices: each still choosing gets option 0 (20.22).
+   7. Order and throw: always one allowed intent.
+   8. Server waits outside the engine have their own timers.
+      1. Ban turn: `banTimeout` ends the turn.
+      2. Rollback vote: its own timer ends it.
+      3. Pause for a player who left: the kick vote (N-08).
+   9. Timer and kick share `forcedIntent`: one fix covers both.
+8. Fix (2026-12-15)
+   1. `forcedIntent`: Pass, End turn, then Attack, the first one allowed.
+   2. Attack is allowed there only while it is owed.
+      1. Otherwise the active player may end the turn.
+   3. The target question then takes option 0, as before.
+   4. A random attack (Q-31) needs no question: the game picks.
+   5. `timeUp`: no answer went, so `after` restarts the timer.
+   6. Bots: `botFallbacks` gets the attack as the forced answer now.
+   7. Tests in `internal/server/forced_test.go`.
+      1. Timer and kicked seat, each duty: the turn ends, the first target taken.
+      2. `TestTimerRestartsWithNoAnswer`: a new deadline.
+      3. `TestForcedAnswerEveryStep`: 9 random games, every set and challenge.
+   8. Without the fix, every new test fails; with it, all pass.
+   9. `TestBotsMustAttackFallback`: the forced answer is the attack now.
+   10. Docs: UC-06 6c, 6d; UC-07 2g; wiki Server.
+9. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.

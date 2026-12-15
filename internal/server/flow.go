@@ -169,11 +169,13 @@ func (r *Room) restartTimer() {
 // timeUp answers for a player whose response timer ran out (N-07): pass
 // or end the turn; a discard takes the first cards; a choice takes the
 // first option. Start-of-game choices open at once share the timer:
-// each player still choosing gets the answer (20.22).
+// each player still choosing gets the answer (20.22). When no answer
+// goes, the timer starts again, so it never stays at zero (19.255).
 func (r *Room) timeUp(gen int) {
 	if gen != r.timerGen || r.game == nil || r.game.Over || r.paused() || r.rbVote != nil {
 		return
 	}
+	answered := false
 	for _, p := range r.game.Prompt().Who() {
 		if r.game.Over || !slices.Contains(r.game.Prompt().Who(), p) {
 			continue
@@ -187,6 +189,10 @@ func (r *Room) timeUp(gen int) {
 			continue
 		}
 		r.after(events, true)
+		answered = true
+	}
+	if !answered {
+		r.after(nil, false)
 	}
 }
 
@@ -264,7 +270,10 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 // forcedIntent is the minimal answer for waiting player p, when the
 // player is out of time or kicked: pass or end the turn; a discard
 // takes the first cards; a choice takes the first option; an order
-// keeps the cards as they are; a throw throws (15.59).
+// keeps the cards as they are; a throw throws (15.59). A player who
+// owes an attack can neither pass nor end the turn (R-ATK-03,
+// R-KRAMPUS-13, R-TURN-09): they attack, and the target question
+// then takes its first option too (19.255).
 func (r *Room) forcedIntent(p engine.PlayerID) (engine.Intent, bool) {
 	w := r.game.PromptFor(p)
 	allowed := r.game.Allowed(p)
@@ -273,7 +282,7 @@ func (r *Room) forcedIntent(p engine.PlayerID) (engine.Intent, bool) {
 	}
 	switch w.Kind {
 	case engine.PromptPriority:
-		for _, kind := range []engine.IntentKind{engine.IntentPass, engine.IntentEndTurn} {
+		for _, kind := range []engine.IntentKind{engine.IntentPass, engine.IntentEndTurn, engine.IntentAttack} {
 			if i := slices.IndexFunc(allowed, func(x engine.Intent) bool { return x.Kind == kind }); i >= 0 {
 				return allowed[i], true
 			}
