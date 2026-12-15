@@ -7549,6 +7549,8 @@ Totals by system (244 items):
       2. `challenge_test.go`, `hub_test.go`: they wait for the list alone; safe.
 5. Done when:
    1. Both tests pass every run: 6 of 6 alone after the fix (2 of 4 failed before).
+6. Owner notes (2026-12-15)
+   1. Owner marks 19.245 solved.
 
 
 ### [x] 19.246 Turn banner pass test fails in a full e2e run
