@@ -20,6 +20,7 @@ const MONSTER_DECK = 2;
 // monster.
 interface Owed {
   mustAttack: number;
+  manualAttack: number;
   mustAttacks: number;
   mustAttackDeck: number;
   attackOpen: boolean;
@@ -31,7 +32,7 @@ async function owed(page: Page): Promise<Owed> {
     interface S {
       game: {
         view: {
-          turn: { must_attack?: number; must_attacks?: number; must_attack_deck?: number };
+          turn: { must_attack?: number; manual_attack?: number; must_attacks?: number; must_attack_deck?: number };
           attack?: unknown;
           monsters: { top?: { id: number } }[];
         };
@@ -40,6 +41,7 @@ async function owed(page: Page): Promise<Owed> {
     const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
     return {
       mustAttack: v?.turn.must_attack ?? 0,
+      manualAttack: v?.turn.manual_attack ?? 0,
       mustAttacks: v?.turn.must_attacks ?? 0,
       mustAttackDeck: v?.turn.must_attack_deck ?? 0,
       attackOpen: v?.attack !== undefined,
@@ -82,7 +84,8 @@ test('Monster Manual: the attack button is red and names the monster (18.35)', a
   await click(active, active.getByRole('group', { name: tr('board.monsters') }).getByLabel(cardName('fatty'), { exact: true }));
   // Wait for the exact state (5.16.10): Fatty owed, the ability resolved,
   // the turn back in its action step.
-  await settle(pages, click, async () => (await owed(active)).mustAttack === fatty && (await free(active)));
+  // Monster Manual's duty has its own field, first of all (Q-76).
+  await settle(pages, click, async () => (await owed(active)).manualAttack === fatty && (await free(active)));
   const button = turnAction(active, 'Attack');
   await expect(button).toHaveClass(/\bmust\b/);
   // The card names the monster and no count (Monster Manual gives no

@@ -256,6 +256,11 @@ export function forcedAttack(view: GameView): Forced | null {
     return null;
   }
   const { turn } = view;
+  // Monster Manual's monster comes before every other duty (Q-76).
+  const manual = turn.manual_attack ?? 0;
+  if (manual !== 0 && onTable(view, manual)) {
+    return { targets: [manual], deck: false, left: turn.must_attacks ?? 0, random: false };
+  }
   const named = [turn.must_attack ?? 0, ...(turn.must_attack_one_of ?? []), ...cardsOnTable(view, turn.must_attack_one_of_cards ?? [])];
   const targets = named.filter((id, i) => id !== 0 && named.indexOf(id) === i && onTable(view, id));
   const deck = (turn.must_attack_deck ?? 0) > 0;

@@ -458,6 +458,8 @@ export interface Turn {
   bonus_attacks_used?: number;
   bonus_purchases_used?: number;
   must_attack?: number;
+  // manual_attack: Monster Manual's monster, owed before any other (Q-76).
+  manual_attack?: number;
   must_attacks?: number;
   must_attack_deck?: number;
   // must_attack_one_of: the cards the active player owes an extra

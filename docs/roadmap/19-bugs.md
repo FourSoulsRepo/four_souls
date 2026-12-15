@@ -63,6 +63,7 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
 Totals by system (244 items):
 
@@ -8221,3 +8222,18 @@ Totals by system (244 items):
    5. [ ] Situation tests from the ruling, with a box in the discard.
 5. Done when:
    1. A copied "becomes a soul" never takes another card.
+
+### [ ] 19.257 Effect-icons e2e test times out once in webkit
+
+1. Goal: the Soul Heart effect-icon test passes every run in both browsers.
+2. Report (main session, 2026-12-15, gate for 3.11 Q-76)
+   1. Full `make e2e`: `effect-icons.spec.ts:149` failed in webkit only.
+   2. It waited 150 s for `.own-character .card.hl-aim` after Soul Heart was clicked.
+   3. The page snapshot shows the hand without Soul Heart: the play started.
+   4. Seed 3141168545, from the title: the same deal passed in chromium that run.
+   5. Alone, webkit, `--repeat-each=3`: 15 of 15 passed.
+   6. Evidence: `.cache/gate-evidence/3.11-q76/` (not tracked).
+3. Cause: not found yet; a timing race under a full run's load is likely.
+4. Tasks:
+   1. Find what the aim highlight waits on after the click.
+   2. Wait for the exact state (5.16.10), not the highlight's timing.
