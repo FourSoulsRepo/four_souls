@@ -8061,7 +8061,7 @@ Totals by system (243 items):
       2. A field on each update cannot be missed or arrive late.
       3. The `table` message was not reused: it sends the app to the table screen.
    6. e2e helper `seen` (`turn.ts`) reads the game seat the same way.
-   7. Docs: ADR 006 item 4.7; ADR 040 item 3.7; UC-37 6a; UC-53 6b.
+   7. Docs: ADR 006 item 4.7; ADR 040 item 3.7; UC-37 6a; UC-54 6b.
    8. Wiki: Client (`seatOf`), Server (setup).
 7. Other places checked (5.24, 5.26)
    1. Client, all through `seatOf` or `viewerOf`:

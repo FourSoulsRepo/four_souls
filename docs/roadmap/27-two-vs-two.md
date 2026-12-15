@@ -158,7 +158,7 @@ Order: 27.1 to 27.6.
    3. Lobby: seats in Team A and Team B groups; the host's swap buttons.
    4. Lobby list shows the mode.
    5. English and Russian texts; `make i18n`.
-   6. Use case UC-53 "Play 2 vs 2" (UC-52 went to 18.39); row in `docs/use-cases/INDEX.md`.
+   6. Use case UC-54 "Play 2 vs 2" (UC-52 went to 18.39, UC-53 to step 28); row in `docs/use-cases/INDEX.md`.
 3. Done when:
    1. e2e: create a 2 vs 2 table, swap a bot into team A, start.
    2. Screenshots of the host screen and the lobby.
@@ -195,7 +195,7 @@ Order: 27.1 to 27.6.
       1. `screen-host-teams.png`, `screen-host-teams-detailed.png`.
       2. `screen-table-teams-host.png`, `screen-table-teams-swapped.png`.
       3. `screen-table-teams-guest.png`.
-   12. Docs: UC-53; UC-03 (1d, 4f); UC-37 (5a); wiki `Client.md`; ADR 040 8.1.
+   12. Docs: UC-54; UC-03 (1d, 4f); UC-37 (5a); wiki `Client.md`; ADR 040 8.1.
 
 ### [x] 27.6 Client: table, end screen, records
 
@@ -252,6 +252,6 @@ Order: 27.1 to 27.6.
        1. `screen-game-teams.png`: the table with the tags.
        2. `screen-game-over-teams.png`: "You win with Bot 1 (Standard)!"
        3. `screen-game-over-teams-other.png`: "Team B wins: …".
-   11. Docs: UC-53 Implemented, steps 8 to 10.
+   11. Docs: UC-54 Implemented, steps 8 to 10.
        1. Wiki: `Playing-with-bots.md` (2 vs 2), its `Home.md` line.
        2. Wiki: `Client.md`, `Frontend-tests.md`.

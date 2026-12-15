@@ -1,4 +1,4 @@
-// 2 vs 2 on the host screen and at the table (27.5, ADR 040, UC-53):
+// 2 vs 2 on the host screen and at the table (27.5, ADR 040, UC-54):
 // the play mode select offers two turn orders, locks the seats at 4,
 // and the table shows Team A and Team B. The host moves a seat into
 // Team A; a guest sees the teams with no buttons. Against the real Go
@@ -38,7 +38,7 @@ function moveButtons(page: Page): Locator {
   return page.getByRole('button', { name: trRe('lobby.teams.move_label') });
 }
 
-// Use case "Play 2 vs 2" (UC-53), steps 1 to 6.
+// Use case "Play 2 vs 2" (UC-54), steps 1 to 6.
 test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async ({ browser }) => {
   test.setTimeout(60_000);
   const ann = await (await browser.newContext()).newPage();
@@ -172,7 +172,7 @@ async function end(page: Page, winners: number[]): Promise<void> {
 }
 
 // The table marks each player's team, and the end screen names the
-// winning team (27.6, ADR 040, items 8.3 and 8.4; UC-53 steps 8 to 10).
+// winning team (27.6, ADR 040, items 8.3 and 8.4; UC-54 steps 8 to 10).
 // Host and three bots in A B A B, where no human moves (19.254).
 test('the table marks the teams and the end screen names the winning team', async ({ browser }) => {
   test.setTimeout(90_000);

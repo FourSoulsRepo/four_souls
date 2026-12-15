@@ -48,7 +48,7 @@
   * Kept in the app settings; the password is never kept (N-14).
   * The deck ratios box too (UC-20).
   * The game mode, challenge and difficulty too (UC-41).
-  * The 2 vs 2 modes too (UC-53).
+  * The 2 vs 2 modes too (UC-54).
 * **1e. On a dedicated server:** the player creates the game there (UC-19).
 * **4d. A friend creates on the host's app:** refused with `not_host` (N-17).
   * The friend's app offers no "Create a game" there.
@@ -68,7 +68,7 @@
 * **4f. 2 vs 2 (ADR 040):** the options name the turn order, `aabb` or `abab`.
   * Exactly 4 seats and no challenge; else refused with `bad_setup`.
   * The game list and the table name the mode.
-  * The host screen picks it in "Game mode"; teams in the lobby (UC-53).
+  * The host screen picks it in "Game mode"; teams in the lobby (UC-54).
 
 ## Postconditions
 

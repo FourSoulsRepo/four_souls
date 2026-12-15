@@ -1,4 +1,4 @@
-# UC-53: Play 2 vs 2
+# UC-54: Play 2 vs 2
 
 **Module:** `frontend`, `internal/settings`, `internal/server`, `bindings/records`
 **Status:** Implemented
