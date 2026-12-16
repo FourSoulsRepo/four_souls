@@ -8866,6 +8866,10 @@ Totals by system (265 items):
    1. `make test`: exit 0.
    2. `make lint`: exit 0 (a first run caught a shadowed `err` in the bot test).
    3. `make frontend e2e`: exit 0; 752 passed, 26 skipped.
+11. Saved games (main session, 2026-12-16)
+   1. `StateMeaning` raised to 4: Bum-Bo!'s levels moved to level counters.
+   2. A game kept over a server restart from before ends instead of going on wrong.
+
 
 ### [ ] 19.271 A declared purchase goes on after its buyer dies
 
