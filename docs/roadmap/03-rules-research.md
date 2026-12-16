@@ -237,6 +237,11 @@ Ideas: R-01 – R-07.
       1. 18 new test files; 11 existing tests named.
       2. No row left without a test; row 33 is tested in part.
       3. Bugs: 19.258 and 19.259 fixed; 19.260 (Boss Rush! order) logged, not fixed.
+   13. Batch 2 (rows 35–57) done: 18 rows.
+      1. 12 new test files, 2 new Go tests; 4 existing tests named.
+      2. Bugs fixed: 19.261, 19.262, 19.263, 19.264.
+      3. Row 55: bug 19.265 ("as" uses the stack) logged, not fixed; no test.
+      4. Row 50: Joker fixed; triggers wait for 3.12.
 
 ### [ ] 3.12 Trigger targets chosen on the stack
 

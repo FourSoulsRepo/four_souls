@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260 | 38 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265 | 43 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (247 items):
+Totals by system (252 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 61 |
+| Engine    | A, B, T, U, W, AA | 66 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
 | Server    | H, N, AD, AE | 9 |
@@ -8391,3 +8391,140 @@ Totals by system (247 items):
 5. Not fixed in 3.11 batch 1: a new prompt, keys and every Boss Rush test change.
    1. Reported to the main session; waits for the owner.
 
+
+### [ ] 19.261 Blank Card's copy keeps the loot's targets
+
+1. Goal: a copied loot gets new targets and choices (R-MECH-09).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `blank_card/the-copy-gets-new-targets` failed.
+   2. Isaac uses Blank Card, then plays Bomb! on Cain.
+   3. No question asks the copy's target; both hit Cain.
+   4. The ruling: a copy gets new targets (S-DCR row 38, Sevenut).
+3. Cause (the code)
+   1. `finishActivation` pushes the copy with the loot's `Chosen` and `Mode`.
+4. Tasks:
+   1. [x] The copy asks its own mode and targets, with no cancel.
+   2. [x] Check every loot copy (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. The copy of Bomb! may hit another player.
+6. Fix (2026-12-16)
+   1. `Activation.Copy`: `startCopy` asks the copy's mode and targets after the loot is pushed.
+   2. Nothing is paid; no cancel option; no valid target means no copy (R-ABIL-40).
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Only Blank Card copies a loot on the stack (`CopyNextLoot`).
+   2. ? Card copies a ↷ ability and picks its targets as it is played already.
+8. Tests
+   1. `blank_card/the-copy-gets-new-targets`; without the fix it fails.
+   2. `viii_justice/a-copy-counts-as-it-went-on-the-stack` now answers the copy's target too.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.262 Cancelling everything stops a death penalty
+
+1. Goal: a death penalty is paid even if the stack is cancelled (R-DEATH-14).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `TestRulingPenaltyIsNotCancelled` failed.
+   2. Isaac dies with Greed's Gullet; its trigger waits above his penalty.
+   3. Cain plays O. The Fool: Isaac keeps his 1¢ and the Gullet.
+   4. The ruling: penalties don't use the stack (S-DCR row 45, Yuggy).
+3. Cause (the code)
+   1. The penalty waits on the stack as `StackPenalty` (R-DEATH-13).
+   2. `CancelStackItem` removes it like any item.
+4. Tasks:
+   1. [x] A cancelled penalty item is paid at once.
+   2. [x] Check every path that cancels stack items (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. O. The Fool cancels the Gullet's trigger, not the penalty.
+6. Fix (2026-12-16)
+   1. `CancelStackItem`: a `StackPenalty` is paid, not cancelled.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Every cancel goes through `CancelStackItem`: `EndTurnNow` (O. The Fool, Mom's Hand, Pitfall, Steven, Cursed Eye), Gnawed Leaf, cancel-a-loot.
+   2. `endAttack` drops only attack items; Blank Card's copy drops only its loot.
+8. Tests
+   1. `TestRulingPenaltyIsNotCancelled` (`cards/b2/interactions_test.go`); without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.263 Joker asks for the player as it resolves
+
+1. Goal: Joker's player is chosen as it goes on the stack (R-ABIL-04, R-ABIL-05).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `joker/the-chosen-player-may-respond` failed.
+   2. Joker has no target; it asks "whose hand" on resolution.
+   3. The ruling: the player is chosen on play and may respond (S-DCR row 50, Yuggy).
+3. Cause (the code)
+   1. `joker.go` asks the player with `pickAnotherPlayer` inside its effect.
+4. Tasks:
+   1. [x] The player is a target: `Choose(TargetOtherPlayer)`.
+   2. [x] Check every loot and activated ability that asks a target on resolution (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Joker on the stack names its player; that player may respond.
+6. Fix (2026-12-16)
+   1. Joker's player is a target; only the stolen card is asked on resolution.
+   2. Its `Takes` is gone: the target names the victim (`TestTakes` updated).
+   3. `pickAnotherPlayer` (`cards/g2/common.go`) had no other user; removed.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Every loot card with a question: only Joker asked a first-sentence player late.
+   2. XV. The Devil's steal is its second sentence: on resolution (R-ABIL-05).
+   3. Player-picking helpers (`DamageAPlayer`, `PickAPlayer`, `KillAPlayer`, `GiveThisAway`): triggers (3.12) or roll results.
+8. Tests
+   1. `joker/the-chosen-player-may-respond`; without the fix it fails.
+   2. The two old Joker files pass unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.264 An active player dead in the start phase still loots
+
+1. Goal: an active player dead before the loot step skips it (R-DEATH-16).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `interactions/bomb-the-curse-death-skips-the-loot-step` failed.
+   2. Isaac dies to Bomb! in his start phase; The Curse's trigger still resolves.
+   3. Then Isaac loots 1 in his loot step.
+   4. The ruling: straight to the end phase; no loot step (S-DCR row 57, Yuggy).
+3. Cause (the code)
+   1. `windowClosed` goes from the start window to the loot step.
+   2. It reads `Turn.DeathEnd` only in the action phase.
+4. Tasks:
+   1. [x] A start or loot window with `DeathEnd` goes to the end phase.
+   2. [x] Tests from the ruling.
+5. Done when:
+   1. Isaac dead in his start phase draws no loot.
+6. Fix (2026-12-16)
+   1. `windowClosed`: the start and loot windows go to the end phase after the active player's death.
+7. Tests
+   1. `interactions/bomb-the-curse-death-skips-the-loot-step`; without the fix it fails.
+8. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.265 "As" abilities go on the stack
+
+1. Goal: "as each turn starts/ends" is a replacement: no stack, no response (R-ABIL-30).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. A draft test for S-DCR row 55 (Yuggy) failed.
+   2. As the Capricious's turn starts, Glitch's ability resolves from the stack.
+   3. Players get priority before it; the ruling gives them none.
+3. Cause (the code)
+   1. Glitch's two "as" abilities are `Triggered` (`cards/r/glitch.go`).
+   2. Trick/Treat's "As each turn starts, you may flip this" too (`cards/challenge/trick_or_treat.go`).
+   3. The engine has no kind for an "as" that asks a question off the stack.
+4. Tasks:
+   1. [ ] An "as" ability kind: done in the turn step, before the triggers.
+   2. [ ] Glitch and Trick/Treat use it.
+   3. [ ] Tests from the ruling.
+5. Not fixed in 3.11 batch 2: a new ability kind in the turn steps.
+   1. Reported to the main session; waits for the owner.
