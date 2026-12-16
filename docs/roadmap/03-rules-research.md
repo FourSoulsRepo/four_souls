@@ -252,6 +252,18 @@ Ideas: R-01 – R-07.
       2. Bug fixed: 19.268 (a room step window with no trigger).
       3. Rows 124 and 130: no test; the cards are not in the game.
       4. Row 93: Lemegeton's target on the stack waits for 3.12.
+   16. Batch 5 (rows 138–173) done: 19 rows.
+      1. 14 new test files, 3 new Go tests; 4 rows name existing tests.
+      2. Bugs fixed: 19.271 (purchase after death), 19.272 (death steps cancelled).
+      3. Also 19.273 (attack cancel targets you), 19.274 (Punching Bag as a room).
+      4. Row 151: no Team Up card in the game; Sisters Vis tests the rule.
+   17. Left for 3.11 after batch 5 (2026-12-16)
+      1. Row 33: Boss Rush! order waits for bug 19.260.
+      2. Row 55: "as" abilities wait for bug 19.265.
+      3. Row 74: counter kinds wait for bug 19.270.
+      4. Rows 50, 93: trigger targets on the stack wait for 3.12.
+      5. Rows 6, 26, 34, 52, 65, 67 still say "fix in 3.11".
+      6. Their tests exist (items 1–7); the rows don't name them yet.
 
 ### [ ] 3.12 Trigger targets chosen on the stack
 

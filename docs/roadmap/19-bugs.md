@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270 | 47 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274 | 51 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
@@ -65,15 +65,15 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (257 items):
+Totals by system (264 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 70 |
+| Engine    | A, B, T, U, W, AA | 75 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 60 |
+| Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
-| e2e       | I, J    | 86    |
+| e2e       | I, J    | 87    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -8687,3 +8687,127 @@ Totals by system (257 items):
    5. [ ] A gold counter removed this way ends Golden Trinket's link to that item.
 5. Done when:
    1. Every "counter" text counts every kind; named kinds count only themselves.
+
+### [ ] 19.271 A declared purchase goes on after its buyer dies
+
+1. Goal: the active player's death stops their declared purchase (R-DEATH-12).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `bomb/kills-the-buyer-before-the-item-is-chosen` failed.
+   2. Isaac (1 HP left) declared a purchase; Cain's Bomb! kills him in response.
+   3. The game then asks for a shop item: the purchase is still on.
+   4. The ruling: the purchase does not go through (S-DCR rows 138 and 157, Yuggy).
+3. Cause (the code)
+   1. `playerDeath` ends the active player's attack, not the purchase.
+   2. `Purchase.On` stays set; a later action phase asks for the item.
+4. Tasks:
+   1. [x] The active player's death clears the declared purchase.
+   2. [x] Check every way a turn ends early (5.24).
+5. Done when:
+   1. A buyer killed in response gets no item; the turn goes to its end phase.
+6. Fix (2026-12-16)
+   1. `playerDeath`: the active player's death also clears `Purchase`.
+7. Places checked (2026-12-16, the code)
+   1. `EndTurnNow` (O. The Fool, Pitfall!) clears it already.
+   2. A death ward (`useDeathWard`) ends the turn through `EndTurnNow`.
+   3. The attack and end declarations stopped already (R-DEATH-12).
+8. Tests
+   1. `bomb/kills-the-buyer-before-the-item-is-chosen` (`cards/b2`); without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.272 Cancelling everything stops a monster's rewards and soul
+
+1. Goal: a monster's death steps can't be cancelled (R-DEATH-10).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `TestRulingTheFoolCannotStopTheRewards` (`cards/b2/interactions_test.go`) failed.
+   2. Isaac kills Chub; The Midas Touch's trigger waits above its rewards step.
+   3. Cain plays O. The Fool: Isaac gains neither Chub's 7¢ nor its soul.
+   4. The ruling: rewards and death steps don't use the stack (S-DCR row 139, Yuggy).
+3. Cause (the code)
+   1. A death step waits on the stack under triggers (`StackDeathStep`).
+   2. `CancelStackItem` removes it like any other item.
+   3. The death penalty had the same fault; 19.262 fixed only `StackPenalty`.
+4. Tasks:
+   1. [x] A cancel runs a waiting death step instead of removing it.
+   2. [x] Check every way a stack item is cancelled (5.24).
+5. Done when:
+   1. O. The Fool above a rewards step: the rewards and soul still come.
+6. Fix (2026-12-16)
+   1. `CancelStackItem`: a `StackDeathStep` runs (`deathStep`), as a penalty pays.
+7. Places checked (2026-12-16, the code)
+   1. `EndTurnNow` is the only cancel that reaches a death step.
+   2. Damage prevention, death prevention, Dead Weight and loot cancels pick their own kinds.
+   3. Not covered: a roll reward (a dice roll on the stack) is still cancelled.
+8. Tests
+   1. `TestRulingTheFoolCannotStopTheRewards` (`cards/b2/interactions_test.go`); without the fix it fails.
+   2. `pitfall/a-killed-boss-still-gives-its-soul` (`cards/r`) passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.273 A loot that cancels your attack does not target you
+
+1. Goal: cancelling a player's attack targets that player (S-DCR row 166).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `interactions/emergency-contact-gnawed-leaf` (`cards/r`) failed.
+   2. Cain plays Emergency Contact on Isaac's attack.
+   3. Isaac's Gnawed Leaf does not trigger; the attack is cancelled.
+   4. The ruling: "your attack would count as 'you' being targeted" (Yuggy, Mega Bean).
+3. Cause (the code)
+   1. Gnawed Leaf looks only at a stack item's chosen targets.
+   2. The attack a loot acts on is no chosen target (`Ability.Attack`).
+4. Tasks:
+   1. [x] One engine helper: does a stack item target a player (`Game.TargetsPlayer`).
+   2. [x] Every "targets you" card uses it (5.24).
+5. Done when:
+   1. Gnawed Leaf may cancel Emergency Contact played on its owner's attack.
+6. Fix (2026-12-16)
+   1. `TargetsPlayer`: chosen targets, or the attack its ability or mode acts on.
+   2. An attack is the active player's (R-ATK-01).
+   3. Gnawed Leaf uses it.
+7. Cards checked (2026-12-16, the code)
+   1. Gnawed Leaf: "targets you or something you control"; fixed.
+   2. I Can't Believe It's Not Butter Bean: items and dice rolls only; no player.
+   3. Attack cancels: Emergency Contact (loot); IBS, The Bible, Lord of the Pit are items.
+   4. Mega Bean is not in the game.
+8. Tests
+   1. `interactions/emergency-contact-gnawed-leaf` (`cards/r`); without the fix it fails.
+   2. `gnawed_leaf/cancels-the-first-loot-aimed-at-isaac` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.274 An attackable item in a room slot can be attacked
+
+1. Goal: "this item can be attacked" works only while the card is an item (S-DCR row 169).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `punching_bag/in-a-room-slot-it-cannot-be-attacked` (`cards/r`) failed.
+   2. Punching Bag in a room slot is offered as an attack target.
+   3. The ruling: in a room slot it is no item, so it can't be attacked (Yuggy).
+   4. No card in our sets puts a treasure in a room slot; only a situation setup can.
+3. Cause (the code)
+   1. `attackTargets` offers any room whose card is `Attackable`.
+   2. It does not check that the card is a room card (Gus).
+4. Tasks:
+   1. [x] A room is offered only if it is a room card.
+   2. [x] Check every place that reads `Attackable` (5.24).
+5. Done when:
+   1. A Punching Bag in a room slot is no attack target; Gus still is.
+6. Fix (2026-12-16)
+   1. `attackTargets`: a room's top card must be a room card.
+7. Places checked (2026-12-16, the code)
+   1. Items: `attackTargets` checks the item role already.
+   2. A destroyed one's reward (`zones.go`, 19.267) checks the item role too.
+   3. Rooms: `attackTargets`; fixed.
+   4. Familiars are not in the game.
+8. Tests
+   1. `punching_bag/in-a-room-slot-it-cannot-be-attacked` (`cards/r`); without the fix it fails.
+   2. `gus/cain-helps-kill-it` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
