@@ -247,6 +247,11 @@ Ideas: R-01 – R-07.
       2. Bugs fixed: 19.266 (a gained -Guppy-), 19.267 (Punching Bag destroyed).
       3. Rows 86 and 91: no test, a word's meaning and public information.
       4. Row 74 differs from the owner's answer in 18.15; no test; waits for the owner.
+   15. Batch 4 (rows 93–133) done: 24 rows.
+      1. 17 new test files, 2 new Go tests; 9 rows name existing tests.
+      2. Bug fixed: 19.268 (a room step window with no trigger).
+      3. Rows 124 and 130: no test; the cards are not in the game.
+      4. Row 93: Lemegeton's target on the stack waits for 3.12.
 
 ### [ ] 3.12 Trigger targets chosen on the stack
 

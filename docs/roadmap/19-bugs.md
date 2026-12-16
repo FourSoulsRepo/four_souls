@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267 | 45 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268 | 46 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (254 items):
+Totals by system (255 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 68 |
+| Engine    | A, B, T, U, W, AA | 69 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
 | Server    | H, N, AD, AE | 9 |
@@ -8596,6 +8596,43 @@ Totals by system (254 items):
 8. Tests
    1. `punching_bag/destroyed-outside-an-attack-pays-the-active-player`; without the fix it fails.
    2. `punching_bag/killed-gives-the-attacker-5-cents` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.268 A new room with no "enters play" ability still opens a window
+
+1. Goal: the room step gives priority only for a new room's triggers (R-TURN-11, R-TURN-17).
+2. Report (found in 3.11 batch 4, 2026-12-16)
+   1. Test `TestRulingNoPriorityAfterTheRoomStep` (`cards/r/interactions_test.go`) failed.
+   2. Isaac killed the Fly and replaces Blessing Of Greed; Laser Eye! comes in.
+   3. Laser Eye! has no "enters play" ability, yet Isaac gets priority in the room step.
+   4. So he could still use his loot play after the room changed.
+   5. The rulings: no priority after the room step (S-DCR row 104).
+   6. Only a room's trigger gives a response (S-DCR rows 56 and 90, Yuggy).
+3. Cause (the code)
+   1. `advanceFrom(StepRoom)` opens a window whenever a room was replaced.
+   2. It does not look at whether anything went on the stack.
+4. Tasks:
+   1. [x] Open the window only with the new room's triggers on the stack.
+   2. [x] Check every step from the hand size step on (5.24).
+   3. [x] Tests from the rulings.
+5. Done when:
+   1. A new Laser Eye! gives nobody priority; a new Dice Room's trigger still does.
+6. Fix (2026-12-16)
+   1. `advanceFrom(StepRoom)`: a window only with something on the stack or waiting to go on it.
+   2. Otherwise the turn goes on to the cleanup step.
+7. Steps and helpers checked (2026-12-16, the code)
+   1. `StepHandSize` goes straight to the room step; no window.
+   2. `StepRoom`: the room question (`askRoomStep`), then this window; fixed.
+   3. Challenges: `coopRooms` replaces rooms through the same window; fixed with it.
+   4. `StepCleanup`: heals and passes the turn; no window.
+   5. A room's own "enters play" trigger (Dice Room) still gets the window.
+8. Tests
+   1. `TestRulingNoPriorityAfterTheRoomStep`; without the fix it fails.
+   2. `TestRulingDiceRoomTriggerPassesPriority` passes unchanged.
 9. Checks (2026-12-16)
    1. `make test`: exit 0.
    2. `make lint`: exit 0.
