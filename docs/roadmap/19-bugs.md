@@ -33,10 +33,10 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268 | 46 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270 | 47 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
-| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
+| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
@@ -65,13 +65,13 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (255 items):
+Totals by system (257 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 69 |
+| Engine    | A, B, T, U, W, AA | 70 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 59 |
+| Client    | D–G, O, P, S, V, Y, AC | 60 |
 | Server    | H, N, AD, AE | 9 |
 | e2e       | I, J    | 86    |
 | Release   | K       | 6     |
@@ -8390,7 +8390,10 @@ Totals by system (255 items):
    3. [ ] Boss Rush situation files answer the new question.
 5. Not fixed in 3.11 batch 1: a new prompt, keys and every Boss Rush test change.
    1. Reported to the main session; waits for the owner.
-
+6. Owner decision (2026-12-16): fix it now.
+   1. First an order question, as "put them in any order": which boss goes on top.
+   2. Then a slot for each boss, as now.
+   3. Use the existing order question (`Question.Order`); no new prompt kind.
 
 ### [ ] 19.261 Blank Card's copy keeps the loot's targets
 
@@ -8528,7 +8531,10 @@ Totals by system (255 items):
    3. [ ] Tests from the ruling.
 5. Not fixed in 3.11 batch 2: a new ability kind in the turn steps.
    1. Reported to the main session; waits for the owner.
-
+6. Owner decision (2026-12-16): fix it now.
+   1. "As …" happens at once: no stack, no priority, no response (S-DCR row 55).
+   2. Its question is still asked, in the turn step, before that step's triggers.
+   3. Every "as" ability of every set uses the new kind (5.24).
 
 ### [ ] 19.266 A gained -Guppy- does not count for Soul of Guppy
 
@@ -8637,3 +8643,47 @@ Totals by system (255 items):
    1. `make test`: exit 0.
    2. `make lint`: exit 0.
    3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.269 A soul worth 0 is drawn as a filled crystal
+
+1. Goal: a soul worth 0 is visible, and shows it counts nothing.
+2. Report (found in 19.256, 2026-12-15)
+   1. Placebo copies Pandora's Box and rolls 6: Placebo is a soul worth 0.
+   2. The soul total shows 0; the player area shows one filled crystal.
+3. Cause (the code)
+   1. The view leaves out a soul worth 0 (`omitempty`).
+   2. `soulCards` (`frontend/src/table.ts`) reads a missing worth as 1.
+   3. Old records have no worth; they must still count 1.
+4. Owner decision (2026-12-16)
+   1. Draw one more crystal for it, grey and empty.
+   2. It stays visible and can be picked.
+   3. Why: "destroy a soul" may pick the 0 soul and keep a valuable one.
+5. Tasks:
+   1. [ ] A view field that tells worth 0 apart from no worth; only added (records).
+   2. [ ] The grey crystal; it never counts toward the win.
+   3. [ ] Check every place that draws or counts soul crystals (5.26).
+   4. [ ] Vitest and e2e; before and after screenshots.
+6. Done when:
+   1. A 0 soul shows as a grey crystal; old records look the same as before.
+
+### [ ] 19.270 "Counters" counts only general counters
+
+1. Goal: "counter" in a card text means any kind of counter (S-DCR row 74).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Sevenut: "Counter" refers to all counter types.
+   2. The engine counts only general counters: 29 places read `CountersOf("")`.
+   3. Tech X with 2 general and 1 gold counter can't pay "Remove 3 counters".
+3. Owner decision (2026-12-16): follow Sevenut.
+   1. "Counter(s)" in a text: any kind, gold too.
+   2. A named kind ("gold counter", "level"): only that kind.
+   3. Reverses 18.15 owner answer 5.1 (Tech X).
+   4. Bum-Bo! stays: its levels are a named kind (R-MECH-41, row 62).
+   5. Mixed kinds to remove: the paying player picks which (main session default).
+4. Tasks:
+   1. [ ] One engine helper for "any counter"; every card text checked (5.24).
+   2. [ ] Removing from mixed kinds asks the player which.
+   3. [ ] R-MECH-12 says so; row 74 and 18.15 point here.
+   4. [ ] Test `golden_trinket/a-gold-counter-pays-no-tech-x-cost` follows the ruling.
+   5. [ ] A gold counter removed this way ends Golden Trinket's link to that item.
+5. Done when:
+   1. Every "counter" text counts every kind; named kinds count only themselves.
