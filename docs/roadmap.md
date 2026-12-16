@@ -69,6 +69,7 @@ Step 29 added (owner, 2026-12-15): Russian card texts (LO-10).
 Item 3.9 added (owner, 2026-12-15): Discord rules corrections, on the step 29 branch.
 Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then tests.
 Item 3.12 added (owner, 2026-12-15): trigger targets on the stack (ADR 042, Proposed).
+Step 29 branch merged into `main` (owner, 2026-12-16): items 3.9–3.11 and step 19 fixes; step 29 itself not started.
 
 ---
 
