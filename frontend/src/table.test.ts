@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Role, type CardView, type PlayerView } from './protocol';
-import { seatPositions, soulCards, soulSlots } from './table';
+import { seatPositions, soulCards, soulSlots, zeroSouls } from './table';
 
 describe('seatPositions', () => {
   it('puts the viewer at the bottom and the other player on top', () => {
@@ -81,5 +81,29 @@ describe('soulCards', () => {
 
   it('has none without souls', () => {
     expect(soulCards(player(card(1, Role.character), []))).toEqual([]);
+  });
+
+  // Owner decision 19.269: a soul worth 0 never counts toward the win.
+  it('gives a soul worth 0 no filled crystal', () => {
+    const p = player(card(1, Role.character), [card(2, Role.soul, 1), { ...card(3, Role.soul), zero_souls: true }]);
+    expect(ids(soulCards(p))).toEqual([2]);
+  });
+});
+
+describe('zeroSouls', () => {
+  const card = (id: number, role: number, souls?: number): CardView => ({ id, card: `c${String(id)}`, role, charged: false, souls });
+  const player = (character: CardView, inPlay: CardView[]) => ({ id: 0, character, in_play: inPlay }) as unknown as PlayerView;
+
+  // Owner decision 19.269: a soul worth 0 is one more crystal, grey and empty.
+  it('lists each soul worth 0', () => {
+    const zero = { ...card(3, Role.soul), zero_souls: true };
+    expect(zeroSouls(player(card(1, Role.character), [card(2, Role.soul, 1), zero, card(4, Role.item)]))).toEqual([zero]);
+  });
+
+  // An old view has no zero_souls; its soul still counts 1 (records play forever).
+  it('lists none in an old view without the field', () => {
+    const p = player(card(1, Role.character), [card(2, Role.soul)]);
+    expect(zeroSouls(p)).toEqual([]);
+    expect(soulCards(p).map((c) => c.id)).toEqual([2]);
   });
 });

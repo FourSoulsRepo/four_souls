@@ -41,6 +41,9 @@ func appendCard(b []byte, c engine.CardView) []byte {
 		b = append(b, `,"souls":`...)
 		b = strconv.AppendInt(b, int64(c.Souls), 10)
 	}
+	if c.ZeroSouls {
+		b = append(b, `,"zero_souls":true`...)
+	}
 	if len(c.Dice) > 0 {
 		b = appendMarshaled(b, `,"dice":`, c.Dice)
 	}

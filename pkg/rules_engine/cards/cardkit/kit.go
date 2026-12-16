@@ -441,32 +441,64 @@ func ForcedDiscard(n int) func(c *engine.Ctx, a []int) {
 // DamageAnything is "deal n damage to a monster or player", picked on
 // resolution.
 func DamageAnything(n int) engine.Effect {
-	targets := func(g *engine.Game) []engine.Target {
-		var out []engine.Target
-		for _, id := range MonstersInPlay(g) {
-			out = append(out, engine.Target{Object: id})
-		}
-		for _, p := range LivingPlayers(g, engine.NoPlayer) {
-			out = append(out, engine.Target{Player: p, IsPlayer: true})
-		}
-		return out
-	}
 	return engine.Ask(func(c *engine.Ctx, a []int) {
 		if a[0] >= 0 {
-			c.G.DealDamageTo(targets(c.G)[a[0]], n, c.Controller, c.Source)
+			c.G.DealDamageTo(damageTargets(c.G)[a[0]], n, c.Controller, c.Source)
 		}
-	}, engine.Question{Text: AskDamageTo, Options: func(c *engine.Ctx, _ []int) []engine.Msg {
-		var out []engine.Msg
-		for _, t := range targets(c.G) {
-			if t.IsPlayer {
-				out = append(out, PlayerLabel(c.G, t.Player))
-			} else {
-				out = append(out, engine.CardOption(c.G.Object(t.Object).Card))
-			}
-		}
-		return out
-	}})
+	}, damageTargetQuestion)
 }
+
+// DamageDivided is "deal n damage divided as they choose to any number
+// of monsters or players": a target for each point, then one instance
+// per target, in the order first picked (S-DCR #79, Q-69).
+func DamageDivided(n int) engine.Effect {
+	questions := make([]engine.Question, n)
+	for i := range questions {
+		questions[i] = damageTargetQuestion
+	}
+	return engine.Ask(func(c *engine.Ctx, a []int) {
+		targets := damageTargets(c.G)
+		var order []engine.Target
+		amount := map[engine.Target]int{}
+		for _, i := range a {
+			if i < 0 || i >= len(targets) {
+				continue
+			}
+			t := targets[i]
+			if amount[t] == 0 {
+				order = append(order, t)
+			}
+			amount[t]++
+		}
+		for _, t := range order {
+			c.G.DealDamageTo(t, amount[t], c.Controller, c.Source)
+		}
+	}, questions...)
+}
+
+// damageTargets are the monsters in play and the living players.
+func damageTargets(g *engine.Game) []engine.Target {
+	var out []engine.Target
+	for _, id := range MonstersInPlay(g) {
+		out = append(out, engine.Target{Object: id})
+	}
+	for _, p := range LivingPlayers(g, engine.NoPlayer) {
+		out = append(out, engine.Target{Player: p, IsPlayer: true})
+	}
+	return out
+}
+
+var damageTargetQuestion = engine.Question{Text: AskDamageTo, Options: func(c *engine.Ctx, _ []int) []engine.Msg {
+	var out []engine.Msg
+	for _, t := range damageTargets(c.G) {
+		if t.IsPlayer {
+			out = append(out, PlayerLabel(c.G, t.Player))
+		} else {
+			out = append(out, engine.CardOption(c.G.Object(t.Object).Card))
+		}
+	}
+	return out
+}}
 
 // AttackRollOnThis triggers when the attacking player's attack roll
 // against this monster resolves as n.
@@ -524,11 +556,12 @@ func EachMonsterGains(stat engine.Stat) engine.Effect {
 	})
 }
 
-// GuppyItems counts the Guppy items p controls.
+// GuppyItems counts the Guppy items p controls; a gained -Guppy-
+// counts too (S-DCR #58).
 func GuppyItems(g *engine.Game, p engine.PlayerID) int {
 	n := 0
 	for _, id := range g.Players[p].InPlay {
-		if g.Object(id).Role == engine.RoleItem && g.Def(id).Guppy {
+		if g.Object(id).Role == engine.RoleItem && g.Guppy(id) {
 			n++
 		}
 	}
@@ -667,3 +700,29 @@ var DiscardTarget = engine.EffectFunc(func(c *engine.Ctx) {
 	c.G.DiscardMonster(id)
 	c.G.RefillSlots()
 })
+
+// PassDamage is "damage dealt to this (or this deals) is also dealt to a
+// player": the same damage, combat if it was combat, from the same
+// dealer (S-DCR #145, Q-68). match picks the damage; to names the player.
+// It is two triggers, one for combat damage and one for the rest; only
+// one fires for a hit.
+func PassDamage(text string, match func(g *engine.Game, self engine.ObjectID, e engine.Event) bool, to func(c *engine.Ctx) engine.PlayerID) []engine.Ability {
+	ability := func(combat bool) engine.Ability {
+		return engine.Ability{
+			Kind: engine.Triggered,
+			Text: text,
+			Trigger: engine.Trigger{On: engine.EvDamaged, Match: func(g *engine.Game, self engine.ObjectID, e engine.Event) bool {
+				return match(g, self, e) && (e.Text == "combat") == combat
+			}},
+			Effects: []engine.Effect{engine.EffectFunc(func(c *engine.Ctx) {
+				t, by := engine.Target{Player: to(c), IsPlayer: true}, engine.PlayerID(c.EventBy-1)
+				if combat {
+					c.G.DealCombatDamageTo(t, c.EventAmount, by, c.Source)
+				} else {
+					c.G.DealDamageTo(t, c.EventAmount, by, c.Source)
+				}
+			})},
+		}
+	}
+	return []engine.Ability{ability(true), ability(false)}
+}

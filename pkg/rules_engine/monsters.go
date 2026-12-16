@@ -5,21 +5,21 @@ import "slices"
 // Events, curses and other monster-deck mechanics (step 5.6).
 
 // enterMonsterSlot runs what happens when a card enters a monster slot:
-// an event's abilities trigger and it then goes to discard (R-CARD-15);
+// an event's abilities trigger and it goes to discard at once (R-CARD-15);
 // a curse is given to a player (R-ABIL-20).
 func (g *Game) enterMonsterSlot(id ObjectID) {
 	if g.Object(id).Role != RoleEvent {
 		return
 	}
-	before := len(g.PendingTriggers)
 	g.emit(Event{Kind: EvEnteredPlay, Player: NoPlayer, Object: id, Card: g.Object(id).Card})
 	if g.def(id).Curse {
 		g.enqueue(Action{Kind: ActGiveCurse, Player: g.Turn.Active, Object: id})
 		return
 	}
-	if len(g.PendingTriggers) == before {
-		g.finishEvent(id)
-	}
+	// Its abilities have triggered; the card goes to discard at once, so
+	// it can't be covered and its slot refills (R-CARD-15, S-DCR #154,
+	// Q-78).
+	g.finishEvent(id)
 }
 
 // finishEvent puts an event whose abilities are done into discard; its
@@ -118,6 +118,10 @@ func (g *Game) ForceAttacks(n int, deck bool) {
 	}
 }
 
+// AttackAtOnce marks the owed attack as due at once: "must make an
+// additional attack" without "this turn" (S-DCR #78, Q-62).
+func (g *Game) AttackAtOnce() { g.Turn.AttackNow = true }
+
 // ForceAttackOn gives the active player one more attack they must make
 // on one of ids ("must make an additional attack on it", "on one of
 // them"; 19.241). The duty names the ids' cards, so a covered card that
@@ -175,6 +179,9 @@ func (g *Game) AddDeckAttack() {
 // PutIntoDeck puts a card that is outside the game or in a slot into a
 // deck, below the top n cards (0: on top).
 func (g *Game) PutIntoDeck(d DeckKind, id ObjectID, n int) {
+	if z := g.Object(id).Zone; z.Kind == ZoneDiscard {
+		g.Discards[z.Deck] = remove(g.Discards[z.Deck], id) // an event already in discard (Q-78)
+	}
 	if g.Object(id).Zone.Kind == ZoneInPlay {
 		if g.Held(id) {
 			return // a final boss or minion stays (R-CHAL-04, R-CHAL-10)
@@ -236,24 +243,46 @@ func (g *Game) checkBonusSouls() bool {
 	return gained
 }
 
-// SoulFromDiscard takes the latest card from a discard pile and gives it
-// to p as a soul ("This becomes a soul. Gain it.").
+// SoulFromDiscard takes the latest card named card from a discard pile
+// and gives it to p as a soul. Only tests use it: a card's "This becomes
+// a soul" takes its own object (GainThisSoul, 19.256).
 func (g *Game) SoulFromDiscard(d DeckKind, card CardRef, p PlayerID) {
 	pile := g.Discards[d]
 	for i := len(pile) - 1; i >= 0; i-- {
-		if g.Object(pile[i]).Card != card {
-			continue
-		}
-		if !g.CanGainSouls(p) {
+		if g.Object(pile[i]).Card == card {
+			g.gainSoulFromDiscard(pile[i], d, p)
 			return
 		}
-		g.Discards[d] = remove(pile, pile[i])
-		nid := g.move(pile[i], Zone{Kind: ZoneInPlay}, p)
-		g.Object(nid).Role = RoleSoul
-		g.Players[p].InPlay = append(g.Players[p].InPlay, nid)
-		g.emit(Event{Kind: EvGainedSoul, Player: p, Object: nid, Card: card})
+	}
+}
+
+// ThisInDiscard follows the card of src into a discard pile: "this" of
+// an ability whose card was destroyed or resolved. A copied ability's
+// source is the copier, so it finds the copier, never another card of
+// the same name (S-DCR #27, Q-61, 19.256). It reports false when the
+// card is anywhere else.
+func (g *Game) ThisInDiscard(src ObjectID) (ObjectID, DeckKind, bool) {
+	id := g.Follow(src)
+	z := g.Object(id).Zone
+	if z.Kind != ZoneDiscard || !contains(g.Discards[z.Deck], id) {
+		return 0, 0, false
+	}
+	return id, z.Deck, true
+}
+
+// gainSoulFromDiscard moves id from discard pile d into p's play area
+// as a soul; "Gain it" is gaining, so Curse of the Soulless stops it.
+// The event's Prev is the discarded object, where the client flies it
+// from.
+func (g *Game) gainSoulFromDiscard(id ObjectID, d DeckKind, p PlayerID) {
+	if !g.CanGainSouls(p) {
 		return
 	}
+	g.Discards[d] = remove(g.Discards[d], id)
+	nid := g.move(id, Zone{Kind: ZoneInPlay}, p)
+	g.Object(nid).Role = RoleSoul
+	g.Players[p].InPlay = append(g.Players[p].InPlay, nid)
+	g.emit(Event{Kind: EvGainedSoul, Player: p, Object: nid, Card: g.Object(nid).Card, Prev: id})
 }
 
 // GiveCurseFromDeck takes a curse out of the monster deck and gives it to

@@ -28,7 +28,7 @@ var CloneRules = map[string]string{
 	"Game": "RNG Players* Objects* Decks* Discards* Shop* Monsters* Rooms* " +
 		"Bosses* Minions* Outside* BonusSouls* Queue* Attack* Purchase " +
 		"Chain Applied Choice* StartChoices* Throw* FirstRoll* Activating* " +
-		"FreeLoot PendingTriggers* Compost CompostSource ExtraTurn ExtraTurnSource Boosts* Shields* " +
+		"FreeLoot PendingTriggers* Compost CompostSource ExtraTurn ExtraTurnSource ExtraTurnsMore Boosts* Shields* " +
 		"Lingering* Markers* RewardChanges* ManyDice* Stack* StackSeq Turn* " +
 		"Priority Waiting* MaxHand WinSouls Over Winners* Challenge* Teams* Giving Sets* " +
 		"Banned* AskSeq asks! saved* maxHP* cards! events! forcedRolls! forcedPicks! pickCount! pickErr! changes!",
@@ -44,7 +44,7 @@ var CloneRules = map[string]string{
 		"CopyOf CopyThisTurn CopyTillYourTurn Gained GainedTill MoreGained* " +
 		"ATKSet Flipped LostEternal NoAbilities StartingItem Under* " +
 		"KilledBy KilledOn Chosen DoubleRewards ShareRewards* NoSpoils " +
-		"HitsThisTurn",
+		"HitsThisTurn Next",
 	"Zone": "Kind Deck Slot Index",
 	"Gain": "Card Till",
 	"Slot": "Cards*",
@@ -52,7 +52,7 @@ var CloneRules = map[string]string{
 		"Applied*",
 	"Asking": "Ability Mode RollResult Effect Key Controller Source Targets* " +
 		"Answers* Order* EventPlayer EventAmount EventStack EventObject " +
-		"EventSource EventBy",
+		"EventSource EventBy Noted* Pushing*",
 	"AbilityRef":     "Card Index Lingering",
 	"Chosen":         "Kind Player Object StackID Spent",
 	"ReplacementRef": "Object Index",
@@ -69,24 +69,24 @@ var CloneRules = map[string]string{
 	"DeckLook":           "Deck Count",
 	"Throw":              "StackID Reroll First",
 	"FirstRoll":          "Round Players* Rolls*",
-	"Activation":         "Player Source Ability Loot Mode Chosen* Window",
+	"Activation":         "Player Source Ability Loot Copy Mode Chosen* Counters* Window",
 	"PendingTrigger": "Ability Source Controller On EventPlayer EventAmount EventStack " +
 		"EventObject EventSource EventBy RollResult Mode Targets*",
 	"Boost":        "Stat Player Object Amount Source",
-	"Shield":       "Target Amount Cap Source",
+	"Shield":       "Target Amount Cap Pool Source",
 	"Target":       "Object Player IsPlayer",
 	"Lingering":    "Ability Source Controller",
 	"Marker":       "Object Kind From To",
 	"RewardChange": "Object Set Kind Amount",
 	"ManyDice":     "Chooser Dice Values* StackID Source",
-	"StackItem": "ID Kind Controller Source Card Roll Amount Label* Target Attack " +
+	"StackItem": "ID Kind Controller Source Noted* Chose Card Roll Amount Label* Target Attack " +
 		"Ability Mode Targets* RollFor RollResult EventPlayer EventAmount " +
 		"EventStack EventObject EventSource EventBy Reward Checked Text " +
 		"SourceCard TargetCard Sources* Final",
 	"StatSourceView": "Stat Source Card Amount Lasts When* Everyone",
 	"Turn": "Active Number Step LootPlays Attacks Purchases AttackRolls " +
 		"BonusLootUsed BonusAttacksUsed BonusPurchasesUsed MustAttack " +
-		"MustAttacks MustAttackDeck MustAttackOneOfCards* RandomAttackMade DeckAttacks ShopBought " +
+		"ManualAttack MustAttacks MustAttackDeck MustAttackOneOfCards* RandomAttackMade DeckAttacks AttackNow DeckAttacksMade ShopBought " +
 		"FreeShopItem EndDeclared DeathEnd NextHelpers* NextShare* " +
 		"MonsterDied RoomReplaced LateRooms* Entered",
 	"Priority": "Open Holder Passes Deferred",

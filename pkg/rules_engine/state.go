@@ -146,6 +146,10 @@ type Object struct {
 	NoSpoils bool `json:"no_spoils,omitempty"`
 	// HitsThisTurn counts the times it took damage this turn.
 	HitsThisTurn int `json:"hits_this_turn,omitempty"`
+	// Next is the object this card became when it moved (R-ZONE-01). An
+	// event's abilities still on the stack find their card by it: "this
+	// becomes a soul" from the discard (S-DCR #154, Q-78).
+	Next ObjectID `json:"next,omitempty"`
 }
 
 // Killer is the player who brought the object to 0 HP, or NoPlayer.
@@ -193,6 +197,10 @@ type Shield struct {
 	Amount int    `json:"amount,omitempty"`
 	// Cap > 0 reduces the next instance to at most Cap instead.
 	Cap int `json:"cap,omitempty"`
+	// Pool: Amount is "the next N damage", used up over several hits; it
+	// stays till it is used or the turn ends (S-DCR #6, Q-58). Without
+	// it Amount is "the next instance of up to N", one hit.
+	Pool bool `json:"pool,omitempty"`
 	// Source is the object that made the shield (Host Hat reacts).
 	Source ObjectID `json:"source,omitempty"`
 }
@@ -334,6 +342,9 @@ type Game struct {
 	ExtraTurn bool `json:"extra_turn,omitempty"`
 	// ExtraTurnSource is the object that made ExtraTurn (ADR 037 item 3.17).
 	ExtraTurnSource ObjectID `json:"extra_turn_source,omitempty"`
+	// ExtraTurnsMore are further extra turns after that one: extra turns
+	// stack (S-DCR #149, Q-59).
+	ExtraTurnsMore int `json:"extra_turns_more,omitempty"`
 
 	Boosts  []Boost  `json:"boosts,omitempty"`
 	Shields []Shield `json:"shields,omitempty"`
@@ -422,10 +433,20 @@ func (g *Game) move(id ObjectID, to Zone, controller PlayerID) ObjectID {
 	card, from := old.Card, old.Zone
 	old.Zone = Zone{Kind: ZoneGone}
 	nid := g.newObject(card, to, controller)
-	if g.changes != nil { // TakeSnapshot turns the log on (22.2)
+	g.Object(id).Next = nid // newObject may have grown the list
+	if g.changes != nil {   // TakeSnapshot turns the log on (22.2)
 		g.changes.moves = append(g.changes.moves, moveLeg{from: id, to: nid, fromZone: from, toZone: to, at: len(g.events)})
 	}
 	return nid
+}
+
+// Follow is where the card of id is now: id, or the object it became
+// after its moves (Object.Next).
+func (g *Game) Follow(id ObjectID) ObjectID {
+	for n := 0; n < 64 && g.Object(id).Next != 0; n++ {
+		id = g.Object(id).Next
+	}
+	return id
 }
 
 // Checksum is a stable hash of the whole state (RP-12).

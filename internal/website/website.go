@@ -90,7 +90,7 @@ type Card struct {
 }
 
 // Ability is one of a card's abilities (CardDef.Abilities): its kind,
-// "activated", "loot" or "triggered", and its English text.
+// "activated", "loot", "triggered" or "as", and its English text.
 type Ability struct {
 	Kind string `json:"kind"`
 	Text string `json:"text"`
@@ -113,6 +113,8 @@ func abilityKind(k engine.AbilityKind) string {
 		return "loot"
 	case engine.Triggered:
 		return "triggered"
+	case engine.AsAbility:
+		return "as" // off the stack (R-ABIL-41)
 	}
 	return ""
 }

@@ -61,6 +61,7 @@ A card with several abilities opens a dialog, where the player picks one:
 | `Activated` | The controller uses it with priority, paying costs | ↷: Gain 3¢. |
 | `LootAbility` | When the loot card resolves; targets are picked when it is played | Deal 1 damage to a monster or player. |
 | `Triggered` | When its `Trigger` matches; goes on the stack at the next priority | At the start of your turn, gain 1¢. |
+| `AsAbility` | "As …" at a turn moment: at once, off the stack, no priority, before that moment's triggers (R-ABIL-41) | As your turn starts, choose a shop item. (Glitch) |
 
 ## Costs
 
@@ -158,7 +159,7 @@ Effects refer to targets by number: `DealDamage(1, 0)` hits the first target. `T
 
 ## Questions on resolution
 
-What is not a target is decided when the ability resolves (R-ABIL-05). `Ask` asks the controller its questions in order, then calls `do` with the answers. A question whose `Options` are empty is skipped and its answer is `-1`. The answers are saved in the game state, so a saved game continues mid-question. An Ask made inside another effect (an Ask's `do`, `DestroyThis`, an `EffectFunc`) is nested: its save keeps the last clean state and replays the steps since, so it works too ([Rules engine](Rules-engine), 19.177). A question with `Order` set is an order question (19.16): the chooser gets one order prompt with those cards and sends them back top first in one intent (`IntentOrder`); its answer is `0` and `do` reads the cards from `c.Order`. No cards skip it (`-1`); one card needs no prompt. `PutBackInOrder(deck, n)` is the whole "look at the top n cards, put them back in any order".
+What is not a target is decided when the ability resolves (R-ABIL-05). `Ask` asks the controller its questions in order, then calls `do` with the answers. A question whose `Options` are empty is skipped and its answer is `-1`. The answers are saved in the game state, so a saved game continues mid-question. An Ask made inside another effect (an Ask's `do`, `DestroyThis`, an `EffectFunc`) is nested: its save keeps the last clean state and replays the steps since, so it works too ([Rules engine](Rules-engine), 19.177). A question with `Order` set is an order question (19.16): the chooser gets one order prompt with those cards and sends them back top first in one intent (`IntentOrder`); its answer is `0` and `do` reads the cards from `c.Order`. No cards skip it (`-1`); one card needs no prompt. `PutBackInOrder(deck, n)` is the whole "look at the top n cards, put them back in any order". The prompt counts as a look at a deck (`Look`, 20.18) only when its cards are that deck's top cards. Boss Rush! asks one for its two bosses, set aside at the monster deck's bottom: the first is the one on top if both go in one slot (S-DCR #33, 19.260); then a slot for each.
 
 ```go
 // The card's own lines; their words are in en.json (ADR 021).
@@ -221,6 +222,8 @@ A static's `Value` func, if set, gives its amount: "You have +1 HP for each coun
 ## Replacement effects
 
 A `Replacement` has a `When` (does it apply to this pending action?) and a `Do` (what happens instead). Returning no actions prevents the event. Each replacement applies once per event; if several apply, the affected player chooses the order.
+
+An "as" ability ("As your turn starts", "As each turn ends") is a replacement too, but on a turn moment, so it is an `AsAbility` with a `Trigger` that names the moment: `AtStartOfYourTurn()`, `AtEndOfYourTurn()` or `AtStartOfEachTurn()`. The turn step does it before that moment's triggers: its effects apply at once, an `Ask` among them asks as usual, and only then do the start- or end-of-turn triggers trigger and priority pass (`turnMoment`, the `ActTurnTriggers` action; R-ABIL-41, S-DCR #52, #55). Nobody gets priority before it, and nothing goes on the stack. What it gains is there for that moment's triggers, so Glitch's copied Goat Head works that turn (Q-66). Several at once go in R-ABIL-15 order without asking: the game's, then each player's from the active player.
 
 When it asks for that order, the engine plays each order on a copy of the game first (`previewReplacement`). The choice keeps the results as `Previews`; the view sends each as an option's `outcome`, so the dialog can say "Bum-Bo! levels up by 11" under the card (19.17).
 

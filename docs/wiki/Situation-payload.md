@@ -570,6 +570,7 @@ A non-empty list; each item names one basis for the expected values:
 | `R-<TOPIC>-<NN>` | `R-ABIL-07` | the rule is defined in `pkg/rules_engine/docs/rules/` |
 | `Q-<NN>` | `Q-07` | the question is a heading of `open-questions.md`; a resolved one, but see below |
 | `R-07 #<N>` | `R-07 #4` | the row is in the old rulings table of `open-questions.md` |
+| `S-DCR #<N>` | `S-DCR #115` | the row is in the Discord corrections table of `open-questions.md` |
 | `https://…` | a ruling outside the repo | only the form |
 
 Any other form fails with the list of forms. The `expect` values come from these sources, never from running the code (CLAUDE.md 5.25).

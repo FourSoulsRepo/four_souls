@@ -7,18 +7,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { repeatNames, startGame, statMonsters } from './game';
 import { cardName, tr } from './locale';
-import { editSave, saveEditContinue } from './saves';
+import { editSave, giveSouls, saveEditContinue } from './saves';
 import { shot } from './shot';
 import { activePage, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question as ask, settle, turnAction, untilPick } from './turn';
 
 test.setTimeout(180_000);
 
-// The engine's numbers (state.go, statics.go): the monster deck, the
-// in-play zone, the soul role, the next attack roll's boost.
+// The engine's numbers (statics.go): the next attack roll's boost.
 const NEXT_ATTACK_ROLL = 18;
-const MONSTER_DECK = 2;
-const ZONE_IN_PLAY = 4;
-const ROLE_SOUL = 5;
 
 interface SaveObject {
   card: string;
@@ -56,23 +52,6 @@ function setCounters(save: ChallengeSave, n: number) {
     if (!p.destroyed && obj) {
       obj.counters = [{ count: n }];
     }
-  }
-}
-
-// giveSouls makes the top n cards of the monster deck souls of the
-// active player, so the players hold n souls between them.
-function giveSouls(save: ChallengeSave, n: number) {
-  const { state } = save;
-  const p = state.turn.active;
-  for (let i = 0; i < n; i++) {
-    const id = state.decks[MONSTER_DECK]?.pop();
-    const obj = id === undefined ? undefined : state.objects[id];
-    const player = state.players[p];
-    if (id === undefined || !obj || !player) {
-      throw new Error('no monster card left to make a soul');
-    }
-    Object.assign(obj, { zone: { kind: ZONE_IN_PLAY }, role: ROLE_SOUL, controller: p });
-    player.in_play.push(id);
   }
 }
 

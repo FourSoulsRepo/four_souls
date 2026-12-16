@@ -75,6 +75,11 @@ func (g *Game) refillDeck(d DeckKind) {
 // discard puts an object on top of its deck's discard pile (R-ZONE-06)
 // and returns the new object. Callers remove it from its old zone list.
 func (g *Game) discard(id ObjectID, d DeckKind) ObjectID {
+	if own, _ := g.cards.find(g.Object(id).Card); d == MonsterDeck && own.Outside {
+		// Not part of the monster deck, so no pile: it leaves the game
+		// and may come back from outside (R-ZONE-06, R-CARD-40, 19.258).
+		return g.move(id, Zone{Kind: ZoneOutside}, NoPlayer)
+	}
 	nid := g.move(id, DiscardZone(d), NoPlayer)
 	g.Discards[d] = append(g.Discards[d], nid)
 	return nid
@@ -327,11 +332,13 @@ func (g *Game) DestroyObject(p PlayerID, id ObjectID) bool {
 	if f := g.def(id).InsteadOfDestroy; f != nil && f(g, id) {
 		return false // replaced (Bag Lunch)
 	}
-	if g.def(id).SoulWhenDestroyed && o.Role == RoleItem && g.CanGainSouls(p) {
-		o.Role, o.Charged, o.Counters, o.NoAbilities = RoleSoul, false, nil, true // The Chest
-		g.emit(Event{Kind: EvGainedSoul, Player: p, Object: id, Card: o.Card})
+	if g.def(id).SoulWhenDestroyed && o.Role == RoleItem {
+		// The Chest "becomes a soul": no gaining, the curse can't stop it (Q-60).
+		o.Role, o.Charged, o.Counters, o.NoAbilities = RoleSoul, false, nil, true
+		g.emit(Event{Kind: EvGainedSoul, Player: p, Object: id, Card: o.Card, Text: TextBecameSoul})
 		return false
 	}
+	attackable := o.Role == RoleItem && g.def(id).Attackable
 	g.Players[p].InPlay = remove(g.Players[p].InPlay, id)
 	var nid ObjectID
 	if d, ok := g.kindOf(id).Deck(); ok {
@@ -340,6 +347,12 @@ func (g *Game) DestroyObject(p PlayerID, id ObjectID) bool {
 		nid = g.move(id, Zone{Kind: ZoneOutside}, NoPlayer)
 	}
 	g.emit(Event{Kind: EvDestroyed, Player: p, Object: nid, Card: g.Object(nid).Card, Prev: id})
+	if attackable {
+		// Destroyed any way, an attackable item gives the active player
+		// its rewards (R-MECH-05, S-DCR #70: Punching Bag).
+		g.moveRewardChanges(id, nid)
+		g.rewardsStep(nid)
+	}
 	return true
 }
 
@@ -425,6 +438,16 @@ func (g *Game) DealDamageTo(t Target, n int, controller PlayerID, source ObjectI
 		return
 	}
 	g.push(StackItem{Kind: StackDamage, Controller: controller, Source: source, Amount: n, Label: eventDamage.Msg(), Target: t})
+}
+
+// DealCombatDamageTo is DealDamageTo for combat damage passed on from
+// combat damage: "damage dealt to this is also dealt to …" keeps it
+// combat damage (S-DCR #145, Q-68).
+func (g *Game) DealCombatDamageTo(t Target, n int, controller PlayerID, source ObjectID) {
+	if n <= 0 {
+		return
+	}
+	g.push(StackItem{Kind: StackDamage, Controller: controller, Source: source, Amount: n, Label: eventDamage.Msg(), Target: t, Attack: true})
 }
 
 // PayHP makes p pay n HP (R-MECH-44): it is lost, not damage. It

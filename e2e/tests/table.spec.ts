@@ -1,10 +1,11 @@
 // Table layout (7.5), with real games on the Go server.
 import type { Browser, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectFits, startGame, statMonsters } from './game';
+import { expectFits, repeatNames, startGame, statMonsters } from './game';
+import { editSave, giveSouls, giveZeroSoul, saveEditContinue, type SoulSave } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
-import { seen } from './turn';
+import { activePage, click, seen } from './turn';
 import { anyOf, cardName, tr, trRe, whole } from './locale';
 
 // settled waits until the page has played every update and no new one
@@ -791,6 +792,103 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
   await pin.click();
   const sent = await page.evaluate(() => (window as unknown as { sentChoice: unknown }).sentChoice);
   expect(sent).toMatchObject({ kind: 4, choice: 1 });
+});
+
+test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.269)', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const names = repeatNames(['Zia', 'Zane']);
+  // Eden's starting choice opens over the own area and hides the
+  // crystals the test hovers (19.21).
+  const pages = await startGame(browser, names, { bans: ['eden'] });
+  await activePage(pages, click);
+  // The active player holds 3 one-soul bosses and Pooter as a soul: a
+  // basic monster without a soul icon, worth 0 (R-CARD-18, 19.256), as
+  // Placebo that copied Pandora's Box. The engine sends it as it is.
+  let zero = -1;
+  await saveEditContinue(pages, names.join(', '), (game) => {
+    editSave(game, (save) => {
+      giveSouls(save as unknown as SoulSave, 3);
+      zero = giveZeroSoul(save as unknown as SoulSave);
+    });
+  });
+  const active = await activePage(pages, click);
+  const zone = `obj-${String(zero)}`;
+  for (const page of pages) {
+    const area = page.locator('.player').filter({ has: page.locator(`.soul-slot[data-zone="${zone}"]`) });
+    // Owner decision 19.269: one more crystal, grey and empty; the
+    // count stays 3 of 4 (it never counts toward the win).
+    await expect(area.getByRole('group', { name: tr('table.souls', { souls: 3, n: 4 }) })).toBeVisible();
+    await expect(area.locator('.soul-slot')).toHaveCount(5);
+    await expect(area.locator('.soul-slot.filled')).toHaveCount(3);
+    const grey = area.locator('.soul-slot.zero');
+    await expect(grey).toHaveCount(1);
+    await expect(grey).toHaveAttribute('data-zone', zone);
+    await expect(grey).not.toHaveClass(/filled/);
+    await expectFits(page);
+  }
+  await active.mouse.move(1, 1);
+  await shot(active, 'soul-zero');
+  // It zooms its card like any soul crystal (V-43).
+  const own = active.locator('.player-bottom');
+  await own.locator('.soul-slot.zero').hover();
+  await expect(active.getByTestId('card-zoom').locator('.card.size-zoom')).toHaveAttribute('aria-label', cardName('pooter'));
+  await active.mouse.move(1, 1);
+
+  // With 4 filled crystals the row still fits: a fourth soul, as the
+  // server would send it at the end of a game. Only the screen changes.
+  await active.evaluate(() => {
+    interface S {
+      game: { step: number; view: { players: { id: number; souls: number; in_play: unknown[] | null }[] } } | null;
+    }
+    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
+      .fourSouls;
+    const { game } = store.getState();
+    if (!game) {
+      throw new Error('no game');
+    }
+    const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
+    const players = game.view.players.map((p) =>
+      p.id === you ? { ...p, souls: p.souls + 1, in_play: [...(p.in_play ?? []), { id: 9201, card: 'soul_of_greed', role: 5, charged: false, souls: 1 }] } : p,
+    );
+    store.setState({ game: { ...game, view: { ...game.view, players } } });
+  });
+  await expect(own.locator('.soul-slot.filled')).toHaveCount(4);
+  await expect(own.locator('.soul-slot')).toHaveCount(5);
+  const row = await own.locator('.souls').boundingBox();
+  const box = await own.boundingBox();
+  expect(row && box && row.y >= box.y && row.y + row.height <= box.y + box.height).toBe(true);
+  await expectFits(active);
+  await shot(active, 'soul-zero-four');
+
+  // It can be picked as any soul: a target prompt names it, as the
+  // server sends it to the chooser ("destroy a soul" may pick it). act
+  // is caught.
+  await active.evaluate((id) => {
+    interface S {
+      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
+      lobby: { table: { you: number } };
+      receive: (env: unknown) => void;
+    }
+    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
+    const s = store.getState();
+    const game = structuredClone(s.game);
+    const you = s.lobby.table.you;
+    game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: 'pooter' } } }] };
+    game.view.options = [{ object: id, player: -1 }];
+    game.allowed = [{ player: you, kind: 4, choice: 0 }];
+    store.setState({
+      act: (intent: unknown) => {
+        (window as unknown as { sentChoice: unknown }).sentChoice = intent;
+      },
+    });
+    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+  }, zero);
+  const grey = own.locator('.soul-slot.zero');
+  await expect(grey).toHaveClass(/hl-pick/);
+  await active.getByRole('button', { name: tr('choice.view_board') }).click();
+  await grey.click();
+  const sent = await active.evaluate(() => (window as unknown as { sentChoice: unknown }).sentChoice);
+  expect(sent).toMatchObject({ kind: 4, choice: 0 });
 });
 
 test('curses sit at the far left of the player, apart from the items (15.55)', async ({ browser }) => {

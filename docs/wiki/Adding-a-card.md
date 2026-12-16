@@ -131,6 +131,8 @@ A card whose effect acts on the attack in progress sets `Attack` on that ability
 
 A condition for using an ability that is not before its colon is no cost (R-ABIL-07); it goes in `Needs`. A limit the card states ("This can't be activated during an attack.", Red Key) is `OnlyIf(say, ok)`, refused by R-ABIL-08; ? Card's copy keeps it too (19.243). A thing it acts on that no target spec names ("a monster from under this", Friendly Ball) is `ActsOn(ok)`: with none it has no valid target (R-ABIL-40), and ? Card does not offer it (19.242).
 
+"Counter" in a card text means a counter of any kind; a named kind ("a gold counter", "levels") means only that kind (R-MECH-12, S-DCR #74, 19.270). Putting "a counter" on a card puts a general one: `engine.AddCounters(n)`, `c.G.AddCountersTo`. Counting "counters on this" reads `o.AnyCounters()`, never `o.CountersOf("")`; a named kind reads `o.CountersOf(name)`, levels `engine.LevelCounter`. Removing them: the cost `engine.RemoveCounters(n)` and the effect `engine.RemoveCountersFromThis(n)` ask the player which kind each counter is, only while the choice matters; "remove all counters" is `c.G.RemoveAllCounters`. A number the card keeps for itself among the counters, which its text names no counter (Lemegeton's owed items, a bonus soul's "the first time"), is registered with `engine.Mark(name)`: no counter, so "any counter" leaves it out.
+
 Rules follow our rules text in `pkg/rules_engine/docs/rules/`; each rule has an ID such as `R-DEATH-14`. When the card text and a rule seem to disagree, add the case to `open-questions.md` instead of guessing.
 
 ## 3. Test it
@@ -172,7 +174,7 @@ Every test file has `source`: a non-empty list of what its `expect` values come 
 
 * `card <ref>`: the card's own text.
 * `R-<TOPIC>-<NN>`: a rule in `pkg/rules_engine/docs/rules/`.
-* `Q-<NN>`: a resolved question in `open-questions.md`; `R-07 #<N>`: an old ruling re-checked there; an `https://` link: a ruling outside the repo.
+* `Q-<NN>`: a resolved question in `open-questions.md`; `R-07 #<N>`: an old ruling re-checked there; `S-DCR #<N>`: a Discord corrections row there; an `https://` link: a ruling outside the repo.
 * An open question only in a file whose `title` says it waits for it: "(waits for Q-27, still open: checks the engine's current answer, (a))" (ADR 034 9.8). Such a file checks what the engine does today, until the owner answers.
 
 The runner checks each form, and that the card, rule or question exists.

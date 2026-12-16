@@ -43,3 +43,4 @@
 | [039](039-step-by-step-stack.md) | Step-by-step stack on the website | Accepted |
 | [040](040-two-vs-two.md) | Two vs two games | Accepted |
 | [041](041-giving-cents.md) | Giving ¢ | Accepted |
+| [042](042-trigger-targets-on-the-stack.md) | Trigger targets chosen on the stack | Proposed |

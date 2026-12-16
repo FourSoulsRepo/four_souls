@@ -10,6 +10,11 @@ const (
 	Activated   AbilityKind = iota // ↷ or $ ability (R-ABIL-08)
 	LootAbility                    // on a loot card, done when it resolves (R-ABIL-17)
 	Triggered                      // goes on the stack when its trigger happens (R-ABIL-13)
+	// AsAbility is "as your turn starts", "as each turn ends": a
+	// replacement that happens at once, off the stack, with no priority
+	// and no response. Its Trigger names the turn moment; the turn step
+	// does it before that moment's triggers (R-ABIL-41, S-DCR #52, #55).
+	AsAbility
 )
 
 // Ability is one ability of a card, built from blocks: costs, targets,
@@ -21,6 +26,17 @@ type Ability struct {
 	Costs   []Cost
 	Targets []TargetSpec
 	Effects []Effect
+	// Note reads the values the ability counts ("equal to the number
+	// of …") as it goes on the stack; the effects find them in Ctx.Noted
+	// (S-DCR #65, #155; Q-67).
+	Note func(c *Ctx) []int
+	// ChooseOnStack: the first effect is an Ask asked as the trigger goes
+	// on the stack, not on resolution; its answers become the item's
+	// targets, so the other players may respond to them (R-ABIL-05,
+	// S-DCR #170, Q-75). On resolution that Ask is skipped.
+	ChooseOnStack func(c *Ctx, answers []int) []Chosen
+	// Trigger says when a Triggered ability triggers, and at which turn
+	// moment an AsAbility happens (EvStartOfTurn or EvEndOfTurn only).
 	Trigger Trigger
 	// Modes are "choose one-" options, picked on activation before the
 	// targets (R-ABIL-04). An ability with modes uses the targets and
@@ -83,6 +99,33 @@ func (g *Game) AttackFor(n AttackNeed, p PlayerID) bool {
 		return a.On && a.Started && g.Object(a.Target).Role == RoleMonster && g.Turn.Active == p
 	}
 	return false
+}
+
+// TargetsPlayer reports whether a stack item targets player p or
+// something p controls: one of its chosen targets, or the attack it acts
+// on. Cancelling an attack targets its attacker, the active player (S-DCR
+// #166, R-ABIL-40): "Targets you" cards see it (Gnawed Leaf).
+func (g *Game) TargetsPlayer(it StackItem, p PlayerID) bool {
+	for _, t := range it.Targets {
+		if t.Kind == TargetPlayer || t.Kind == TargetOtherPlayer {
+			if t.Player == p {
+				return true
+			}
+			continue
+		}
+		if t.StackID == 0 && t.Object != 0 && g.Object(t.Object).Controller == p {
+			return true
+		}
+	}
+	if it.Ability.Card == "" {
+		return false
+	}
+	ab := g.ability(it.Ability)
+	need := ab.Attack
+	if len(ab.Modes) > 0 && it.Mode >= 0 && it.Mode < len(ab.Modes) {
+		need = ab.Modes[it.Mode].Attack
+	}
+	return need != NoAttackNeeded && g.Attack.On && g.Turn.Active == p
 }
 
 // Takes says whom an ability may take loot cards, ¢, items or souls
@@ -157,6 +200,8 @@ type Ctx struct {
 	Controller PlayerID
 	Source     ObjectID
 	Targets    []Chosen
+	// Noted are the values Ability.Note read as it went on the stack.
+	Noted []int
 	// EventPlayer and EventAmount describe the event that triggered a
 	// triggered ability: who rolled, how much damage was taken.
 	EventPlayer PlayerID
@@ -260,17 +305,20 @@ func (destroySelfCost) label() string                                  { return 
 
 type removeCountersCost struct{ n int }
 
-// RemoveCounters removes n counters from the object: "Remove 2 counters
-// from this:".
+// RemoveCounters removes n counters of any kind from the object:
+// "Remove 2 counters from this:" (R-MECH-12, S-DCR #74). With several
+// kinds the player picks which as they activate (Activation.Counters).
 func RemoveCounters(n int) Cost { return removeCountersCost{n} }
 
 func (c removeCountersCost) canPay(g *Game, _ PlayerID, self ObjectID) bool {
-	return g.Object(self).CountersOf("") >= c.n
+	return g.Object(self).AnyCounters() >= c.n
 }
 
-func (c removeCountersCost) pay(g *Game, p PlayerID, self ObjectID) {
-	g.Object(self).addCounters("", -c.n)
-	g.emit(Event{Kind: EvCounters, Player: p, Object: self, Card: g.Object(self).Card, Amount: -c.n})
+func (c removeCountersCost) pay(g *Game, p PlayerID, self ObjectID) { c.payPicked(g, p, self, nil) }
+
+// payPicked removes the picked kinds, then the rest that is forced.
+func (c removeCountersCost) payPicked(g *Game, p PlayerID, self ObjectID, picks []string) {
+	g.removeCounterKinds(self, p, counterTake(g.Object(self).CounterKinds(), c.n, picks))
 }
 func (c removeCountersCost) label() string { return "remove counters" }
 
@@ -496,6 +544,12 @@ func BecomeSoul() Effect { return becomeSoulEffect{} }
 
 func (becomeSoulEffect) apply(c *Ctx) {
 	o := c.G.Object(c.Source)
+	if id, d, ok := c.G.ThisInDiscard(c.Source); ok && d == MonsterDeck && c.G.kindOf(id) == EventCard {
+		// An event is in discard while its abilities resolve: "This
+		// becomes a soul. Gain it." takes it from there (Q-78).
+		c.G.gainSoulFromDiscard(id, d, c.Controller)
+		return
+	}
 	if o.Zone.Kind == ZoneInPlay && o.Role == RoleEvent && eventSlot(o.Zone) {
 		// An event in a monster or minion slot: "This becomes a soul. Gain
 		// it." (Holy Chest); its slot is refilled or removed.
@@ -511,11 +565,30 @@ func (becomeSoulEffect) apply(c *Ctx) {
 		g.RefillSlots()
 		return
 	}
-	if o.Zone.Kind != ZoneInPlay || o.Controller != c.Controller || !c.G.CanGainSouls(c.Controller) {
+	// An item the player controls that "becomes a soul" was gained as an
+	// item: that is no gaining a soul, so Curse of the Soulless doesn't
+	// stop it (S-DCR #26, Q-60).
+	if o.Zone.Kind != ZoneInPlay || o.Controller != c.Controller {
 		return
 	}
 	o.Role, o.Charged, o.Counters, o.NoAbilities = RoleSoul, false, nil, true
-	c.G.emit(Event{Kind: EvGainedSoul, Player: c.Controller, Object: c.Source, Card: o.Card})
+	c.G.emit(Event{Kind: EvGainedSoul, Player: c.Controller, Object: c.Source, Card: o.Card, Text: TextBecameSoul})
+}
+
+type gainThisSoulEffect struct{}
+
+// GainThisSoul is "This becomes a soul. Gain it." on a card its own
+// ability destroyed (Pandora's Box, Experimental Treatment): the
+// ability's source, followed into its discard, becomes a soul of the
+// controller. A copy's source is the copier: the copier becomes the
+// soul, worth its own soul value (S-DCR #27, Q-61, 19.256). As a soul
+// it keeps its abilities (R-CARD-38).
+func GainThisSoul() Effect { return gainThisSoulEffect{} }
+
+func (gainThisSoulEffect) apply(c *Ctx) {
+	if id, d, ok := c.G.ThisInDiscard(c.Source); ok {
+		c.G.gainSoulFromDiscard(id, d, c.Controller)
+	}
 }
 
 type stealCentsEffect struct{ n, target int }
@@ -563,19 +636,47 @@ func (g *Game) IncreaseDamageTaken(p PlayerID, n int, source ObjectID) {
 	g.emit(Event{Kind: EvBoosted, Player: p, Amount: n, Text: StatDamageTaken.String(), Source: source})
 }
 
-type shieldEffect struct{ n, target int }
+type shieldEffect struct {
+	n, target int
+	pool      bool // "the next n damage", over several hits (Q-58)
+}
 
 // PreventNextDamage prevents the next instance of damage the target
 // would take this turn (R-MECH-46).
-func PreventNextDamage(t int) Effect { return shieldEffect{0, t} }
+func PreventNextDamage(t int) Effect { return shieldEffect{target: t} }
 
-// PreventDamage prevents up to n of the next instance of damage the
-// target would take this turn: "Prevent the next 1 damage".
-func PreventDamage(n, t int) Effect { return shieldEffect{n, t} }
+// PreventDamage prevents the next n damage the target would take this
+// turn, over as many hits as it takes: "Prevent the next 2 damage"
+// (S-DCR #6, Q-58).
+func PreventDamage(n, t int) Effect { return shieldEffect{n: n, target: t, pool: true} }
+
+// PreventOfThatDamage is "prevent n of that damage" in a "would take
+// damage" trigger: it lowers the damage on the stack the trigger saw.
+// Damage already gone, prevented or cancelled, takes nothing (Q-71).
+func PreventOfThatDamage(n int) Effect {
+	return EffectFunc(func(c *Ctx) {
+		g := c.G
+		for i := range g.Stack {
+			if it := &g.Stack[i]; it.ID == c.EventStack && it.Kind == StackDamage {
+				prevented := min(n, it.Amount)
+				it.Amount -= prevented
+				g.emit(Event{Kind: EvPrevented, Player: it.Target.player(), Object: it.Target.Object, Amount: prevented, Source: c.Source})
+				if it.Amount == 0 {
+					g.CancelStackItem(it.ID)
+				}
+				return
+			}
+		}
+	})
+}
+
+// PreventInstance is "prevent the next instance of up to n damage": one
+// hit, the rest of it is taken (Guppy's Paw, V. The Hierophant).
+func PreventInstance(n, t int) Effect { return shieldEffect{n: n, target: t} }
 
 func (e shieldEffect) apply(c *Ctx) {
 	t := c.target(e.target)
-	s := Shield{Target: Target{Object: t.Object}, Amount: e.n, Source: c.Source}
+	s := Shield{Target: Target{Object: t.Object}, Amount: e.n, Source: c.Source, Pool: e.pool}
 	if t.Kind == TargetPlayer {
 		s.Target = Target{Player: t.Player, IsPlayer: true}
 	}
@@ -804,6 +905,9 @@ func (sunEffect) apply(c *Ctx) {
 	g.Decks[LootDeck] = append([]ObjectID{nid}, g.Decks[LootDeck]...)
 	g.emit(Event{Kind: EvMovedToDeck, Player: c.Controller, Object: nid, Card: g.Object(nid).Card, Text: DeckText(LootDeck, DeckTextBottom)})
 	if c.Controller == g.Turn.Active {
+		if g.ExtraTurn {
+			g.ExtraTurnsMore++ // extra turns stack (Q-59)
+		}
 		g.ExtraTurn, g.ExtraTurnSource = true, c.Source
 	}
 }

@@ -148,8 +148,13 @@ func (a *Action) clone() Action {
 func (a *Asking) clone() Asking {
 	c := *a
 	c.Targets = slices.Clone(a.Targets)
+	c.Noted = slices.Clone(a.Noted)
 	c.Answers = slices.Clone(a.Answers)
 	c.Order = slices.Clone(a.Order)
+	if a.Pushing != nil {
+		p := a.Pushing.clone()
+		c.Pushing = &p
+	}
 	return c
 }
 
@@ -194,6 +199,7 @@ func (f *FirstRoll) clone() FirstRoll {
 func (a *Activation) clone() Activation {
 	c := *a
 	c.Chosen = slices.Clone(a.Chosen)
+	c.Counters = slices.Clone(a.Counters)
 	return c
 }
 
@@ -201,6 +207,7 @@ func (s *StackItem) clone() StackItem {
 	c := *s
 	c.Label = s.Label.clone()
 	c.Targets = slices.Clone(s.Targets)
+	c.Noted = slices.Clone(s.Noted)
 	c.Sources = cloneEach(s.Sources, func(v *StatSourceView) StatSourceView {
 		c := *v
 		c.When = v.When.clone()

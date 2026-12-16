@@ -9,19 +9,23 @@ import (
 
 // The card's own lines; their words are in en.json (ADR 021).
 var (
-	askCounterRemoveNamed = engine.NewKey("ask.counter.remove_named")
-	askCounterAddNamed    = engine.NewKey("ask.counter.add_named")
-	askCounterRemove      = engine.NewKey("ask.counter.remove")
-	askCounterAdd         = engine.NewKey("ask.counter.add")
-	askAPlayerAt          = engine.NewKey("ask.a_player_at_random")
-	askChangeTheCounters  = engine.NewKey("ask.change_the_counters_of_which")
-	askChooseAPlayer      = engine.NewKey("ask.choose_a_player")
-	askDealDamageTo       = engine.NewKey("ask.deal_damage_to")
-	askPutWhichShop       = engine.NewKey("ask.put_which_shop_item_into")
-	askStealWhichShop     = engine.NewKey("ask.steal_which_shop_item")
-	askTakeWhichCard      = engine.NewKey("ask.take_which_card_from_the")
-	askWhichChange        = engine.NewKey("ask.which_change")
-	askWhoGainsThe        = engine.NewKey("ask.who_gains_the_soul")
+	askCounterAddNamed   = engine.NewKey("ask.counter.add_named")
+	askCounterAdd        = engine.NewKey("ask.counter.add")
+	askAPlayerAt         = engine.NewKey("ask.a_player_at_random")
+	askChangeTheCounters = engine.NewKey("ask.change_the_counters_of_which")
+	askChooseAPlayer     = engine.NewKey("ask.choose_a_player")
+	askDealDamageTo      = engine.NewKey("ask.deal_damage_to")
+	askPutWhichShop      = engine.NewKey("ask.put_which_shop_item_into")
+	askStealWhichShop    = engine.NewKey("ask.steal_which_shop_item")
+	askTakeWhichCard     = engine.NewKey("ask.take_which_card_from_the")
+	askWhichChange       = engine.NewKey("ask.which_change")
+	askWhoGainsThe       = engine.NewKey("ask.who_gains_the_soul")
+)
+
+// The engine's options for removing a counter (19.270).
+var (
+	askCounterRemoveNamed = engine.AskCounterRemoveNamed
+	askCounterRemove      = engine.AskCounterRemove
 )
 
 // Pieces many cards share; they live in cardkit for every set.
@@ -95,6 +99,13 @@ func othersInOrder(c *engine.Ctx) []engine.PlayerID {
 		p = c.G.PlayerAfter(p)
 	}
 	return out
+}
+
+// youThenOthers is the controller, then each other player in turn
+// order: "choose a player" may name yourself (Lust for Blood!: S-DCR #111,
+// Q-73).
+func youThenOthers(c *engine.Ctx) []engine.PlayerID {
+	return append([]engine.PlayerID{c.Controller}, othersInOrder(c)...)
 }
 
 // eachOtherMay asks each other player, in turn order, a yes-or-no
@@ -214,7 +225,7 @@ func changeCounters(items bool, otherwise engine.Effect) engine.Effect {
 			if items && o.Role != engine.RoleItem {
 				continue
 			}
-			if items || len(o.Counters) > 0 {
+			if items || o.AnyCounters() > 0 {
 				out = append(out, id)
 			}
 		}
@@ -228,7 +239,7 @@ func changeCounters(items bool, otherwise engine.Effect) engine.Effect {
 		o := g.Object(id)
 		var out []change
 		generic := false
-		for _, ct := range o.Counters {
+		for _, ct := range o.CounterKinds() { // marks are no counters (19.270)
 			out = append(out, change{ct.Name, 1}, change{ct.Name, -1})
 			generic = generic || ct.Name == ""
 		}
@@ -303,7 +314,7 @@ func discardHandLoot(n int) engine.Effect {
 }
 
 // level is the name of level counters (R-MECH-41).
-const level = "level"
+const level = engine.LevelCounter
 
 // levelUp puts a level counter on this.
 var levelUp = engine.EffectFunc(func(c *engine.Ctx) { c.G.AddNamedCounters(c.Source, level, 1) })
@@ -317,13 +328,14 @@ func atStartOfYourTurnAtLevel(n int) engine.Trigger {
 	}}
 }
 
-// whenCounterReaches triggers when the nth counter is put on this.
+// whenCounterReaches triggers when the nth counter is put on this; a
+// counter of any kind counts (R-MECH-12, 19.270).
 func whenCounterReaches(n int) engine.Trigger {
 	return engine.Trigger{On: engine.EvCounters, Match: func(g *engine.Game, self engine.ObjectID, e engine.Event) bool {
-		if e.Object != self || e.Amount <= 0 || e.Text != "" {
+		if e.Object != self || e.Amount <= 0 || engine.IsMark(e.Text) {
 			return false
 		}
-		now := g.Object(self).CountersOf("")
+		now := g.Object(self).AnyCounters()
 		return now-e.Amount < n && n <= now
 	}}
 }
@@ -737,8 +749,9 @@ func damageAChosenPlayer(n int) engine.Effect {
 // top; its slot is refilled.
 func backIntoDeck(n int) engine.Effect {
 	return engine.EffectFunc(func(c *engine.Ctx) {
-		if c.G.Object(c.Source).Zone.Kind == engine.ZoneInPlay {
-			c.G.PutIntoDeck(engine.MonsterDeck, c.Source, n)
+		// The event is in discard by now (Q-78); it goes from there.
+		if id := c.G.Follow(c.Source); c.G.Object(id).Zone.Kind == engine.ZoneInPlay || c.G.Object(id).Zone == engine.DiscardZone(engine.MonsterDeck) {
+			c.G.PutIntoDeck(engine.MonsterDeck, id, n)
 			c.G.RefillSlots()
 		}
 	})
@@ -913,8 +926,9 @@ func damageUpTo(most, n int) engine.Effect {
 	}, qs...)
 }
 
-// firstTime marks a bonus soul's "the first time" ability as used.
-const firstTime = "first time"
+// firstTime marks a bonus soul's "the first time" ability as used; a
+// mark, no counter of the card (19.270).
+var firstTime = engine.Mark("first time")
 
 // counterOnBonusSoul puts a counter on this bonus soul.
 var counterOnBonusSoul = engine.EffectFunc(func(c *engine.Ctx) { c.G.AddCountersTo(c.Source, 1) })

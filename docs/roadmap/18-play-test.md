@@ -356,6 +356,7 @@ Ideas: B-04, B-05, B-08.
    3. Q-27 and Q-28 stay open in `open-questions.md`.
 5. Owner notes (2026-10-29)
    1. Owner asks to mark 18.15 solved.
+   2. Changed (owner, 2026-12-16): Tech X's cost takes any kind of counter (19.270, S-DCR row 74).
 
 ### [ ] 18.16 Server speed under load
 

@@ -88,12 +88,17 @@ type Asking struct {
 	EventSource ObjectID `json:"event_source,omitempty"`
 	// EventBy is the player who dealt the damage, plus 1 (Event.By).
 	EventBy int `json:"event_by,omitempty"`
+	// Noted come from the stack item (Ability.Note, Q-67).
+	Noted []int `json:"noted,omitempty"`
+	// Pushing is the trigger waiting to go on the stack with these
+	// answers as its targets (Ability.ChooseOnStack, Q-75).
+	Pushing *StackItem `json:"pushing,omitempty"`
 }
 
 func (e askEffect) apply(c *Ctx) {
 	a := &Asking{
 		Ability: c.ref, Mode: c.mode, RollResult: c.roll, Effect: c.effect,
-		Controller: c.Controller, Source: c.Source, Targets: c.Targets,
+		Controller: c.Controller, Source: c.Source, Targets: c.Targets, Noted: c.Noted,
 		EventPlayer: c.EventPlayer, EventAmount: c.EventAmount, EventStack: c.EventStack, EventObject: c.EventObject, EventSource: c.EventSource, EventBy: c.EventBy,
 	}
 	c.G.AskSeq++
@@ -115,7 +120,7 @@ func (c *Ctx) Do(effects ...Effect) {
 
 func (a *Asking) ctx(g *Game) *Ctx {
 	return &Ctx{
-		G: g, Controller: a.Controller, Source: a.Source, Targets: a.Targets,
+		G: g, Controller: a.Controller, Source: a.Source, Targets: a.Targets, Noted: a.Noted,
 		EventPlayer: a.EventPlayer, EventAmount: a.EventAmount, EventStack: a.EventStack, EventObject: a.EventObject, EventSource: a.EventSource, EventBy: a.EventBy,
 		Order: a.Order,
 		ref:   a.Ability, mode: a.Mode, roll: a.RollResult, effect: a.Effect,
@@ -172,6 +177,15 @@ func (g *Game) continueAsk(a *Asking) {
 			ch.Look = g.deckLook([]ObjectID{ch.Subject})
 		}
 		g.ask(ch, opts)
+		return
+	}
+	if a.Pushing != nil {
+		// The answers are the trigger's targets; now it goes on the
+		// stack (Q-75).
+		it := *a.Pushing
+		delete(g.asks, a.Key)
+		it.Targets = g.ability(it.Ability).ChooseOnStack(c, a.Answers)
+		g.push(it)
 		return
 	}
 	// What the effect queues goes before the rest of the queue.
@@ -233,7 +247,9 @@ func (g *Game) askOrder(a *Asking, q Question, c *Ctx) bool {
 	return true
 }
 
-// deckLook is the look at cards that all lie in one deck, or nil (20.18).
+// deckLook is the look at cards that are one deck's top cards, or nil
+// (20.18). Cards set aside elsewhere in a deck, as Boss Rush!'s revealed
+// bosses at its bottom (19.260), are no look at that deck.
 func (g *Game) deckLook(ids []ObjectID) *DeckLook {
 	if len(ids) == 0 {
 		return nil
@@ -241,6 +257,11 @@ func (g *Game) deckLook(ids []ObjectID) *DeckLook {
 	d := g.Object(ids[0]).Zone
 	for _, id := range ids {
 		if z := g.Object(id).Zone; z.Kind != ZoneDeck || z.Deck != d.Deck {
+			return nil
+		}
+	}
+	for _, id := range g.DeckTop(d.Deck, len(ids)) {
+		if !slices.Contains(ids, id) {
 			return nil
 		}
 	}
@@ -352,4 +373,22 @@ func orderLeft(all []ObjectID, answers []int) ([]ObjectID, bool) {
 		left = append(left[:i:i], left[i+1:]...)
 	}
 	return left, false
+}
+
+// askOnPush asks e's questions for the trigger it before it goes on the
+// stack (Ability.ChooseOnStack, Q-75).
+func (g *Game) askOnPush(e askEffect, it StackItem) {
+	it.Chose = true
+	a := &Asking{
+		Ability: it.Ability, Controller: it.Controller, Source: it.Source,
+		EventPlayer: it.EventPlayer, EventAmount: it.EventAmount, EventStack: it.EventStack, EventObject: it.EventObject, EventSource: it.EventSource, EventBy: it.EventBy,
+		Pushing: &it,
+	}
+	g.AskSeq++
+	a.Key = g.AskSeq
+	if g.asks == nil {
+		g.asks = map[int]askEffect{}
+	}
+	g.asks[a.Key] = e
+	g.enqueue(Action{Kind: ActAsk, Player: it.Controller, Ask: a})
 }

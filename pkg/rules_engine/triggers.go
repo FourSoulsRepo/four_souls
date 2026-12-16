@@ -204,30 +204,8 @@ type PendingTrigger struct {
 // in play are checked, plus the object the event moved away (e.Prev), so
 // "when this is destroyed" still sees itself.
 func (g *Game) collectTriggers(e Event) {
-	check := func(id ObjectID) {
-		for _, face := range g.facesOf(id) {
-			def, ok := g.cards.find(face)
-			if !ok {
-				continue
-			}
-			for i, a := range def.Abilities {
-				if a.Kind == Triggered && a.Trigger.On == e.Kind && a.Trigger.Match != nil && a.Trigger.Match(g, id, e) {
-					g.PendingTriggers = append(g.PendingTriggers, PendingTrigger{
-						Ability: AbilityRef{Card: face, Index: i}, Source: id, Controller: g.abilityController(id),
-						On: e.Kind, EventPlayer: e.Player, EventAmount: e.Amount, EventStack: e.StackID, EventObject: e.Object, EventSource: e.Source, EventBy: e.By,
-					})
-				}
-			}
-		}
-	}
-	for _, id := range g.inPlay() {
-		check(id)
-	}
-	for _, id := range g.BonusSouls {
-		if g.Object(id).Zone.Kind == ZoneOutside {
-			check(id) // the active bonus souls work outside the game (R-ZONE-14)
-		}
-	}
+	check := func(id ObjectID) { g.PendingTriggers = g.appendMatches(g.PendingTriggers, id, Triggered, e) }
+	g.eachWorking(check)
 	if e.Prev != 0 && g.Object(e.Prev).Zone.Kind != ZoneInPlay {
 		check(e.Prev)
 	}
@@ -249,6 +227,80 @@ func (g *Game) collectTriggers(e Event) {
 				On: e.Kind, EventPlayer: e.Player, EventAmount: e.Amount, EventStack: e.StackID, EventObject: e.Object, EventSource: e.Source, EventBy: e.By,
 			})
 		}
+	}
+}
+
+// appendMatches appends id's abilities of kind that e matches, as
+// pending triggers, to dst.
+func (g *Game) appendMatches(dst []PendingTrigger, id ObjectID, kind AbilityKind, e Event) []PendingTrigger {
+	for _, face := range g.facesOf(id) {
+		def, ok := g.cards.find(face)
+		if !ok {
+			continue
+		}
+		for i, a := range def.Abilities {
+			if a.Kind == kind && a.Trigger.On == e.Kind && a.Trigger.Match != nil && a.Trigger.Match(g, id, e) {
+				dst = append(dst, PendingTrigger{
+					Ability: AbilityRef{Card: face, Index: i}, Source: id, Controller: g.abilityController(id),
+					On: e.Kind, EventPlayer: e.Player, EventAmount: e.Amount, EventStack: e.StackID, EventObject: e.Object, EventSource: e.Source, EventBy: e.By,
+				})
+			}
+		}
+	}
+	return dst
+}
+
+// eachWorking calls f for each object whose abilities work now: those
+// in play, and the active bonus souls outside the game (R-ZONE-14).
+func (g *Game) eachWorking(f func(ObjectID)) {
+	for _, id := range g.inPlay() {
+		f(id)
+	}
+	for _, id := range g.BonusSouls {
+		if g.Object(id).Zone.Kind == ZoneOutside {
+			f(id)
+		}
+	}
+}
+
+// doAsAbilities does the "as" abilities of the turn moment e at once:
+// no stack, no priority, no response (R-ABIL-41, S-DCR #55). Their
+// questions are queued; the game's go first, then each player's in
+// turn order from the active player (as R-ABIL-15), without asking.
+// It reports whether any happened.
+func (g *Game) doAsAbilities(e Event) bool {
+	var found []PendingTrigger
+	g.eachWorking(func(id ObjectID) { found = g.appendMatches(found, id, AsAbility, e) })
+	if len(found) == 0 {
+		return false
+	}
+	order := []PlayerID{NoPlayer}
+	p := g.Turn.Active
+	for range g.Players {
+		order = append(order, p)
+		p = g.next(p)
+	}
+	for _, c := range order {
+		for _, t := range found {
+			if t.Controller == c {
+				g.doAs(t)
+			}
+		}
+	}
+	return true
+}
+
+// doAs applies an "as" ability's effects as if it resolved, without the
+// stack; an Ask among them asks through the queue as usual.
+func (g *Game) doAs(t PendingTrigger) {
+	it := triggerItem(t)
+	for i, e := range g.effectsOf(it.Source, it.Ability, 0, 0) {
+		_, direct := e.(askEffect)
+		e.apply(&Ctx{
+			G: g, Controller: it.Controller, Source: it.Source,
+			EventPlayer: it.EventPlayer, EventAmount: it.EventAmount, EventStack: it.EventStack, EventObject: it.EventObject, EventSource: it.EventSource, EventBy: it.EventBy,
+			ref: it.Ability, effect: i, direct: direct,
+		})
 	}
 }
 
@@ -302,6 +354,12 @@ func (g *Game) nextTriggerGroup() []int {
 func (g *Game) pushTrigger(i int) {
 	t := g.PendingTriggers[i]
 	g.PendingTriggers = append(g.PendingTriggers[:i:i], g.PendingTriggers[i+1:]...)
+	if ab := g.ability(t.Ability); ab.ChooseOnStack != nil && len(ab.Effects) > 0 {
+		if e, ok := ab.Effects[0].(askEffect); ok {
+			g.askOnPush(e, triggerItem(t)) // targets first (R-ABIL-05, Q-75)
+			return
+		}
+	}
 	g.push(triggerItem(t))
 }
 

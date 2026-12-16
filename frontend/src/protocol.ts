@@ -359,6 +359,9 @@ export interface CardView {
   // souls: the soul value the card adds to its owner, on a soul in play
   // or a character; older servers send none (V-43).
   souls?: number;
+  // zero_souls: a soul in play worth 0, drawn as a grey crystal; souls
+  // is then left out. Older views have neither and count 1 (19.269).
+  zero_souls?: boolean;
   // dice: the die numbers the card keeps, e.g. a stored roll (15.67).
   dice?: number[];
   // flipped: the back face is up; card is then the back's ref (ADR 023).
@@ -458,6 +461,8 @@ export interface Turn {
   bonus_attacks_used?: number;
   bonus_purchases_used?: number;
   must_attack?: number;
+  // manual_attack: Monster Manual's monster, owed before any other (Q-76).
+  manual_attack?: number;
   must_attacks?: number;
   must_attack_deck?: number;
   // must_attack_one_of: the cards the active player owes an extra
@@ -468,6 +473,10 @@ export interface Turn {
   // comes up from under a dead one still counts (19.241, owner 2026-11-24).
   must_attack_one_of_cards?: string[];
   deck_attacks?: number;
+  // attack_now: an owed additional attack comes before any purchase (Q-62).
+  attack_now?: boolean;
+  // deck_attacks_made: attacks on the monster deck this turn (Ambush!, Q-64).
+  deck_attacks_made?: number;
   end_declared?: boolean;
   death_end?: boolean;
   entered?: boolean;
@@ -508,6 +517,10 @@ export interface StackItem {
   kind: number;
   controller: number;
   source: number;
+  // noted: what its ability counts, read as it went on the stack (Q-67).
+  noted?: number[];
+  // chose: its targets were chosen as it went on the stack (Q-75).
+  chose?: boolean;
   card?: string;
   roll?: number;
   amount?: number;

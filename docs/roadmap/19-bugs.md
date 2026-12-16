@@ -33,20 +33,20 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243 | 34 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274 | 51 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
-| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
+| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275 | 51 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
-| M  | Go test setup: the code was right        | Go tests   | 19.68                                                  | 1     |
+| M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245                                          | 2     |
 | N  | A missing control: no way to do it       | Server     | 19.84                                                  | 1     |
 | O  | Reconnect: old connection state kept     | Client     | 19.78, 19.86, 19.190                                   | 3     |
 | P  | A missing setting: no way to change it   | Client     | 19.93                                                  | 1     |
@@ -60,20 +60,20 @@ This step never closes; new reports are appended.
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
-| AB | Go server test: fails often, cause not found | Go tests | 19.245                                               | 1     |
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (244 items):
+Totals by system (265 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 58 |
+| Engine    | A, B, T, U, W, AA | 75 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 59 |
+| Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
-| e2e       | I, J    | 86    |
+| e2e       | I, J    | 88    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -7518,7 +7518,7 @@ Totals by system (244 items):
    2. A row with a card under: scrollbar drag may not work; keep it.
    3. Owner marks 19.244 solved.
 
-### [ ] 19.245 TestLongGameEnds fails about two runs in three
+### [x] 19.245 TestLongGameEnds fails about two runs in three
 
 1. Goal: the server's long-game limit test passes every run.
 2. Report (main session, 2026-11-25, gate for Q-27/Q-28)
@@ -7536,10 +7536,22 @@ Totals by system (244 items):
    1. The test moves a fake clock past 24 hours.
    2. Each player gets the idle notice, then waits for a games message.
    3. The games message does not come within the wait.
+   4. Found 2026-12-15 (gate for 3.11, Q-63): the test, not the server.
+   5. `endWith` hands the players back to the lobby, then sends the notice (19.198).
+   6. The hub sends the lobby's games list on its own goroutine.
+   7. So the list may come first; `next` skips it while it waits for the notice.
+   8. Then the wait for the list finds nothing: "no games message".
 4. Tasks:
-   1. Find why the games message is missing or late.
-   2. Fix the server or the test; wait for the exact state (5.16.10).
-   3. Check the other limit tests for the same pattern (5.26).
+   1. [x] Find why the games message is missing or late.
+   2. [x] Fix the server or the test; wait for the exact state (5.16.10).
+      1. Test helper `noticeAndLobby`: the notice and the list, in either order.
+   3. [x] Check the other limit tests for the same pattern (5.26).
+      1. `TestLongGameEnds` and `TestHostEndsGame` had it; both use the helper.
+      2. `challenge_test.go`, `hub_test.go`: they wait for the list alone; safe.
+5. Done when:
+   1. Both tests pass every run: 6 of 6 alone after the fix (2 of 4 failed before).
+6. Owner notes (2026-12-15)
+   1. Owner marks 19.245 solved.
 
 
 ### [x] 19.246 Turn banner pass test fails in a full e2e run
@@ -8189,3 +8201,837 @@ Totals by system (244 items):
    3. No frontend change: `make frontend e2e` not needed.
 10. Owner notes (2026-12-15)
    1. Owner marks 19.255 solved.
+
+### [ ] 19.256 A copied "becomes a soul" takes another card from the discard
+
+1. Goal: a copy of Pandora's Box's ↷ makes the copying card the soul.
+2. Report (found in 3.10, 2026-12-15; owner asked to log it)
+   1. Placebo copies Pandora's Box's ↷ and rolls a 6.
+   2. The ruling: Placebo becomes a soul worth 0 (S-DCR row 27, Q-61).
+3. Cause (the code)
+   1. The 6 calls `SoulFromDiscard` with the card name `pandoras_box`.
+   2. It takes the newest Pandora's Box from the treasure discard.
+   3. With none there, nothing happens.
+   4. With one there, the player gains a box they never used, worth 1.
+   5. Experimental Treatment does the same with its own name.
+4. Tasks:
+   1. [x] The soul is the card the ability belongs to, not a name.
+   2. [x] Its soul value is its own: 0 without a soul icon (S-DCR row 27).
+   3. [x] Check every copier: Placebo, ? Card, Golden Trinket, Glitch, Modeling Clay.
+   4. [x] Check every `SoulFromDiscard` call and other name lookups (5.24).
+   5. [x] Situation tests from the ruling, with a box in the discard.
+   6. [x] "This" is the ability's source, followed into the discard (`Game.Follow`, Q-78).
+      1. One shared engine helper; both cards use it; no name lookup.
+      2. The copier was destroyed by the copied cost: it is in the discard too.
+   7. Owner: fix it now (2026-12-15).
+5. Done when:
+   1. A copied "becomes a soul" never takes another card.
+6. Fix (2026-12-15)
+   1. New `Game.ThisInDiscard` (`monsters.go`): "this" followed into its discard.
+      1. It follows the ability's source with `Game.Follow`.
+      2. A copy's source is the copier, so it finds the copier.
+   2. New effect `GainThisSoul` (`ability.go`): that card becomes the soul.
+      1. "Gain it" is gaining: Curse of the Soulless stops it (Q-60).
+      2. As a soul it keeps its abilities (R-CARD-38).
+   3. Pandora's Box and Experimental Treatment use it; no name lookup.
+   4. `BecomeSoul` for an event in discard (Q-78) uses the same helpers.
+   5. `soulsOf` (`turn.go`): a soul is worth its printed value.
+      1. Before, every soul was worth at least 1.
+      2. Now a card without a soul icon is worth 0 (S-DCR row 27).
+   6. Sticky Nickel's "give this" uses `ThisInDiscard` too (5.24).
+   7. `SoulFromDiscard` stays for the challenge whole-game tests only.
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Copiers:
+      1. Placebo: copies the box's ↷; it is destroyed, then becomes the soul.
+      2. Modeling Clay: a copy of either card; the clay becomes the soul.
+      3. Golden Trinket: gains either ability; it goes to the loot discard.
+         1. It becomes the soul from there, worth 0.
+      4. ? Card: on the stack it can't be destroyed; no roll, no soul.
+      5. Glitch: eternal; it can't be destroyed or pay "Destroy this".
+      6. Placebo and ? Card copy only ↷: not Experimental Treatment ($).
+   2. Name lookups of "this": every card file naming its own ref.
+      1. Pandora's Box, Experimental Treatment: fixed.
+      2. Sticky Nickel: took the newest Sticky Nickel in the loot discard.
+         1. Now its own card only; no other card has the bug.
+      3. Peep ("a card named The Bloat"): a real name; not "this".
+   3. Engine: `SoulFromDiscard` was the only name lookup into a discard.
+   4. Other "becomes a soul": `BecomeSoul`, `SoulWhenDestroyed`.
+      1. Both already take their own object; unchanged.
+   5. Souls worth 0 before: only test setups.
+      1. A dead monster becomes a soul only with a soul icon (R-DEATH-08).
+      2. Bonus souls and Charmed Monstro have a value of 1.
+8. Tests
+   1. `placebo/copies-pandoras-box-6-placebo-becomes-the-soul`.
+      1. Placebo is the soul, worth 0; the box in discard stays.
+   2. `pandoras_box/on-6-this-box-becomes-the-soul`: worth 1; the other stays.
+   3. `experimental_treatment/copied-by-modeling-clay-6-the-clay-becomes-the-soul`.
+   4. Without the fix the Placebo and Modeling Clay files fail.
+   5. `TestViewSaysWhatEachSoulIsWorth`: a soul with no value is worth 0.
+   6. Test setups with "fly" souls now use Monstro, worth 1.
+      1. Krampus situation files, `souls()` in `krampus_test.go`.
+      2. Whole-game tests take only monsters worth 1.
+      3. `TestTrickWholeGames` hard: seed 7, a won game again.
+   7. `TestCheckEventsPlayerDamageAndSouls`: a soul worth 1.
+9. Open (for the owner)
+   1. The client draws a soul worth 0 as one filled crystal (`soulCards`).
+      1. Its counter still says 0; how to show such a soul is not decided.
+10. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.257 Effect-icons e2e test times out once in webkit
+
+1. Goal: the Soul Heart effect-icon test passes every run in both browsers.
+2. Report (main session, 2026-12-15, gate for 3.11 Q-76)
+   1. Full `make e2e`: `effect-icons.spec.ts:149` failed in webkit only.
+   2. It waited 150 s for `.own-character .card.hl-aim` after Soul Heart was clicked.
+   3. The page snapshot shows the hand without Soul Heart: the play started.
+   4. Seed 3141168545, from the title: the same deal passed in chromium that run.
+   5. Alone, webkit, `--repeat-each=3`: 15 of 15 passed.
+   6. Evidence: `.cache/gate-evidence/3.11-q76/` (not tracked).
+3. Cause: not found yet; a timing race under a full run's load is likely.
+4. Tasks:
+   1. Find what the aim highlight waits on after the click.
+   2. Wait for the exact state (5.16.10), not the highlight's timing.
+
+### [ ] 19.258 A discarded The Harbingers goes to the monster discard
+
+1. Goal: The Harbingers put into discard leaves the game (R-CARD-40).
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. Test `dogma-the-harbingers-discarded-leaves-the-game` failed.
+   2. Isaac declares an attack on Dogma; The Harbingers is in slot 2.
+   3. Dogma's trigger puts it into discard: it lands in the monster discard.
+   4. Isaac kills Dogma: The Harbingers does not come back.
+   5. The ruling: it is not part of the monster deck, so it leaves the game (S-DCR row 19).
+3. Cause (the code)
+   1. `Game.discard` puts every card on its deck's pile.
+   2. An outside card has no pile; R-ZONE-06 removes it from the game.
+   3. `PlaceFromOutside` sees the card in the discard as in the game.
+4. Tasks:
+   1. [x] An outside monster card put into discard goes outside the game.
+   2. [x] Check every path into the monster discard (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Dogma brings The Harbingers back after it was discarded.
+6. Fix (2026-12-15)
+   1. `Game.discard` (`zones.go`): an outside card bound for the monster discard goes outside.
+   2. Its own card decides, not a copy (`Game.CardOf` is not used).
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Every pile entry goes through `Game.discard`; no other path appends to a pile.
+   2. Callers for the monster discard: `DiscardMonster`, `finishEvent`, `dropCurses`, monster deaths, `MillTop`.
+   3. Outside monster cards: The Harbingers, The Beast, the challenge bosses.
+      1. Challenge bosses are held in their slots; never discarded (R-CHAL-04).
+   4. Outside treasure cards (starting items, Dead Weight) are unchanged.
+      1. No ruling for them; `the_bone/soul-can-be-destroyed` keeps the treasure discard.
+   5. Go-only test monsters `mixed_bag`, `bare_mob` are outside cards too.
+      1. Their two challenge files now expect an empty monster discard (R-ZONE-06).
+8. Tests
+   1. `dogma-the-harbingers-discarded-leaves-the-game` (`cards/r`, interactions).
+   2. `dogma-the-harbingers-in-play-nothing-comes`: with none outside, nothing comes.
+   3. Without the fix the first file fails.
+9. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.259 ? Card may copy Decoy's swap
+
+1. Goal: ? Card can't copy Decoy (S-DCR row 14).
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. Test `questionmark-card-decoy-cannot-be-copied` failed.
+   2. Cain's Decoy is the only ↷ item; Isaac's ? Card offers to copy it.
+   3. The ruling (Yuggy): you can't give what you don't control.
+      1. Nobody controls a loot card on the stack.
+      2. "It's the same reason why ? Card can't copy the ability of Decoy."
+   4. The copy would steal the item and give nothing back.
+3. Cause (the code)
+   1. `copyRefusal` checks limits and targets only.
+   2. Decoy's ability states no need for "this" to be your item.
+4. Tasks:
+   1. [x] Decoy needs "this" in play under your control (`ActsOn`, R-ABIL-40).
+   2. [x] Check every ↷ ability that swaps or gives "this" (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. ? Card never offers Decoy's ability.
+6. Fix (2026-12-15)
+   1. Decoy's ability has a need: "this" is an item in play its user controls.
+   2. `copyRefusal` reads it, so ? Card does not offer Decoy.
+   3. With Decoy the only ↷ item, ? Card is refused by R-ABIL-40.
+7. Cards and helpers checked (2026-12-15, the code)
+   1. Loot copiers: only ? Card (`CopiesTapOnPlay`).
+   2. Item copiers keep "this" an item they control: Placebo, Modeling Clay, Golden Trinket, Glitch.
+   3. ↷ abilities that swap or give "this":
+      1. Decoy: the whole effect is the swap; fixed.
+      2. Magic Skin, Keeper's Penny: the gain part works; "give this" does nothing (`GainControl`).
+      3. Keeper's Sack ($), Incubus, Finger!: not ↷ swaps of "this".
+8. Tests
+   1. `questionmark-card-decoy-cannot-be-copied` (`cards`, interactions).
+   2. `questionmark-card-magic-skin`: the treasure is gained; the give does nothing.
+   3. Without the fix the first file fails.
+9. Checks (2026-12-15)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.260 Boss Rush!: the player can't choose the bosses' order
+
+1. Goal: the active player picks the order the two bosses go into slots.
+2. Report (found in 3.11 batch 1, 2026-12-15)
+   1. S-DCR row 33 (Yuggy): both bosses may share a slot.
+   2. "You would get to choose the order": which boss ends on top.
+   3. The engine places them in the order revealed; the second is on top.
+3. Cause (the code)
+   1. `revealTwoBosses` (`cards/fsp2/common.go`) asks one slot per boss, in reveal order.
+   2. No question asks which boss goes first.
+4. Tasks:
+   1. [x] A question for the order, as Yuggy rules.
+   2. [x] New message key and translations; bots answer it.
+   3. [x] Boss Rush situation files answer the new question.
+5. Not fixed in 3.11 batch 1: a new prompt, keys and every Boss Rush test change.
+   1. Reported to the main session; waits for the owner.
+6. Owner decision (2026-12-16): fix it now.
+   1. First an order question, as "put them in any order": which boss goes on top.
+   2. Then a slot for each boss, as now.
+   3. Use the existing order question (`Question.Order`); no new prompt kind.
+7. Fix (2026-12-16)
+   1. `revealTwoBosses` first asks an order question, key `ask.order_bosses`.
+   2. Top first, as every order question: the first boss is on top in one slot.
+   3. Then a slot question per boss, in that order.
+   4. The bosses are placed bottom first, so the first one ends on top.
+   5. `deckLook`: a look at a deck only for its top cards.
+   6. So the bosses, set aside at the deck's bottom, are no look at its top.
+8. Result
+   1. The player picks which boss is on top; only that one can be attacked.
+   2. Row 33 of S-DCR is **Fixed**.
+9. Keys, translations, bots
+   1. `ask.order_bosses` in `en.json`; `server-keys.json` rewritten.
+   2. `ru.json` has no card questions yet (`ask.*`); none added.
+   3. Bots answer every order prompt already (`orders`, `internal/bot/candidates.go`).
+10. Cards and helpers checked (5.24, 2026-12-16, the code)
+   1. Only Boss Rush! places several revealed monsters at once.
+   2. Dad's Note: the player picks each card in turn, so the order is theirs.
+   3. Book of the Dead: one card.
+   4. Peep, The Rainmaker, Red Key, Ouija Board, The D10, Key: one card each.
+   5. `deckLook` callers: `Looks`, `Peek` and order questions; all others are deck tops.
+11. Tests
+   1. New `boss_rush/monstro-on-top-in-one-slot` (S-DCR #33): the order prompt, then Monstro on top.
+   2. `boss_rush/one-slot-only-the-top-boss-may-be-attacked`: Widow on top (S-DCR #33).
+   3. `boss_rush/two-bosses-in-one-slot`: Widow on top as ordered (S-DCR #33).
+   4. `TestBossRushOrderPromptIsNoDeckLook`; without the `deckLook` fix it fails.
+   5. Every other Boss Rush situation answers the order: 6 files; also `TestBossRushOwnSlotInvariants`.
+12. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. `make frontend`: exit 0.
+   4. `make e2e`: 748 passed, 2 failed (exit 2); not this change.
+   5. Both: `challenge-table.spec.ts` "the boss can be attacked once souls are enough".
+   6. Chromium and WebKit: Krampus is no attack target.
+   7. Its `giveSouls` makes souls of any monster cards; most are worth 0 since 19.256.
+   8. So 5 souls are not reached; needs its own bug item.
+   9. That failure is 19.275 (e2e helper), fixed: `make e2e` 750 passed.
+
+### [ ] 19.261 Blank Card's copy keeps the loot's targets
+
+1. Goal: a copied loot gets new targets and choices (R-MECH-09).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `blank_card/the-copy-gets-new-targets` failed.
+   2. Isaac uses Blank Card, then plays Bomb! on Cain.
+   3. No question asks the copy's target; both hit Cain.
+   4. The ruling: a copy gets new targets (S-DCR row 38, Sevenut).
+3. Cause (the code)
+   1. `finishActivation` pushes the copy with the loot's `Chosen` and `Mode`.
+4. Tasks:
+   1. [x] The copy asks its own mode and targets, with no cancel.
+   2. [x] Check every loot copy (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. The copy of Bomb! may hit another player.
+6. Fix (2026-12-16)
+   1. `Activation.Copy`: `startCopy` asks the copy's mode and targets after the loot is pushed.
+   2. Nothing is paid; no cancel option; no valid target means no copy (R-ABIL-40).
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Only Blank Card copies a loot on the stack (`CopyNextLoot`).
+   2. ? Card copies a ↷ ability and picks its targets as it is played already.
+8. Tests
+   1. `blank_card/the-copy-gets-new-targets`; without the fix it fails.
+   2. `viii_justice/a-copy-counts-as-it-went-on-the-stack` now answers the copy's target too.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.262 Cancelling everything stops a death penalty
+
+1. Goal: a death penalty is paid even if the stack is cancelled (R-DEATH-14).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `TestRulingPenaltyIsNotCancelled` failed.
+   2. Isaac dies with Greed's Gullet; its trigger waits above his penalty.
+   3. Cain plays O. The Fool: Isaac keeps his 1¢ and the Gullet.
+   4. The ruling: penalties don't use the stack (S-DCR row 45, Yuggy).
+3. Cause (the code)
+   1. The penalty waits on the stack as `StackPenalty` (R-DEATH-13).
+   2. `CancelStackItem` removes it like any item.
+4. Tasks:
+   1. [x] A cancelled penalty item is paid at once.
+   2. [x] Check every path that cancels stack items (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. O. The Fool cancels the Gullet's trigger, not the penalty.
+6. Fix (2026-12-16)
+   1. `CancelStackItem`: a `StackPenalty` is paid, not cancelled.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Every cancel goes through `CancelStackItem`: `EndTurnNow` (O. The Fool, Mom's Hand, Pitfall, Steven, Cursed Eye), Gnawed Leaf, cancel-a-loot.
+   2. `endAttack` drops only attack items; Blank Card's copy drops only its loot.
+8. Tests
+   1. `TestRulingPenaltyIsNotCancelled` (`cards/b2/interactions_test.go`); without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.263 Joker asks for the player as it resolves
+
+1. Goal: Joker's player is chosen as it goes on the stack (R-ABIL-04, R-ABIL-05).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `joker/the-chosen-player-may-respond` failed.
+   2. Joker has no target; it asks "whose hand" on resolution.
+   3. The ruling: the player is chosen on play and may respond (S-DCR row 50, Yuggy).
+3. Cause (the code)
+   1. `joker.go` asks the player with `pickAnotherPlayer` inside its effect.
+4. Tasks:
+   1. [x] The player is a target: `Choose(TargetOtherPlayer)`.
+   2. [x] Check every loot and activated ability that asks a target on resolution (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Joker on the stack names its player; that player may respond.
+6. Fix (2026-12-16)
+   1. Joker's player is a target; only the stolen card is asked on resolution.
+   2. Its `Takes` is gone: the target names the victim (`TestTakes` updated).
+   3. `pickAnotherPlayer` (`cards/g2/common.go`) had no other user; removed.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Every loot card with a question: only Joker asked a first-sentence player late.
+   2. XV. The Devil's steal is its second sentence: on resolution (R-ABIL-05).
+   3. Player-picking helpers (`DamageAPlayer`, `PickAPlayer`, `KillAPlayer`, `GiveThisAway`): triggers (3.12) or roll results.
+8. Tests
+   1. `joker/the-chosen-player-may-respond`; without the fix it fails.
+   2. The two old Joker files pass unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.264 An active player dead in the start phase still loots
+
+1. Goal: an active player dead before the loot step skips it (R-DEATH-16).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. Test `interactions/bomb-the-curse-death-skips-the-loot-step` failed.
+   2. Isaac dies to Bomb! in his start phase; The Curse's trigger still resolves.
+   3. Then Isaac loots 1 in his loot step.
+   4. The ruling: straight to the end phase; no loot step (S-DCR row 57, Yuggy).
+3. Cause (the code)
+   1. `windowClosed` goes from the start window to the loot step.
+   2. It reads `Turn.DeathEnd` only in the action phase.
+4. Tasks:
+   1. [x] A start or loot window with `DeathEnd` goes to the end phase.
+   2. [x] Tests from the ruling.
+5. Done when:
+   1. Isaac dead in his start phase draws no loot.
+6. Fix (2026-12-16)
+   1. `windowClosed`: the start and loot windows go to the end phase after the active player's death.
+7. Tests
+   1. `interactions/bomb-the-curse-death-skips-the-loot-step`; without the fix it fails.
+8. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.265 "As" abilities go on the stack
+
+1. Goal: "as each turn starts/ends" is a replacement: no stack, no response (R-ABIL-30).
+2. Report (found in 3.11 batch 2, 2026-12-15)
+   1. A draft test for S-DCR row 55 (Yuggy) failed.
+   2. As the Capricious's turn starts, Glitch's ability resolves from the stack.
+   3. Players get priority before it; the ruling gives them none.
+3. Cause (the code)
+   1. Glitch's two "as" abilities are `Triggered` (`cards/r/glitch.go`).
+   2. Trick/Treat's "As each turn starts, you may flip this" too (`cards/challenge/trick_or_treat.go`).
+   3. The engine has no kind for an "as" that asks a question off the stack.
+4. Tasks:
+   1. [x] An "as" ability kind: done in the turn step, before the triggers.
+   2. [x] Glitch and Trick/Treat use it.
+   3. [x] Tests from the ruling.
+   4. [ ] Krampus's present roll: waits for the owner (item 10).
+5. Not fixed in 3.11 batch 2: a new ability kind in the turn steps.
+   1. Reported to the main session; waits for the owner.
+6. Owner decision (2026-12-16): fix it now.
+   1. "As …" happens at once: no stack, no priority, no response (S-DCR row 55).
+   2. Its question is still asked, in the turn step, before that step's triggers.
+   3. Every "as" ability of every set uses the new kind (5.24).
+7. Fix (2026-12-16)
+   1. New ability kind `AsAbility`; its `Trigger` names the turn moment.
+   2. `turnMoment` (`turn.go`) runs in the start and end trigger steps.
+   3. It does the matching "as" abilities at once: `doAsAbilities` (`triggers.go`).
+   4. An `Ask` among them asks through the queue, as any question.
+   5. Then the action `ActTurnTriggers` emits the moment's event and opens priority.
+   6. With no "as" ability the step runs as before.
+   7. Several at once: R-ABIL-15 order, without asking.
+   8. `TriggerGained` is gone: the gained card is there when the triggers trigger.
+   9. New rule R-ABIL-41; R-TRICK-11, Q-43 and Q-66 updated.
+   10. The website names the kind "as" (`internal/website`, `site/engine.ts`).
+8. Result
+   1. Glitch's two abilities and Trick or Treating are asked off the stack.
+   2. No priority before them; they come after recharging, before the triggers.
+   3. A Goat Head or Eden's Blessing gained by Glitch still triggers that turn (Q-66).
+   4. S-DCR rows 52 and 55 are **Fixed**.
+   5. No new state field, prompt or key: save, load, records, client and bots as before.
+   6. A saved game at the question loads from the queued `Asking` (direct effect).
+9. Cards and helpers checked (5.24, 2026-12-16, the code and card_db)
+   1. `Text:` in every set, and card_db texts, for "As " and "as this".
+   2. Glitch (`cards/r/glitch.go`): both abilities, now `AsAbility`.
+   3. Trick/Treat, both sides (`trick_treat_normhardultra.go`): `AsAbility`.
+   4. Trick (competitive, `trick_treat_comp.go`): "At the start of each turn"; no engine code yet.
+   5. ? Card: "As you play this, choose an item": a choice on play, already off the stack.
+   6. Cain (b2): "If you control this as the game starts, you go first": a setup rule (R-SETUP).
+   7. Pilfering Krampus, all 4 difficulties (`krampus.go`, `presentRoll`): not changed; item 10.
+10. Open for the owner: Krampus's present roll
+   1. "As each turn starts, the active player rolls-" is an "as" ability.
+   2. R-KRAMPUS-12 (House, Q-41) makes it a trigger on the stack.
+   3. Off the stack, its roll still goes on the stack (R-DICE).
+   4. Then the start-of-turn triggers go on the stack above it and resolve first.
+   5. Or the step waits for the roll to resolve before the triggers trigger.
+   6. Which one is a rules choice; not guessed here.
+11. Tests
+   1. `TestGlitchAsTurnStartsOffTheStack` (S-DCR #52, #55): no stack, no priority; recharged; Purple Heart after.
+   2. `TestGlitchAsTurnEndsOffTheStack` (S-DCR #52, #55): before Eden's Blessing's end trigger.
+   3. `TestGlitchAsQuestionSurvivesALoad`: saved at the question, loaded, answered.
+   4. `TestTrickFlipOffTheStack` (S-DCR #52, #55, R-TRICK-11).
+   5. Q-66 cases pass unchanged: glitch/a-gained-end-trigger-works-that-turn.
+   6. `TestTurnStartPriority` answers an "as" question before the priority it checks.
+   7. e2e games play the Base Game only: the Capricious is never dealt there.
+12. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. `make frontend`: exit 0.
+   4. `make e2e` run 1: 2 failed; a ban I added named a card not in its sets; reverted.
+   5. Run 2: 1 failed, WebKit `rooms.spec.ts` (room use, action phase); no "as" card there.
+   6. That spec alone on WebKit, 3 repeats: passed; load flake.
+   7. Run 3: exit 0, 750 passed.
+   8. Evidence: `.cache/gate-evidence/19.265-*`.
+
+### [ ] 19.266 A gained -Guppy- does not count for Soul of Guppy
+
+1. Goal: an item that gains a Guppy item's abilities is a Guppy item (R-ABIL-22, R-ABIL-38).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Test `interactions/golden-trinket-guppys-paw-soul-of-guppy` failed.
+   2. Isaac has Guppy's Paw; Golden Trinket puts its gold counter on the Paw.
+   3. Isaac now controls two Guppy items; Soul of Guppy stays in its slot.
+   4. The ruling: -Guppy- is an ability and is copied too (S-DCR row 58, Yuggy).
+3. Cause (the code)
+   1. `cardkit.GuppyItems` reads only `g.Def(id).Guppy`: the card the item acts as.
+   2. It skips gained cards (`GainsAbilities`, `Object.Gained`).
+4. Tasks:
+   1. [x] One engine check for the Guppy tag over every face of an object.
+   2. [x] `GuppyItems` uses it.
+   3. [x] Check every keyword read from `Def` alone (5.24).
+   4. [x] Tests from the ruling.
+5. Done when:
+   1. Golden Trinket with gold on a Guppy item counts as a second Guppy item.
+6. Fix (2026-12-16)
+   1. `Game.Guppy`: the tag of any face (`eachFace`): printed, copied or gained.
+   2. A card that lost all abilities has no tag, as with Eternal (Q-23).
+   3. `cardkit.GuppyItems` uses it; so Glitch with a Guppy shop item counts too.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Guppy readers: only `GuppyItems` (Soul of Guppy) reads an item in play.
+   2. `guppiesInDeck` (Cursed Chest, Devil Deal): deck cards, their own text; right as is.
+   3. Eternal: `Game.Eternal` reads the copied card; a gained Eternal can't happen.
+      1. Golden Trinket picks only non-eternal items; Glitch is eternal itself.
+   4. Unattackable: `CanBeAttacked` reads every face already.
+   5. Curse and Indomitable: events and monsters; nothing gains them.
+8. Tests
+   1. `interactions/golden-trinket-guppys-paw-soul-of-guppy`; without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.267 A Punching Bag destroyed outside an attack gives no reward
+
+1. Goal: an attackable item destroyed any way gives the active player its rewards (R-MECH-05).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Test `punching_bag/destroyed-outside-an-attack-pays-the-active-player` failed.
+   2. Isaac destroys Cain's Punching Bag with Chaos Card on his turn.
+   3. The bag goes to discard; nobody gains its 5¢.
+   4. The ruling: destroyed any way, its reward goes to the active player (S-DCR row 70, Sevenut).
+3. Cause (the code)
+   1. Only a kill runs the death steps with rewards (`monsterDeath`).
+   2. `DestroyObject` discards the item and gives nothing.
+4. Tasks:
+   1. [x] `DestroyObject` gives an attackable item's rewards to the active player.
+   2. [x] Check every attackable card and every way to destroy an item (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Isaac gains 5¢ when he destroys Cain's Punching Bag with Chaos Card.
+6. Fix (2026-12-16)
+   1. `DestroyObject`: an attackable item runs the rewards step after its discard.
+   2. The active player gets the rewards (R-CARD-13); doubling applies as for a kill.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Attackable cards: Punching Bag (item), Anima Sola (eternal item), Gus (room).
+   2. Anima Sola can't be destroyed; Gus is a room, put into discard, never destroyed.
+   3. Every destroy of an item goes through `DestroyObject`.
+      1. Chaos Card, Spindown Dice, Berkano, the death penalty, rerolls (`RerollItem`).
+   4. A kill in an attack still runs the death steps (`monsterDeath`), as before.
+8. Tests
+   1. `punching_bag/destroyed-outside-an-attack-pays-the-active-player`; without the fix it fails.
+   2. `punching_bag/killed-gives-the-attacker-5-cents` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.268 A new room with no "enters play" ability still opens a window
+
+1. Goal: the room step gives priority only for a new room's triggers (R-TURN-11, R-TURN-17).
+2. Report (found in 3.11 batch 4, 2026-12-16)
+   1. Test `TestRulingNoPriorityAfterTheRoomStep` (`cards/r/interactions_test.go`) failed.
+   2. Isaac killed the Fly and replaces Blessing Of Greed; Laser Eye! comes in.
+   3. Laser Eye! has no "enters play" ability, yet Isaac gets priority in the room step.
+   4. So he could still use his loot play after the room changed.
+   5. The rulings: no priority after the room step (S-DCR row 104).
+   6. Only a room's trigger gives a response (S-DCR rows 56 and 90, Yuggy).
+3. Cause (the code)
+   1. `advanceFrom(StepRoom)` opens a window whenever a room was replaced.
+   2. It does not look at whether anything went on the stack.
+4. Tasks:
+   1. [x] Open the window only with the new room's triggers on the stack.
+   2. [x] Check every step from the hand size step on (5.24).
+   3. [x] Tests from the rulings.
+5. Done when:
+   1. A new Laser Eye! gives nobody priority; a new Dice Room's trigger still does.
+6. Fix (2026-12-16)
+   1. `advanceFrom(StepRoom)`: a window only with something on the stack or waiting to go on it.
+   2. Otherwise the turn goes on to the cleanup step.
+7. Steps and helpers checked (2026-12-16, the code)
+   1. `StepHandSize` goes straight to the room step; no window.
+   2. `StepRoom`: the room question (`askRoomStep`), then this window; fixed.
+   3. Challenges: `coopRooms` replaces rooms through the same window; fixed with it.
+   4. `StepCleanup`: heals and passes the turn; no window.
+   5. A room's own "enters play" trigger (Dice Room) still gets the window.
+8. Tests
+   1. `TestRulingNoPriorityAfterTheRoomStep`; without the fix it fails.
+   2. `TestRulingDiceRoomTriggerPassesPriority` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.269 A soul worth 0 is drawn as a filled crystal
+
+1. Goal: a soul worth 0 is visible, and shows it counts nothing.
+2. Report (found in 19.256, 2026-12-15)
+   1. Placebo copies Pandora's Box and rolls 6: Placebo is a soul worth 0.
+   2. The soul total shows 0; the player area shows one filled crystal.
+3. Cause (the code)
+   1. The view leaves out a soul worth 0 (`omitempty`).
+   2. `soulCards` (`frontend/src/table.ts`) reads a missing worth as 1.
+   3. Old records have no worth; they must still count 1.
+4. Owner decision (2026-12-16)
+   1. Draw one more crystal for it, grey and empty.
+   2. It stays visible and can be picked.
+   3. Why: "destroy a soul" may pick the 0 soul and keep a valuable one.
+5. Tasks:
+   1. [x] A view field that tells worth 0 apart from no worth; only added (records).
+   2. [x] The grey crystal; it never counts toward the win.
+   3. [x] Check every place that draws or counts soul crystals (5.26).
+   4. [x] Vitest and e2e; before and after screenshots.
+6. Done when:
+   1. A 0 soul shows as a grey crystal; old records look the same as before.
+7. Fix (2026-12-16)
+   1. `CardView.zero_souls` (`omitempty`): set on a soul in play worth 0.
+   2. The view sets it next to `souls` (`view.go`); `encode_card.go` writes it.
+   3. `soulCards` skips such a soul; `zeroSouls` lists it (`table.ts`).
+   4. `Souls` draws one more crystal on top for each (`.soul-slot.zero`).
+   5. Grey rim, grey gem, no glow; it zooms and is picked like any soul.
+   6. The count ("Souls: 3 of 4") and the filled slots leave it out.
+   7. A view without the field (old records) still counts 1 a soul.
+8. Places checked (2026-12-16, 5.26)
+   1. `Souls` and `SoulCrystal` (`PlayerArea.tsx`): own and opponent areas share them.
+   2. The challenge "Souls: n of m" is that row's label: `player.souls`, unchanged.
+   3. `soulSlots`: counts only the soul value; the zero crystal is added after.
+   4. Items row (`isSoul`): a 0 soul is still a soul, kept out of the items.
+   5. Playback `gained_soul`: flies to the player's zones; no crystal count.
+   6. Bonus souls on the board (`Board.tsx`): no worth, not crystals.
+   7. Website (`site/`): has no table or crystals; nothing to change.
+   8. Engine: `zero_souls` is a view field, not state: no `enginetest/clone.go` entry.
+9. Tests
+   1. `table.test.ts`: `soulCards` and `zeroSouls`, a 0 soul and an old view.
+   2. `view_test.go`: `TestViewSaysWhatEachSoulIsWorth` checks `zero_souls`.
+   3. `encode_card_test.go`: a card with `zero_souls` encodes as encoding/json.
+   4. e2e `table.spec.ts`: "a soul worth 0 is one more crystal" (real server).
+      1. A save gives 3 one-soul bosses and Pooter as a soul (`giveZeroSoul`).
+      2. 5 crystals, 3 filled, 1 grey; "Souls: 3 of 4"; it zooms and is picked.
+      3. With 4 filled and the grey one the row fits the area.
+   5. Without the fix the e2e test fails: 4 filled crystals, no grey one.
+10. Screenshots (`.cache/screenshots/19.269/`)
+    1. `before/soul-zero.png`: 3 souls and Pooter show 4 filled crystals.
+    2. `after/soul-zero.png`: 3 filled, one grey on top.
+    3. `after/soul-zero-four.png`: 4 filled and the grey one.
+11. Checks (2026-12-16)
+    1. `make test`: exit 0.
+    2. `make lint`: exit 0.
+    3. `make frontend e2e`: exit 0 (752 passed, 26 skipped).
+
+### [ ] 19.270 "Counters" counts only general counters
+
+1. Goal: "counter" in a card text means any kind of counter (S-DCR row 74).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Sevenut: "Counter" refers to all counter types.
+   2. The engine counts only general counters: 29 places read `CountersOf("")`.
+   3. Tech X with 2 general and 1 gold counter can't pay "Remove 3 counters".
+3. Owner decision (2026-12-16): follow Sevenut.
+   1. "Counter(s)" in a text: any kind, gold too.
+   2. A named kind ("gold counter", "level"): only that kind.
+   3. Reverses 18.15 owner answer 5.1 (Tech X).
+   4. Bum-Bo! stays: its levels are a named kind (R-MECH-41, row 62).
+   5. Mixed kinds to remove: the paying player picks which (main session default).
+4. Tasks:
+   1. [x] One engine helper for "any counter"; every card text checked (5.24).
+   2. [x] Removing from mixed kinds asks the player which.
+   3. [x] R-MECH-12 says so; row 74 and 18.15 point here.
+   4. [x] Test `golden_trinket/a-gold-counter-pays-no-tech-x-cost` follows the ruling.
+   5. [x] A gold counter removed this way ends Golden Trinket's link to that item.
+5. Done when:
+   1. Every "counter" text counts every kind; named kinds count only themselves.
+6. Fix (2026-12-16)
+   1. `counters.go`: `Object.AnyCounters` and `CounterKinds` count every kind.
+   2. Marks are no counters: a card's own bookkeeping (`engine.Mark`).
+      1. Lemegeton's owed items, Social Goals' notes, bonus souls' "the first time".
+   3. Cost `RemoveCounters(n)` takes any kind; `canPay` counts every kind.
+   4. Effect `RemoveCountersFromThis(n)`; `RemoveAllCounters`; `RemoveAnyCounters`.
+   5. Adding stays general: "put a counter on this" puts a general one.
+   6. Bum-Bo!'s levels are now level counters (`LevelCounter`), not general ones.
+      1. `ActAddCounters` puts them; Bum-Bo! reads only them.
+      2. Before, a general counter (Playdough Cookie) was a level.
+      3. An unnamed "remove a counter" (Marbles) may still take a level: levels are counters.
+      4. Blood Puppy used level counters already.
+7. The question (main session default: the paying player picks)
+   1. New purpose `ChooseCounters` (22): "Remove which counter?" (`ask.remove_which_counter`).
+   2. Options: "remove a counter", "remove a {name} counter", and Cancel for a cost.
+   3. One counter at a time, only while the choice matters.
+   4. Not asked with one kind, or when every counter left goes.
+   5. A cost asks after its targets, before it pays (`Activation.Counters`).
+   6. An effect asks while it resolves (Cambion Conception, Jar of Flies).
+   7. Bots answer it; they never pick Cancel (`policy.go`).
+8. Cards checked (2026-12-16, the code)
+   1. Costs, any kind now: Tech X, The Poop, Sacrificial Dagger, Battery Pack, Sumptorium.
+   2. Costs, any kind now: Eternal D6, Hallowed Ground, Jar of Flies.
+   3. Costs, eternal (no gold can come): The Bone, Hemoptysis, Bag of Crafting.
+   4. Counts, any kind now: Rock Bottom, Chocolate Milk, Cursed Soul, Magic Skin.
+   5. Counts, any kind now: Ultra Flesh Kid!, Judas' Shadow, Keeper's Penny, Bag Lunch.
+   6. Counts, eternal or a monster: Abyss, Hypercoagulation, The Harbingers.
+   7. "The Nth counter is put on this": Alabaster Box, Soul of Lust, Pride, Wrath.
+   8. Cambion Conception: counts any kind and asks which 6; it no longer drops a gold counter.
+   9. The Dead Cat: counts any kind; it no longer drops a gold counter.
+      1. A prevention can't ask: general counters go first, gold last (House).
+   10. "Remove all": Chocolate Milk, Hypercoagulation take every kind.
+   11. Marbles, Playdough Cookie: every kind, marks left out.
+   12. Named kinds, unchanged: Golden Trinket (gold), Blood Puppy (level).
+   13. Named kinds, unchanged: Mischievous The Haunt (trick), fear on players.
+   14. Krampus presents: only general counters can be on them; unchanged.
+9. Tests (source `S-DCR #74`)
+   1. `golden_trinket/a-gold-counter-pays-tech-x-cost` (was `…-pays-no-tech-x-cost`).
+      1. Tech X with 2 counters and gold pays "Remove 3"; Cain dies.
+      2. The Trinket then has no Tech X ability (R-ABIL-08).
+   2. `tech_x/a-mixed-cost-asks-which-counters`, `tech_x/may-keep-its-gold-counter` (`b2`).
+   3. `cambion_conception/asks-which-6-to-remove`, `…/a-gold-counter-counts-toward-6` (`b2`).
+   4. `the_dead_cat/a-gold-counter-prevents-damage`, `…/removes-a-plain-counter-before-gold` (`b2`).
+   5. `the_poop/a-gold-counter-pays-its-cost` (`b2`).
+   6. One `a-gold-counter-…` file each (`r`): Sacrificial Dagger, Battery Pack, Sumptorium.
+   7. The same: Eternal D6, Hallowed Ground, Jar of Flies, Rock Bottom, Chocolate Milk.
+   8. The same: Cursed Soul, Magic Skin, Ultra Flesh Kid!, Judas' Shadow, Keeper's Penny.
+   9. The same: Bag Lunch, Alabaster Box (Golden Trinket's gold is its 2nd counter).
+   10. `playdough_cookie/a-plain-counter-is-no-bum-bo-level`.
+   11. `marbles/social-goals-notes-are-no-counters`.
+   12. `golden_trinket/a-gold-counter-is-no-bum-bo-level` checks level counters now.
+   13. Bum-Bo! files name `level` now: `bum_bo/*`, `golden_trinket/*`, `interactions/crooked-penny-bum-bo`.
+   14. `TestBotPicksACounterKind` (`internal/bot`).
+   15. Without the fix, every new file fails but 3: the kept gold, Bag Lunch, Playdough Cookie.
+10. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0 (a first run caught a shadowed `err` in the bot test).
+   3. `make frontend e2e`: exit 0; 752 passed, 26 skipped.
+11. Saved games (main session, 2026-12-16)
+   1. `StateMeaning` raised to 4: Bum-Bo!'s levels moved to level counters.
+   2. A game kept over a server restart from before ends instead of going on wrong.
+
+
+### [ ] 19.271 A declared purchase goes on after its buyer dies
+
+1. Goal: the active player's death stops their declared purchase (R-DEATH-12).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `bomb/kills-the-buyer-before-the-item-is-chosen` failed.
+   2. Isaac (1 HP left) declared a purchase; Cain's Bomb! kills him in response.
+   3. The game then asks for a shop item: the purchase is still on.
+   4. The ruling: the purchase does not go through (S-DCR rows 138 and 157, Yuggy).
+3. Cause (the code)
+   1. `playerDeath` ends the active player's attack, not the purchase.
+   2. `Purchase.On` stays set; a later action phase asks for the item.
+4. Tasks:
+   1. [x] The active player's death clears the declared purchase.
+   2. [x] Check every way a turn ends early (5.24).
+5. Done when:
+   1. A buyer killed in response gets no item; the turn goes to its end phase.
+6. Fix (2026-12-16)
+   1. `playerDeath`: the active player's death also clears `Purchase`.
+7. Places checked (2026-12-16, the code)
+   1. `EndTurnNow` (O. The Fool, Pitfall!) clears it already.
+   2. A death ward (`useDeathWard`) ends the turn through `EndTurnNow`.
+   3. The attack and end declarations stopped already (R-DEATH-12).
+8. Tests
+   1. `bomb/kills-the-buyer-before-the-item-is-chosen` (`cards/b2`); without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.272 Cancelling everything stops a monster's rewards and soul
+
+1. Goal: a monster's death steps can't be cancelled (R-DEATH-10).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `TestRulingTheFoolCannotStopTheRewards` (`cards/b2/interactions_test.go`) failed.
+   2. Isaac kills Chub; The Midas Touch's trigger waits above its rewards step.
+   3. Cain plays O. The Fool: Isaac gains neither Chub's 7¢ nor its soul.
+   4. The ruling: rewards and death steps don't use the stack (S-DCR row 139, Yuggy).
+3. Cause (the code)
+   1. A death step waits on the stack under triggers (`StackDeathStep`).
+   2. `CancelStackItem` removes it like any other item.
+   3. The death penalty had the same fault; 19.262 fixed only `StackPenalty`.
+4. Tasks:
+   1. [x] A cancel runs a waiting death step instead of removing it.
+   2. [x] Check every way a stack item is cancelled (5.24).
+5. Done when:
+   1. O. The Fool above a rewards step: the rewards and soul still come.
+6. Fix (2026-12-16)
+   1. `CancelStackItem`: a `StackDeathStep` runs (`deathStep`), as a penalty pays.
+7. Places checked (2026-12-16, the code)
+   1. `EndTurnNow` is the only cancel that reaches a death step.
+   2. Damage prevention, death prevention, Dead Weight and loot cancels pick their own kinds.
+   3. Not covered: a roll reward (a dice roll on the stack) is still cancelled.
+8. Tests
+   1. `TestRulingTheFoolCannotStopTheRewards` (`cards/b2/interactions_test.go`); without the fix it fails.
+   2. `pitfall/a-killed-boss-still-gives-its-soul` (`cards/r`) passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.273 A loot that cancels your attack does not target you
+
+1. Goal: cancelling a player's attack targets that player (S-DCR row 166).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `interactions/emergency-contact-gnawed-leaf` (`cards/r`) failed.
+   2. Cain plays Emergency Contact on Isaac's attack.
+   3. Isaac's Gnawed Leaf does not trigger; the attack is cancelled.
+   4. The ruling: "your attack would count as 'you' being targeted" (Yuggy, Mega Bean).
+3. Cause (the code)
+   1. Gnawed Leaf looks only at a stack item's chosen targets.
+   2. The attack a loot acts on is no chosen target (`Ability.Attack`).
+4. Tasks:
+   1. [x] One engine helper: does a stack item target a player (`Game.TargetsPlayer`).
+   2. [x] Every "targets you" card uses it (5.24).
+5. Done when:
+   1. Gnawed Leaf may cancel Emergency Contact played on its owner's attack.
+6. Fix (2026-12-16)
+   1. `TargetsPlayer`: chosen targets, or the attack its ability or mode acts on.
+   2. An attack is the active player's (R-ATK-01).
+   3. Gnawed Leaf uses it.
+7. Cards checked (2026-12-16, the code)
+   1. Gnawed Leaf: "targets you or something you control"; fixed.
+   2. I Can't Believe It's Not Butter Bean: items and dice rolls only; no player.
+   3. Attack cancels: Emergency Contact (loot); IBS, The Bible, Lord of the Pit are items.
+   4. Mega Bean is not in the game.
+8. Tests
+   1. `interactions/emergency-contact-gnawed-leaf` (`cards/r`); without the fix it fails.
+   2. `gnawed_leaf/cancels-the-first-loot-aimed-at-isaac` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.274 An attackable item in a room slot can be attacked
+
+1. Goal: "this item can be attacked" works only while the card is an item (S-DCR row 169).
+2. Report (found in 3.11 batch 5, 2026-12-16)
+   1. Test `punching_bag/in-a-room-slot-it-cannot-be-attacked` (`cards/r`) failed.
+   2. Punching Bag in a room slot is offered as an attack target.
+   3. The ruling: in a room slot it is no item, so it can't be attacked (Yuggy).
+   4. No card in our sets puts a treasure in a room slot; only a situation setup can.
+3. Cause (the code)
+   1. `attackTargets` offers any room whose card is `Attackable`.
+   2. It does not check that the card is a room card (Gus).
+4. Tasks:
+   1. [x] A room is offered only if it is a room card.
+   2. [x] Check every place that reads `Attackable` (5.24).
+5. Done when:
+   1. A Punching Bag in a room slot is no attack target; Gus still is.
+6. Fix (2026-12-16)
+   1. `attackTargets`: a room's top card must be a room card.
+7. Places checked (2026-12-16, the code)
+   1. Items: `attackTargets` checks the item role already.
+   2. A destroyed one's reward (`zones.go`, 19.267) checks the item role too.
+   3. Rooms: `attackTargets`; fixed.
+   4. Familiars are not in the game.
+8. Tests
+   1. `punching_bag/in-a-room-slot-it-cannot-be-attacked` (`cards/r`); without the fix it fails.
+   2. `gus/cain-helps-kill-it` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.275 e2e souls helpers make souls worth 0
+
+1. Goal: a test that gives n souls gives souls worth n.
+2. Report (the 19.260 gate, 2026-12-16)
+   1. Full `make e2e`: 2 failed, chromium and webkit.
+   2. `challenge-table.spec.ts` "the boss can be attacked once souls are enough".
+   3. Krampus is never offered as an attack target.
+   4. Evidence: `.cache/gate-evidence/19.260-e2e/`.
+3. Cause (the evidence and the code)
+   1. `giveSouls` makes the top 5 monster-deck cards souls.
+   2. The page shows "Souls: 2 of 5": only Chub and Gluttony have a soul icon.
+   3. Since 19.256 a soul counts its printed value; 0 without an icon.
+   4. `soulsOf` (`turn.go`), ruling S-DCR #27; the engine is right.
+   5. Before 19.256 every soul counted at least 1, so it never showed.
+4. Tasks:
+   1. [x] Each soul a helper makes is worth 1.
+   2. [x] Check every e2e place that makes souls in a save (5.26).
+5. Done when:
+   1. The Krampus test passes in both browsers.
+6. Fix (2026-12-16)
+   1. One `giveSouls` in `e2e/tests/saves.ts`; the copies are gone.
+   2. It takes the topmost bosses of the monster deck from a list.
+   3. The list: Base Game bosses with one soul icon (`b2.json`).
+   4. The e2e has no card data; every game deals the Base Game.
+   5. Too few found: it fails and says how many.
+7. Places checked (2026-12-16, `e2e/tests`)
+   1. `challenge-table.spec.ts`: `giveSouls`; failed; fixed.
+   2. `challenge-trick.spec.ts`: same copy; passed by luck (2 souls); fixed.
+   3. `effect-icons.spec.ts`: one soul for Might for the Meek; same pop; fixed.
+   4. `table.spec.ts`: souls in a sent view with their value; no save; fine.
+   5. `challenge-host.spec.ts`, `games.spec.ts`: make no souls.
+   6. `saves.ts` `giveCard`: hand, item and monster cards only.
+8. Tests
+   1. The three tests above use the shared helper.
+9. Checks (2026-12-16)
+   1. The Krampus test alone, both browsers: passed.
+   2. `challenge-*.spec.ts`, `effect-icons.spec.ts`: 32 passed.
+   3. `make lint`: exit 0.
+   4. `make frontend`: exit 0.
+   5. `make e2e`: 750 passed, 26 skipped (exit 0).

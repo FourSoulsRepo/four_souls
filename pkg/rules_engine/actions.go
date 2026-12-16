@@ -24,7 +24,7 @@ const (
 	ActStealCents                           // Player steals Amount¢ From a player (R-MECH-38)
 	ActChooseStartingItem                   // Eden-style start-of-game choice (R-SETUP-09)
 	ActPenaltyDone                          // the death penalty is paid
-	ActAddCounters                          // put Amount counters on Object (Bum-bo levels)
+	ActAddCounters                          // put Amount level counters on Object: Bum-bo levels up (R-MECH-41)
 	ActGiveCurse                            // the active player gives the curse Object to a player
 	ActFinishEvent                          // an event whose ability resolved goes to discard
 	ActRewardsDone                          // a dead monster's rewards are given (R-DEATH-07)
@@ -34,6 +34,7 @@ const (
 	ActThrow                                // Player throws the die of the roll Amount (15.59)
 	ActPassCurse                            // Player gives the curse Object to another player of their choice
 	ActChooseFirstPlayer                    // after the start-of-game choices: Cain, or the first-player roll (19.142)
+	ActTurnTriggers                         // after the step's "as" abilities: its triggers trigger, priority passes (R-ABIL-41)
 )
 
 // Action is a pending change. It sits in the queue, may be rewritten by
@@ -276,8 +277,8 @@ func (g *Game) perform(a Action) {
 		g.loot(a.Player, n)
 	case ActAddCounters:
 		if o := g.Object(a.Object); o.Zone.Kind == ZoneInPlay {
-			o.addCounters("", a.Amount)
-			g.emit(Event{Kind: EvCounters, Player: o.Controller, Object: a.Object, Card: o.Card, Amount: a.Amount})
+			o.addCounters(LevelCounter, a.Amount)
+			g.emit(Event{Kind: EvCounters, Player: o.Controller, Object: a.Object, Card: o.Card, Amount: a.Amount, Text: LevelCounter})
 		}
 	case ActGainTreasure:
 		ids := g.gainTreasure(a.Player, a.Amount)
@@ -337,6 +338,14 @@ func (g *Game) perform(a Action) {
 		g.continueAsk(a.Ask)
 	case ActStealCents:
 		n := min(a.Amount, g.Players[a.From].Cents)
+		if a.Penalty && n > 0 {
+			// Shadow: the dead player loses the ¢ and Shadow's player
+			// gains them, before the rest of the penalty (Q-74).
+			g.Players[a.From].Cents -= n
+			g.emit(Event{Kind: EvLostCents, Player: a.From, Amount: n})
+			g.Queue = append([]Action{{Kind: ActGainCents, Player: a.Player, Amount: n}}, g.Queue...)
+			return
+		}
 		g.Players[a.From].Cents -= n
 		g.Players[a.Player].Cents += n
 		g.emit(Event{Kind: EvStole, Player: a.Player, Amount: n, Text: strconv.Itoa(int(a.From))})
@@ -344,6 +353,8 @@ func (g *Game) perform(a Action) {
 		g.askStartingItem(a.Player, a.Amount)
 	case ActChooseFirstPlayer:
 		g.chooseFirstPlayer()
+	case ActTurnTriggers:
+		g.turnTriggers()
 	case ActGiveCurse:
 		g.askCurseTarget(a.Object)
 	case ActPlayLootFree:

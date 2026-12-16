@@ -35,6 +35,10 @@ type Turn struct {
 	// MustAttack is a monster the active player must attack this turn if
 	// able (Monster Manual).
 	MustAttack ObjectID `json:"must_attack,omitempty"`
+	// ManualAttack is Monster Manual's monster: it comes before every
+	// other forced attack, and Mom's Eye Shadow can't move it (S-DCR
+	// #119, #152, #110; Q-76).
+	ManualAttack ObjectID `json:"manual_attack,omitempty"`
 	// MustAttacks is how many more attacks the active player must make;
 	// MustAttackDeck of them on the monster deck.
 	MustAttacks    int `json:"must_attacks,omitempty"`
@@ -54,6 +58,13 @@ type Turn struct {
 	RandomAttackMade bool `json:"random_attack_made,omitempty"`
 	// DeckAttacks are extra attacks only on the monster deck.
 	DeckAttacks int `json:"deck_attacks,omitempty"`
+	// AttackNow: an additional attack is owed at once ("must make an
+	// additional attack", without "this turn"); no purchase comes first
+	// (S-DCR #78, Q-62). Declaring an attack ends it.
+	AttackNow bool `json:"attack_now,omitempty"`
+	// DeckAttacksMade counts the attacks on the monster deck this turn:
+	// Ambush! asks for 2 in total (S-DCR #114, Q-64).
+	DeckAttacksMade int `json:"deck_attacks_made,omitempty"`
 	// ShopBought counts shop items purchased this turn; FreeShopItem makes
 	// the first one cost 0¢ (Credit Card).
 	ShopBought   int  `json:"shop_bought,omitempty"`
@@ -140,10 +151,17 @@ func (g *Game) closeIfAllPassed() bool {
 // stack (R-STACK-07). The stack itself comes in step 4.4.
 func (g *Game) windowClosed() {
 	switch g.Turn.Step { //nolint:exhaustive // other steps never open a window
-	case StepStartTriggers:
-		g.goTo(StepLoot)
-	case StepLootWindow:
-		g.goTo(StepAction)
+	case StepStartTriggers, StepLootWindow:
+		switch {
+		case g.Turn.DeathEnd:
+			// Dead before the action phase: straight to the end phase,
+			// the loot step skipped (R-DEATH-16, S-DCR #57).
+			g.goTo(StepEndTriggers)
+		case g.Turn.Step == StepStartTriggers:
+			g.goTo(StepLoot)
+		default:
+			g.goTo(StepAction)
+		}
 	case StepAction:
 		switch {
 		case g.Turn.DeathEnd, g.Turn.EndDeclared:
@@ -238,8 +256,13 @@ func (g *Game) advanceFrom(s Step) {
 		}
 		if g.Turn.RoomReplaced {
 			g.Turn.RoomReplaced = false
-			g.openWindow(g.Turn.Active) // the new room's "enters play" (R-TURN-18)
-			return
+			// Only the new room's "enters play" triggers get a window
+			// (R-TURN-17, R-TURN-18); with none, nobody has priority
+			// (R-TURN-11, 19.268).
+			if len(g.Stack) > 0 || len(g.PendingTriggers) > 0 {
+				g.openWindow(g.Turn.Active)
+				return
+			}
 		}
 		g.goTo(StepCleanup)
 	case StepCleanup:
@@ -258,8 +281,7 @@ func (g *Game) enterStep() {
 		g.endCopiesTillYourTurn(p)
 		g.recharge(p)
 	case StepStartTriggers:
-		g.emit(Event{Kind: EvStartOfTurn, Player: p}) // R-TURN-03
-		g.openWindow(p)
+		g.turnMoment(p) // R-TURN-03
 	case StepLoot:
 		g.enqueue(Action{Kind: ActLoot, Player: p, Amount: 1 + g.bonus(StatLootStep, p, 0)}) // R-TURN-04
 	case StepLootWindow:
@@ -268,8 +290,7 @@ func (g *Game) enterStep() {
 		g.Turn.LootPlays, g.Turn.Attacks, g.Turn.Purchases = 1, 1, 1 // R-TURN-05, R-TURN-07
 		g.openWindow(p)
 	case StepEndTriggers:
-		g.emit(Event{Kind: EvEndOfTurn, Player: p}) // R-TURN-10
-		g.openWindow(p)
+		g.turnMoment(p) // R-TURN-10
 	case StepHandSize:
 		if extra := len(g.Players[p].Hand) - g.maxHand(p); extra > 0 {
 			g.Waiting = Prompt{Kind: PromptDiscard, Player: p, Count: extra}
@@ -282,11 +303,45 @@ func (g *Game) enterStep() {
 	}
 }
 
+// turnMoment starts the turn's start or end triggers (R-TURN-03,
+// R-TURN-10). Its "as" abilities happen first, at once, off the stack;
+// their questions are asked before the triggers trigger (R-ABIL-41,
+// S-DCR #52, #55). What they gain is there for those triggers (Q-66).
+func (g *Game) turnMoment(p PlayerID) {
+	if g.doAsAbilities(g.turnEvent(p)) {
+		g.enqueue(Action{Kind: ActTurnTriggers, Player: p})
+		return
+	}
+	g.turnTriggers()
+}
+
+// turnEvent is the event of the step's turn moment.
+func (g *Game) turnEvent(p PlayerID) Event {
+	if g.Turn.Step == StepEndTriggers {
+		return Event{Kind: EvEndOfTurn, Player: p}
+	}
+	return Event{Kind: EvStartOfTurn, Player: p}
+}
+
+// turnTriggers: the step's triggers trigger and priority passes,
+// starting with the active player (R-TURN-03, R-TURN-10).
+func (g *Game) turnTriggers() {
+	p := g.Turn.Active
+	g.emit(g.turnEvent(p))
+	g.openWindow(p)
+}
+
 func (g *Game) startNextTurn() {
 	next := g.next(g.Turn.Active)
 	regular := !g.ExtraTurn
 	if g.ExtraTurn {
-		next, g.ExtraTurn, g.ExtraTurnSource = g.Turn.Active, false, 0
+		next, g.ExtraTurn = g.Turn.Active, false
+		if g.ExtraTurnsMore > 0 { // the next one waits (Q-59)
+			g.ExtraTurnsMore--
+			g.ExtraTurn = true
+		} else {
+			g.ExtraTurnSource = 0
+		}
 		g.emit(Event{Kind: EvExtraTurn, Player: next})
 	}
 	// In a challenge the timer ticks before the starting player's next
@@ -447,15 +502,16 @@ func (g *Game) SoulValue(p PlayerID) int {
 	return total
 }
 
-// soulsOf is the soul value of a soul card: at least one (R-CARD-18).
-// Other cards are no souls.
+// soulsOf is the soul value of a soul card: its printed value, 0
+// without a soul icon (R-CARD-18; a copier that became a soul, S-DCR
+// #27). Other cards are no souls.
 func (g *Game) soulsOf(id ObjectID) int {
 	o := g.Object(id)
 	if o.Role != RoleSoul {
 		return 0
 	}
 	if d, ok := g.cards.find(o.Card); ok {
-		return max(d.Soul, 1)
+		return d.Soul
 	}
 	return 0
 }

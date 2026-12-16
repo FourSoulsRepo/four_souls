@@ -7,18 +7,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { repeatNames, startGame } from './game';
 import { cardName, tr, trRe } from './locale';
-import { editSave, saveAndContinue, saveEditContinue } from './saves';
+import { editSave, giveSouls, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, settle, stackHolds, holds } from './turn';
 
 test.setTimeout(150_000);
 
-// The engine's numbers (state.go, statics.go): the monster deck, the
-// in-play zone, the soul role, and the stats the tests give.
-const MONSTER_DECK = 2;
-const ZONE_IN_PLAY = 4;
-const ROLE_SOUL = 5;
+// The engine's numbers (statics.go): the stats the tests give.
 const STAT_PLAYER_ATK = 0;
 const STAT_ROLL = 6;
 const STAT_LOOT_PLAYS = 8;
@@ -91,10 +87,11 @@ test('a room gets no icon; its number shows in the badge sum (18.34)', async ({ 
   await activePage(pages, click);
   // Might for the Meek is the room: "Players who control the fewest
   // souls or tied for fewest have +1 ATK and may attack an additional
-  // time on their turn." The active player gets the only soul: it hits
-  // the other player only.
+  // time on their turn." The active player gets the only soul, worth 1:
+  // it hits the other player only.
   await saveEditContinue(pages, names.join(', '), (game) => {
-    edit(game, ({ state }) => {
+    edit(game, (save) => {
+      const { state } = save;
       const room = state.rooms[0]?.cards.at(-1);
       const obj = room === undefined ? undefined : state.objects[room];
       if (!obj) {
@@ -106,15 +103,7 @@ test('a room gets no icon; its number shows in the badge sum (18.34)', async ({ 
         }
       }
       obj.card = 'might_for_the_meek';
-      const p = state.turn.active;
-      const id = state.decks[MONSTER_DECK]?.pop();
-      const soul = id === undefined ? undefined : state.objects[id];
-      const player = state.players[p];
-      if (id === undefined || !soul || !player) {
-        throw new Error('no monster card left to make a soul');
-      }
-      Object.assign(soul, { zone: { kind: ZONE_IN_PLAY }, role: ROLE_SOUL, controller: p });
-      player.in_play.push(id);
+      giveSouls(save, 1);
     });
   });
   const active = await activePage(pages, click);

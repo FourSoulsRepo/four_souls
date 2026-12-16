@@ -26,6 +26,8 @@ const unread: Record<string, string> = {
   'GameEvent.seen_by': 'the server filters private events by it',
   // A trigger keeps its event for the engine; the history line before
   // it shows that event.
+  'StackItem.noted': 'the engine resolves the ability with it (Q-67)',
+  'StackItem.chose': 'the engine resolves the trigger with it (Q-75)',
   'StackItem.event_player': 'the engine resolves the trigger with it',
   'StackItem.event_amount': 'the engine resolves the trigger with it',
   'StackItem.event_stack': 'the engine resolves the trigger with it',
@@ -41,6 +43,8 @@ const unread: Record<string, string> = {
   'Turn.bonus_attacks_used': "what is left is the player's attacks",
   'Turn.bonus_purchases_used': "what is left is the player's purchases",
   'Turn.random_attack_made': 'the view sends the Q-31 duty as random_attack (18.35)',
+  'Turn.attack_now': 'a purchase is refused with its reason (Q-62)',
+  'Turn.deck_attacks_made': "the deck attacks still owed reach the client as the turn's duties (Q-64)",
   'Turn.shop_bought': 'the purchase prompt shows each price (20.11)',
   'Turn.free_shop_item': 'the purchase prompt shows the 0¢ price (20.11)',
   'Turn.monster_died': 'the room replace comes as a prompt',

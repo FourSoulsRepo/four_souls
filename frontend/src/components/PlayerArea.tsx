@@ -5,7 +5,7 @@ import { counterColor, fearOf, playerCounters } from '../counters';
 import { Role, type CardView, type PlayerView } from '../protocol';
 import { useApp } from '../store';
 import type { LinePart } from '../stack';
-import { copiesOf, isCurse, isSoul, playerColor, soulCards, soulSlots, type Position } from '../table';
+import { copiesOf, isCurse, isSoul, playerColor, soulCards, soulSlots, zeroSouls, type Position } from '../table';
 import { teamName } from '../teams';
 import { Card, useZoom, type CardSize } from './Card';
 import { Count, useCount, useFlip } from './Count';
@@ -311,7 +311,8 @@ function PlayerCounters({ player }: { player: PlayerView }) {
 // Souls are a player's soul crystals left of the character (V-30,
 // V-31): filled slots are gained souls, empty ones what is left to
 // win. They fill from the bottom up. Each filled one holds its soul
-// card, which is not on the table (V-43).
+// card, which is not on the table (V-43). A soul worth 0 is one more
+// crystal on top, grey and empty: not in the count (19.269).
 function Souls({ player, winSouls, ui }: { player: PlayerView; winSouls: number; ui: Interact }) {
   const cards = soulCards(player);
   // The crystals fill and empty one at a time (20.11).
@@ -328,6 +329,9 @@ function Souls({ player, winSouls, ui }: { player: PlayerView; winSouls: number;
           <SoulCrystal key={i} filled={filled} card={card} own={card?.id === player.character.id} ui={ui} />
         );
       })}
+      {zeroSouls(player).map((c) => (
+        <SoulCrystal key={`zero-${String(c.id)}`} filled={false} zero card={c} own={false} ui={ui} />
+      ))}
     </div>
   );
 }
@@ -335,8 +339,10 @@ function Souls({ player, winSouls, ui }: { player: PlayerView; winSouls: number;
 // SoulCrystal is one soul slot. Hovering a filled one, or a long touch,
 // zooms its card, a killed monster or a bonus soul (V-43); an effect
 // that aims at the soul aims at the crystal. A character's own soul
-// value (own) only zooms: the character card stays its zone.
-function SoulCrystal({ filled, card, own, ui }: { filled: boolean; card?: CardView; own: boolean; ui: Interact }) {
+// value (own) only zooms: the character card stays its zone. A zero
+// one is a soul worth 0: grey and empty, yet it zooms and is picked
+// like any soul (19.269).
+function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean; zero?: boolean; card?: CardView; own: boolean; ui: Interact }) {
   const soul = card && !own ? card : undefined;
   const pick = soul ? ui.object(soul.id) : {};
   const zoom = useZoom(card?.card, card !== undefined);
@@ -346,7 +352,7 @@ function SoulCrystal({ filled, card, own, ui }: { filled: boolean; card?: CardVi
   return (
     <span
       ref={ref}
-      className={`soul-slot${filled ? ' filled' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
+      className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       data-zone={soul ? `obj-${String(soul.id)}` : undefined}
       role={pick.onClick ? 'button' : card ? 'img' : undefined}
       aria-label={card ? t('table.soul', { card: name }) : undefined}

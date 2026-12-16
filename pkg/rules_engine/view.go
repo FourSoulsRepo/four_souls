@@ -43,6 +43,10 @@ type CardView struct {
 	// play or a player's character, so a client can tie crystals to it
 	// (V-43).
 	Souls int `json:"souls,omitempty"`
+	// ZeroSouls: a soul in play worth 0, e.g. a copier that became a
+	// soul (19.256). Souls is then left out, and a view without either
+	// is an old one that counts 1, so this tells them apart (19.269).
+	ZeroSouls bool `json:"zero_souls,omitempty"`
 	// Dice are the die numbers the card keeps (CardDef.Dice), e.g. a
 	// stored roll or a chosen number (15.67).
 	Dice []int `json:"dice,omitempty"`
@@ -336,6 +340,7 @@ func (g *Game) ViewBase() ViewBase {
 		for _, id := range pl.InPlay {
 			cv := g.playedView(id)
 			cv.Souls = g.soulsOf(id)
+			cv.ZeroSouls = cv.Souls == 0 && g.Object(id).Role == RoleSoul
 			pv.InPlay = append(pv.InPlay, cv)
 		}
 		out.Players = append(out.Players, pv)
@@ -479,7 +484,7 @@ func (g *Game) activatingSource() *ObjectID {
 	if a == nil || g.Choice == nil || a.Player != g.Choice.Player {
 		return nil
 	}
-	if p := g.Choice.Purpose; p != ChooseMode && p != ChooseTarget {
+	if p := g.Choice.Purpose; p != ChooseMode && p != ChooseTarget && p != ChooseCounters {
 		return nil
 	}
 	src := a.Source
@@ -569,7 +574,7 @@ func (g *Game) optionViewsOf(c *Choice, n int) []OptionView {
 		for i, r := range c.Replacements {
 			set(i, func(o *OptionView) { o.Object, o.Outcome = r.Object, g.outcomeView(c, i) })
 		}
-	case ChooseTriggerOrder, ChooseMode, ChooseAnswer, ChooseCopyAbility, ChooseDie, ChooseOrder, ChooseMayReplace, ChooseGift:
+	case ChooseTriggerOrder, ChooseMode, ChooseAnswer, ChooseCopyAbility, ChooseDie, ChooseOrder, ChooseMayReplace, ChooseGift, ChooseCounters:
 		// Text options.
 	}
 	return out
@@ -1078,7 +1083,7 @@ func (g *Game) hiddenViews(p PlayerID) []StatSourceView {
 		i += n
 	}
 	if g.ExtraTurn && g.Turn.Active == p {
-		add(extraTurnKey, g.ExtraTurnSource, 1, LastsTurn, false)
+		add(extraTurnKey, g.ExtraTurnSource, 1+g.ExtraTurnsMore, LastsTurn, false) // Q-59
 	}
 	if pl.CopyNextLoot {
 		add(copyNextLootKey, pl.CopySource, 1, LastsTurn, false)

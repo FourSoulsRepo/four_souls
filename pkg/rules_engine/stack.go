@@ -22,12 +22,18 @@ type StackItem struct {
 	ID         int       `json:"id"`
 	Kind       StackKind `json:"kind"`
 	Controller PlayerID  `json:"controller"`
-	Source     ObjectID  `json:"source"`         // the card or object it comes from
-	Card       CardRef   `json:"card,omitempty"` // for display
-	Roll       int       `json:"roll,omitempty"` // current result of a roll
-	Amount     int       `json:"amount,omitempty"`
-	Label      Msg       `json:"label,omitzero"`
-	Target     Target    `json:"target"`
+	Source     ObjectID  `json:"source"` // the card or object it comes from
+	// Noted are the values its ability counts, read as it went on the
+	// stack (Ability.Note, Q-67).
+	Noted []int `json:"noted,omitempty"`
+	// Chose: its targets were chosen as it went on the stack
+	// (Ability.ChooseOnStack, Q-75).
+	Chose  bool    `json:"chose,omitempty"`
+	Card   CardRef `json:"card,omitempty"` // for display
+	Roll   int     `json:"roll,omitempty"` // current result of a roll
+	Amount int     `json:"amount,omitempty"`
+	Label  Msg     `json:"label,omitzero"`
+	Target Target  `json:"target"`
 	// Attack marks attack rolls and combat damage; they leave the stack
 	// when the attack ends (R-ATK-15).
 	Attack bool `json:"attack,omitempty"`
@@ -85,6 +91,7 @@ func (g *Game) push(it StackItem) int {
 	}
 	g.StackSeq++
 	it.ID = g.StackSeq
+	g.noteValues(&it)
 	if it.Kind == StackRoll && it.Controller != NoPlayer && it.Roll == 0 && len(g.ManyDice) == 0 && g.bonus(StatTwoDiceLeftChooses, NoPlayer, 0) > 0 {
 		// "If a player would roll a dice, they instead roll 2 dice. The
 		// player to their left chooses one of the rolls as the result."
@@ -105,6 +112,11 @@ func (g *Game) push(it StackItem) int {
 	// "Would take damage" and "would die" triggers look at these.
 	switch it.Kind { //nolint:exhaustive // only damage and death have "would" triggers
 	case StackDamage:
+		if g.shieldStops(it.Target, it.Amount) {
+			// Already prevented: it "would" not be taken, so "would take
+			// damage" triggers don't happen (S-DCR #176, Q-71).
+			break
+		}
 		e := Event{Kind: EvDamagePending, Player: it.Target.player(), Object: it.Target.Object, Amount: it.Amount, StackID: it.ID, Source: it.Source}
 		if it.Attack {
 			e.Text = "combat" // as on the damaged event
@@ -218,14 +230,7 @@ func (g *Game) resolveTop() {
 	case StackPenalty:
 		g.payPenalty(it.Target.Player)
 	case StackDeathStep:
-		switch it.Amount {
-		case stepRewards:
-			g.rewardsStep(it.Target.Object)
-		case stepRewardsGiven:
-			g.rewardsGiven(g.receiver(it.Target.Object), it.Target.Object)
-		default:
-			g.soulStep(it.Target.Object)
-		}
+		g.deathStep(it)
 	}
 	if (len(g.Queue) > 0 || len(g.PendingTriggers) > 0) && g.Waiting.Kind == PromptPriority {
 		// Queued steps (e.g. death rewards) happen and new triggers go on
@@ -372,6 +377,19 @@ func (g *Game) CancelStackItem(id int) {
 			continue
 		}
 		g.Stack = append(g.Stack[:i:i], g.Stack[i+1:]...)
+		if it.Kind == StackPenalty {
+			// The penalty only waits there for the death triggers; it
+			// doesn't use the stack, so a cancel can't stop it
+			// (R-DEATH-14, S-DCR #45).
+			g.payPenalty(it.Target.Player)
+			return
+		}
+		if it.Kind == StackDeathStep {
+			// So do a monster's death steps: its rewards and soul can't
+			// be cancelled (R-DEATH-10, S-DCR #139, 19.272).
+			g.deathStep(it)
+			return
+		}
 		g.emit(Event{Kind: EvCancelled, Player: it.Controller, Object: it.Source, Card: it.Card, Label: it.Label})
 		if o := g.Object(it.Source); o.Role == RoleEvent && !g.waitingRoll(it.Source) {
 			g.enqueue(Action{Kind: ActFinishEvent, Player: NoPlayer, Object: it.Source}) // R-CARD-15
@@ -380,6 +398,18 @@ func (g *Game) CancelStackItem(id int) {
 			g.discardFromStack(it)
 		}
 		return
+	}
+}
+
+// deathStep runs a monster death step that waited under triggers.
+func (g *Game) deathStep(it StackItem) {
+	switch it.Amount {
+	case stepRewards:
+		g.rewardsStep(it.Target.Object)
+	case stepRewardsGiven:
+		g.rewardsGiven(g.receiver(it.Target.Object), it.Target.Object)
+	default:
+		g.soulStep(it.Target.Object)
 	}
 }
 
@@ -522,4 +552,28 @@ func (g *Game) RerollWithDice(stackID, dice int, chooser PlayerID) {
 	}
 	g.ManyDice = append([]ManyDice{{Chooser: chooser, Dice: dice, StackID: stackID}}, g.ManyDice...)
 	g.Reroll(stackID)
+}
+
+// noteValues reads what an ability counts as it goes on the stack: the
+// value is fixed then, whatever happens before it resolves (S-DCR #65,
+// #155; Q-67).
+func (g *Game) noteValues(it *StackItem) {
+	if it.Ability.Card == "" || it.RollResult > 0 || (it.Kind != StackTrigger && it.Kind != StackAbility && it.Kind != StackLoot) {
+		return
+	}
+	d, ok := g.cards.find(it.Ability.Card)
+	if !ok {
+		return
+	}
+	list := d.Abilities
+	if it.Ability.Lingering {
+		list = d.Lingering
+	}
+	if it.Ability.Index >= len(list) || list[it.Ability.Index].Note == nil {
+		return
+	}
+	it.Noted = list[it.Ability.Index].Note(&Ctx{
+		G: g, Controller: it.Controller, Source: it.Source, Targets: it.Targets,
+		EventPlayer: it.EventPlayer, EventAmount: it.EventAmount, EventStack: it.EventStack, EventObject: it.EventObject, EventSource: it.EventSource, EventBy: it.EventBy,
+	})
 }

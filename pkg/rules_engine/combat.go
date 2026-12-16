@@ -135,8 +135,26 @@ func (g *Game) PlaceFromOutside(card CardRef, i int) ObjectID {
 // (R-ABIL-18). A card that lost all abilities lost Eternal too (Q-23).
 func (g *Game) Eternal(id ObjectID) bool {
 	o := g.Object(id)
-	kept := !o.NoAbilities && ((g.def(id).Eternal && !o.LostEternal) || o.Eternal)
+	// Eternal from an effect (Eden, a starting item) is the object's own:
+	// a copy loses it while it copies (R-MECH-08, S-DCR #34, Q-77).
+	kept := !o.NoAbilities && ((g.def(id).Eternal && !o.LostEternal) || (o.Eternal && o.CopyOf == ""))
 	return kept || g.boosted(StatEternal, id)
+}
+
+// Guppy reports whether an object has the -Guppy- tag: printed, copied
+// or gained (R-ABIL-22, R-ABIL-38: Golden Trinket, Glitch; S-DCR #58).
+// A card that lost all abilities lost the tag too, as Eternal (Q-23).
+func (g *Game) Guppy(id ObjectID) bool {
+	if g.Object(id).NoAbilities {
+		return false
+	}
+	found := false
+	g.eachFace(id, func(c CardRef) {
+		if d, ok := g.cards.find(c); ok && d.Guppy {
+			found = true
+		}
+	})
+	return found
 }
 
 // DestroyableSouls are the souls p controls that can be destroyed: the
@@ -214,13 +232,18 @@ func (g *Game) PlayerAttackDC(p PlayerID) (int, bool) {
 // playerAttackDCPart is the effect PlayerAttackDC uses, with its source,
 // so the view shows the one that counts (ADR 037).
 func (g *Game) playerAttackDCPart(p PlayerID) (Part, bool) {
-	if p == g.Turn.Active || g.Players[p].Dead {
+	if g.Players[p].Dead {
 		return Part{}, false
 	}
 	for i := len(g.Boosts) - 1; i >= 0; i-- {
 		if b := g.Boosts[i]; b.Stat == StatPlayerAttackDC && b.Object == 0 && b.Player == p {
-			return Part{Stat: StatPlayerAttackDC, Source: b.Source, Amount: b.Amount, Lasts: LastsTurn}, true // an effect of this turn is the newest
+			// An effect of this turn is the newest. It may name the active
+			// player: Lust for Blood! on yourself (S-DCR #111, Q-73).
+			return Part{Stat: StatPlayerAttackDC, Source: b.Source, Amount: b.Amount, Lasts: LastsTurn}, true
 		}
+	}
+	if p == g.Turn.Active {
+		return Part{}, false // "attack other players" (statics)
 	}
 	pt, newest := Part{Stat: StatPlayerAttackDC}, ObjectID(-1)
 	for _, id := range g.inPlay() {
@@ -390,6 +413,7 @@ func (g *Game) MonsterATK(id ObjectID) int {
 
 // declareAttack: priority passes before a target is chosen (R-ATK-02).
 func (g *Game) declareAttack(p PlayerID) {
+	g.Turn.AttackNow = false // the attack owed at once is made (Q-62)
 	g.spendAttack()
 	if tax := g.bonus(StatAttackTax, p, 0); tax > 0 {
 		for _, q := range g.turnOrderFrom(p)[1:] {
@@ -424,6 +448,11 @@ func (g *Game) spendAttack() {
 // goes to one of its monsters at random; with another forced attack the
 // attacker picks which comes first, the random one as the last option.
 func (g *Game) askAttackTarget() {
+	if m := g.manualTarget(); m != 0 {
+		// Monster Manual comes before every other forced attack (Q-76).
+		g.ask(Choice{Purpose: ChooseAttackTarget, Player: g.Turn.Active, Rule: "R-ATK-03", Objects: []ObjectID{m}}, g.targetLabels([]ObjectID{m}))
+		return
+	}
 	random := g.randomAttackTargets()
 	if g.Turn.MustAttackDeck > 0 {
 		g.Turn.MustAttackDeck--
@@ -471,7 +500,9 @@ func (g *Game) attackTargets() []ObjectID {
 		}
 	}
 	for _, s := range g.Rooms {
-		if top, ok := s.TopOf(); ok && g.def(top).Attackable {
+		// Only a room card is attackable as a room; "this item can be
+		// attacked" is no room's (S-DCR #169, 19.274).
+		if top, ok := s.TopOf(); ok && g.def(top).Attackable && g.def(top).Kind == RoomCard {
 			out = append(out, top)
 		}
 	}
@@ -479,6 +510,12 @@ func (g *Game) attackTargets() []ObjectID {
 		if _, ok := g.PlayerAttackDC(p); ok {
 			out = append(out, g.Players[p].Character)
 		}
+	}
+	// The active player attacks themselves only when a duty names them:
+	// Lust for Blood! may choose yourself (S-DCR #111, Q-73).
+	me := g.Players[g.Turn.Active].Character
+	if _, ok := g.PlayerAttackDC(g.Turn.Active); ok && slices.Contains(g.Turn.MustAttackOneOfCards, g.Object(me).Card) {
+		out = append(out, me)
 	}
 	return out
 }
@@ -497,6 +534,7 @@ func (g *Game) targetLabels(ids []ObjectID) []Msg {
 // attackDeck reveals the top monster card; the attacker picks its slot
 // (R-ATK-08).
 func (g *Game) attackDeck() {
+	g.Turn.DeckAttacksMade++
 	id, ok := g.drawTop(MonsterDeck)
 	if !ok {
 		g.endAttack()
@@ -546,7 +584,10 @@ func (g *Game) startAttack(target ObjectID) {
 	g.Attack.Share = append(g.Attack.Share, g.Turn.NextShare...)
 	g.Turn.NextHelpers, g.Turn.NextShare = nil, nil
 	if g.Turn.MustAttack == target {
-		g.Turn.MustAttack = 0 // the forced attack is made (Monster Manual, Krampus)
+		g.Turn.MustAttack = 0 // the forced attack is made (Krampus)
+	}
+	if g.Turn.ManualAttack == target {
+		g.Turn.ManualAttack = 0 // Monster Manual's attack is made (Q-76)
 	}
 	if slices.Contains(g.Turn.MustAttackOneOfCards, g.Object(target).Card) {
 		g.Turn.MustAttackOneOfCards = nil // made on one of them (Boss Rush!, 19.241)
@@ -745,10 +786,10 @@ func (g *Game) resolveDamage(it StackItem) {
 			g.emit(Event{Kind: EvDamaged, Player: p, Amount: it.Amount, Source: it.Source})
 			return
 		}
-		n := min(it.Amount, hp)
+		n := min(it.Amount, hp) // marked; the event has all of it (Q-70)
 		g.Players[p].Damage += n
 		g.Players[p].TimesDamaged++
-		e := Event{Kind: EvDamaged, Player: p, Amount: n, Source: it.Source, By: int(it.Controller) + 1}
+		e := Event{Kind: EvDamaged, Player: p, Amount: it.Amount, Source: it.Source, By: int(it.Controller) + 1}
 		if it.Attack {
 			e.Text = "combat"
 		}
@@ -769,7 +810,8 @@ func (g *Game) resolveDamage(it StackItem) {
 		g.emit(Event{Kind: EvPrevented, Player: NoPlayer, Object: id, Amount: it.Amount, Source: id})
 		return
 	}
-	n := min(g.armored(id, it.Amount, it.Attack), g.HP(id)) // R-CHAL-05
+	taken := g.armored(id, it.Amount, it.Attack) // R-CHAL-05
+	n := min(taken, g.HP(id))                    // marked; the event has all of it (Q-70)
 	o.Damage += n
 	o.HitsThisTurn++
 	if g.HP(id) == 0 {
@@ -778,7 +820,7 @@ func (g *Game) resolveDamage(it StackItem) {
 			o.KilledOn = g.Attack.LastRoll
 		}
 	}
-	e := Event{Kind: EvDamaged, Player: NoPlayer, Object: id, Card: o.Card, Amount: n, Source: it.Source, By: int(it.Controller) + 1}
+	e := Event{Kind: EvDamaged, Player: NoPlayer, Object: id, Card: o.Card, Amount: taken, Source: it.Source, By: int(it.Controller) + 1}
 	if it.Attack {
 		e.Text = "combat" // dealt by the active player's attack
 	}
@@ -786,6 +828,19 @@ func (g *Game) resolveDamage(it StackItem) {
 	if g.HP(id) == 0 && !g.Eternal(id) { // R-DEATH-03
 		g.push(StackItem{Kind: StackDeath, Controller: NoPlayer, Label: eventDeath.Msg(), Target: Target{Object: id}})
 	}
+}
+
+// shieldStops reports whether the shield that shield would use on n
+// damage to t prevents all of it.
+func (g *Game) shieldStops(t Target, n int) bool {
+	for _, s := range g.Shields {
+		st := s.Target
+		if st.IsPlayer != t.IsPlayer || (t.IsPlayer && st.Player != t.Player) || (!t.IsPlayer && st.Object != t.Object) {
+			continue
+		}
+		return s.Cap == 0 && (s.Amount == 0 || s.Amount >= n)
+	}
+	return false
 }
 
 // shield uses the first shield that protects t against n damage and
@@ -803,6 +858,11 @@ func (g *Game) shield(t Target, n int) int {
 			prevented = max(n-s.Cap, 0)
 		case s.Amount > 0:
 			prevented = min(n, s.Amount)
+			if s.Pool && s.Amount > prevented {
+				// The rest waits for the next hit (Q-58).
+				s.Amount -= prevented
+				g.Shields = slices.Insert(g.Shields, i, s)
+			}
 		}
 		g.emit(Event{Kind: EvPrevented, Player: t.Player, Object: t.Object, Amount: prevented, Source: s.Source})
 		return n - prevented
@@ -899,10 +959,12 @@ func (g *Game) rewardsStep(holding ObjectID) {
 		return
 	}
 	active := g.receiver(holding)
-	times := 1
-	if g.Object(holding).DoubleRewards || g.bonus(StatDoubleRewards, NoPlayer, 0) > 0 {
-		times = 2 // e.g. Dinga; doubled once however many apply (R-ABIL-36)
+	// Each doubling doubles again: two make ×4 (S-DCR #146, Q-63).
+	doublings := g.bonus(StatDoubleRewards, NoPlayer, 0)
+	if g.Object(holding).DoubleRewards {
+		doublings++ // Dinga
 	}
+	times := 1 << min(max(doublings, 0), 8)
 	// A roll reward waits for its throw on the stack. The steps after the
 	// rewards wait under it, so no refill runs before the roll (19.104).
 	rolls := false
@@ -976,6 +1038,9 @@ func (g *Game) playerDeath(p PlayerID) {
 	g.emit(Event{Kind: EvDied, Player: p, Object: g.Players[p].Character, Card: g.Object(g.Players[p].Character).Card, By: g.Players[p].KilledBy})
 	if p == g.Turn.Active {
 		g.endAttack() // R-DEATH-12
+		// The declared purchase stops too: no item is chosen (R-DEATH-12,
+		// S-DCR #138, 19.271).
+		g.Purchase = PurchaseState{}
 		g.Turn.DeathEnd = true
 	}
 	if tp, ok := g.AttackedPlayer(); ok && tp == p {
@@ -1130,10 +1195,12 @@ func (g *Game) shadowOf(p PlayerID) PlayerID {
 	return NoPlayer
 }
 
-// penaltyCents is the penalty's 1¢: lost, or gained by a Shadow.
+// penaltyCents is the penalty's 1¢: lost, or gained by a Shadow. The
+// Shadow's player gains it, so "gain ¢" replacements apply (S-DCR #97,
+// Q-74).
 func (g *Game) penaltyCents(p PlayerID) Action {
 	if s := g.shadowOf(p); s != NoPlayer && !g.protectedFromLoss(p) {
-		return Action{Kind: ActStealCents, Player: s, From: p, Amount: 1}
+		return Action{Kind: ActStealCents, Player: s, From: p, Amount: 1, Penalty: true}
 	}
 	return Action{Kind: ActLoseCents, Player: p, Amount: 1, Penalty: true}
 }
