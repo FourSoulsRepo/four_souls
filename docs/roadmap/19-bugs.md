@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247 | 50 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275 | 51 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
@@ -65,7 +65,7 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (264 items):
+Totals by system (265 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -73,7 +73,7 @@ Totals by system (264 items):
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
-| e2e       | I, J    | 87    |
+| e2e       | I, J    | 88    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -8429,6 +8429,7 @@ Totals by system (264 items):
    6. Chromium and WebKit: Krampus is no attack target.
    7. Its `giveSouls` makes souls of any monster cards; most are worth 0 since 19.256.
    8. So 5 souls are not reached; needs its own bug item.
+   9. That failure is 19.275 (e2e helper), fixed: `make e2e` 750 passed.
 
 ### [ ] 19.261 Blank Card's copy keeps the loot's targets
 
@@ -8846,3 +8847,44 @@ Totals by system (264 items):
    1. `make test`: exit 0.
    2. `make lint`: exit 0.
    3. No frontend change: `make frontend e2e` not needed.
+
+### [ ] 19.275 e2e souls helpers make souls worth 0
+
+1. Goal: a test that gives n souls gives souls worth n.
+2. Report (the 19.260 gate, 2026-12-16)
+   1. Full `make e2e`: 2 failed, chromium and webkit.
+   2. `challenge-table.spec.ts` "the boss can be attacked once souls are enough".
+   3. Krampus is never offered as an attack target.
+   4. Evidence: `.cache/gate-evidence/19.260-e2e/`.
+3. Cause (the evidence and the code)
+   1. `giveSouls` makes the top 5 monster-deck cards souls.
+   2. The page shows "Souls: 2 of 5": only Chub and Gluttony have a soul icon.
+   3. Since 19.256 a soul counts its printed value; 0 without an icon.
+   4. `soulsOf` (`turn.go`), ruling S-DCR #27; the engine is right.
+   5. Before 19.256 every soul counted at least 1, so it never showed.
+4. Tasks:
+   1. [x] Each soul a helper makes is worth 1.
+   2. [x] Check every e2e place that makes souls in a save (5.26).
+5. Done when:
+   1. The Krampus test passes in both browsers.
+6. Fix (2026-12-16)
+   1. One `giveSouls` in `e2e/tests/saves.ts`; the copies are gone.
+   2. It takes the topmost bosses of the monster deck from a list.
+   3. The list: Base Game bosses with one soul icon (`b2.json`).
+   4. The e2e has no card data; every game deals the Base Game.
+   5. Too few found: it fails and says how many.
+7. Places checked (2026-12-16, `e2e/tests`)
+   1. `challenge-table.spec.ts`: `giveSouls`; failed; fixed.
+   2. `challenge-trick.spec.ts`: same copy; passed by luck (2 souls); fixed.
+   3. `effect-icons.spec.ts`: one soul for Might for the Meek; same pop; fixed.
+   4. `table.spec.ts`: souls in a sent view with their value; no save; fine.
+   5. `challenge-host.spec.ts`, `games.spec.ts`: make no souls.
+   6. `saves.ts` `giveCard`: hand, item and monster cards only.
+8. Tests
+   1. The three tests above use the shared helper.
+9. Checks (2026-12-16)
+   1. The Krampus test alone, both browsers: passed.
+   2. `challenge-*.spec.ts`, `effect-icons.spec.ts`: 32 passed.
+   3. `make lint`: exit 0.
+   4. `make frontend`: exit 0.
+   5. `make e2e`: 750 passed, 26 skipped (exit 0).

@@ -9,20 +9,16 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { repeatNames, startGame, statMonsters } from './game';
 import { cardName, tr, trRe } from './locale';
-import { editSave, saveEditContinue } from './saves';
+import { editSave, giveSouls, saveEditContinue } from './saves';
 import { shot } from './shot';
 import { activePage, Ask, asked as askedOf, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question, settle, throwButton, turnAction, untilPick } from './turn';
 
 test.setTimeout(180_000);
 
-// The engine's numbers (state.go, statics.go, cards.go): the next
-// attack roll's boost, the damage-taken boost, the monster deck, the
-// in-play zone, the soul role, the loot reward.
+// The engine's numbers (statics.go, cards.go): the next attack roll's
+// boost, the damage-taken boost, the loot reward.
 const NEXT_ATTACK_ROLL = 18;
 const STAT_DAMAGE_TAKEN = 36;
-const MONSTER_DECK = 2;
-const ZONE_IN_PLAY = 4;
-const ROLE_SOUL = 5;
 const REWARD_LOOT = 1;
 
 const haunt = 'mischievous_the_haunt_norm';
@@ -85,23 +81,6 @@ function slotTop(save: TrickSave): number {
 // boost gives the active player's next attack roll n.
 function boost(save: TrickSave, n: number) {
   save.state.boosts = [...(save.state.boosts ?? []), { stat: NEXT_ATTACK_ROLL, player: save.state.turn.active, amount: n }];
-}
-
-// giveSouls makes the top n cards of the monster deck souls of the
-// active player, so the players hold n souls between them.
-function giveSouls(save: TrickSave, n: number) {
-  const { state } = save;
-  const p = state.turn.active;
-  for (let i = 0; i < n; i++) {
-    const id = state.decks[MONSTER_DECK]?.pop();
-    const obj = id === undefined ? undefined : state.objects[id];
-    const player = state.players[p];
-    if (id === undefined || !obj || !player) {
-      throw new Error('no monster card left to make a soul');
-    }
-    Object.assign(obj, { zone: { kind: ZONE_IN_PLAY }, role: ROLE_SOUL, controller: p });
-    player.in_play.push(id);
-  }
 }
 
 // trickSide turns the challenge card back to Trick: the tests answer

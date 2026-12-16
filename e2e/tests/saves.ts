@@ -165,3 +165,50 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   // The table is drawn anew: with animations, its cards pop in (19.247).
   await Promise.all(pages.map((page) => untilCardsStill(page)));
 }
+
+// The engine's numbers (state.go): the monster deck, the in-play zone,
+// the soul role.
+const MONSTER_DECK = 2;
+const ZONE_IN_PLAY = 4;
+const ROLE_SOUL = 5;
+
+// oneSoulBosses are Base Game bosses whose card shows one soul icon
+// (card_db b2.json) and does nothing as a soul. A soul counts its
+// printed value, 0 without an icon (R-CARD-18, S-DCR #27, 19.256), so
+// a plain monster made a soul counts nothing (19.275). The e2e has no
+// card data, so the list names them; every game deals the Base Game.
+const oneSoulBosses = new Set([
+  'carrion_queen', 'chub', 'conquest', 'daddy_long_legs', 'dark_one', 'death', 'envy', 'famine',
+  'gemini', 'gluttony', 'greed', 'gurdy', 'gurdy_jr', 'larry_jr', 'little_horn', 'lust',
+  'mask_of_infamy', 'mega_fatty', 'monstro', 'peep', 'pestilence', 'pin', 'pride', 'rag_man',
+  'scolex', 'sloth', 'the_bloat', 'the_duke_of_flies', 'the_haunt', 'war', 'wrath',
+]);
+
+// SoulSave is the part of a save giveSouls changes.
+export interface SoulSave {
+  state: {
+    turn: { active: number };
+    players: { in_play: number[] }[];
+    objects: { card: string; zone: { kind: number }; role?: number; controller: number }[];
+    decks: number[][];
+  };
+}
+
+// giveSouls makes n one-soul bosses of the monster deck, the topmost
+// first, souls of the active player: the players then hold n souls
+// between them. Taken from the deck, they leave no copy behind.
+export function giveSouls(save: SoulSave, n: number) {
+  const { state } = save;
+  const p = state.turn.active;
+  const player = state.players[p];
+  const deck = state.decks[MONSTER_DECK] ?? [];
+  const ids = deck.filter((id) => oneSoulBosses.has(state.objects[id]?.card ?? '')).slice(-n);
+  if (!player || ids.length < n) {
+    throw new Error(`giveSouls: ${String(ids.length)} one-soul bosses in the monster deck, ${String(n)} needed`);
+  }
+  for (const id of ids.reverse()) {
+    deck.splice(deck.indexOf(id), 1);
+    Object.assign(state.objects[id] ?? {}, { zone: { kind: ZONE_IN_PLAY }, role: ROLE_SOUL, controller: p });
+    player.in_play.push(id);
+  }
+}
