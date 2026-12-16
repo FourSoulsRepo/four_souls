@@ -242,6 +242,11 @@ Ideas: R-01 – R-07.
       2. Bugs fixed: 19.261, 19.262, 19.263, 19.264.
       3. Row 55: bug 19.265 ("as" uses the stack) logged, not fixed; no test.
       4. Row 50: Joker fixed; triggers wait for 3.12.
+   14. Batch 3 (rows 58–92) done: 24 rows.
+      1. 13 new test files, 6 new Go tests; rows 62 and 68 name existing tests.
+      2. Bugs fixed: 19.266 (a gained -Guppy-), 19.267 (Punching Bag destroyed).
+      3. Rows 86 and 91: no test, a word's meaning and public information.
+      4. Row 74 differs from the owner's answer in 18.15; no test; waits for the owner.
 
 ### [ ] 3.12 Trigger targets chosen on the stack
 

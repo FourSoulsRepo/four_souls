@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265 | 43 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267 | 45 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187 | 15 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (252 items):
+Totals by system (254 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 66 |
+| Engine    | A, B, T, U, W, AA | 68 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 59 |
 | Server    | H, N, AD, AE | 9 |
@@ -8528,3 +8528,75 @@ Totals by system (252 items):
    3. [ ] Tests from the ruling.
 5. Not fixed in 3.11 batch 2: a new ability kind in the turn steps.
    1. Reported to the main session; waits for the owner.
+
+
+### [ ] 19.266 A gained -Guppy- does not count for Soul of Guppy
+
+1. Goal: an item that gains a Guppy item's abilities is a Guppy item (R-ABIL-22, R-ABIL-38).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Test `interactions/golden-trinket-guppys-paw-soul-of-guppy` failed.
+   2. Isaac has Guppy's Paw; Golden Trinket puts its gold counter on the Paw.
+   3. Isaac now controls two Guppy items; Soul of Guppy stays in its slot.
+   4. The ruling: -Guppy- is an ability and is copied too (S-DCR row 58, Yuggy).
+3. Cause (the code)
+   1. `cardkit.GuppyItems` reads only `g.Def(id).Guppy`: the card the item acts as.
+   2. It skips gained cards (`GainsAbilities`, `Object.Gained`).
+4. Tasks:
+   1. [x] One engine check for the Guppy tag over every face of an object.
+   2. [x] `GuppyItems` uses it.
+   3. [x] Check every keyword read from `Def` alone (5.24).
+   4. [x] Tests from the ruling.
+5. Done when:
+   1. Golden Trinket with gold on a Guppy item counts as a second Guppy item.
+6. Fix (2026-12-16)
+   1. `Game.Guppy`: the tag of any face (`eachFace`): printed, copied or gained.
+   2. A card that lost all abilities has no tag, as with Eternal (Q-23).
+   3. `cardkit.GuppyItems` uses it; so Glitch with a Guppy shop item counts too.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Guppy readers: only `GuppyItems` (Soul of Guppy) reads an item in play.
+   2. `guppiesInDeck` (Cursed Chest, Devil Deal): deck cards, their own text; right as is.
+   3. Eternal: `Game.Eternal` reads the copied card; a gained Eternal can't happen.
+      1. Golden Trinket picks only non-eternal items; Glitch is eternal itself.
+   4. Unattackable: `CanBeAttacked` reads every face already.
+   5. Curse and Indomitable: events and monsters; nothing gains them.
+8. Tests
+   1. `interactions/golden-trinket-guppys-paw-soul-of-guppy`; without the fix it fails.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
+
+
+### [ ] 19.267 A Punching Bag destroyed outside an attack gives no reward
+
+1. Goal: an attackable item destroyed any way gives the active player its rewards (R-MECH-05).
+2. Report (found in 3.11 batch 3, 2026-12-16)
+   1. Test `punching_bag/destroyed-outside-an-attack-pays-the-active-player` failed.
+   2. Isaac destroys Cain's Punching Bag with Chaos Card on his turn.
+   3. The bag goes to discard; nobody gains its 5¢.
+   4. The ruling: destroyed any way, its reward goes to the active player (S-DCR row 70, Sevenut).
+3. Cause (the code)
+   1. Only a kill runs the death steps with rewards (`monsterDeath`).
+   2. `DestroyObject` discards the item and gives nothing.
+4. Tasks:
+   1. [x] `DestroyObject` gives an attackable item's rewards to the active player.
+   2. [x] Check every attackable card and every way to destroy an item (5.24).
+   3. [x] Tests from the ruling.
+5. Done when:
+   1. Isaac gains 5¢ when he destroys Cain's Punching Bag with Chaos Card.
+6. Fix (2026-12-16)
+   1. `DestroyObject`: an attackable item runs the rewards step after its discard.
+   2. The active player gets the rewards (R-CARD-13); doubling applies as for a kill.
+7. Cards and helpers checked (2026-12-16, the code)
+   1. Attackable cards: Punching Bag (item), Anima Sola (eternal item), Gus (room).
+   2. Anima Sola can't be destroyed; Gus is a room, put into discard, never destroyed.
+   3. Every destroy of an item goes through `DestroyObject`.
+      1. Chaos Card, Spindown Dice, Berkano, the death penalty, rerolls (`RerollItem`).
+   4. A kill in an attack still runs the death steps (`monsterDeath`), as before.
+8. Tests
+   1. `punching_bag/destroyed-outside-an-attack-pays-the-active-player`; without the fix it fails.
+   2. `punching_bag/killed-gives-the-attacker-5-cents` passes unchanged.
+9. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. No frontend change: `make frontend e2e` not needed.
