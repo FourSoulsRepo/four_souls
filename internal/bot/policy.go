@@ -142,6 +142,8 @@ func choiceWeights(g *engine.Game, p engine.PlayerID, w engine.Prompt, allowed [
 			ws[i] = pick(o >= len(c.Indexes) && n > len(c.Indexes), 0, 1)
 		case engine.ChooseCopyAbility:
 			ws[i] = pick(o >= len(c.Abilities), 0, 1)
+		case engine.ChooseCounters:
+			ws[i] = pick(o == n-1, 0, 1) // the last option cancels (19.270)
 		case engine.ChooseCursed, engine.ChoosePassCurse:
 			if o < len(c.Slots) {
 				q := engine.PlayerID(c.Slots[o])

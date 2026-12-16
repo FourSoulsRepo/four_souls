@@ -387,6 +387,10 @@
     "text": "Recharge which item?",
     "note": "Card question while a card resolves; several cards ask it."
   },
+  "ask.remove_which_counter": {
+    "text": "Remove which counter?",
+    "note": "Question when a card removes some of its counters and has more than one kind (plain, gold, level): the player picks the kind of each counter removed, one at a time. Options: ask.counter.remove and ask.counter.remove_named."
+  },
   "ask.reroll_which_item": {
     "text": "Reroll which item?",
     "note": "Card question while a card resolves; several cards ask it."

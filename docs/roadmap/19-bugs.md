@@ -8801,13 +8801,71 @@ Totals by system (265 items):
    4. Bum-Bo! stays: its levels are a named kind (R-MECH-41, row 62).
    5. Mixed kinds to remove: the paying player picks which (main session default).
 4. Tasks:
-   1. [ ] One engine helper for "any counter"; every card text checked (5.24).
-   2. [ ] Removing from mixed kinds asks the player which.
-   3. [ ] R-MECH-12 says so; row 74 and 18.15 point here.
-   4. [ ] Test `golden_trinket/a-gold-counter-pays-no-tech-x-cost` follows the ruling.
-   5. [ ] A gold counter removed this way ends Golden Trinket's link to that item.
+   1. [x] One engine helper for "any counter"; every card text checked (5.24).
+   2. [x] Removing from mixed kinds asks the player which.
+   3. [x] R-MECH-12 says so; row 74 and 18.15 point here.
+   4. [x] Test `golden_trinket/a-gold-counter-pays-no-tech-x-cost` follows the ruling.
+   5. [x] A gold counter removed this way ends Golden Trinket's link to that item.
 5. Done when:
    1. Every "counter" text counts every kind; named kinds count only themselves.
+6. Fix (2026-12-16)
+   1. `counters.go`: `Object.AnyCounters` and `CounterKinds` count every kind.
+   2. Marks are no counters: a card's own bookkeeping (`engine.Mark`).
+      1. Lemegeton's owed items, Social Goals' notes, bonus souls' "the first time".
+   3. Cost `RemoveCounters(n)` takes any kind; `canPay` counts every kind.
+   4. Effect `RemoveCountersFromThis(n)`; `RemoveAllCounters`; `RemoveAnyCounters`.
+   5. Adding stays general: "put a counter on this" puts a general one.
+   6. Bum-Bo!'s levels are now level counters (`LevelCounter`), not general ones.
+      1. `ActAddCounters` puts them; Bum-Bo! reads only them.
+      2. Before, a general counter (Playdough Cookie) was a level.
+      3. An unnamed "remove a counter" (Marbles) may still take a level: levels are counters.
+      4. Blood Puppy used level counters already.
+7. The question (main session default: the paying player picks)
+   1. New purpose `ChooseCounters` (22): "Remove which counter?" (`ask.remove_which_counter`).
+   2. Options: "remove a counter", "remove a {name} counter", and Cancel for a cost.
+   3. One counter at a time, only while the choice matters.
+   4. Not asked with one kind, or when every counter left goes.
+   5. A cost asks after its targets, before it pays (`Activation.Counters`).
+   6. An effect asks while it resolves (Cambion Conception, Jar of Flies).
+   7. Bots answer it; they never pick Cancel (`policy.go`).
+8. Cards checked (2026-12-16, the code)
+   1. Costs, any kind now: Tech X, The Poop, Sacrificial Dagger, Battery Pack, Sumptorium.
+   2. Costs, any kind now: Eternal D6, Hallowed Ground, Jar of Flies.
+   3. Costs, eternal (no gold can come): The Bone, Hemoptysis, Bag of Crafting.
+   4. Counts, any kind now: Rock Bottom, Chocolate Milk, Cursed Soul, Magic Skin.
+   5. Counts, any kind now: Ultra Flesh Kid!, Judas' Shadow, Keeper's Penny, Bag Lunch.
+   6. Counts, eternal or a monster: Abyss, Hypercoagulation, The Harbingers.
+   7. "The Nth counter is put on this": Alabaster Box, Soul of Lust, Pride, Wrath.
+   8. Cambion Conception: counts any kind and asks which 6; it no longer drops a gold counter.
+   9. The Dead Cat: counts any kind; it no longer drops a gold counter.
+      1. A prevention can't ask: general counters go first, gold last (House).
+   10. "Remove all": Chocolate Milk, Hypercoagulation take every kind.
+   11. Marbles, Playdough Cookie: every kind, marks left out.
+   12. Named kinds, unchanged: Golden Trinket (gold), Blood Puppy (level).
+   13. Named kinds, unchanged: Mischievous The Haunt (trick), fear on players.
+   14. Krampus presents: only general counters can be on them; unchanged.
+9. Tests (source `S-DCR #74`)
+   1. `golden_trinket/a-gold-counter-pays-tech-x-cost` (was `…-pays-no-tech-x-cost`).
+      1. Tech X with 2 counters and gold pays "Remove 3"; Cain dies.
+      2. The Trinket then has no Tech X ability (R-ABIL-08).
+   2. `tech_x/a-mixed-cost-asks-which-counters`, `tech_x/may-keep-its-gold-counter` (`b2`).
+   3. `cambion_conception/asks-which-6-to-remove`, `…/a-gold-counter-counts-toward-6` (`b2`).
+   4. `the_dead_cat/a-gold-counter-prevents-damage`, `…/removes-a-plain-counter-before-gold` (`b2`).
+   5. `the_poop/a-gold-counter-pays-its-cost` (`b2`).
+   6. One `a-gold-counter-…` file each (`r`): Sacrificial Dagger, Battery Pack, Sumptorium.
+   7. The same: Eternal D6, Hallowed Ground, Jar of Flies, Rock Bottom, Chocolate Milk.
+   8. The same: Cursed Soul, Magic Skin, Ultra Flesh Kid!, Judas' Shadow, Keeper's Penny.
+   9. The same: Bag Lunch, Alabaster Box (Golden Trinket's gold is its 2nd counter).
+   10. `playdough_cookie/a-plain-counter-is-no-bum-bo-level`.
+   11. `marbles/social-goals-notes-are-no-counters`.
+   12. `golden_trinket/a-gold-counter-is-no-bum-bo-level` checks level counters now.
+   13. Bum-Bo! files name `level` now: `bum_bo/*`, `golden_trinket/*`, `interactions/crooked-penny-bum-bo`.
+   14. `TestBotPicksACounterKind` (`internal/bot`).
+   15. Without the fix, every new file fails but 3: the kept gold, Bag Lunch, Playdough Cookie.
+10. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0 (a first run caught a shadowed `err` in the bot test).
+   3. `make frontend e2e`: exit 0; 752 passed, 26 skipped.
 
 ### [ ] 19.271 A declared purchase goes on after its buyer dies
 

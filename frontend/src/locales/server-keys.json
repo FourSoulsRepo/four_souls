@@ -74,6 +74,7 @@
   "ask.put_which_shop_item_into",
   "ask.recharge_item",
   "ask.recharge_which_item",
+  "ask.remove_which_counter",
   "ask.reroll_which_item",
   "ask.reroll_which_of_their_items",
   "ask.rest_in_slot_order",

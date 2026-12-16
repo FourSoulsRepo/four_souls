@@ -231,6 +231,12 @@
   * Without the private images: plain dice with the number.
 * **2s. Esc (19.252):** closes the action menu (2a) or the ability dialog (2d).
   * The same as **Cancel**; nothing is sent.
+* **5t. Which counter (19.270):** a card removes some of its counters and holds more than one kind.
+  * E.g. Tech X with 3 counters and a gold one pays "Remove 3 counters".
+  * A dialog titled "Remove which counter?" asks one counter at a time.
+  * Options: "remove a counter", "remove a gold counter"; Cancel for a cost.
+  * It asks only while the choice matters; else the counters just go.
+  * Cancel takes the ability back; nothing is paid.
 
 ## Postconditions
 
