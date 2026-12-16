@@ -34,7 +34,7 @@ export function HistoryPanel({ hide, name }: { hide: () => void; name: (p: numbe
   const moves = useApp((s) => s.moves);
   const setZoom = useApp((s) => s.setZoom);
   const game = useApp((s) => s.game);
-  const waiting = useApp((s) => s.behind || (s.game !== null && s.sent === s.game.step));
+  const waiting = useApp((s) => s.behind || s.sent === s.game?.step);
   const you = useApp(seatOf);
   const undo = game ? undoButton(game, you, moves, name) : null;
   const listRef = useRef<HTMLOListElement>(null);

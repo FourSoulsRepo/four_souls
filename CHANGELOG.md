@@ -6,7 +6,25 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-16
+
 - Players may give ¢ to each other while they hold priority: **Give ¢** under your coins; the other player accepts or declines. A detailed-setup option, on by default; never in challenges.
+- 2 vs 2 games: pick teams on the host screen; bots play for their team; team marks at the table and the winning team at the end.
+- A loaded save keeps its seats, also with Random seats on.
+- The response timer and a kicked player's seat now make an attack the player owes, instead of waiting.
+- Rules from the tournament server's rules corrections (about 180 rulings, each now a test):
+  - Boss Rush!: you choose which boss goes on top, then a slot for each.
+  - Glitch's and Trick or Treat's "As your turn starts/ends" happen at once: no stack, no responses.
+  - "Counter" means any kind of counter: Tech X can pay with a gold counter; with mixed kinds you pick which to remove. Bum-Bo!'s levels show as a level badge.
+  - A copier that becomes a soul (Placebo copying Pandora's Box) is the soul, worth 0: a grey crystal that never counts.
+  - "Prevent the next N damage" spans several hits; extra turns and reward doublings stack; Ambush! asks for 2 deck attacks in total.
+  - Monster Manual's attack comes before other forced attacks; "must make an additional attack" comes before any purchase.
+  - Finger! and Joker choose their targets as they go on the stack, so others may respond.
+  - An event goes to discard as its abilities trigger; The Harbingers may go into the monster deck, and a discarded one leaves the game.
+  - O. The Fool and Pitfall! no longer cancel death penalties, rewards or souls; a purchase stops if the buyer dies.
+  - Punching Bag destroyed outside an attack gives its reward; Blank Card's copy picks new targets; ? Card can't copy Decoy.
+  - Many more card fixes: Devil Deal!, Lust For Blood!, Monstro's Tooth, Shadow, Pestilence, Dople, Gnawed Leaf, Soul of Guppy.
+- Rules engine 0.5.14. Games saved by an older version can't be continued.
 
 ## 0.6.8 - 2026-12-06
 

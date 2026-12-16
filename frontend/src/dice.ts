@@ -99,7 +99,7 @@ export function lastRollAfter(prev: LastRoll | null, events: GameEvent[]): LastR
   let last = prev;
   for (const e of events) {
     const value = e.amount ?? 0;
-    const same = last !== null && last.player === e.player;
+    const same = last?.player === e.player;
     switch (e.kind) {
       case 'dice_rolled':
         last = e.text === 'reroll' && last && same ? { ...last, value } : { player: e.player, value, ...(e.label ? { label: e.label } : {}) };
