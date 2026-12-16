@@ -40,8 +40,9 @@ export interface Answer {
   mismatch?: string[];
 }
 
-// AbilityKind is how a card's ability is used (engine AbilityKind).
-export type AbilityKind = 'activated' | 'loot' | 'triggered';
+// AbilityKind is how a card's ability is used (engine AbilityKind);
+// 'as' happens off the stack (R-ABIL-41).
+export type AbilityKind = 'activated' | 'loot' | 'triggered' | 'as';
 
 // CardAbility is one of a card's abilities, in the engine's order: a
 // payload's "ability" is its index (26.9).

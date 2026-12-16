@@ -8562,15 +8562,66 @@ Totals by system (265 items):
    2. Trick/Treat's "As each turn starts, you may flip this" too (`cards/challenge/trick_or_treat.go`).
    3. The engine has no kind for an "as" that asks a question off the stack.
 4. Tasks:
-   1. [ ] An "as" ability kind: done in the turn step, before the triggers.
-   2. [ ] Glitch and Trick/Treat use it.
-   3. [ ] Tests from the ruling.
+   1. [x] An "as" ability kind: done in the turn step, before the triggers.
+   2. [x] Glitch and Trick/Treat use it.
+   3. [x] Tests from the ruling.
+   4. [ ] Krampus's present roll: waits for the owner (item 10).
 5. Not fixed in 3.11 batch 2: a new ability kind in the turn steps.
    1. Reported to the main session; waits for the owner.
 6. Owner decision (2026-12-16): fix it now.
    1. "As …" happens at once: no stack, no priority, no response (S-DCR row 55).
    2. Its question is still asked, in the turn step, before that step's triggers.
    3. Every "as" ability of every set uses the new kind (5.24).
+7. Fix (2026-12-16)
+   1. New ability kind `AsAbility`; its `Trigger` names the turn moment.
+   2. `turnMoment` (`turn.go`) runs in the start and end trigger steps.
+   3. It does the matching "as" abilities at once: `doAsAbilities` (`triggers.go`).
+   4. An `Ask` among them asks through the queue, as any question.
+   5. Then the action `ActTurnTriggers` emits the moment's event and opens priority.
+   6. With no "as" ability the step runs as before.
+   7. Several at once: R-ABIL-15 order, without asking.
+   8. `TriggerGained` is gone: the gained card is there when the triggers trigger.
+   9. New rule R-ABIL-41; R-TRICK-11, Q-43 and Q-66 updated.
+   10. The website names the kind "as" (`internal/website`, `site/engine.ts`).
+8. Result
+   1. Glitch's two abilities and Trick or Treating are asked off the stack.
+   2. No priority before them; they come after recharging, before the triggers.
+   3. A Goat Head or Eden's Blessing gained by Glitch still triggers that turn (Q-66).
+   4. S-DCR rows 52 and 55 are **Fixed**.
+   5. No new state field, prompt or key: save, load, records, client and bots as before.
+   6. A saved game at the question loads from the queued `Asking` (direct effect).
+9. Cards and helpers checked (5.24, 2026-12-16, the code and card_db)
+   1. `Text:` in every set, and card_db texts, for "As " and "as this".
+   2. Glitch (`cards/r/glitch.go`): both abilities, now `AsAbility`.
+   3. Trick/Treat, both sides (`trick_treat_normhardultra.go`): `AsAbility`.
+   4. Trick (competitive, `trick_treat_comp.go`): "At the start of each turn"; no engine code yet.
+   5. ? Card: "As you play this, choose an item": a choice on play, already off the stack.
+   6. Cain (b2): "If you control this as the game starts, you go first": a setup rule (R-SETUP).
+   7. Pilfering Krampus, all 4 difficulties (`krampus.go`, `presentRoll`): not changed; item 10.
+10. Open for the owner: Krampus's present roll
+   1. "As each turn starts, the active player rolls-" is an "as" ability.
+   2. R-KRAMPUS-12 (House, Q-41) makes it a trigger on the stack.
+   3. Off the stack, its roll still goes on the stack (R-DICE).
+   4. Then the start-of-turn triggers go on the stack above it and resolve first.
+   5. Or the step waits for the roll to resolve before the triggers trigger.
+   6. Which one is a rules choice; not guessed here.
+11. Tests
+   1. `TestGlitchAsTurnStartsOffTheStack` (S-DCR #52, #55): no stack, no priority; recharged; Purple Heart after.
+   2. `TestGlitchAsTurnEndsOffTheStack` (S-DCR #52, #55): before Eden's Blessing's end trigger.
+   3. `TestGlitchAsQuestionSurvivesALoad`: saved at the question, loaded, answered.
+   4. `TestTrickFlipOffTheStack` (S-DCR #52, #55, R-TRICK-11).
+   5. Q-66 cases pass unchanged: glitch/a-gained-end-trigger-works-that-turn.
+   6. `TestTurnStartPriority` answers an "as" question before the priority it checks.
+   7. e2e games play the Base Game only: the Capricious is never dealt there.
+12. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. `make frontend`: exit 0.
+   4. `make e2e` run 1: 2 failed; a ban I added named a card not in its sets; reverted.
+   5. Run 2: 1 failed, WebKit `rooms.spec.ts` (room use, action phase); no "as" card there.
+   6. That spec alone on WebKit, 3 repeats: passed; load flake.
+   7. Run 3: exit 0, 750 passed.
+   8. Evidence: `.cache/gate-evidence/19.265-*`.
 
 ### [ ] 19.266 A gained -Guppy- does not count for Soul of Guppy
 
