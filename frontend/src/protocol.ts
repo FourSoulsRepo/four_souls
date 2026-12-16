@@ -359,6 +359,9 @@ export interface CardView {
   // souls: the soul value the card adds to its owner, on a soul in play
   // or a character; older servers send none (V-43).
   souls?: number;
+  // zero_souls: a soul in play worth 0, drawn as a grey crystal; souls
+  // is then left out. Older views have neither and count 1 (19.269).
+  zero_souls?: boolean;
   // dice: the die numbers the card keeps, e.g. a stored roll (15.67).
   dice?: number[];
   // flipped: the back face is up; card is then the back's ref (ADR 023).

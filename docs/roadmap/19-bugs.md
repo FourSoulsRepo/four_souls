@@ -8746,12 +8746,46 @@ Totals by system (265 items):
    2. It stays visible and can be picked.
    3. Why: "destroy a soul" may pick the 0 soul and keep a valuable one.
 5. Tasks:
-   1. [ ] A view field that tells worth 0 apart from no worth; only added (records).
-   2. [ ] The grey crystal; it never counts toward the win.
-   3. [ ] Check every place that draws or counts soul crystals (5.26).
-   4. [ ] Vitest and e2e; before and after screenshots.
+   1. [x] A view field that tells worth 0 apart from no worth; only added (records).
+   2. [x] The grey crystal; it never counts toward the win.
+   3. [x] Check every place that draws or counts soul crystals (5.26).
+   4. [x] Vitest and e2e; before and after screenshots.
 6. Done when:
    1. A 0 soul shows as a grey crystal; old records look the same as before.
+7. Fix (2026-12-16)
+   1. `CardView.zero_souls` (`omitempty`): set on a soul in play worth 0.
+   2. The view sets it next to `souls` (`view.go`); `encode_card.go` writes it.
+   3. `soulCards` skips such a soul; `zeroSouls` lists it (`table.ts`).
+   4. `Souls` draws one more crystal on top for each (`.soul-slot.zero`).
+   5. Grey rim, grey gem, no glow; it zooms and is picked like any soul.
+   6. The count ("Souls: 3 of 4") and the filled slots leave it out.
+   7. A view without the field (old records) still counts 1 a soul.
+8. Places checked (2026-12-16, 5.26)
+   1. `Souls` and `SoulCrystal` (`PlayerArea.tsx`): own and opponent areas share them.
+   2. The challenge "Souls: n of m" is that row's label: `player.souls`, unchanged.
+   3. `soulSlots`: counts only the soul value; the zero crystal is added after.
+   4. Items row (`isSoul`): a 0 soul is still a soul, kept out of the items.
+   5. Playback `gained_soul`: flies to the player's zones; no crystal count.
+   6. Bonus souls on the board (`Board.tsx`): no worth, not crystals.
+   7. Website (`site/`): has no table or crystals; nothing to change.
+   8. Engine: `zero_souls` is a view field, not state: no `enginetest/clone.go` entry.
+9. Tests
+   1. `table.test.ts`: `soulCards` and `zeroSouls`, a 0 soul and an old view.
+   2. `view_test.go`: `TestViewSaysWhatEachSoulIsWorth` checks `zero_souls`.
+   3. `encode_card_test.go`: a card with `zero_souls` encodes as encoding/json.
+   4. e2e `table.spec.ts`: "a soul worth 0 is one more crystal" (real server).
+      1. A save gives 3 one-soul bosses and Pooter as a soul (`giveZeroSoul`).
+      2. 5 crystals, 3 filled, 1 grey; "Souls: 3 of 4"; it zooms and is picked.
+      3. With 4 filled and the grey one the row fits the area.
+   5. Without the fix the e2e test fails: 4 filled crystals, no grey one.
+10. Screenshots (`.cache/screenshots/19.269/`)
+    1. `before/soul-zero.png`: 3 souls and Pooter show 4 filled crystals.
+    2. `after/soul-zero.png`: 3 filled, one grey on top.
+    3. `after/soul-zero-four.png`: 4 filled and the grey one.
+11. Checks (2026-12-16)
+    1. `make test`: exit 0.
+    2. `make lint`: exit 0.
+    3. `make frontend e2e`: exit 0 (752 passed, 26 skipped).
 
 ### [ ] 19.270 "Counters" counts only general counters
 

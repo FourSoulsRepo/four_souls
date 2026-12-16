@@ -1026,6 +1026,16 @@
   background: radial-gradient(circle at 35% 30%, #f2fdff, #62c9ff 45%, #1d5bd0);
 }
 
+/* A soul worth 0 (19.269): a grey rim and an empty grey gem, so it
+   shows it is there but counts nothing. */
+.soul-slot.zero::before {
+  background: rgb(190 190 190 / 90%);
+}
+
+.soul-slot.zero::after {
+  background: rgb(100 100 100 / 90%);
+}
+
 /* A crystal an effect may aim at or pick (V-43), in the card colors.
    It grows, so a blue pick still stands out on a blue gem. */
 .soul-slot.hl-act,

@@ -65,7 +65,8 @@ export function isCurse(c: CardView): boolean {
 
 // soulCards are the cards behind a player's filled crystals, bottom up
 // (V-43): the character's own soul value first, then each soul card,
-// once per soul it is worth. A view without the worth counts one.
+// once per soul it is worth. A view without the worth counts one; a
+// soul worth 0 has no filled crystal (zeroSouls, 19.269).
 export function soulCards(player: PlayerView): CardView[] {
   const cards: CardView[] = [];
   const add = (c: CardView, n: number) => {
@@ -75,7 +76,16 @@ export function soulCards(player: PlayerView): CardView[] {
   };
   add(player.character, player.character.souls ?? 0);
   for (const c of (player.in_play ?? []).filter(isSoul)) {
-    add(c, Math.max(c.souls ?? 1, 1));
+    if (!c.zero_souls) {
+      add(c, Math.max(c.souls ?? 1, 1));
+    }
   }
   return cards;
+}
+
+// zeroSouls are a player's souls worth 0, e.g. a copier that became a
+// soul (19.256). Each is one more crystal, grey and empty: it can be
+// picked but never counts toward the win (owner, 19.269).
+export function zeroSouls(player: PlayerView): CardView[] {
+  return (player.in_play ?? []).filter((c) => isSoul(c) && c.zero_souls === true);
 }

@@ -22,6 +22,7 @@ func sampleCards() []engine.CardView {
 		{ID: 8, Card: "", Role: engine.RoleMonster, Charged: false},
 		{ID: 9, Card: "héllo\u2028", Abilities: []string{"tab\there"}},
 		{ID: 10, Card: "friendly_ball", Role: engine.RoleItem, Under: []engine.CardRef{"fly"}},
+		{ID: 11, Card: "placebo", Role: engine.RoleSoul, ZeroSouls: true},
 	}
 }
 

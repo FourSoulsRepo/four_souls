@@ -212,3 +212,29 @@ export function giveSouls(save: SoulSave, n: number) {
     player.in_play.push(id);
   }
 }
+
+// giveZeroSoul makes the topmost monster deck card that is no one-soul
+// boss a soul of the active player, as Pooter: a basic monster without
+// a soul icon, so the soul is worth 0 (R-CARD-18, 19.256, 19.269).
+// Another Pooter takes the old card, so each card stays one of a kind.
+// It returns the soul's object id.
+export function giveZeroSoul(save: SoulSave): number {
+  const { state } = save;
+  const p = state.turn.active;
+  const player = state.players[p];
+  const deck = state.decks[MONSTER_DECK] ?? [];
+  const id = deck.findLast((i) => !oneSoulBosses.has(state.objects[i]?.card ?? ''));
+  const obj = id === undefined ? undefined : state.objects[id];
+  if (!player || id === undefined || !obj) {
+    throw new Error('giveZeroSoul: no monster in the monster deck');
+  }
+  for (const other of state.objects) {
+    if (other.card === 'pooter') {
+      other.card = obj.card;
+    }
+  }
+  deck.splice(deck.indexOf(id), 1);
+  Object.assign(obj, { card: 'pooter', zone: { kind: ZONE_IN_PLAY }, role: ROLE_SOUL, controller: p });
+  player.in_play.push(id);
+  return id;
+}
