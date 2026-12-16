@@ -8385,15 +8385,50 @@ Totals by system (264 items):
    1. `revealTwoBosses` (`cards/fsp2/common.go`) asks one slot per boss, in reveal order.
    2. No question asks which boss goes first.
 4. Tasks:
-   1. [ ] A question for the order, as Yuggy rules.
-   2. [ ] New message key and translations; bots answer it.
-   3. [ ] Boss Rush situation files answer the new question.
+   1. [x] A question for the order, as Yuggy rules.
+   2. [x] New message key and translations; bots answer it.
+   3. [x] Boss Rush situation files answer the new question.
 5. Not fixed in 3.11 batch 1: a new prompt, keys and every Boss Rush test change.
    1. Reported to the main session; waits for the owner.
 6. Owner decision (2026-12-16): fix it now.
    1. First an order question, as "put them in any order": which boss goes on top.
    2. Then a slot for each boss, as now.
    3. Use the existing order question (`Question.Order`); no new prompt kind.
+7. Fix (2026-12-16)
+   1. `revealTwoBosses` first asks an order question, key `ask.order_bosses`.
+   2. Top first, as every order question: the first boss is on top in one slot.
+   3. Then a slot question per boss, in that order.
+   4. The bosses are placed bottom first, so the first one ends on top.
+   5. `deckLook`: a look at a deck only for its top cards.
+   6. So the bosses, set aside at the deck's bottom, are no look at its top.
+8. Result
+   1. The player picks which boss is on top; only that one can be attacked.
+   2. Row 33 of S-DCR is **Fixed**.
+9. Keys, translations, bots
+   1. `ask.order_bosses` in `en.json`; `server-keys.json` rewritten.
+   2. `ru.json` has no card questions yet (`ask.*`); none added.
+   3. Bots answer every order prompt already (`orders`, `internal/bot/candidates.go`).
+10. Cards and helpers checked (5.24, 2026-12-16, the code)
+   1. Only Boss Rush! places several revealed monsters at once.
+   2. Dad's Note: the player picks each card in turn, so the order is theirs.
+   3. Book of the Dead: one card.
+   4. Peep, The Rainmaker, Red Key, Ouija Board, The D10, Key: one card each.
+   5. `deckLook` callers: `Looks`, `Peek` and order questions; all others are deck tops.
+11. Tests
+   1. New `boss_rush/monstro-on-top-in-one-slot` (S-DCR #33): the order prompt, then Monstro on top.
+   2. `boss_rush/one-slot-only-the-top-boss-may-be-attacked`: Widow on top (S-DCR #33).
+   3. `boss_rush/two-bosses-in-one-slot`: Widow on top as ordered (S-DCR #33).
+   4. `TestBossRushOrderPromptIsNoDeckLook`; without the `deckLook` fix it fails.
+   5. Every other Boss Rush situation answers the order: 6 files; also `TestBossRushOwnSlotInvariants`.
+12. Checks (2026-12-16)
+   1. `make test`: exit 0.
+   2. `make lint`: exit 0.
+   3. `make frontend`: exit 0.
+   4. `make e2e`: 748 passed, 2 failed (exit 2); not this change.
+   5. Both: `challenge-table.spec.ts` "the boss can be attacked once souls are enough".
+   6. Chromium and WebKit: Krampus is no attack target.
+   7. Its `giveSouls` makes souls of any monster cards; most are worth 0 since 19.256.
+   8. So 5 souls are not reached; needs its own bug item.
 
 ### [ ] 19.261 Blank Card's copy keeps the loot's targets
 

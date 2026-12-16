@@ -323,6 +323,10 @@
     "text": "Which card stays on top? The rest go to the bottom.",
     "note": "Card question after looking at a deck's top cards."
   },
+  "ask.order_bosses": {
+    "text": "Order the bosses, top first: in one slot the top one covers the other",
+    "note": "Boss Rush! order question, before a slot for each boss. The first card is the top one if both go in one slot."
+  },
   "ask.player": {
     "text": "{player}",
     "note": "An option that is a player. player: the player's name."
