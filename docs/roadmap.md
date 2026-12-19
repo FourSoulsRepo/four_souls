@@ -33,6 +33,7 @@ Each step ends in something that runs and is tested.
 | 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | Done |
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
 | 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | In progress |
+| 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -70,6 +71,7 @@ Item 3.9 added (owner, 2026-12-15): Discord rules corrections, on the step 29 br
 Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then tests.
 Item 3.12 added (owner, 2026-12-15): trigger targets on the stack (ADR 042, Proposed).
 Step 29 branch merged into `main` (owner, 2026-12-16): items 3.9–3.11 and step 19 fixes; step 29 itself not started.
+Step 30 added (owner, 2026-12-19): controls tutorial for table players (LR-12).
 
 ---
 
@@ -436,6 +438,17 @@ Step 29 branch merged into `main` (owner, 2026-12-16): items 3.9–3.11 and step
 2. One card group per sub-step; characters first.
 3. The client shows the text in the chosen language; English is the fallback.
 4. Ideas: LO-10, LO-04, LO-06; decision: ADR 021 item 13.
+
+## 30. Controls tutorial
+
+1. For players who know the rules but only played the table game.
+2. A set-up 2-player game with a fixed deal and dice.
+3. Step by step from the start of the game to the end of the turn.
+4. Shows where souls, ¢, HP and the rest are on the table.
+5. Shows what the app does by hand and which control does the rest.
+6. Offered on the first start; always listed under "Learn to play".
+7. Ideas: LR-12; not the rules lessons of 11.6.
+8. Isaac against Eve; the first turn only; no match record; app only.
 
 ## Future
 

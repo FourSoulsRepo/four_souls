@@ -75,3 +75,4 @@ Each sub-step is sized for one agent session.
 | 27 | [27-two-vs-two.md](27-two-vs-two.md) |
 | 28 | [28-give-cents.md](28-give-cents.md) |
 | 29 | [29-ru-card-texts.md](29-ru-card-texts.md) |
+| 30 | [30-controls-tutorial.md](30-controls-tutorial.md) |

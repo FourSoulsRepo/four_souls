@@ -66,6 +66,7 @@ LR-08 and LR-09 moved to step 12 (11.7, 11.8).
 3. Done when:
    1. A new player finishes all lessons.
    2. Use case: complete a lesson.
+4. Controls for players who know the rules: step 30 (LR-12).
 
 ### [~] 11.7 FAQ from frequent questions
 

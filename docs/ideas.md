@@ -801,6 +801,12 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    4. Ends with a question about one move, or the stack step by step.
    5. English card images, embedded in the `.wasm`.
    6. Base set first.
+12. LR-12. Controls tutorial for players who know the rules (owner, 2026-12-19).
+   1. The player knows only the table game.
+   2. It teaches the app's controls, not the rules.
+   3. A set-up 2-player game, step by step to the end of the turn.
+   4. Shows where souls, ¢ and the rest of the state are.
+   5. Work: step 30.
 
 ## Testing
 
