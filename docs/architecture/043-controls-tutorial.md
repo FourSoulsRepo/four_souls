@@ -19,6 +19,7 @@
    5. Client only: the app's own server, never a dedicated one.
    6. Offered on the first start; always under "Learn to play".
    7. "Learn to play" lists tutorials; rules tutorials come later (11.6).
+   8. Eve answers once: her ↷, then Butter Bean! on the first loot card.
 3. What exists:
    1. `engine.Setup.Characters` fixes the characters.
    2. Situation setups put cards on deck tops (`setUpDecks`).
@@ -47,7 +48,7 @@
    1. Lost. A deal from a seed changes with any engine change (ADR 032).
    2. The script needs exact cards, not a lucky seed.
 5. **Opponent: a scripted seat that only passes**
-   1. Won. In the player's first turn Eve only throws and passes.
+   1. Won. Eve throws, passes, and makes only the script's moves.
    2. Nothing she does can break the script.
 6. **Opponent: a standard bot**
    1. Lost. It may respond with a loot card or an ability.
@@ -89,7 +90,9 @@ Use options 1, 5 and 8.
 4. Opponent
    1. Bot level `script`: never offered to hosts.
    2. It throws when asked, passes priority, answers option 0.
-   3. It never plays, buys, attacks or activates.
+   3. It makes no move of its own choice.
+   4. The script lists its moves and when; the controls tutorial has one.
+      1. On Isaac's first loot card: Eve's ↷, then Butter Bean! on that card.
 5. Client guide
    1. A tutorial is a list of steps in `frontend/src/tutorial/`.
    2. A step: text key, the element it points at, and how it ends.
