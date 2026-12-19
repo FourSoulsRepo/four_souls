@@ -68,9 +68,65 @@ Order: 30.1 to 30.9.
    2. Later tutorials teach the rules to new players (11.6).
    3. For now the app assumes players who know the rules.
 
+## Script (30.1)
+
+The design is ADR 043; tables "At the table" and "Where the state is" there.
+
+1. Setup
+   1. Base Game V2; Isaac (seat 0, the player), Eve (seat 1, `script` bot).
+   2. No bonus souls, rooms, giving ¢, rollback, timer, record.
+2. Deck tops (`Setup.Tops`), top first
+   1. Treasure: `breakfast`, `synthoil`, then `dinner` (shop refill).
+   2. Monster: `little_horn`, `pooter`, then `fly` (slot refill).
+   3. Loot, in the order 30.2 needs for this deal:
+      1. Isaac's hand: `a_dime`, `a_penny`, `two_cents`.
+      2. Eve's hand: three coin cards.
+      3. Isaac's loot-step card: `a_nickel`.
+      4. Little Horn's 2 loot: `three_cents`, `four_cents`.
+3. Dice (`Setup.Rolls`), in order
+   1. First-player roll: Isaac 6, Eve 1.
+   2. Attack on Little Horn: 6 (hit), 2 (miss), reroll 6 (hit, kill).
+4. Why these cards
+   1. Little Horn: a boss with a soul, 2 HP, DC 6, no text.
+   2. A miss of 2 lets The D6 show a response to a roll.
+   3. A Dime!! pays for the buy: 3 + 10 + 1 = 14¢, then 4¢.
+   4. Isaac's ↷ shows the character's ability: a second loot play.
+   5. Breakfast: +1 HP, so HP changes on the character.
+   6. Coin loot only: no targets, no questions.
+5. Steps (A: text with Next; B: an action ends it)
+   1. A. What the tutorial is; Skip and Exit.
+   2. A. The table at a glance: you, Eve, the board.
+   3. A. The app dealt characters and starting items: Isaac and The D6.
+   4. B. First-player roll: Throw (Space); Eve throws by herself.
+   5. A. Turn start: the app recharged items and drew your loot.
+   6. A. Your HP and ATK on the character.
+   7. A. Your ¢.
+   8. A. Your souls crystals: empty; 4 win.
+   9. A. Your hand; your items row.
+   10. A. "Left this turn": loot plays, buys, attacks.
+   11. A. Eve's area: her ¢, hand count, souls.
+   12. A. Shop, monsters, decks and discards.
+   13. A. Stack panel; history strip; game menu.
+   14. B. Hover Little Horn: the card zoom.
+   15. B. Play A Dime!! by click or drag; it goes on the stack.
+   16. B. Pass (Space); "Waiting for" Eve; it resolves; 13¢.
+   17. A. A Penny! is refused: the reason says no loot play is left.
+   18. B. Click Isaac: his ↷ adds a loot play; Pass to resolve.
+   19. B. Play A Penny!, then Pass; 14¢.
+   20. B. Buy, pick Breakfast, Pass; 4¢; HP 3 on Isaac.
+   21. B. Attack, aim at Little Horn.
+   22. B. Throw: 6; Pass; a hit; damage shows on Little Horn.
+   23. B. Throw: 2, a miss; before it resolves, click The D6.
+   24. B. Aim at the roll on the stack; Pass; the reroll is 6.
+   25. B. Pass; Little Horn dies; the soul and 2 loot come by themselves.
+   26. B. Hover your souls crystal: Little Horn shows.
+   27. A. On others' turns: Pass, or Wait for my turn.
+   28. B. End turn (E); The D6 recharges at the end of the turn.
+   29. A. Done: what was shown; back to the menu.
+
 ---
 
-### [ ] 30.1 Study and ADR
+### [x] 30.1 Study and ADR
 
 1. Goal: the design written (main conversation, CLAUDE.md 5.21.2).
 2. Tasks:
@@ -93,6 +149,13 @@ Order: 30.1 to 30.9.
 3. Done when:
    1. The ADR Accepted with its `INDEX.md` row.
    2. The script in this file, as the list in 30.5 to 30.7 uses it.
+4. Result (2026-12-19)
+   1. ADR 043 Accepted, with its `INDEX.md` row.
+   2. Start: a real game start with `Setup.Tops` and `Setup.Rolls`.
+   3. Opponent: bot level `script`; it only throws and passes.
+   4. Guide: spotlight and bubble on `data-tour` ids; layer `tutorial`.
+   5. Server: a loopback tutorial server from `bindings/host`.
+   6. Script: section "Script (30.1)" above; steps 1–29.
 
 ### [ ] 30.2 Tutorial game on the server
 
@@ -104,6 +167,13 @@ Order: 30.1 to 30.9.
    4. Only the app's own server starts one; a dedicated server refuses.
    5. No match record (owner's answer 4).
    6. A binding to start it; the bridge exposes it (`frontend/src/bridge/`).
+   7. Engine: `Setup.Tops` and `Setup.Rolls` (ADR 043, Decision 3).
+      1. `Clone` and `CloneRules` copy what they need.
+      2. `ForceRolls` doc: tutorials use it too.
+   8. Bot level `script` (ADR 043, Decision 4); ADR 033 names it.
+   9. `internal/tutorial/controls.go`: the setup of "Script (30.1)".
+   10. Server: `Config.Tutorials`, create option `tutorial` (ADR 043, Decision 1).
+   11. Wiki: `Server.md`, `Bots.md`, `Rules-engine.md`.
 3. Done when:
    1. Go test: the tutorial game plays the whole script to its end.
    2. The same script gives the same state on every run.
