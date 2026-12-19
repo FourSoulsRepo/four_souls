@@ -50,9 +50,9 @@ Order: 30.1 to 30.9.
 
 ## Owner answers (2026-12-19)
 
-1. The tutorial covers the player's first turn only.
-   1. It ends when the player ends that turn.
-   2. The opponent's turn is not shown.
+1. The tutorial covers the player's first turn and the start of Eve's.
+   1. Changed (owner, 2026-12-19): first turn only at first; see answer 7.
+   2. It ends when the player's Butter Bean! cancels Eve's loot card.
 2. Characters: Isaac for the player, Eve for the opponent.
    1. 30.1 picks the other cards so one turn shows every control.
    2. Needs: a loot card, a ↷ item, a shop buy, an attack and a kill.
@@ -67,9 +67,14 @@ Order: 30.1 to 30.9.
    1. "Learn to play" lists tutorials; this one is the first.
    2. Later tutorials teach the rules to new players (11.6).
    3. For now the app assumes players who know the rules.
-7. Eve answers once, with her ↷ and Butter Bean! (owner, 2026-12-19).
-   1. It cancels the player's first loot card.
-   2. So the player's second loot play is needed, not only shown.
+7. The scenario (owner, 2026-12-19):
+   1. The player plays A Dime!!.
+   2. The player buys an item from the shop.
+   3. The player kills the boss and gains its soul.
+   4. The player ends the turn.
+   5. Eve plays a loot card.
+   6. The player plays Butter Bean! in response and cancels it.
+   7. The player plays Butter Bean!, not the bot: to learn how.
 
 ## Script (30.1)
 
@@ -82,22 +87,27 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    1. Treasure: `breakfast`, `synthoil`, then `dinner` (shop refill).
    2. Monster: `little_horn`, `pooter`, then `fly` (slot refill).
    3. Loot, in the order 30.2 needs for this deal:
-      1. Isaac's hand: `a_nickel`, `a_dime`, `two_cents`.
-      2. Eve's hand: `butter_bean` and two coin cards.
+      1. Isaac's hand: `a_dime`, `butter_bean`, `two_cents`.
+      2. Eve's hand: `bomb` and two coin cards.
       3. Isaac's loot-step card: `a_penny`.
       4. Little Horn's 2 loot: `three_cents`, `four_cents`.
+      5. Eve's loot-step card: a coin card.
 3. Dice (`Setup.Rolls`), in order
    1. First-player roll: Isaac 6, Eve 1.
-   2. Attack on Little Horn: 6 (hit), 2 (miss), reroll 6 (hit, kill).
-4. Why these cards
-   1. Little Horn: a boss with a soul, 2 HP, DC 6, no text.
-   2. A miss of 2 lets The D6 show a response to a roll.
-   3. Butter Bean! cancels A Nickel!: Isaac keeps 3¢, short of 10¢.
-   4. Isaac's ↷ gives a second loot play: A Dime!!, 13¢, then 3¢ after the buy.
-   5. Breakfast: +1 HP, so HP changes on the character.
-   6. Isaac's loot is coin cards only: he picks no targets.
-   7. Eve's ↷ shows that others play on your turn too.
-5. Steps (A: text with Next; B: an action ends it)
+   2. Attack on Little Horn: 6 (hit), 6 (hit, kill).
+4. Eve's one move (the `script` bot)
+   1. In her action phase she plays Bomb! on Isaac.
+   2. Everything else: she passes.
+5. Why these cards
+   1. A Dime!!: 3 + 10 = 13¢, enough for the buy; 3¢ after it.
+   2. Breakfast: +1 HP, so HP changes on the character.
+   3. Little Horn: a boss with a soul, 2 HP, DC 6, no text.
+   4. Bomb! on Isaac: a reason to cancel it.
+   5. On Eve's turn Isaac has no loot play (R-TURN-05, R-CARD-08).
+      1. Isaac's ↷ gives one on any player's turn.
+      2. So the player learns to use the character too.
+   6. Isaac's coin cards pick no targets; Butter Bean! targets Bomb!.
+6. Steps (A: text with Next; B: an action ends it)
    1. A. What the tutorial is; Skip and Exit.
    2. A. The table at a glance: you, Eve, the board.
    3. A. The app dealt characters and starting items: Isaac and The D6.
@@ -112,23 +122,23 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    12. A. Shop, monsters, decks and discards.
    13. A. Stack panel; history strip; game menu.
    14. B. Hover Little Horn: the card zoom.
-   15. B. Play A Nickel! by click or drag; it goes on the stack.
-   16. B. Pass (Space); "Waiting for" Eve.
-   17. B. Eve answers: her ↷ goes on the stack above A Nickel!; Pass.
-   18. B. Eve plays Butter Bean! on A Nickel!; Pass; it is cancelled; still 3¢.
-   19. A. The stack and history show what Eve did.
-   20. A. A Dime!! is refused: the reason says no loot play is left.
-   21. B. Click Isaac: his ↷ adds a loot play; Pass to resolve.
-   22. B. Play A Dime!!, then Pass; 13¢.
-   23. B. Buy, pick Breakfast, Pass; 3¢; HP 3 on Isaac.
-   24. B. Attack, aim at Little Horn.
-   25. B. Throw: 6; Pass; a hit; damage shows on Little Horn.
-   26. B. Throw: 2, a miss; before it resolves, click The D6.
-   27. B. Aim at the roll on the stack; Pass; the reroll is 6.
-   28. B. Pass; Little Horn dies; the soul and 2 loot come by themselves.
-   29. B. Hover your souls crystal: Little Horn shows.
-   30. A. On others' turns: Pass, or Wait for my turn.
-   31. B. End turn (E); The D6 recharges at the end of the turn.
+   15. B. Play A Dime!! by click or drag; it goes on the stack.
+   16. B. Pass (Space); "Waiting for" Eve; it resolves; 13¢.
+   17. A. 2 Cents! is refused: the reason says no loot play is left.
+   18. B. Buy, pick Breakfast, Pass; 3¢; HP 3 on Isaac.
+   19. B. Attack, aim at Little Horn.
+   20. B. Throw: 6; Pass; a hit; damage shows on Little Horn.
+   21. B. Throw: 6; Pass; Little Horn dies.
+   22. A. The soul and 2 loot came by themselves; the slot refilled.
+   23. B. Hover your souls crystal: Little Horn shows.
+   24. B. End turn (E).
+   25. A. Eve's turn: the app does her turn start; the turn badge moves.
+   26. B. Eve plays Bomb! on you; it waits on the stack for your answer.
+   27. A. You have no loot play on her turn; Isaac's ↷ gives one.
+   28. B. Click Isaac; his ↷ goes on the stack; Pass; it resolves.
+   29. B. Play Butter Bean!, aim at Bomb! on the stack.
+   30. B. Pass; Bomb! is cancelled; your HP stays 3.
+   31. A. On others' turns: Pass, or Wait for my turn.
    32. A. Done: what was shown; back to the menu.
 
 ---
@@ -178,7 +188,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       1. `Clone` and `CloneRules` copy what they need.
       2. `ForceRolls` doc: tutorials use it too.
    8. Bot level `script` (ADR 043, Decision 4); ADR 033 names it.
-      1. Its one move: Eve's ↷, then Butter Bean! on Isaac's first loot card.
+      1. Its one move: Bomb! on Isaac in Eve's first action phase.
    9. `internal/tutorial/controls.go`: the setup of "Script (30.1)".
    10. Server: `Config.Tutorials`, create option `tutorial` (ADR 043, Decision 1).
    11. Wiki: `Server.md`, `Bots.md`, `Rules-engine.md`.
@@ -237,7 +247,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 1. Goal: the player does every main action of a turn in the app.
 2. Tasks:
    1. Play a loot card; see it on the stack, then resolve.
-   2. Use a ↷ item; see it turn.
+   2. Isaac's ↷ comes in 30.7, on Eve's turn.
    3. Buy from the shop: the Buy action, the pick, the paid ¢.
    4. Attack: the Attack action, aim at a monster, roll the die.
    5. Combat rounds until the kill; the reward and the soul.
@@ -247,15 +257,17 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    1. e2e: every action step done by the guide's asked control.
    2. Screenshots: aim, dice roll, the soul gained.
 
-### [ ] 30.7 Priority and the end of the turn
+### [ ] 30.7 End of the turn and a response
 
-1. Goal: the player passes priority and ends the turn.
+1. Goal: the player ends the turn and answers Eve with Butter Bean!.
 2. Tasks:
-   1. Priority in the player's own turn: when the app waits for them.
-   2. Pass and Skip all, where a stack item waits; the response timer.
-   3. End turn: the button, and what the app does at the end.
-   4. The tutorial ends there; the opponent's turn is not shown (owner's answer 1).
-   5. The last step: a short list of what was shown; back to the menu.
+   1. End turn: the button and its hotkey.
+   2. Eve's turn start, done by the app; the turn badge.
+   3. Eve's Bomb! on the stack; "Waiting for" names the player.
+   4. Isaac's ↷ for a loot play on her turn.
+   5. Butter Bean! aimed at Bomb! on the stack; Pass; cancelled.
+   6. Pass and Wait for my turn, as text.
+   7. The last step: what was shown; back to the menu; the server stops.
 3. Done when:
    1. e2e: the whole tutorial from the menu to its last step.
 

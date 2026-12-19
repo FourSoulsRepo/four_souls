@@ -13,13 +13,13 @@
    2. It teaches the app's controls, not the rules.
 2. Owner answers (2026-12-19), step 30:
    1. Isaac for the player, Eve for the opponent; 2 players.
-   2. The player's first turn only; it ends at End turn.
+   2. The player's first turn, then Eve's turn up to one answer.
    3. The player never leaves the script.
    4. No match record.
    5. Client only: the app's own server, never a dedicated one.
    6. Offered on the first start; always under "Learn to play".
    7. "Learn to play" lists tutorials; rules tutorials come later (11.6).
-   8. Eve answers once: her ↷, then Butter Bean! on the first loot card.
+   8. Eve plays a loot card; the player cancels it with Butter Bean!.
 3. What exists:
    1. `engine.Setup.Characters` fixes the characters.
    2. Situation setups put cards on deck tops (`setUpDecks`).
@@ -92,7 +92,7 @@ Use options 1, 5 and 8.
    2. It throws when asked, passes priority, answers option 0.
    3. It makes no move of its own choice.
    4. The script lists its moves and when; the controls tutorial has one.
-      1. On Isaac's first loot card: Eve's ↷, then Butter Bean! on that card.
+      1. In Eve's first action phase: Bomb! on Isaac.
 5. Client guide
    1. A tutorial is a list of steps in `frontend/src/tutorial/`.
    2. A step: text key, the element it points at, and how it ends.

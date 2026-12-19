@@ -448,7 +448,7 @@ Step 30 added (owner, 2026-12-19): controls tutorial for table players (LR-12).
 5. Shows what the app does by hand and which control does the rest.
 6. Offered on the first start; always listed under "Learn to play".
 7. Ideas: LR-12; not the rules lessons of 11.6.
-8. Isaac against Eve; the first turn only; no match record; app only.
+8. Isaac against Eve; ends with Butter Bean! on Eve's turn; no record; app only.
 
 ## Future
 
