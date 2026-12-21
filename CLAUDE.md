@@ -30,7 +30,7 @@
    18. `cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
 4. Commands
-   1. `wails dev -m`: run with hot reload.
+   1. `mise run dev` (`wails dev -m`): run with hot reload.
    2. `wails build -m`: release binary to `build/bin/`.
    3. `go build ./...`: quick backend check.
    4. `mise run build`, `vet`, `test`, `lint`, `wasm`: all Go modules.

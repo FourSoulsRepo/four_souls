@@ -362,6 +362,14 @@ wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
 	-ldflags "-X github.com/FourSoulsRepo/four_souls/internal/version.App=$VERSION"
 '''
 
+# Dev mode: the app with hot reload, Vite serving the frontend.
+[tasks.dev]
+description = "Run the app with hot reload (wails dev; TAGS)"
+run = '''
+case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac
+wails dev -m ${TAGS:+-tags "$TAGS"}
+'''
+
 # Internal play-test build (7.12): card images embedded, the version
 # names the commit. Needs the private images submodule.
 [tasks.internal]

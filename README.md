@@ -50,7 +50,7 @@ On macOS start another copy with `open -n FourSouls.app`.
 ## Run in dev mode
 
 ```sh
-wails dev -m
+mise run dev
 ```
 
 ## Build

@@ -68,7 +68,7 @@ LOCALE=de AREA=lobby mise run i18n
 | `site` | Go, Node, `frontend/` npm deps |
 | `e2e`, `e2e-games` | Node, npm deps, Playwright Chromium and WebKit, Go (the test server) |
 | `screenshots` | the same, Chromium only |
-| `app`, `internal` | Wails CLI, Go, Node, what `build` needs; `internal` and `test-images`: the private images submodule |
+| `app`, `internal`, `dev` | Wails CLI, Go, Node, what `build` needs; `internal` and `test-images`: the private images submodule |
 | `server-archives` | Go, `zip`, macOS (`lipo` for the universal binary) |
 | `product-version`, `release-notes` | Node; Go. For CI and releases |
 
@@ -78,7 +78,7 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 
 | Variable | Default | Tasks | What it does |
 |---|---|---|---|
-| `TAGS` | empty | `build`, `vet`, `test`, `lint`, `site`, `app`, `internal` | extra Go build tags, e.g. `webkit2_41`; `site`: `cardimages` embeds the thumbnails |
+| `TAGS` | empty | `build`, `vet`, `test`, `lint`, `site`, `app`, `internal`, `dev` | extra Go build tags, e.g. `webkit2_41`; `site`: `cardimages` embeds the thumbnails |
 | `VERSION` | `dev` | `site`, `app`, `server-archives`, `product-version`, `release-notes` | the version stamped into the build |
 | `PLATFORM` | this machine | `app`, `internal` | Wails target, e.g. `windows/amd64` |
 | `SERVER_DIR` | `.cache/server` | `server-archives` | where the archives go |
