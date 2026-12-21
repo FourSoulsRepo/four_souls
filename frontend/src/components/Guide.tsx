@@ -134,7 +134,7 @@ export function Guide({ run }: { run: Run }) {
         <p className="tutorial-text">{step.text()}</p>
         <div className="tutorial-buttons">
           {!action && (
-            <button type="button" className="tutorial-next" onClick={guideNext}>
+            <button type="button" className="tutorial-next primary" onClick={guideNext}>
               {last ? t('tutorial.finish') : t('tutorial.next')}
             </button>
           )}

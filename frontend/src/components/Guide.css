@@ -71,3 +71,10 @@
 .tutorial-next {
   order: 1;
 }
+
+/* The game's cut-out buttons (style.css), a size smaller for the
+   bubble; Next is the gold main action. */
+.tutorial-buttons button {
+  padding: 0.3125rem 0.875rem 0.1875rem;
+  font-size: 0.9375rem;
+}

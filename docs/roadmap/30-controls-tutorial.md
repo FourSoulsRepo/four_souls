@@ -257,6 +257,10 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       2. `layers.spec.ts`: the throw under the dim; zoom and End turn question above.
    9. Found: an end-of-turn trigger asks the player for a Pass.
       1. So an End turn step lists `pass` in `also` and Space in `keys`.
+   10. Owner review (2026-12-21)
+      1. Skip goes to the last step; Exit leaves the game: kept.
+      2. Bot names stay untranslated in Russian.
+      3. Bubble buttons: the game's cut-out buttons; Next is gold.
 
 ### [ ] 30.4 Main menu entry
 
