@@ -744,6 +744,10 @@
     "text": "Bot {n}",
     "note": "Table screen, for the host: a bot's name before its level menu (ADR 033). n: the bot's number at this table, from 1."
   },
+  "bot.script_name": {
+    "text": "Judas",
+    "note": "The seat name of a tutorial's bot, after a robot icon (ADR 043): the controls tutorial's opponent is the character Judas, as its step texts call him."
+  },
   "card.angelic_intervention.cancel_the_attack": {
     "text": "Cancel the attack?",
     "note": "Card question while Angelic Intervention resolves."

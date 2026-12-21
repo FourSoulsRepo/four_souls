@@ -95,6 +95,8 @@ Use options 1, 5 and 8.
    3. It makes no move of its own choice.
    4. The script lists its moves and when; the controls tutorial has one.
       1. In Judas's first action phase: Bomb! on Isaac.
+   5. Its seat shows as "Judas", as the step texts name it (owner, 2026-12-21).
+      1. `seatName` gives a `script` bot `bot.script_name`.
 5. Client guide
    1. A tutorial is a list of steps in `frontend/src/tutorial/`.
    2. A step: text key, the element it points at, and how it ends.

@@ -14,7 +14,7 @@
 3. The player clicks Start beside it.
 4. The app starts its tutorial server, on this computer only.
 5. The game starts at once: Isaac for the player, Judas as a bot.
-   1. The bot shows as "Bot 1 (Tutorial)".
+   1. The bot's seat shows as "Judas", with the robot icon.
 6. The table opens with the guide's first step over it.
 7. The player reads the step and clicks Finish on the last one.
    1. Text steps end on Next; the bubble points at one place each.

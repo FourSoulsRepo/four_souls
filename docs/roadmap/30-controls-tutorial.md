@@ -337,6 +337,10 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    8. Tests: Vitest `controls.test.ts`, `spotlight.test.ts`; e2e `controls.spec.ts`.
       1. `learn.spec.ts`: the welcome text has values; Skip, then Finish.
    9. Use case UC-55: the steps under 7; 7d.
+   10. Owner review (2026-12-21)
+      1. The bot's seat shows as "Judas" ("Иуда"), not "Bot 1 (Tutorial)".
+      2. English control names in Russian texts: kept until those lines are translated.
+      3. The Pass step as an action; the generic last step until 30.7: kept.
 
 ### [ ] 30.6 The player's turn
 

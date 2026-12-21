@@ -63,9 +63,9 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
-| AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
 
-Totals by system (268 items):
+Totals by system (269 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -9123,3 +9123,19 @@ Totals by system (268 items):
    4. Checked: the 14 specs that feed updates; `stack.spec.ts:147` failed the same way once.
    5. `duties.spec.ts` alone, 3 runs: 7 of 7 each time (failed 1–2 of 7 before).
 7. Also fixes 19.278 (same cause).
+
+### [ ] 19.280 e2e: a loaded challenge save never shows Ready, once, WebKit
+
+1. Goal: `challenge-table.spec.ts:232` passes in every full run.
+2. Report (main agent, 2026-12-21)
+   1. `mise run e2e` for the 30.5 Judas seat name; 771 passed, 1 failed.
+   2. WebKit only; timed out at 180 s.
+   3. `saveEditContinue` (`saves.ts:160`) waited for "Ready" after loading the save.
+   4. Chromium passed it in the same run, in 8.6 s.
+   5. Earlier runs that day: passed in both browsers, 6 times.
+   6. Alone, WebKit, right after: passed in 12.4 s.
+   7. The change under test only renames a `script` bot's seat; no challenge seats one.
+   8. Evidence: `.cache/e2e-evidence/30.5-judas/` (not in git).
+3. Cause: not found yet.
+4. Tasks:
+   1. Check in the evidence where the load stopped: the lobby, the seats, or the page.

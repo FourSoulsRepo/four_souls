@@ -164,6 +164,11 @@ export function seatName(s: NamedSeat): string {
   if (!s.bot) {
     return s.name;
   }
+  // The tutorial's opponent shows by its character, as the guide's texts
+  // name it (owner, 2026-12-21; ADR 043, Decision 4).
+  if (s.bot === 'script') {
+    return t('bot.script_name');
+  }
   return t('bot.name', { n: s.bot_n ?? 0, level: botLevelName(s.bot) });
 }
 
