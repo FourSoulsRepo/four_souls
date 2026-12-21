@@ -425,6 +425,9 @@ interface AppState extends Session {
   // guide is the tutorial shown over the table (ADR 043, Decision 5);
   // null: none.
   guide: Run | null;
+  // guideLooked are the cards whose zoom opened in the guide's step,
+  // by card ref: a hover step ends once its zoom closed again (30.6).
+  guideLooked: string[];
   // startGuide shows a step list from its first step.
   startGuide: (steps: readonly Step[]) => void;
   // guideCheck ends the action steps whose check holds on the store.
@@ -1507,15 +1510,17 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
     guide: null,
+    guideLooked: [],
     startGuide: (steps) => {
-      set({ guide: startSteps(steps) });
+      set({ guide: startSteps(steps), guideLooked: [] });
     },
     guideCheck: () => {
       const s = get();
       if (!s.guide) {
         return;
       }
-      const run = advance(s.guide, seenOf(s.game, { you: seatOf(s), behind: s.behind, sent: s.sent }));
+      const where = { you: seatOf(s), behind: s.behind, sent: s.sent, zoom: s.zoom?.ref ?? '', looked: s.guideLooked, explained: s.explained.map((b) => b.object) };
+      const run = advance(s.guide, seenOf(s.game, where));
       if (run !== s.guide) {
         set({ guide: run });
       }
@@ -1546,9 +1551,25 @@ export const useApp = create<AppState>()((set, get) => {
 });
 
 // A tutorial step that asks for an action ends on the store (ADR 043,
-// Decision 5): every new state on screen checks it.
+// Decision 5): every new state on screen checks it, and a new zoom or
+// reason (30.6). A new step forgets the cards shown large; a zoom that
+// opens in the step adds its card.
 useApp.subscribe((s, prev) => {
-  if (s.guide && (s.game !== prev.game || s.behind !== prev.behind || s.sent !== prev.sent || s.guide.index !== prev.guide?.index)) {
+  if (!s.guide) {
+    return;
+  }
+  const step = s.guide.index !== prev.guide?.index;
+  const ref = s.zoom?.ref;
+  // Only a zoom that opens in the step counts: one open when it began
+  // was not asked for.
+  const opened = !step && ref !== undefined && ref !== prev.zoom?.ref && !s.guideLooked.includes(ref);
+  const looked = step ? [] : opened ? [...s.guideLooked, ref] : s.guideLooked;
+  if (looked !== s.guideLooked && (looked.length > 0 || s.guideLooked.length > 0)) {
+    useApp.setState({ guideLooked: looked });
+    return; // that set checks the step
+  }
+  const moved = s.game !== prev.game || s.behind !== prev.behind || s.sent !== prev.sent || step;
+  if (moved || ref !== prev.zoom?.ref || s.explained !== prev.explained || s.guideLooked !== prev.guideLooked) {
     s.guideCheck();
   }
 });

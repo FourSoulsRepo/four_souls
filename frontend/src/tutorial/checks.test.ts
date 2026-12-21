@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { IntentKind, PromptKind, Purpose } from '../actions';
 import type { PlayerView, Update } from '../protocol';
-import { all, asked, centsAtLeast, may, onStack, seenOf, soulsAtLeast, stackHolds, turnAtLeast, turnFree, yourTurn } from './checks';
+import { StackKind } from '../stack';
+import { all, asked, attackRoll, centsAtLeast, damaged, may, onStack, owns, seenOf, soulsAtLeast, stackHolds, toldWhy, turnAtLeast, turnFree, yourTurn, zoomSeen } from './checks';
 
 // game is an update for seat 0 with the given view parts and intents.
 function game(view: Partial<Update['view']>, allowed: number[] = []): Update {
@@ -70,5 +71,55 @@ describe('checks', () => {
     expect(soulsAtLeast(1)(s) && !soulsAtLeast(2)(s)).toBe(true);
     expect(all(yourTurn, stackHolds(1))(s)).toBe(true);
     expect(all(yourTurn, stackHolds(0))(s)).toBe(false);
+  });
+});
+
+// 30.6: what the player's turn steps read.
+describe('turn checks (30.6)', () => {
+  const me = {
+    id: 0,
+    cents: 3,
+    souls: 0,
+    in_play: [{ id: 4, card: 'the_d6', charged: true }],
+    hand: [
+      { id: 11, card: 'two_cents', charged: true },
+      { id: 12, card: 'a_penny', charged: true },
+    ],
+  } as PlayerView;
+  const monsters = [{ top: { id: 7, card: 'little_horn', charged: true, damage: 1 } }, { top: { id: 8, card: 'pooter', charged: true } }, {}];
+
+  it('reads items, monster damage, the zoom and the reasons', () => {
+    const s = seenOf(game({ players: [me], monsters }), { ...here, zoom: 'little_horn', explained: [11] });
+    expect(s).toMatchObject({ inPlay: ['the_d6'], zoom: 'little_horn', why: ['two_cents'] });
+    expect([...s.damage]).toEqual([
+      ['little_horn', 1],
+      ['pooter', 0],
+    ]);
+    expect(owns('the_d6')(s) && !owns('breakfast')(s)).toBe(true);
+    expect(damaged('little_horn', 1)(s) && !damaged('little_horn', 2)(s) && !damaged('pooter', 1)(s)).toBe(true);
+    expect(toldWhy('two_cents')(s) && !toldWhy('a_penny')(s)).toBe(true);
+    // No zoom and no reasons: the defaults.
+    expect(seenOf(game({ players: [me] }), here)).toMatchObject({ zoom: '', looked: [], why: [], damage: new Map() });
+  });
+
+  // A hover step ends once the card showed large and its zoom closed.
+  it('zoomSeen holds after the zoom closed', () => {
+    const open = seenOf(game({ players: [me] }), { ...here, zoom: 'little_horn', looked: ['little_horn'] });
+    const closed = seenOf(game({ players: [me] }), { ...here, looked: ['little_horn'] });
+    expect(zoomSeen('little_horn')(open)).toBe(false);
+    expect(zoomSeen('little_horn')(closed)).toBe(true);
+    expect(zoomSeen('pooter')(closed)).toBe(false);
+  });
+
+  // As the e2e attackRoll (18.10): the attack roll waits, unthrown, with
+  // a target.
+  it('attackRoll holds for an unthrown attack roll with a target', () => {
+    const roll = { id: 2, kind: StackKind.roll, controller: 0, source: 9, attack: true } as never;
+    const waiting = { kind: PromptKind.throw, player: 0, text: { key: 'event.attack_roll' } } as Update['view']['waiting'];
+    const view = (more: Partial<Update['view']>) => seenOf(game({ waiting, stack: [roll], attack: { target: 7 }, ...more }, [IntentKind.throw]), here);
+    expect(attackRoll(view({}))).toBe(true);
+    expect(attackRoll(view({ attack: { target: 0 } }))).toBe(false);
+    expect(attackRoll(view({ stack: [{ ...(roll as object), roll: 6 } as never] }))).toBe(false);
+    expect(attackRoll(view({ waiting: { ...waiting, text: { key: 'event.other' } } }))).toBe(false);
   });
 });

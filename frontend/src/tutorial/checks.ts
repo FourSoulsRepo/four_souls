@@ -2,8 +2,9 @@
 // asks for an action ends when its check holds on the store, as the
 // named e2e waits do (e2e/tests/turn.ts, 22.8): the state, never a
 // button or a text. Pure: the store builds the Seen.
-import { IntentKind } from '../actions';
+import { IntentKind, PromptKind } from '../actions';
 import type { Update } from '../protocol';
+import { StackKind } from '../stack';
 
 // Seen is one snapshot of the game for the checks; the same fields as
 // seen() in e2e/tests/turn.ts.
@@ -27,6 +28,17 @@ export interface Seen {
   // cents and souls: this player's.
   cents: number;
   souls: number;
+  // inPlay: the card refs this player has in play: items, souls.
+  inPlay: string[];
+  // damage: the damage on each monster in a slot, by card ref.
+  damage: Map<string, number>;
+  // zoom: the card ref shown large (hover, the zoom); '' for none.
+  zoom: string;
+  // looked: the card refs whose zoom opened in the guide's step.
+  looked: string[];
+  // why: the own cards the server said why they can't be used, by
+  // card ref (a click on one asks, 15.29).
+  why: string[];
 }
 
 export interface SeenItem {
@@ -38,11 +50,16 @@ export interface SeenItem {
 }
 
 // Where is what the store adds to the update: the seat and the send
-// state (store.behind, store.sent).
+// state (store.behind, store.sent); the zoomed card (store.zoom), the
+// cards shown large in this step (store.guideLooked) and the objects
+// whose reasons came (store.explained).
 export interface Where {
   you: number;
   behind: boolean;
   sent: number | null;
+  zoom?: string;
+  looked?: string[];
+  explained?: number[];
 }
 
 // seenOf reads the snapshot from the update on screen.
@@ -69,6 +86,11 @@ export function seenOf(g: Update | null, w: Where): Seen {
     target: g?.view.attack?.target ?? 0,
     cents: me?.cents ?? 0,
     souls: me?.souls ?? 0,
+    inPlay: (me?.in_play ?? []).map((c) => c.card),
+    damage: new Map((g?.view.monsters ?? []).flatMap((slot) => (slot.top ? [[slot.top.card, slot.top.damage ?? 0] as const] : []))),
+    zoom: w.zoom ?? '',
+    looked: w.looked ?? [],
+    why: (me?.hand ?? []).filter((c) => w.explained?.includes(c.id)).map((c) => c.card),
   };
 }
 
@@ -115,6 +137,39 @@ export function centsAtLeast(n: number): Check {
 export function soulsAtLeast(n: number): Check {
   return (s) => s.souls >= n;
 }
+
+// owns: the player has this card in play, e.g. a bought item.
+export function owns(card: string): Check {
+  return (s) => s.inPlay.includes(card);
+}
+
+// damaged: the monster of this card has at least n damage on it.
+export function damaged(card: string, n: number): Check {
+  return (s) => (s.damage.get(card) ?? 0) >= n;
+}
+
+// zoomSeen: this card showed large in this step and its zoom closed
+// again: the player hovered it, read it and moved off (30.6). A step
+// that ended on the zoom itself would cover the card with the next
+// step's dim and close the zoom at once.
+export function zoomSeen(card: string): Check {
+  return (s) => s.looked.includes(card) && s.zoom !== card;
+}
+
+// toldWhy: the reason this own card can't be used came, after a click.
+export function toldWhy(card: string): Check {
+  return (s) => s.why.includes(card);
+}
+
+// attackRoll: the player must throw an attack roll: the throw is the
+// attack roll's, it is on the stack not yet thrown, and the attack has
+// its target. As attackRoll in e2e/tests/turn.ts (18.10).
+export const attackRoll: Check = (s) =>
+  asked(PromptKind.throw)(s) &&
+  may(IntentKind.throw)(s) &&
+  s.prompt.key === 'event.attack_roll' &&
+  s.stack.some((it) => it.kind === StackKind.roll && it.attack && !it.thrown) &&
+  s.target !== 0;
 
 // all holds when every check does.
 export function all(...checks: Check[]): Check {

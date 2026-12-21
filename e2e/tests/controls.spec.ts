@@ -1,14 +1,15 @@
-// The controls tutorial on its real game (30.5, ADR 043): Learn to play
-// starts it on the tutorial server; the table tour and the start of the
-// game run to the last step. The steps follow "Script (30.1)" in
-// docs/roadmap/30-controls-tutorial.md; 30.6 and 30.7 add the turn.
+// The controls tutorial on its real game (30.5, 30.6, ADR 043): Learn to
+// play starts it on the tutorial server; the table tour, the start of the
+// game and the player's turn run to the last step, each action by the
+// control its step asks for. The steps follow "Script (30.1)" in
+// docs/roadmap/30-controls-tutorial.md; 30.7 adds the end of the turn.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { tr } from './locale';
 import { play } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
-import { Ask, asked, holds, seen, until } from './turn';
+import { Ask, asked, holds, playLoot, Purpose, seen, turnAction, until } from './turn';
 
 test.setTimeout(90_000);
 
@@ -52,11 +53,55 @@ async function sentNothing(page: Page): Promise<boolean> {
   });
 }
 
-// The step list of frontend/src/tutorial/controls.ts: Script steps 1 – 13
-// and the last step.
-const total = 17;
+// passWhile presses Pass (Space) whenever the game asks the player to
+// answer, while the guide shows step id; the step ends on the store,
+// however many Passes the engine asks (30.5, 30.6). Throws too, when
+// throws is set: a roll's Throw is Space as well.
+async function passWhile(page: Page, id: string, throws = false): Promise<void> {
+  for (let i = 0; i < 300 && (await stepId(page)) === id; i++) {
+    if ((await holds(page, asked(Ask.priority))) || (throws && (await holds(page, asked(Ask.throw))))) {
+      await page.keyboard.press(' ');
+    }
+    await page.waitForTimeout(100);
+  }
+}
 
-test('the controls tutorial: the table tour and the start of the game (30.5)', async ({ page }) => {
+// player is the tutorial player's own view: HP, ¢, souls, hand and
+// items; and the monsters with their damage, from the store.
+async function player(page: Page): Promise<{ hp: number; cents: number; souls: number; hand: string[]; items: string[]; monsters: string[]; damage: number[] }> {
+  return page.evaluate(() => {
+    interface C {
+      card: string;
+      damage?: number;
+    }
+    interface S {
+      game: {
+        view: {
+          players: { id: number; hp: number; cents: number; souls: number; hand?: C[]; in_play: C[] | null }[];
+          monsters: { top?: C }[] | null;
+        };
+      };
+      lobby: { seat: number | null };
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const me = s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0));
+    return {
+      hp: me?.hp ?? 0,
+      cents: me?.cents ?? 0,
+      souls: me?.souls ?? 0,
+      hand: (me?.hand ?? []).map((c) => c.card),
+      items: (me?.in_play ?? []).map((c) => c.card),
+      monsters: (s.game.view.monsters ?? []).flatMap((m) => (m.top ? [m.top.card] : [])),
+      damage: (s.game.view.monsters ?? []).flatMap((m) => (m.top ? [m.top.damage ?? 0] : [])),
+    };
+  });
+}
+
+// The step list of frontend/src/tutorial/controls.ts: Script steps 1 – 23
+// and the last step.
+const total = 31;
+
+test("the controls tutorial: the table tour, the start of the game and the player's turn (30.5, 30.6)", async ({ page }) => {
   await realAssets(page);
   await page.goto(appURL());
   await play(page);
@@ -130,6 +175,109 @@ test('the controls tutorial: the table tour and the start of the game (30.5)', a
     await shot(page, `tutorial-${id}`);
     await next(page);
   }
+
+  // 30.6, the player's turn. Script 14: hover Little Horn; its zoom.
+  const card = (ref: string) => page.locator(`[data-tour="card-${ref}"]`);
+  const zoom = page.getByTestId('card-zoom');
+  await atStep(page, 'zoom', 17, tr('tutorial.controls.zoom'));
+  expect(await ringOn(page, 'card-little_horn')).toBe(true);
+  await shot(page, 'tutorial-zoom');
+  await card('little_horn').hover();
+  await expect(zoom).toBeVisible();
+  await shot(page, 'tutorial-zoom-open');
+  // Moving off it closes the zoom; that ends the step (30.6).
+  await page.mouse.move(1, 1);
+
+  // Script 15: play A Dime!! by a click, then a click on the board.
+  await atStep(page, 'play', 18, tr('tutorial.controls.play'));
+  expect(await ringOn(page, 'card-a_dime')).toBe(true);
+  await shot(page, 'tutorial-play');
+  await playLoot(page, card('a_dime'), async (_, l) => {
+    await l.click();
+  });
+
+  // Script 16: Pass until it resolves. "Gain 10¢" (A Dime!!'s text):
+  // 3 + 10 = 13.
+  await atStep(page, 'resolve', 19, tr('tutorial.controls.resolve', { pass: tr('stack.pass'), waiting: tr('stack.waiting_label') }));
+  await shot(page, 'tutorial-resolve');
+  await passWhile(page, 'resolve');
+  await atStep(page, 'refused', 20, tr('tutorial.controls.refused'), 30_000);
+  expect((await player(page)).cents).toBe(13);
+
+  // Script 17: 2 Cents! is refused; the reason shows where it was
+  // clicked. One loot play a turn (R-TURN-05): "No loot plays left".
+  await card('two_cents').click();
+  await atStep(page, 'why', 21, tr('tutorial.controls.why', { reason: tr('refuse.no_loot_plays') }));
+  await expect(page.locator('.aim-why')).toHaveText(tr('refuse.no_loot_plays'));
+  await shot(page, 'tutorial-why');
+  await next(page);
+
+  // Script 18: Buy, Pass (R-SHOP-02: priority passes after the
+  // declaration), pick Breakfast.
+  await atStep(page, 'buy', 22, tr('tutorial.controls.buy', { buy: tr('turn.buy'), pass: tr('stack.pass') }));
+  expect(await ringOn(page, 'buy')).toBe(true);
+  await shot(page, 'tutorial-buy');
+  await turnAction(page, 'Buy').click();
+  await passWhile(page, 'buy');
+  await atStep(page, 'pick', 23, tr('tutorial.controls.pick'), 30_000);
+  await until(page, asked(Ask.choose, Purpose.purchase));
+  await shot(page, 'tutorial-pick');
+  await card('breakfast').click();
+  // Breakfast costs 10¢ (R-SHOP-03): 13 - 10 = 3; "+1 HP" (card text) on
+  // Isaac's 2 HP (card): 3.
+  await atStep(page, 'bought', 24, tr('tutorial.controls.bought'), 30_000);
+  const bought = await player(page);
+  expect([bought.cents, bought.hp, bought.items.includes('breakfast')]).toEqual([3, 3, true]);
+  expect(await ringOn(page, 'items')).toBe(true);
+  await shot(page, 'tutorial-bought');
+  await next(page);
+
+  // Script 19: Attack, Pass (R-ATK-02), aim at Little Horn.
+  await atStep(page, 'attack', 25, tr('tutorial.controls.attack', { attack: tr('turn.attack'), pass: tr('stack.pass') }));
+  expect(await ringOn(page, 'attack')).toBe(true);
+  await page.keyboard.press('a');
+  await passWhile(page, 'attack');
+  await atStep(page, 'aim', 26, tr('tutorial.controls.aim'), 30_000);
+  await until(page, asked(Ask.choose, Purpose.attackTarget));
+  await shot(page, 'tutorial-aim');
+  await card('little_horn').click();
+  // The pointer leaves the card: its zoom would cover the Throw button.
+  await page.mouse.move(1, 1);
+
+  // Script 20: Throw (Space) a 6 (Script 3.2: rolls 1, 6, 6, 6), Pass;
+  // a hit (DC 6) puts Isaac's 1 ATK on Little Horn.
+  await atStep(page, 'roll', 27, tr('tutorial.controls.roll', { throw: tr('throw.button'), pass: tr('stack.pass') }), 30_000);
+  await page.keyboard.press(' ');
+  await until(page, (s) => s.stack.some((it) => it.attack && it.thrown), 30_000);
+  await shot(page, 'tutorial-roll');
+  await passWhile(page, 'roll', true);
+
+  // Script 21: throw and Pass again; Little Horn (2 HP) dies.
+  await atStep(page, 'kill', 28, tr('tutorial.controls.kill', { throw: tr('throw.button'), pass: tr('stack.pass') }), 30_000);
+  await until(page, asked(Ask.throw));
+  const hit = await player(page);
+  expect(hit.damage[hit.monsters.indexOf('little_horn')]).toBe(1);
+  await shot(page, 'tutorial-kill');
+  await passWhile(page, 'kill', true);
+
+  // Script 22: its soul; its "2 loot" reward (card text): 4 - A Dime!! +
+  // 2 = 5 cards; its slot refilled from the monster deck: Fly
+  // (Script 2.2).
+  await atStep(page, 'soul', 29, tr('tutorial.controls.soul'), 30_000);
+  const after = await player(page);
+  expect(after.souls).toBe(1);
+  expect(after.hand).toHaveLength(5);
+  expect(after.monsters.toSorted()).toEqual(['fly', 'pooter']);
+  expect(await ringOn(page, 'souls')).toBe(true);
+  await shot(page, 'tutorial-soul');
+  await next(page);
+
+  // Script 23: hover the filled crystal: Little Horn's soul card.
+  await atStep(page, 'soul-zoom', 30, tr('tutorial.controls.soul_zoom'));
+  await page.locator('[data-tour="souls"] .soul-slot.filled').first().hover();
+  await expect(zoom).toBeVisible();
+  await shot(page, 'tutorial-soul-zoom');
+  await page.mouse.move(1, 1);
 
   // The last step: Finish leaves for the menu.
   await atStep(page, 'done', total, tr('tutorial.controls.done', { play: tr('menu.play'), learn: tr('menu.learn') }));

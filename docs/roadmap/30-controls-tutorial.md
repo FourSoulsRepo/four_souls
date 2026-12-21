@@ -342,7 +342,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       2. English control names in Russian texts: kept until those lines are translated.
       3. The Pass step as an action; the generic last step until 30.7: kept.
 
-### [ ] 30.6 The player's turn
+### [x] 30.6 The player's turn
 
 1. Goal: the player does every main action of a turn in the app.
 2. Tasks:
@@ -356,6 +356,37 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 3. Done when:
    1. e2e: every action step done by the guide's asked control.
    2. Screenshots: aim, dice roll, the soul gained.
+4. Result (2026-12-21)
+   1. `src/tutorial/controls.ts`: 31 steps; Script 14 – 23 before the last step.
+      1. zoom, play, resolve, refused, why.
+      2. buy, pick, bought, attack, aim, roll, kill, soul, soul-zoom.
+      3. Script 17 became two steps: refused (click 2 Cents!) and why (text).
+      4. Script 18 became three: buy, pick, bought (text: 3¢, HP 3).
+      5. Script 19 became two: attack, aim.
+   2. Found: priority passes after the Buy and the Attack (R-SHOP-02, R-ATK-02).
+      1. So buy and attack also let Pass (Space) through; they end on the pick.
+   3. Found: each attack roll asks for three Passes: the roll, the damage, the window after.
+      1. roll ends when the next attack roll waits and Little Horn has 1 damage.
+      2. kill ends in the open action phase with 1 soul.
+   4. Found: a step that ended on a zoom closed it at once.
+      1. The next step's dim covers the card; the zoom ends on that pointer-over.
+      2. So a hover step ends when its zoom closes again (`zoomSeen`).
+      3. The text says "then move the pointer off it" (ADR 043 5.14).
+      4. A zoom open when the step began does not count.
+   5. Only a click asks the server why a card is refused (15.29).
+      1. So refused is an action; why quotes `refuse.no_loot_plays`.
+   6. Checks: `owns`, `damaged`, `zoomSeen`, `toldWhy`, `attackRoll`.
+      1. `Seen`: own items, monster damage, the zoom, cards zoomed this step, reasons.
+      2. Store: `guideLooked`; a zoom or a reason also checks the step.
+   7. play cuts out the board too: a held card is played anywhere on it.
+      1. End turn sits on the board and stays usable then.
+   8. The last step's text: the table and the main actions of the turn; 30.7 rewrites it.
+   9. No new `data-tour` ids: `card-<ref>` covers the cards; wiki `Client.md`.
+   10. Tests: Vitest `checks.test.ts`, `controls.test.ts`, `store.test.ts`; e2e `controls.spec.ts`.
+      1. Values from the script and card text: 13¢, 3¢, HP 3, 1 damage, 1 soul, 5 cards, Fly.
+   11. Open for the owner
+      1. The board lit on play lets End turn through (7.1); its question still asks.
+      2. The refused reason shows in English in Russian, as Pass (30.5 review 2).
 
 ### [ ] 30.7 End of the turn and a response
 

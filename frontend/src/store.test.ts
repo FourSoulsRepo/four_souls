@@ -690,6 +690,26 @@ describe('tutorial guide', () => {
     expect(useApp.getState().guide).toBeNull();
   });
 
+  // A hover step ends once its card showed large and the zoom closed
+  // again (30.6); a new step forgets what showed large before.
+  it('a hover step ends when its zoom closes again', async () => {
+    const { zoomSeen } = await import('./tutorial/checks');
+    const text = () => 'text';
+    const at = { left: 0, top: 0, right: 1, bottom: 1 };
+    useApp.setState({ game: game(1, 1), zoom: { ref: 'little_horn', touch: false, at } });
+    useApp.getState().startGuide([{ id: 'hover', text, done: zoomSeen('little_horn') }, { id: 'last', text }]);
+    // A zoom open when the step began does not count: it was not asked for.
+    useApp.setState({ zoom: null });
+    expect(useApp.getState()).toMatchObject({ guideLooked: [], guide: { index: 0 } });
+    useApp.setState({ zoom: { ref: 'pooter', touch: false, at } });
+    useApp.setState({ zoom: null });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ zoom: { ref: 'little_horn', touch: false, at } });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ zoom: null });
+    expect(useApp.getState()).toMatchObject({ guide: { index: 1 }, guideLooked: [] });
+  });
+
   it('Skip goes to the last step; Exit ends the guide and leaves', async () => {
     const { testGuide } = await import('./tutorial/testGuide');
     useApp.setState({ game: game(1, 1), screen: 'game' });

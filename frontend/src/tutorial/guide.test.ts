@@ -23,6 +23,11 @@ function seen(turn: number, stack = 0): Seen {
     target: 0,
     cents: 0,
     souls: 0,
+    inPlay: [],
+    damage: new Map(),
+    zoom: '',
+    looked: [],
+    why: [],
   };
 }
 

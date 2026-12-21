@@ -111,6 +111,8 @@ Use options 1, 5 and 8.
    11. "Skip tutorial" goes to the last step; "Exit" leaves the game (30.3).
    12. The bubble keeps clear of the step's other cut-outs when it can (30.5).
    13. A control's name in a step text is its own key's text, e.g. `{pass}` (30.5).
+   14. A hover step ends when its zoom closes again, not when it opens (30.6).
+       1. The next step's dim would cover the card and close the zoom at once.
 6. Menu and first start
    1. "Learn to play" opens a list of tutorials.
    2. The first entry: "Controls: for players who know the rules".

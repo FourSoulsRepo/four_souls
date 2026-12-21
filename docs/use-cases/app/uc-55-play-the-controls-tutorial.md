@@ -22,6 +22,12 @@
    3. The turn start: the player presses Pass (Space) until the action phase.
    4. The tour: HP and ATK, ¢, souls, hand, items, what is left.
    5. Then Judas's area, the board, the stack, the history, the game menu.
+   6. The turn: the player hovers Little Horn, reads its zoom, moves off.
+   7. The player plays A Dime!! by click or drag; Pass until it resolves.
+   8. The player clicks 2 Cents!; the reason shows where they clicked.
+   9. Buy, Pass, then a click on Breakfast; Attack, Pass, a click on Little Horn.
+   10. Throw and Pass until Little Horn dies; the app gives its soul and loot.
+   11. The player hovers the filled soul crystal: Little Horn shows.
 8. The app leaves the game and shows the main menu.
 9. The tutorial server stops.
 
