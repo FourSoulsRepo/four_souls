@@ -76,7 +76,7 @@
     2. Touch and WebKitGTK support are weak.
 12. **Tests: Vitest + Playwright**
     1. Won. Vitest is Vite's own test runner.
-    2. Playwright already runs `make screenshots`.
+    2. Playwright already runs `mise run screenshots`.
 13. **Tests: React Testing Library**
     1. Lost for now. Logic lives outside components.
     2. Playwright covers the rendered UI.
@@ -139,7 +139,7 @@ Use options 1, 5, 9 and 12.
 3. Own drop zones: we maintain them.
    1. Keyboard drag is not covered; click to play is.
 4. Layout animations on WebKitGTK must be checked early (7.12).
-5. End-to-end tests are slower; they run as `make e2e`.
+5. End-to-end tests are slower; they run as `mise run e2e`.
 6. Motion's drag was tried first (7.7) and dropped.
    1. It reported a drag end again, seconds later, and replayed a play.
    2. About 40 lines of pointer events with capture replace it.

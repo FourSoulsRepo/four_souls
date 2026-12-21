@@ -1,4 +1,4 @@
-// Loaded only when the page URL has ?fake (make e2e, make screenshots).
+// Loaded only when the page URL has ?fake (mise run e2e, mise run screenshots).
 // Installs fake Wails bindings so Vite can render screens without the Go runtime.
 // Keep the notice in sync with internal/legal/notice.go.
 
@@ -63,7 +63,7 @@ function loadSettings(): unknown {
     rejoin: { address: '', token: '', game: '', via: '' },
     host: { seats: 0, sets: null, detailed: false, response_timer: 0, no_bonus_souls: false, no_deck_ratios: false, room_deck: false, random_seats: false, rollback: '', picking: '', draft_size: 0, mode: '', challenge: '', difficulty: '', no_give_cents: false },
     lan_address: '',
-    // make screenshots LOCALE=qps starts every page in that language.
+    // LOCALE=qps mise run screenshots starts every page in that language.
     language: import.meta.env.VITE_LOCALE ?? '',
     volume: 100,
     scale: Number(params.get('scale') ?? 100),

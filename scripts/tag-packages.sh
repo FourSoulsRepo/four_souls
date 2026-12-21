@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints the packages whose test binary changes with one more build tag
-# (docs/wiki/Test-timings.md). make test and make vet run the embed pass
+# (docs/wiki/Test-timings.md). mise run test and mise run vet run the embed pass
 # on these only: every other package builds the same files either way,
 # and its second run would test the same code again.
 #

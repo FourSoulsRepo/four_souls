@@ -109,7 +109,7 @@ export default defineConfig(
     },
   },
   {
-    // make i18n reads and writes translation files (16.7): fixed folders,
+    // mise run i18n reads and writes translation files (16.7): fixed folders,
     // and LOCALE is checked as a language code before any path is made.
     files: ['src/translations.test.ts'],
     rules: {

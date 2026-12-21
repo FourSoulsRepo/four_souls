@@ -1,7 +1,7 @@
 // Loads the rules engine (ADR 026, 10): Go's wasm_exec.js, then
 // site.wasm.gz, unpacked by the browser's DecompressionStream as it
 // downloads and compiled as a stream. Both files sit next to the page;
-// make site puts them there. cmd/website sets globalThis.fourSouls.
+// mise run site puts them there. cmd/website sets globalThis.fourSouls.
 import type { CardInfo } from '../cards';
 import type { Msg } from '../locale';
 

@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 
-# Tool versions come from scripts/versions.env (16.8).
+# Tool versions come from mise.toml (16.8, ADR 045).
 
 jobs:
   notes:
@@ -24,10 +24,7 @@ jobs:
       engine: ${{ steps.version.outputs.engine }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/tools
       - name: Versions
         id: version
         shell: bash
@@ -37,7 +34,9 @@ jobs:
       # Fails on a tag that is not a version, or a release without its
       # CHANGELOG.md section, before anything is built.
       - name: Notes
-        run: go run ./cmd/relnotes -version "${{ steps.version.outputs.version }}" > notes.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: mise run release-notes > notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: notes
@@ -75,9 +74,6 @@ jobs:
     runs-on: ${{ matrix.target.os }}
     steps:
       - uses: actions/checkout@v5
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
       - name: Card images
         id: images
         if: matrix.edition.images
@@ -96,8 +92,6 @@ jobs:
           platform: ${{ matrix.target.platform }}
           tags: ${{ matrix.edition.tags }} ${{ matrix.target.tags }}
           version: ${{ needs.notes.outputs.version }}
-          node-version: ${{ env.NODE_VERSION }}
-          wails-version: ${{ env.WAILS_VERSION }}
       - name: Pack
         id: pack
         shell: bash
@@ -131,12 +125,12 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/tools
       - name: Build and pack
-        run: release/server.sh "${{ needs.notes.outputs.version }}" dist
+        env:
+          VERSION: ${{ needs.notes.outputs.version }}
+          SERVER_DIR: dist
+        run: mise run server-archives
       - uses: actions/upload-artifact@v4
         with:
           name: server

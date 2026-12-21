@@ -11,126 +11,84 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Tool versions come from scripts/versions.env: each job that needs them
-# copies them into its env (16.8).
+# Tool versions come from mise.toml: .github/actions/tools installs them,
+# and the jobs run its tasks (16.8, ADR 045).
 
 jobs:
   go:
     name: Go tests
     runs-on: ubuntu-24.04
+    env:
+      TAGS: webkit2_41
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/tools
       - name: Install Wails Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - name: Build
-        run: make build TAGS=webkit2_41
+        run: mise run build
       - name: Vet
-        run: make vet TAGS=webkit2_41
+        run: mise run vet
       - name: Test
-        run: make test TAGS=webkit2_41
+        run: mise run test
 
   go-images:
     name: Go tests with card images
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
       - name: Card images
         id: images
         uses: ./.github/actions/card-images
         with:
           ssh-key: ${{ secrets.CARD_DB_DEPLOY_KEY }}
-      - name: Prepare card images
+      - uses: ./.github/actions/tools
         if: steps.images.outputs.available == 'true'
-        run: go generate ./pkg/card_db/images
-      - name: Test card data with embedded images
+      - name: Test card data and app assets with embedded images
         if: steps.images.outputs.available == 'true'
-        working-directory: pkg/card_db
-        run: go test -v -tags "embed cardimages" -run 'TestEmbedded|TestFS' ./...
-      - name: Test app asset loading with embedded images
-        if: steps.images.outputs.available == 'true'
-        run: go test -v -tags "embed cardimages" ./internal/assets/
+        run: mise run test-images
 
   go-lint:
     name: Go lint
     runs-on: ubuntu-24.04
+    env:
+      TAGS: webkit2_41
     steps:
       - uses: actions/checkout@v5
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/tools
       - name: Install Wails Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
-      - name: Install golangci-lint
-        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${{ env.GOLANGCI_LINT_VERSION }}
-      # make lint runs the translation checks with the frontend's vitest (19.91).
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+      # The lint task runs the translation checks with the frontend's vitest (19.91).
       - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+        run: mise run frontend-deps
       - name: Lint every module
-        run: make lint TAGS=webkit2_41
+        run: mise run lint
 
   wasm:
     name: Engine for WebAssembly
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
-      - run: make wasm
+      - uses: ./.github/actions/tools
+      - run: mise run wasm
       # The rules website: the .wasm's size budget and Node smoke test
       # (12.1), then the page, built by Vite (12.2).
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-      - run: make site
+        run: mise run frontend-deps
+      - run: mise run site
 
   frontend:
     name: Frontend
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v5
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' ../scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
+      - uses: ./.github/actions/tools
+      - run: mise run frontend-deps
+      # Typecheck, lint and Vitest, as before every commit (ADR 008).
+      - run: mise run frontend
+      - name: Production build
+        working-directory: frontend
+        run: mise exec -- npm run build
 
   # The release server archives (8.17); Linux binaries must be static,
   # so they run on Alpine (the Dockerfile).
@@ -140,12 +98,12 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/tools
       - name: Build and pack
-        run: release/server.sh "ci-${{ github.sha }}" dist
+        env:
+          VERSION: ci-${{ github.sha }}
+          SERVER_DIR: dist
+        run: mise run server-archives
       - name: Linux servers are static
         run: |
           for arch in amd64 arm64; do
@@ -183,9 +141,6 @@ jobs:
     runs-on: ${{ matrix.target.os }}
     steps:
       - uses: actions/checkout@v5
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
       - name: Card images
         id: images
         if: matrix.images
@@ -216,8 +171,6 @@ jobs:
           platform: ${{ matrix.target.platform }}
           tags: ${{ steps.build.outputs.tags }}
           version: ci-${{ github.sha }}
-          node-version: ${{ env.NODE_VERSION }}
-          wails-version: ${{ env.WAILS_VERSION }}
       - uses: actions/upload-artifact@v4
         if: steps.build.outputs.run == 'true'
         with:

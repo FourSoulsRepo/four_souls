@@ -95,7 +95,7 @@ It loads every card file and fails with every problem at once, each with the fil
 | `translators for "de", which has no text` | translators but no `text.de` |
 | `a blank translator for "de"` | an empty name in `translators.de` |
 
-`ok` on every line means the data loads. Developers also get this check from `make test`.
+`ok` on every line means the data loads. Developers also get this check from `mise run test`.
 
 A broken JSON file stops the other checks. The message names the file, the line and the column, shows that line with a `^` under the place, and says what is likely wrong:
 
@@ -116,7 +116,7 @@ A zoomed card shows its name in the chosen language, with the translators credit
 
 The game shows card names in the language chosen in Settings, English for a card that has none.
 
-* `make screenshots LOCALE=de` takes every screen with your card names, into `.cache/screenshots/de/` ([Translate the interface](Translate-the-interface#5-look-at-the-screens)). The screenshot scenes use Base Game cards only (`b2.json`); `screen-cards.png`, the card gallery, shows a dozen of them as text cards.
+* `LOCALE=de mise run screenshots` takes every screen with your card names, into `.cache/screenshots/de/` ([Translate the interface](Translate-the-interface#5-look-at-the-screens)). The screenshot scenes use Base Game cards only (`b2.json`); `screen-cards.png`, the card gallery, shows a dozen of them as text cards.
 * Settings lists every language that has card names, even with no interface file: as soon as one card has `text.<code>.name`, your language is a choice. Its menus stay English until someone [translates the interface](Translate-the-interface).
 * In the real app (developers: `wails dev -m`), pick your language in Settings; the zoom shows the name and credits the translators.
 

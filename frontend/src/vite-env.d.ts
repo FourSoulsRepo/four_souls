@@ -8,12 +8,12 @@
 declare const __TEST_HOOKS__: boolean;
 
 interface ImportMetaEnv {
-  // VITE_LOCALE is the language fake settings start in (make screenshots LOCALE=qps).
+  // VITE_LOCALE is the language fake settings start in (LOCALE=qps mise run screenshots).
   readonly VITE_LOCALE?: string;
 }
 
 interface ImportMetaEnv {
-  // make i18n sets them (translations.test.ts): the language to check
+  // mise run i18n sets them (translations.test.ts): the language to check
   // in full, and the one area its todo.json holds.
   readonly I18N_LOCALE?: string;
   readonly I18N_AREA?: string;

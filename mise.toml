@@ -1,0 +1,402 @@
+# Tool versions and tasks (ADR 045): the one place to change them.
+#
+#   mise install              every tool below
+#   mise tasks                every task, with what it does
+#   mise run test             one task
+#   TAGS=webkit2_41 mise run test
+#
+# A task's variables are environment variables. The ones with a default
+# set it in the task's env, through get_env: the shell's value wins.
+# Every variable and its default: docs/wiki/Developer-setup.md.
+#
+# Scripts are templates (Tera): never write "{#" or "{{" in one, so no
+# shell ${#var}; Go templates live in scripts/ instead.
+
+[tools]
+# Keep equal to the go line of go.mod and go.work; doctor checks it.
+go = "1.27.3"
+# Node.js major version; mise takes its newest release.
+node = "26"
+# Wails CLI; keep it equal to github.com/wailsapp/wails/v2 in go.mod.
+"go:github.com/wailsapp/wails/v2/cmd/wails" = "2.17.2"
+# Built from source with the Go above: a binary built with an older Go
+# fails with "export data version" errors (docs/wiki/Linters.md).
+"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.15.0"
+shellcheck = "0.11.0"
+
+[settings]
+# Like make's @: a task prints its output, not its script.
+task.quiet = true
+# scripts/setup.sh installs the tools; a translator needs only Go and
+# Node, so a task never installs the rest by itself.
+task.run_auto_install = false
+
+[vars]
+# Every Go module in the workspace (see go.work).
+modules = ". ./pkg/rules_engine ./pkg/card_db ./pkg/record"
+# Their packages, for one go test or go vet call: then the packages of
+# all modules share the CPUs, not one module at a time.
+packages = "./... ./pkg/rules_engine/... ./pkg/card_db/... ./pkg/record/..."
+
+# --- Setup -----------------------------------------------------------
+
+# Tools: this file; Playwright: e2e/package.json; system packages:
+# scripts/setup.sh.
+[tasks.doctor]
+description = "Check the tools the tasks need, with versions (PROFILE=translator)"
+env = { PROFILE = "{{ get_env(name='PROFILE', default='developer') }}" }
+run = 'scripts/setup.sh --check --profile "$PROFILE"'
+
+# Latest Go modules and npm packages. go get -t covers every module the
+# packages and their tests import; go.mod's graph-only modules are not
+# in the build and are left to Wails. npm: ncu raises package.json, then
+# npm install. typescript stays on 6.0.x: typescript-eslint accepts only
+# typescript below 6.1. Afterwards keep the wails tool above equal to
+# go.mod's wails/v2.
+[tasks.update-deps]
+description = "Update Go modules and npm packages to their latest versions"
+run = '''
+for m in {{vars.modules}}; do (cd "$m" && go get -t -u ./... && go mod tidy) || exit 1; done
+(cd frontend && npx --yes npm-check-updates -u --reject typescript && npm install --no-audit --no-fund)
+(cd e2e && npx --yes npm-check-updates -u && npm install --no-audit --no-fund)
+echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
+'''
+
+[tasks.frontend-deps]
+description = "Install the frontend's npm packages from its lock file (npm ci)"
+dir = "frontend"
+run = "npm ci --no-audit --no-fund"
+
+# Playwright lives in e2e/, so frontend installs never download Chromium.
+[tasks._e2e-deps]
+hide = true
+dir = "e2e"
+run = "npm install --no-audit --no-fund && npx playwright install chromium webkit"
+
+# --- Go --------------------------------------------------------------
+
+# The test, check and long tasks log their wall time into
+# .cache/timings/runs.tsv (docs/wiki/Test-timings.md): task X times its
+# body, the hidden task _X.
+
+[tasks.test]
+description = "Run tests in every Go module, plus embed mode (TAGS)"
+run = "scripts/timed.sh test mise run _test"
+
+# The embed pass of test and vet: only the packages that build other
+# files with -tags embed, or import one (scripts/tag-packages.sh); the
+# rest would run the same code twice. Go's test cache keys on the tags,
+# so it never skips them by itself.
+[tasks._test]
+hide = true
+run = '''
+go test -tags "$TAGS" {{vars.packages}}
+pkgs=$(scripts/tag-packages.sh embed "$TAGS" {{vars.packages}})
+if [ -n "$pkgs" ]; then go test -tags "$TAGS embed" $pkgs; fi
+'''
+
+[tasks.vet]
+description = "Run go vet in every Go module, plus embed mode (TAGS)"
+run = "scripts/timed.sh vet mise run _vet"
+
+[tasks._vet]
+hide = true
+run = '''
+go vet -tags "$TAGS" {{vars.packages}}
+pkgs=$(scripts/tag-packages.sh embed "$TAGS" {{vars.packages}})
+if [ -n "$pkgs" ]; then go vet -tags "$TAGS embed" $pkgs; fi
+'''
+
+[tasks.build]
+description = "Build every Go module (TAGS)"
+run = 'for m in {{vars.modules}}; do (cd "$m" && go build -tags "$TAGS" ./...) || exit 1; done'
+
+# The engine and the website must always build for the browser (A-09).
+[tasks.wasm]
+description = "Build the engine and the website for js/wasm"
+run = '''
+(cd pkg/rules_engine && GOOS=js GOARCH=wasm go build ./...)
+GOOS=js GOARCH=wasm go build -o /dev/null ./cmd/website
+'''
+
+# Card data with the card images embedded (8.29): needs the private
+# images submodule; CI runs it when it has the deploy key.
+[tasks.test-images]
+description = "Test card data and app asset loading with the card images embedded"
+run = '''
+test -d pkg/card_db/images/en/b2 || { echo "the card images submodule is missing"; exit 1; }
+go generate ./pkg/card_db/images
+(cd pkg/card_db && go test -v -tags "embed cardimages" -run 'TestEmbedded|TestFS' ./...)
+go test -v -tags "embed cardimages" ./internal/assets/
+'''
+
+# Strict linters with security rules (PR-03); one config for every module.
+# shellcheck is optional for translators: without it the shell scripts
+# are skipped.
+[tasks.lint]
+description = "Run golangci-lint in every Go module, plus embed mode, i18n, shellcheck (TAGS)"
+run = "scripts/timed.sh lint mise run _lint"
+
+[tasks._lint]
+hide = true
+run = '''
+for m in {{vars.modules}}; do
+	(cd "$m" &&
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" ./... &&
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" ./...) || exit 1
+done
+LOCALE= AREA= mise run i18n
+if command -v shellcheck > /dev/null; then
+	shellcheck -x scripts/*.sh release/*.sh
+else
+	echo "shellcheck not found: shell scripts not checked (mise install)"
+fi
+'''
+
+# Go fuzzes one target at a time, so fuzz runs them one after another.
+# FUZZTIME and MINIMIZE: scripts/fuzz.sh; docs/wiki/Fuzzing.md.
+[tasks.fuzz]
+description = "Run fuzz-engine, fuzz-sets, then fuzz-challenge (FUZZTIME each)"
+run = [{ task = "fuzz-engine" }, { task = "fuzz-sets" }, { task = "fuzz-challenge" }]
+
+[tasks.fuzz-engine]
+description = "Fuzz the engine with its test cards (FuzzAllCards)"
+run = "scripts/fuzz.sh FuzzAllCards ."
+
+# FOCUS: the cards kept in play, comma-separated; empty: the test's own list.
+[tasks.fuzz-focused]
+description = "Fuzz with FOCUS cards in every play area (FuzzFocused)"
+run = 'FOUR_SOULS_FOCUS="$FOCUS" scripts/fuzz.sh FuzzFocused .'
+
+[tasks.fuzz-sets]
+description = "Fuzz with every real card set (FuzzSets)"
+run = "scripts/fuzz.sh FuzzSets ./cards/"
+
+# SETS: the set codes, comma-separated; empty: all.
+[tasks.fuzz-new]
+description = "Fuzz with only the SETS card sets, rooms mostly on (FuzzFocusedSets)"
+run = 'FOUR_SOULS_SETS="$SETS" scripts/fuzz.sh FuzzFocusedSets ./cards/'
+
+[tasks.fuzz-challenge]
+description = "Fuzz a test challenge with a final boss and minions, Krampus and Trick or Treat (FuzzChallengeSets)"
+run = "scripts/fuzz.sh FuzzChallengeSets ./cards/"
+
+[tasks.sims]
+description = "Play SIMS whole random games with the real sets, then the challenges; then the bot memory's long run"
+env = { SIMS = "{{ get_env(name='SIMS', default='3000') }}" }
+run = "scripts/timed.sh sims mise run _sims"
+
+[tasks._sims]
+hide = true
+run = '''
+(cd pkg/rules_engine && FOUR_SOULS_SIMS="$SIMS" go test -count=1 -timeout 60m -run '^TestSimulations$' -v ./cards/)
+FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run '^TestMemoryStress$' -v ./internal/world
+'''
+
+# The bot arena (ADR 033, Decision 18): whole games between bot levels,
+# BOT_GAMES per line-up; fails on a refused bot intent or when under 95%
+# of games end with a winner within the turn cap, or a loop guard.
+# BOT_TEAMS=aabb (or abab): the 2 vs 2 line-ups instead of the default
+# ones (ADR 040, 27.4). Then TestStandardNoLoop: whole standard games
+# that once looped (Decision 8.6), too long for go test's timeout; and
+# TestBotsGame's twenty games of a player and bots on the server (23.8).
+# Local.
+[tasks.bots]
+description = "Play whole games between bot levels and print wins (BOT_GAMES, BOT_TEAMS); then the loop replays"
+env = { BOT_GAMES = "{{ get_env(name='BOT_GAMES', default='50') }}" }
+run = "scripts/timed.sh bots mise run _bots"
+
+[tasks._bots]
+hide = true
+run = '''
+go run ./cmd/bot_arena -games "$BOT_GAMES" ${BOT_TEAMS:+-teams "$BOT_TEAMS"}
+FOUR_SOULS_ARENA_GAMES=1 go test -count=1 -timeout 60m -run '^TestStandardNoLoop$' -v ./internal/arena
+FOUR_SOULS_BOT_GAMES=1 go test -count=1 -timeout 60m -run '^TestBotsGame$' ./internal/server
+'''
+
+# The bots' card values (ADR 033, Decision 20): measures every loot card
+# and item on positions of arena games and writes internal/bot/values.json.
+# After cards are added: mise run bot-values (or BOT_VALUES=-missing),
+# then mise run bots. Local; a full run takes at most half an hour
+# (11 minutes on 12 cores, 2026-11-17).
+[tasks.bot-values]
+description = "Measure the bots' card values into internal/bot/values.json (BOT_VALUES)"
+run = "scripts/timed.sh bot-values mise run _bot-values"
+
+[tasks._bot-values]
+hide = true
+run = "go run ./cmd/bot_values $BOT_VALUES"
+
+# --- Website ---------------------------------------------------------
+
+# The rules website (ADR 026, 12.1, 12.2). Its .wasm: card data embedded,
+# no images; only the gzipped file is kept, in .cache/site (git-ignored;
+# Vite empties its own dist-site). The page unpacks it. Fails above the
+# budget of gzip bytes, then runs the Node smoke test on it. Then Go's
+# wasm_exec.js joins it there, and Vite builds the page into
+# frontend/dist-site with .cache/site as its public folder; the page
+# becomes index.html, as GitHub Pages wants.
+# TAGS=cardimages embeds the card thumbnails (ADR 038): it needs the
+# private images submodule, and the budget grows to 6 MB. The full
+# images must never reach the .wasm; the go list check fails if they do.
+[tasks.site]
+description = "Build the rules website into frontend/dist-site: size check, smoke test, page (TAGS=cardimages: thumbnails; VERSION)"
+env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
+run = '''
+dir=.cache/site
+images=
+budget=3000000
+case " $TAGS " in *" cardimages "*) images=cardimages budget=6000000 ;; esac
+mkdir -p "$dir"
+if [ -n "$images" ]; then
+	test -d pkg/card_db/images/thumbs/en/b2 || { echo "the card images submodule is missing"; exit 1; }
+	go generate ./pkg/card_db/images
+fi
+if GOOS=js GOARCH=wasm go list -deps -tags "embed $images" ./cmd/website | grep -qx 'github.com/FourSoulsRepo/card_db/images'; then
+	echo "the site imports the full card images (ADR 038)"
+	exit 1
+fi
+GOOS=js GOARCH=wasm go build -tags "embed $images" -trimpath \
+	-ldflags "-s -w -X github.com/FourSoulsRepo/four_souls/internal/version.App=$VERSION" \
+	-o "$dir/site.wasm" ./cmd/website
+raw=$(wc -c < "$dir/site.wasm" | tr -d ' ')
+gzip -9 -n -f "$dir/site.wasm"
+gz=$(wc -c < "$dir/site.wasm.gz" | tr -d ' ')
+echo "site.wasm: $raw bytes raw, $gz bytes gzip (budget $budget)"
+if [ "$gz" -gt "$budget" ]; then
+	echo "site.wasm.gz is above the $budget-byte budget (ADR 026, 038)"
+	exit 1
+fi
+node cmd/website/smoke.mjs "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/site.wasm.gz" $images
+# install sets its own mode: the toolchain's copy is read-only (19.201).
+install -m 644 "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/wasm_exec.js"
+cd frontend
+npx vite build --mode site --logLevel warn
+mv dist-site/site.html dist-site/index.html
+echo "site: frontend/dist-site/index.html"
+'''
+
+# --- Frontend --------------------------------------------------------
+
+# Translation checks (ADR 021, 10 and 16), run by Vitest. Without LOCALE:
+# unused and stray keys, placeholders in every language file. LOCALE=xx:
+# merge .cache/translations/xx/done.json, write todo.json there, and fail
+# on every line still to do; AREA=lobby limits it to one area.
+# The default reporter prints the list even when nothing is left.
+[tasks.i18n]
+description = "Check translations; LOCALE=xx: that language in full (AREA=lobby)"
+dir = "frontend"
+run = '''
+all=src/i18n.test.ts
+if [ -n "$LOCALE" ]; then all=; fi
+I18N_LOCALE="$LOCALE" I18N_AREA="$AREA" npx vitest run --reporter=default src/translations.test.ts $all
+'''
+
+# Frontend checks for every commit (ADR 008).
+[tasks.frontend]
+description = "Typecheck, lint and unit-test the frontend"
+run = "scripts/timed.sh frontend mise run _frontend"
+
+[tasks._frontend]
+hide = true
+dir = "frontend"
+run = "npm run typecheck && npm run lint && npm test"
+
+# Fake Wails bindings; no Go process needed. site first: site.spec.ts
+# tests the built rules website (12.2). E2E_WORKERS: how many Playwright
+# workers run at once (19.38).
+[tasks.e2e]
+description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS)"
+env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}" }
+run = "scripts/timed.sh e2e mise run _e2e"
+
+[tasks._e2e]
+hide = true
+run = [
+	{ task = "site" },
+	{ task = "_e2e-deps" },
+	'cd e2e && npx playwright test --workers "$E2E_WORKERS"',
+]
+
+[tasks.e2e-games]
+description = "Play whole random games with every set through the UI (slow)"
+run = "scripts/timed.sh e2e-games mise run _e2e-games"
+
+[tasks._e2e-games]
+hide = true
+run = [
+	{ task = "_e2e-deps" },
+	"cd e2e && FULL_GAMES=1 npx playwright test games --project chromium --workers 1",
+]
+
+# LOCALE: the language of the scenes (ADR 021), e.g. LOCALE=qps; shots
+# go into .cache/screenshots/<LOCALE>/. Not LANG: the shell sets that.
+[tasks.screenshots]
+description = "Run e2e and save UI screenshots into .cache/screenshots (LOCALE=qps, E2E_WORKERS)"
+env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}" }
+run = "scripts/timed.sh screenshots mise run _screenshots"
+
+[tasks._screenshots]
+hide = true
+run = [
+	{ task = "site" },
+	{ task = "_e2e-deps" },
+	'cd e2e && LOCALE="$LOCALE" SCREENSHOTS=1 npx playwright test --project chromium --workers "$E2E_WORKERS"',
+]
+
+# --- App and release -------------------------------------------------
+
+# The desktop app (Wails), for CI and releases too (.github/actions/build).
+# PLATFORM picks another target, e.g. windows/amd64; empty builds for
+# this machine. With cardimages in TAGS it prepares the images submodule
+# for embedding (8.29). -m skips go mod tidy: it reads every build tag,
+# so it needs the images package even when cardimages is off (19.59).
+[tasks.app]
+# Windows CI runs it too: bash, from Git for Windows, not cmd.
+shell = "bash -o errexit -c"
+description = "Build the desktop app into build/bin (TAGS, PLATFORM, VERSION)"
+env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
+run = '''
+case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac
+wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
+	-ldflags "-X github.com/FourSoulsRepo/four_souls/internal/version.App=$VERSION"
+'''
+
+# Internal play-test build (7.12): card images embedded, the version
+# names the commit. Needs the private images submodule.
+[tasks.internal]
+description = "Build the app for play tests, card images included (TAGS, PLATFORM)"
+run = '''
+test -d pkg/card_db/images/en/b2 || { echo "the card images submodule is missing"; exit 1; }
+TAGS="$TAGS embed cardimages" VERSION="internal-$(git rev-parse --short HEAD)" mise run app
+# wails build regenerates the bindings as executable files; keep them 644.
+chmod 644 frontend/wailsjs/go/*/* frontend/wailsjs/go/models.ts frontend/wailsjs/runtime/*
+'''
+
+# The release version goes into the app's product info (8.3): Info.plist
+# and the Windows file details (19.47). They want numbers only, so a
+# suffix is dropped (1.2.3-test gives 1.2.3) and a CI build (ci-<sha>)
+# gives 0.0.0. It edits wails.json: CI and releases only.
+[tasks.product-version]
+# Windows CI runs it too: bash, from Git for Windows, not cmd.
+shell = "bash -o errexit -c"
+description = "Stamp VERSION's numbers into wails.json as the product version (CI)"
+run = '''
+v=${VERSION%%-*}
+echo "$v" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || v=0.0.0
+node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("wails.json"));c.info.productVersion=process.argv[1];fs.writeFileSync("wails.json",JSON.stringify(c,null,2)+"\n")' "$v"
+echo "product version: $v"
+'''
+
+# The release server archives (8.17); needs macOS for the universal
+# macOS binary. VERSION is stamped into the server; SERVER_DIR is where
+# the archives go.
+[tasks.server-archives]
+description = "Build the release server archives into .cache/server (VERSION, SERVER_DIR)"
+env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
+run = 'release/server.sh "$VERSION" "${SERVER_DIR:-.cache/server}"'
+
+# Fails on a version without its CHANGELOG.md section (release.yml).
+[tasks.release-notes]
+description = "Print the release notes of VERSION from CHANGELOG.md"
+run = 'go run ./cmd/relnotes -version "${VERSION:?set VERSION, e.g. VERSION=1.2.3}"'

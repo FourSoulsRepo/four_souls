@@ -164,7 +164,7 @@ Use options 1, 5 and 8.
 ### Negative and risks
 
 1. A table change may move or drop a `data-tour` id.
-   1. The tutorial e2e test fails then; it runs in `make e2e`.
+   1. The tutorial e2e test fails then; it runs in `mise run e2e`.
 2. A card change in the script's cards may change the script.
 3. A move off the script, e.g. by a missed hotkey, breaks the game.
    1. The player then has Exit; the server is not checked.

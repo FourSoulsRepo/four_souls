@@ -1,4 +1,4 @@
-// The rules website (12.2, ADR 026): the page make site builds, served
+// The rules website (12.2, ADR 026): the page mise run site builds, served
 // by vite preview (playwright.config.ts). A check link shows the
 // engine's answer with its rule; the rule link opens the rules text.
 // Its lines are English: the site picks its language from the link,
@@ -41,7 +41,7 @@ async function expectRefusal(page: Page): Promise<void> {
   await expect(answer).toContainText(en('site.check.matches'));
 }
 
-test.skip(!built, 'the rules website is not built: run make site (make e2e does)');
+test.skip(!built, 'the rules website is not built: run mise run site (mise run e2e does)');
 
 test('a check link shows the refusal; its rule link opens the rule', async ({ page }) => {
   await page.goto(await checkLink('loot-needs-a-loot-play.json'));
@@ -116,8 +116,8 @@ test('a copied link opens the same situation, on a phone too', async ({ browser 
 });
 
 // Card thumbnails (ADR 038, 26.3): the footer says whether the build has
-// them. make site TAGS=cardimages has them; then a card's event shows
-// its thumbnail. A plain make site has none and shows no picture.
+// them. TAGS=cardimages mise run site has them; then a card's event shows
+// its thumbnail. A plain mise run site has none and shows no picture.
 test('the footer says whether cards have images; an event shows its thumbnail', async ({ page }) => {
   await page.goto(await checkLink('penny-gives-a-cent.json'));
   await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();

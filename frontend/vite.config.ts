@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 
 // The rules website (ADR 026) is a second entry: vite --mode site and
 // vite build --mode site. It is served under /four_souls/ as on GitHub
-// Pages; make site puts site.wasm.gz and wasm_exec.js into .cache/site,
+// Pages; mise run site puts site.wasm.gz and wasm_exec.js into .cache/site,
 // its public folder, and renames the page to index.html. The app's
 // build (wails build, npm run build) stays as it was.
 const site = {
@@ -18,7 +18,7 @@ const site = {
 
 // The e2e build (ADR 044): vite build --mode e2e. The test hooks stay in
 // (__TEST_HOOKS__, src/vite-env.d.ts); the bundle is not minified and has
-// source maps, so a failure names files and lines. make e2e serves it
+// source maps, so a failure names files and lines. mise run e2e serves it
 // with vite preview --mode e2e.
 const e2e = {
   build: {

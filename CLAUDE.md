@@ -26,51 +26,51 @@
    14. Wiki groups: players, server admins, translators, developers.
    15. A new wiki page goes into one group in `Home.md` and `_Sidebar.md`.
    16. `deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
-   17. `scripts/`: `setup.sh` installs the tools; `versions.env` holds their versions.
+   17. `scripts/`: `setup.sh` installs mise and the system packages.
    18. `cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
 4. Commands
    1. `wails dev -m`: run with hot reload.
    2. `wails build -m`: release binary to `build/bin/`.
    3. `go build ./...`: quick backend check.
-   4. `make build vet test lint wasm`: all Go modules.
+   4. `mise run build`, `vet`, `test`, `lint`, `wasm`: all Go modules.
    5. `cd frontend && npm run typecheck && npm run lint`.
    6. Release-style build: `wails build -m -tags "embed cardimages"`.
    7. Linter setup and versions: `docs/wiki/Linters.md`.
-   8. `make screenshots`: UI PNGs in `.cache/screenshots/` (not tracked).
+   8. `mise run screenshots`: UI PNGs in `.cache/screenshots/` (not tracked).
    9. Use it to check UI changes; a real-window screenshot shows nothing.
    10. `go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
    11. `go run ./cmd/cardgen -report`: card status report; rerun after card work.
-   12. `make` alone prints help: every target and variable.
-   13. `make fuzz`, `fuzz-sets`, `sims`: long local checks; see `docs/wiki/Fuzzing.md`.
-   14. `make frontend`: typecheck, lint, Vitest.
-   15. `make e2e`: Playwright UI tests in `e2e/`.
+   12. `mise tasks` lists every task; variables are env vars: `TAGS=… mise run test`.
+   13. `mise run fuzz`, `fuzz-sets`, `sims`: long local checks; see `docs/wiki/Fuzzing.md`.
+   14. `mise run frontend`: typecheck, lint, Vitest.
+   15. `mise run e2e`: Playwright UI tests in `e2e/`.
    16. Frontend testing rules: `docs/wiki/Frontend-tests.md`.
-   17. `make internal`: play-test build with card images; see `docs/wiki/Internal-builds.md`.
-   18. `make e2e-games`: whole random games, every set, 2–4 players, challenges (slow).
+   17. `mise run internal`: play-test build with card images; see `docs/wiki/Internal-builds.md`.
+   18. `mise run e2e-games`: whole random games, every set, 2–4 players, challenges (slow).
    19. Before a `cardimages` build or test: `go generate ./pkg/card_db/images`.
    20. `wails build` and `wails dev` always take `-m` (19.59).
        1. It skips `go mod tidy`.
        2. Tidy fails without the private images submodule.
-   21. `make i18n`: translation checks; `make lint` runs it.
+   21. `mise run i18n`: translation checks; `mise run lint` runs it.
        1. `LOCALE=xx`: that language in full; `AREA=` one area.
        2. Details: `docs/wiki/Client.md` (Translation checks).
    22. `scripts/setup.sh --profile developer`: installs every tool (macOS, Linux).
-       1. `make doctor`: checks them; `PROFILE=translator` for the smaller set.
-       2. Tool versions: only in `scripts/versions.env`, `go.mod`, `e2e/package.json`.
+       1. `mise run doctor`: checks them; `PROFILE=translator` for the smaller set.
+       2. Tool versions: only in `mise.toml`, `go.mod`, `e2e/package.json`.
        3. Details: `docs/wiki/Developer-setup.md`.
-   23. `make update-deps`: Go modules and npm packages to their latest versions.
-       1. Then set `WAILS_VERSION` to the `wails/v2` in `go.mod`.
+   23. `mise run update-deps`: Go modules and npm packages to their latest versions.
+       1. Then set the wails tool in `mise.toml` to the `wails/v2` in `go.mod`.
        2. `typescript` stays on 6.0.x: `typescript-eslint` accepts below 6.1 only.
    24. Profiling: `go build -tags trace`; flags `-trace_dir`, `-pprof_addr`.
        1. Details: `docs/wiki/Profiling.md` (ADR 024).
-   25. `make site`: the website's `site.wasm.gz` into `.cache/site/`.
+   25. `mise run site`: the website's `site.wasm.gz` into `.cache/site/`.
        1. Fails above 3 MB gzip; then a Node smoke test.
        2. Details: `docs/wiki/Website-wasm.md` (ADR 026).
-       3. Then the page: `frontend/dist-site/`; `make e2e` runs it first.
-   26. `make bots`: whole games between bot levels; prints wins (slow).
+       3. Then the page: `frontend/dist-site/`; `mise run e2e` runs it first.
+   26. `mise run bots`: whole games between bot levels; prints wins (slow).
        1. Details: `docs/wiki/Bots.md` (ADR 033).
-   27. `make bot-values`: measures the bots' card values into `internal/bot/values.json`.
+   27. `mise run bot-values`: measures the bots' card values into `internal/bot/values.json`.
        1. Run it after adding cards: `BOT_VALUES=-missing` measures only the new ones.
        2. Never edit the file by hand; `TestValuesFile` fails while a card is missing.
    28. `FourSouls --diagnose`: webview report and frame rates (ADR 035).
@@ -83,13 +83,17 @@
        5. Cross-set: `./cards`; rule topics: `.`; same test name.
        6. Draft from a Go test: `SITUATION_DUMP=.cache/situations go test …`.
        7. Details: `docs/wiki/Situation-payload.md`, `docs/wiki/Adding-a-card.md`.
-   30. Test and check targets log their wall time (`scripts/timed.sh`).
+   30. Test and check tasks log their wall time (`scripts/timed.sh`).
        1. Totals: `.cache/timings/runs.tsv`; each e2e test: `e2e-tests.tsv`.
-       2. A new long target joins `TIMED_TARGETS`; its body is `_<target>`.
+       2. A new long task runs `scripts/timed.sh`; its body is the hidden `_<task>`.
        3. Details: `docs/wiki/Test-timings.md`.
    31. e2e runs on a production build with test hooks (ADR 044).
-       1. `E2E_DEV=1 make e2e`: on the dev server instead, to debug.
+       1. `E2E_DEV=1 mise run e2e`: on the dev server instead, to debug.
        2. Test hooks use `__TEST_HOOKS__` only, never `import.meta.env.DEV`.
+   32. Tasks and tool versions live in `mise.toml` (ADR 045).
+       1. `scripts/setup.sh` installs mise; mise installs Go, Node and the rest.
+       2. CI runs the same tasks (`.github/actions/tools`).
+       3. Never `{{` or `{#` in a task script: mise reads it as a template.
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.
@@ -98,9 +102,9 @@
    5. One branch per global step: `step-NN-short-name`.
    6. After approval: merge into `main` with `--no-ff`, never squash.
    7. Before every commit: tests and lint must pass.
-   8. Gate on the tool's own exit code: `make lint && git commit …`.
+   8. Gate on the tool's own exit code: `mise run lint && git commit …`.
    9. Never pipe lint through `grep` or `tail` in a gate; it hides failures.
-   10. Frontend changes also gate on `make frontend e2e`.
+   10. Frontend changes also gate on `mise run frontend && mise run e2e`.
    11. Ideas from the owner are not tasks; never implement them unasked.
    12. Ideas go to `docs/ideas.md` and get planned in `docs/roadmap/`.
    13. Open questions wait for the owner at that roadmap step.
@@ -190,4 +194,4 @@
    7. Every change must still build and run without the private images.
    8. That covers cards, card backs, dice, and mats.
    9. Without them: text cards, plain backs, plain dice, color table.
-   10. Check: `wails build -m -tags embed` (no `cardimages`) and `make e2e`.
+   10. Check: `wails build -m -tags embed` (no `cardimages`) and `mise run e2e`.

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import './layers.css';
 
-// ?fake swaps in fake Wails bindings for make e2e and make screenshots.
+// ?fake swaps in fake Wails bindings for mise run e2e and mise run screenshots.
 // Test hooks only (ADR 044): the release build drops the fixture entirely.
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).has('fake')) {
   await import('./fakeBridge');

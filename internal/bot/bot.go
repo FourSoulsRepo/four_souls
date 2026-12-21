@@ -37,7 +37,7 @@ const (
 	Hard Level = "hard"
 	// Flat is standard with every loot card and item worth alike, as
 	// before the measured card values (Decision 20): the arena measures
-	// the table against it, and make bot-values plays its positions
+	// the table against it, and mise run bot-values plays its positions
 	// with it. For the arena and tools only, as Random and Policy.
 	Flat Level = "flat"
 	// Scripted plays a tutorial's seat (ADR 043, Decision 4): the

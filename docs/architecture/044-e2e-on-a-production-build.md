@@ -8,7 +8,7 @@
 
 ## Context
 
-1. A full `make e2e` took 12 min 19 s (2026-12-21).
+1. A full `mise run e2e` took 12 min 19 s (2026-12-21).
    1. 786 tests, 5 workers, 10 CPUs.
    2. In October: about 2 min for 160 tests.
    3. Each test's time, summed: 3519 s; the workers never wait.
@@ -83,7 +83,7 @@ Use option 1.
 
 ### Positive
 
-1. A full `make e2e` about a third shorter, at the same coverage.
+1. A full `mise run e2e` about a third shorter, at the same coverage.
 2. Less CPU per test: fewer load races under a full run.
 3. The tests run production React, as players do.
 

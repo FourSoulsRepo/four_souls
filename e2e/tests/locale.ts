@@ -1,4 +1,4 @@
-// The language the tests run in: LOCALE (make screenshots LOCALE=qps),
+// The language the tests run in: LOCALE (LOCALE=qps mise run screenshots),
 // English without it. tr gives a line as that language shows it, so a
 // test finds what the player reads (ADR 021); cardName does the same for
 // a card's name (16.5).

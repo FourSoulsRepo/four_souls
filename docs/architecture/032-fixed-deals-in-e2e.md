@@ -50,8 +50,8 @@ Use option 1.
    4. An option `seed` overrides it.
    5. `seed: 0` asks for a clock seed.
 3. Random deals stay only where finding surprises is the point.
-   1. `games.spec.ts` (`make e2e-games`) uses `seed: 0` or `GAME_SEED`.
-   2. Fuzz and `make sims` are unchanged.
+   1. `games.spec.ts` (`mise run e2e-games`) uses `seed: 0` or `GAME_SEED`.
+   2. Fuzz and `mise run sims` are unchanged.
 4. Bans stay where a test already has them, with their reasons.
 
 ## Consequences
@@ -68,7 +68,7 @@ Use option 1.
    1. Some tests may then fail at once, all on one commit.
    2. Each is fixed like any test fault: the test assumed its deal.
 2. e2e no longer tries many deals by chance.
-   1. `make e2e-games`, fuzz and sims keep that job.
+   1. `mise run e2e-games`, fuzz and sims keep that job.
 
 ### Neutral
 

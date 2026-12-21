@@ -77,7 +77,7 @@ Use option 1.
 
 ### Negative and risks
 
-1. The check is not in `make test`; it relies on the rule.
+1. The check is not in `mise run test`; it relies on the rule.
    1. The sounds live in the private images, so CI could not run it anyway.
 2. M200 is our own window, not a broadcast standard.
    1. At 400 ms the same code must match ffmpeg `ebur128`.

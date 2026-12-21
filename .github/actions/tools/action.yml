@@ -1,0 +1,33 @@
+name: Tools
+description: >
+  Installs mise and every tool of mise.toml (ADR 045), then restores
+  Go's module and build caches and npm's cache. Shared by every
+  workflow; the jobs then run mise tasks.
+
+runs:
+  using: composite
+  steps:
+    # A CI checkout is trusted as it is: mise reads its tools and tasks.
+    - name: Trust mise.toml
+      shell: bash
+      run: echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+    - uses: jdx/mise-action@v5
+    - name: Cache folders
+      id: dirs
+      shell: bash
+      run: |
+        echo "gomod=$(mise exec -- go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "gobuild=$(mise exec -- go env GOCACHE)" >> "$GITHUB_OUTPUT"
+        echo "npm=$(mise exec -- npm config get cache)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ${{ steps.dirs.outputs.gomod }}
+          ${{ steps.dirs.outputs.gobuild }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', '**/go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
+    - uses: actions/cache@v5
+      with:
+        path: ${{ steps.dirs.outputs.npm }}
+        key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'e2e/package-lock.json') }}
+        restore-keys: npm-${{ runner.os }}-

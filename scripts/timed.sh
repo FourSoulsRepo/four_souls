@@ -5,7 +5,7 @@
 #
 # Appends one row to .cache/timings/runs.tsv: start time, NAME, wall
 # seconds, exit code, branch, commit, dirty tree, CPUs, load average at
-# the start, and the make variables that change the run. Ctrl-C is
+# the start, and the task variables that change the run. Ctrl-C is
 # logged too, as exit 130. Exits with the command's own code.
 
 name=$1

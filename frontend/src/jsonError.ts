@@ -1,5 +1,5 @@
 // Plain JSON errors for translators (16.11): where a file stops being
-// JSON, and a hint for the usual mistakes. make i18n uses it on the
+// JSON, and a hint for the usual mistakes. mise run i18n uses it on the
 // language and glossary files; pkg/card_db has the same hints in Go.
 // JSON.parse words its errors differently in each Node version, and
 // some name no position, so jsonErrorAt finds the place itself.

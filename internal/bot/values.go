@@ -9,7 +9,7 @@ import (
 )
 
 // valuesJSON is the measured value of each loot card and item (ADR 033,
-// Decision 20): written by make bot-values (cmd/bot_values), never by
+// Decision 20): written by mise run bot-values (cmd/bot_values), never by
 // hand. It is data: the bot's code names no card.
 //
 //go:embed values.json

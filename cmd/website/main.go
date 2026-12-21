@@ -2,7 +2,7 @@
 
 // Command website exposes the rules engine to the rules website.
 // It runs in the browser as WebAssembly; there is no web server.
-// Build it with -tags embed, so the card data is inside (make site);
+// Build it with -tags embed, so the card data is inside (mise run site);
 // with -tags "embed cardimages" it has the card thumbnails too (ADR 038).
 package main
 

@@ -6,7 +6,7 @@
 // with a winner, or a challenge won or lost, with no server error, no page error and no console
 // error or warning on any page. Each test logs how long its game took.
 //
-// Slow, so opt-in: FULL_GAMES=1, or `make e2e-games`.
+// Slow, so opt-in: FULL_GAMES=1, or `mise run e2e-games`.
 // GAME_SEED repeats the deal and the moves' choices; without it the deal
 // is random too (seed 0, ADR 032).
 // GAME_TURNS caps a game (default 300 turns).
@@ -700,7 +700,7 @@ const games: Game[] = [
 ];
 
 test.describe('whole random games', () => {
-  test.skip(process.env.FULL_GAMES !== '1', 'slow; run with FULL_GAMES=1 (make e2e-games)');
+  test.skip(process.env.FULL_GAMES !== '1', 'slow; run with FULL_GAMES=1 (mise run e2e-games)');
   test.describe.configure({ timeout: 60 * 60_000 });
 
   for (const game of games) {

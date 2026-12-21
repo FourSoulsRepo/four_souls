@@ -2,7 +2,7 @@ name: Rules website
 
 # The rules website on GitHub Pages (ADR 026, 12.3): every push to main
 # deploys it (owner, 2026-11-06); a release tag may take over later.
-# make site gates the deploy on the size budget and the smoke test.
+# The site task gates the deploy on the size budget and the smoke test.
 # It embeds the English card thumbnails (ADR 038): without the private
 # images submodule the deploy fails, never ships without images.
 
@@ -41,24 +41,12 @@ jobs:
         run: |
           echo "::error::No CARD_DB_DEPLOY_KEY secret: the site is not deployed without card images (ADR 038)."
           exit 1
-      - name: Tool versions
-        shell: bash
-        run: grep '^[A-Z_]*=' scripts/versions.env | tr -d '\r' >> "$GITHUB_ENV"
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+      - uses: ./.github/actions/tools
       - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+        run: mise run frontend-deps
       - name: Build the site
         shell: bash
-        run: make site TAGS=cardimages VERSION="main-${GITHUB_SHA::7}"
+        run: TAGS=cardimages VERSION="main-${GITHUB_SHA::7}" mise run site
       # One artifact name per attempt: a re-run keeps the first attempt's
       # artifact, and deploy-pages fails on two with the same name.
       - uses: actions/upload-pages-artifact@v4

@@ -1,8 +1,8 @@
 // Smoke test of the rules website's .wasm (12.1): loads site.wasm.gz the
-// way the page will, then calls every exported function. make site runs it.
+// way the page will, then calls every exported function. mise run site runs it.
 //
 // Usage: node cmd/website/smoke.mjs <wasm_exec.js> <site.wasm.gz> [images]
-// With "images" (make site TAGS=cardimages), b2 cards must have thumbnails.
+// With "images" (TAGS=cardimages mise run site), b2 cards must have thumbnails.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -177,3 +177,5 @@ Build tools (not shipped)
   Wails CLI                                 MIT
   golangci-lint                             GPL-3.0
   Node.js, npm                              MIT, Artistic-2.0
+  mise                                      MIT
+  ShellCheck                                GPL-3.0

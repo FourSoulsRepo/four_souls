@@ -20,7 +20,7 @@ A game is capped at `maxFuzzSteps` (2000) steps. Every step hashes the whole sta
 
 ## Every change has an event
 
-`FuzzAllCards`, `FuzzFocused`, every `playSets` target (`FuzzSets`, `FuzzFocusedSets`, `FuzzChallengeSets`) and `TestSimulations` (`make sims`, 22.10) take a snapshot before each step (`Game.TakeSnapshot`) and call `Game.CheckEvents` with the step's events after it. The code is in `pkg/rules_engine/event_check.go`. A change the client is never told about can't be drawn; this check finds it before a play test does (TS-09).
+`FuzzAllCards`, `FuzzFocused`, every `playSets` target (`FuzzSets`, `FuzzFocusedSets`, `FuzzChallengeSets`) and `TestSimulations` (`mise run sims`, 22.10) take a snapshot before each step (`Game.TakeSnapshot`) and call `Game.CheckEvents` with the step's events after it. The code is in `pkg/rules_engine/event_check.go`. A change the client is never told about can't be drawn; this check finds it before a play test does (TS-09).
 
 What it compares:
 
@@ -73,7 +73,7 @@ FOUR_SOULS_SIMS=3000 go test -count=1 -timeout 30m -run TestSimulations ./cards/
 
 3000 games take a few minutes. The games are independent, so they play in parallel lanes, one per CPU (`TestSimulations/lanes/N`), each with its own load check. A game's moves come from its seed alone, so the summary lines are the same as when they played one after another. A failure names its seed.
 
-`make sims` then runs `TestMemoryStress` (in `internal/world`): the bot memory's check of `TestMemoryIsTrue` (ADR 033, Decision 19.18) on 800 simulated games of every set and challenge, up to 2000 steps each; every seat's memory is checked against the real game at every step. Plain `go test` plays 100 games of 500 steps; the long run needs `FOUR_SOULS_MEMORY_STRESS` set and never runs with `-short`:
+`mise run sims` then runs `TestMemoryStress` (in `internal/world`): the bot memory's check of `TestMemoryIsTrue` (ADR 033, Decision 19.18) on 800 simulated games of every set and challenge, up to 2000 steps each; every seat's memory is checked against the real game at every step. Plain `go test` plays 100 games of 500 steps; the long run needs `FOUR_SOULS_MEMORY_STRESS` set and never runs with `-short`:
 
 ```sh
 FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run TestMemoryStress ./internal/world
@@ -84,12 +84,12 @@ FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run TestMemoryStress .
 CI runs only the seed corpus, as normal tests (`go test ./...`). Real fuzzing runs on your machine. From the repo root:
 
 ```sh
-make fuzz                          # fuzz-engine, fuzz-sets, then fuzz-challenge, 10 minutes each
-make fuzz-sets FUZZTIME=2m
-make fuzz-challenge FUZZTIME=2m    # a final boss and minions; Krampus; Trick or Treat
-make fuzz-focused FOCUS=razor,d6   # cards of the engine's test sets
-make fuzz-new SETS=b2,r            # a new set with the Base Game
-make sims SIMS=3000
+mise run fuzz                          # fuzz-engine, fuzz-sets, then fuzz-challenge, 10 minutes each
+FUZZTIME=2m mise run fuzz-sets
+FUZZTIME=2m mise run fuzz-challenge    # a final boss and minions; Krampus; Trick or Treat
+FOCUS=razor,d6 mise run fuzz-focused   # cards of the engine's test sets
+SETS=b2,r mise run fuzz-new            # a new set with the Base Game
+SIMS=3000 mise run sims
 ```
 
 Or by hand, from `pkg/rules_engine`:

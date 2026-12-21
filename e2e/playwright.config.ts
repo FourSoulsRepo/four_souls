@@ -18,7 +18,7 @@ export default defineConfig({
   fullyParallel: true,
   // Each test opens two to four pages; they close when it ends (19.38).
   // Five since its flaky tests were fixed (19.38 sweep, 19.14 – 19.51);
-  // E2E_WORKERS in the Makefile overrides it.
+  // The mise e2e task passes E2E_WORKERS (default 5) as --workers.
   workers: 5,
   // timing-reporter.ts logs each test's time (docs/wiki/Test-timings.md).
   reporter: [['list'], ['./timing-reporter.ts']],
@@ -48,7 +48,7 @@ export default defineConfig({
       url: `http://127.0.0.1:${port}`,
       reuseExistingServer: false,
     },
-    // The built rules website (12.2): make e2e runs make site first.
+    // The built rules website (12.2): mise run e2e runs mise run site first.
     // Without a build, site.spec.ts skips and says so.
     ...(siteBuilt
       ? [

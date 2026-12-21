@@ -1,6 +1,6 @@
 // The translation checks on the real files (ADR 021, 10 and 16), run by
-// make i18n. Without I18N_LOCALE: every language file has no stray key,
-// wrong shape or placeholder; make lint runs it. With I18N_LOCALE=xx:
+// mise run i18n. Without I18N_LOCALE: every language file has no stray key,
+// wrong shape or placeholder; mise run lint runs it. With I18N_LOCALE=xx:
 // merge .cache/translations/xx/done.json into xx.json, write todo.json,
 // and fail on every line still to do. The checks are in locale.ts; their
 // tests, on test tables, in locale.test.ts. A file that is no JSON is
@@ -47,7 +47,7 @@ const needed =
 needed.forEach((url) => table(url));
 const readable = broken.length === 0;
 
-describe('every file make i18n reads', () => {
+describe('every file mise run i18n reads', () => {
   it('is JSON', () => {
     if (!readable) {
       console.log(broken.join('\n\n'));
@@ -73,7 +73,7 @@ describe.runIf(readable && lang === '')('every language file', () => {
   });
 });
 
-describe.runIf(readable && lang !== '')(`make i18n LOCALE=${lang}`, () => {
+describe.runIf(readable && lang !== '')(`LOCALE=${lang} mise run i18n`, () => {
   it('has every line translated', () => {
     if (!/^[a-z]{2,3}$/.test(lang) || languageOfFile(`${lang}.json`) === undefined) {
       expect.fail(lang === testLanguage ? 'qps is built from en.json at run time; it has no file' : `${lang}: give a language code other than en, as de or ru`);
