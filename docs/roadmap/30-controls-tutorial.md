@@ -93,7 +93,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       4. Little Horn's 2 loot: `three_cents`, `four_cents`.
       5. Eve's loot-step card: a coin card.
 3. Dice (`Setup.Rolls`), in order
-   1. First-player roll: Isaac 6, Eve 1.
+   1. First-player roll: Isaac 1, Eve 6; the lowest goes first (R-SETUP-11; 30.2).
    2. Attack on Little Horn: 6 (hit), 6 (hit, kill).
 4. Eve's one move (the `script` bot)
    1. In her action phase she plays Bomb! on Isaac.
@@ -174,7 +174,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    5. Server: a loopback tutorial server from `bindings/host`.
    6. Script: section "Script (30.1)" above; steps 1–32.
 
-### [ ] 30.2 Tutorial game on the server
+### [x] 30.2 Tutorial game on the server
 
 1. Goal: the app starts a two-player tutorial game from a fixed start.
 2. Tasks:
@@ -196,6 +196,27 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    1. Go test: the tutorial game plays the whole script to its end.
    2. The same script gives the same state on every run.
    3. A dedicated server refuses a tutorial create.
+4. Result (2026-12-21)
+   1. Engine 0.5.15: `Setup.Tops` and `Setup.Rolls` (`topDecks`, shared with situations).
+      1. Tops go on after the shuffle; a copy in the deck moves up.
+      2. The first-player roll takes forced rolls too (`throwFirst` uses `d6`).
+      3. `Clone` still leaves forced rolls out; the real game keeps them.
+   2. Bot level `script` (`bot.Scripted`); `Input.Script` holds the tutorial's moves.
+   3. `internal/tutorial`: `Find`, `Tutorial.Setup`; `controls.go` is the script.
+   4. Deal order found in `NewGame`:
+      1. Shop, then monster slots fill from the tops, slot 0 first.
+      2. Loot: seat 0 draws 3, then seat 1 (R-SETUP-10).
+      3. First-player roll: seat order; the lowest goes first.
+   5. So the script's dice 6 and 1 became Isaac 1, Eve 6 (Script 3.1).
+   6. Loot tops: Isaac `a_dime butter_bean two_cents`, Eve `bomb two_cents a_penny`.
+      1. Then `a_penny`, `three_cents four_cents`, `a_nickel`.
+   7. Eve's The Curse asks for a deck at her turn start.
+      1. The bot answers option 0: the treasure deck's top goes to discard.
+      2. That card is random: the seed orders the decks below the tops.
+   8. Server: `Config.Tutorials`, create option `tutorial`, errors `tutorials_off`, `no_tutorial`.
+      1. The game starts at once; no record, no save, no rollback, no timer.
+   9. `bindings/host`: `StartTutorial`, `StopTutorial`; bridge `startTutorialServer`.
+   10. Tests: `internal/tutorial` plays the script; server and host tests.
 
 ### [ ] 30.3 Guide on the table
 

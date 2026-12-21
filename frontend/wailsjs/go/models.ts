@@ -318,6 +318,20 @@ export namespace host {
 	        this.addresses = source["addresses"];
 	    }
 	}
+	export class TutorialInfo {
+	    running: boolean;
+	    address: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TutorialInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.running = source["running"];
+	        this.address = source["address"];
+	    }
+	}
 
 }
 

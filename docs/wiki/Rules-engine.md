@@ -17,6 +17,8 @@ events, err = g.Apply(intent)                // validate, then run until input i
 
 `Setup.Banned` lists cards the host left out (GS-13): no copy goes into a deck, a banned character is never dealt, and the list stays in `Game.Banned`. A starting item cannot be banned; ban its character instead.
 
+`Setup.Tops` and `Setup.Rolls` fix a start for tests and tutorials (ADR 043, Decision 3, 30.2). `Tops` puts cards on top of decks by deck name (`treasure`, `loot`, `monster`, `room`), top first, with the names and order of a situation's `decks` (`topDecks`, shared with `setUpDecks`). They go on after the shuffle, before the shop and monster slots fill and before the loot is dealt, so the slots take the first cards and the deal the next ones: seat 0 draws its 3 loot first, then seat 1 (R-SETUP-10). A copy the deck already holds moves up, so the game keeps its card counts; a situation always puts new copies. `Rolls` are the next dice, as `Game.ForceRolls`; the first-player roll draws from them too (`throwFirst` uses `d6`). Forced rolls are never saved and `Clone` leaves them out (`forcedRolls!` in `CloneRules`): a copy is a bot's world or a preview, and a bot never knows a tutorial's dice. The real game keeps them, so a tutorial game must never be rebuilt from a save, a restart file or a rollback; the server gives it none.
+
 `Apply` either refuses the intent with a `RuleError` (rule ID plus reason, state unchanged) or applies it and runs automatic work until the game waits on a player again. The engine never picks for a player, even when only one option exists.
 
 ## State

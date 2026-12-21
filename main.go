@@ -108,7 +108,8 @@ func appOptions(title, settingsFile string, fullscreen bool, probeOf diag.Varian
 		// Ending the context stops a running update (ADR 030, item 5).
 		OnShutdown: func(context.Context) {
 			app.shutdown()
-			_ = hosting.Stop() //nolint:errcheck,contextcheck // closing; Stop has its own limit
+			_ = hosting.Stop()         //nolint:errcheck,contextcheck // closing; Stop has its own limit
+			_ = hosting.StopTutorial() //nolint:errcheck,contextcheck // closing; it has its own limit
 		},
 	}
 }

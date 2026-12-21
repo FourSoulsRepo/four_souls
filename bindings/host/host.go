@@ -25,6 +25,9 @@ type Host struct {
 	mu  sync.Mutex
 	srv *server.Server
 	cfg server.Config
+	// tut is the tutorial server, apart from the friends' one (ADR 043,
+	// Decision 1).
+	tut *server.Server
 }
 
 // New makes the binding; the hosted server keeps its match records
@@ -77,6 +80,51 @@ func (h *Host) Stop() error {
 	defer cancel()
 	err := h.srv.Shutdown(ctx)
 	h.srv = nil
+	return err //nolint:wrapcheck // shown to the player as is
+}
+
+// TutorialInfo tells the app where its tutorial server listens.
+type TutorialInfo struct {
+	Running bool   `json:"running"`
+	Address string `json:"address"` // host:port on 127.0.0.1
+}
+
+// StartTutorial runs the tutorial server (ADR 043, Decision 1): on
+// 127.0.0.1 only, on a free port; no LAN discovery, no records, no
+// saves, and only this app creates. Its create option tutorial starts
+// a tutorial game. If it runs already, its info is returned. It may run
+// beside the friends' server.
+func (h *Host) StartTutorial() (TutorialInfo, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.tut != nil {
+		return TutorialInfo{Running: true, Address: h.tut.Addr()}, nil
+	}
+	cfg := server.DefaultConfig()
+	cfg.Addr, cfg.Port = "127.0.0.1", 0 // loopback only, a free port
+	cfg.Records, cfg.Saves = "", ""     // no record, no save (owner's answer 4)
+	cfg.HostOnly = true
+	cfg.Tutorials = true
+	srv, err := server.Start(context.Background(), cfg)
+	if err != nil {
+		return TutorialInfo{}, err //nolint:wrapcheck // shown to the player as is
+	}
+	h.tut = srv
+	return TutorialInfo{Running: true, Address: srv.Addr()}, nil
+}
+
+// StopTutorial ends the tutorial server within 10 seconds; the app
+// calls it when the player leaves the tutorial, and when it closes.
+func (h *Host) StopTutorial() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.tut == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := h.tut.Shutdown(ctx)
+	h.tut = nil
 	return err //nolint:wrapcheck // shown to the player as is
 }
 

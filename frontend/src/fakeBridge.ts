@@ -659,6 +659,9 @@ w.go = {
       Start: () => Promise.resolve(hostInfo),
       Info: () => Promise.resolve(hostInfo),
       Stop: () => Promise.resolve(),
+      // No tutorial server without Go (ADR 043).
+      StartTutorial: () => Promise.reject(new Error('no tutorial server in the fake bridge')),
+      StopTutorial: () => Promise.resolve(),
     },
   },
   updater: {

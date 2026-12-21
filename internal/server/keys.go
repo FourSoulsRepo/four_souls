@@ -71,4 +71,6 @@ var (
 	errTeamsChallenge      = engine.NewKey("error.teams_challenge")
 	errTeamsMode           = engine.NewKey("error.teams_mode")
 	errTeamsSeats          = engine.NewKey("error.teams_seats")
+	errTutorialsOff        = engine.NewKey("error.tutorials_off")
+	errNoTutorial          = engine.NewKey("error.no_tutorial")
 )

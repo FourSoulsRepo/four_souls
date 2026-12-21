@@ -1732,6 +1732,10 @@
     "text": "This server has no card set {set}.",
     "note": "Error from the server, shown in the lobby or on the table. A new game asked for a set the server lacks. set: its code, e.g. g2."
   },
+  "error.no_tutorial": {
+    "text": "This app has no tutorial {tutorial}.",
+    "note": "Error from the app's tutorial server. A tutorial was asked for that the app does not know (a bug). tutorial: its ID, e.g. controls."
+  },
   "error.no_vote": {
     "text": "There is nothing to vote on.",
     "note": "Error from the server, shown in the lobby or on the table. A vote came while no vote is open."
@@ -1923,6 +1927,10 @@
   "error.test_seed": {
     "text": "This server does not let a game choose its own deal.",
     "note": "Error from the server, shown in the lobby. A new game asked for a fixed seed (its deal), which only a test server allows."
+  },
+  "error.tutorials_off": {
+    "text": "This server does not run tutorials.",
+    "note": "Error from the server. A tutorial game was asked of a server that is not the app's own tutorial server, e.g. a dedicated server."
   },
   "error.unknown": {
     "text": "something went wrong",

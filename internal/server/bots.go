@@ -14,6 +14,7 @@ import (
 
 	botai "github.com/FourSoulsRepo/four_souls/internal/bot"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -126,14 +127,17 @@ type botAnswer struct {
 }
 
 // botLevel is the bot package's level for a seat's protocol level: the
-// server seats standard and hard only (Decision 1.2); random, policy
-// and flat are for tests and the arena, and never reach a seat.
+// server seats standard and hard (Decision 1.2), and a tutorial its
+// scripted seats (ADR 043, Decision 4); random, policy and flat are for
+// tests and the arena, and never reach a seat.
 func botLevel(level string) (botai.Level, error) {
 	switch level {
 	case protocol.BotStandard:
 		return botai.Standard, nil
 	case protocol.BotHard:
 		return botai.Hard, nil
+	case protocol.BotScript:
+		return botai.Scripted, nil
 	default:
 		return "", fmt.Errorf("server: no bot level %q", level)
 	}
@@ -325,6 +329,9 @@ func (r *Room) think(ctx context.Context, i int) {
 	in := botai.Input{
 		Seat: p, Level: level, Rand: rand.New(rand.NewPCG(seed, rng.Uint64())), //nolint:gosec // bot play, not security
 		Budget: r.botBudget(s.bot), World: botai.World(worlds),
+	}
+	if tut, ok := tutorial.Find(r.opts.Tutorial); ok {
+		in.Script = tut.Script // the tutorial's own moves (ADR 043, Decision 4.4)
 	}
 	game, gameSeed, slots, wait := r.recInfo.game, r.setup.Seed, r.thinkSlots, r.botThink
 	go func() {

@@ -30,6 +30,7 @@ internal/protocol/     network messages (never split out)
 internal/replay/       reads a record's live steps and views for the replay player, no engine (ADR 031)
 internal/server/       game rooms and the WebSocket transport (ADR 006)
 internal/settings/     the player's app settings file
+internal/tutorial/     tutorial games: fixed start and scripted seats (ADR 043)
 internal/version/      app version stamped at link time
 internal/website/      what the website's .wasm answers, testable in plain Go
 internal/world/        a seat's imagined games, for the arena and the server

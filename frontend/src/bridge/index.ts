@@ -29,7 +29,13 @@ import { Notice as wailsNotice, Versions as wailsVersions } from '../../wailsjs/
 import { SaveSettings as wailsSaveSettings, Settings as wailsSettings } from '../../wailsjs/go/prefs/Prefs';
 import { diag, settings } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
-import { Info as hostInfo, Start as hostStart, Stop as hostStop } from '../../wailsjs/go/host/Host';
+import {
+  Info as hostInfo,
+  Start as hostStart,
+  StartTutorial as hostStartTutorial,
+  Stop as hostStop,
+  StopTutorial as hostStopTutorial,
+} from '../../wailsjs/go/host/Host';
 import {
   ApplyAndQuit as wailsApplyAndQuit,
   Check as wailsCheckUpdate,
@@ -319,6 +325,20 @@ function hostingAt(info: { port: number; addresses?: string[] | null }): HostInf
 
 export function stopHosting(): Promise<void> {
   return hostStop();
+}
+
+// startTutorialServer runs the app's tutorial server (ADR 043): on
+// 127.0.0.1 only, a free port, no records and no saves. It returns its
+// host:port; a create with the option tutorial starts the game there.
+// If it runs already, its address is returned.
+export async function startTutorialServer(): Promise<string> {
+  return (await hostStartTutorial()).address;
+}
+
+// stopTutorialServer ends the tutorial server, when the player leaves
+// the tutorial.
+export function stopTutorialServer(): Promise<void> {
+  return hostStopTutorial();
 }
 
 // saveRecord asks where to save a finished game's record and downloads

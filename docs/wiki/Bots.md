@@ -38,6 +38,7 @@ Candidates (Decision 5): every allowed intent; a discard as up to 8 different se
 * `standard`: tries each candidate on one imagined world and plays the best score (below). The server's lower level.
 * `hard`: plays each candidate out on many imagined worlds to the end of the turn and plays the best average (below). The server's upper level.
 * `flat`: standard with every loot card and item worth alike, as before the card values (below). For the arena and `make bot-values`.
+* `script` (`bot.Scripted`, `internal/bot/scripted.go`): a tutorial's seat (ADR 043, Decision 4, 30.2). It plays `Input.Script`'s move when the game allows it; else it passes, throws, answers option 0 or ends its turn, in that order; it never picks a move of its own. The script lives in `internal/tutorial` and names the cards there, so the bot's code still names none. Only a tutorial seats it: it is not in `protocol.BotLevels`, so no host is offered it and `Hub.bot` refuses it.
 
 ### Playout policy
 

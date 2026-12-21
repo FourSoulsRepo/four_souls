@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -154,6 +155,8 @@ type Hub struct {
 	seed uint64
 	// testSeeds lets a create choose its game's seed (ADR 032).
 	testSeeds bool
+	// tutorials lets a create ask for a tutorial game (ADR 043).
+	tutorials bool
 	// saves is the folder for saved games (N-11); "" keeps none.
 	saves string
 	// hostOnly lets only local clients create or load games (N-17).
@@ -389,6 +392,10 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrAtTable, errAtTable.Msg())
 		return
 	}
+	if m.Options != nil && m.Options.Tutorial != "" {
+		h.createTutorial(c, env, m.Options.Tutorial)
+		return
+	}
 	if m.Seats < 2 || m.Seats > 4 {
 		c.fail(env.ID, protocol.ErrBadSetup, errSeats.Msg())
 		return
@@ -435,6 +442,41 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 	}
 	h.tables = append(h.tables, t)
 	h.sit(c, t, 0)
+}
+
+// createTutorial starts tutorial id for c at once, with no lobby (ADR
+// 043, Decision 1): c in seat 0, a scripted bot in every other seat.
+// The tutorial sets the sets and the options; nothing else of the
+// create counts. Only a server with Config.Tutorials takes it.
+func (h *Hub) createTutorial(c *Client, env protocol.Envelope, id string) {
+	if !h.tutorials {
+		c.fail(env.ID, protocol.ErrBadSetup, errTutorialsOff.Msg())
+		return
+	}
+	tut, ok := tutorial.Find(id)
+	if !ok {
+		c.fail(env.ID, protocol.ErrBadSetup, errNoTutorial.Msg(engine.Str("tutorial", id)))
+		return
+	}
+	if missing := lacks(c.sets, tut.Sets); missing != "" {
+		c.fail(env.ID, protocol.ErrMissingSets, errMissingSets.Msg(engine.Str("sets", missing)))
+		return
+	}
+	// No bonus souls, rooms, giving ¢, rollback or response timer
+	// (Decision 2.3 – 2.4); the decks are whole.
+	opts := protocol.Options{Tutorial: id, Picking: protocol.PickRandom, NoBonusSouls: true, NoGiveCents: true, NoDeckRatios: true}
+	h.seq++
+	t := &table{
+		n: h.seq, id: "g" + strconv.Itoa(h.seq), host: c.name, sets: slices.Clone(tut.Sets), opts: opts,
+		seats: make([]tableSeat, tut.Seats()),
+	}
+	t.seats[0] = tableSeat{name: c.name, token: c.token, client: c, ready: true}
+	for i := 1; i < len(t.seats); i++ {
+		n := freeBotN(t)
+		t.seats[i] = tableSeat{name: botName(n), bot: protocol.BotScript, botN: n, ready: true}
+	}
+	c.table = t
+	h.start(t)
 }
 
 // join seats a client at a free seat of a table.
@@ -677,6 +719,9 @@ func (h *Hub) start(t *table) {
 	now := h.now()
 	h.setUpRoom(room, t.n, t.id, t.host, t.sets)
 	room.loaded, room.path, room.born = t.loaded, recordPath(h.records, t.id, seats, now), now
+	if t.opts.Tutorial != "" {
+		room.recDir, room.path, room.saves = "", "", "" // no record, no save (ADR 043, Decision 2.4)
+	}
 	h.tables = slices.DeleteFunc(h.tables, func(x *table) bool { return x == t })
 	for _, s := range t.seats {
 		if s.client != nil { // a bot's seat has none

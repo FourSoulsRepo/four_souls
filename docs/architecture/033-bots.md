@@ -83,6 +83,9 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    2. `random` exists in `internal/bot` for tests and the arena only.
       1. So do `policy` (Decision 6) and `flat`: standard with every loot card and item worth alike, as before the card values (Decision 20.6).
    3. The server refuses any other level.
+   4. `script`: a tutorial's seat (ADR 043, Decision 4; 30.2).
+      1. Only a tutorial seats it; no host is offered it.
+      2. It plays the tutorial's moves, else passes, throws, answers option 0.
 2. Engine: `Game.Imagine(p, seed, known)`
    1. Returns a copy of the game as seat `p` may imagine it.
    2. Hidden from `p`: other hands, deck orders, any card `p`'s view hides.
