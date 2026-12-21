@@ -50,13 +50,15 @@ Order: 30.1 to 30.9.
 
 ## Owner answers (2026-12-19)
 
-1. The tutorial covers the player's first turn and the start of Eve's.
+1. The tutorial covers the player's first turn and the start of Judas's.
    1. Changed (owner, 2026-12-19): first turn only at first; see answer 7.
-   2. It ends when the player's Butter Bean! cancels Eve's loot card.
-2. Characters: Isaac for the player, Eve for the opponent.
+   2. It ends when the player's Butter Bean! cancels Judas's loot card.
+2. Characters: Isaac for the player, Judas for the opponent.
    1. 30.1 picks the other cards so one turn shows every control.
    2. Needs: a loot card, a ↷ item, a shop buy, an attack and a kill.
    3. A kill that gives a soul, so the souls crystal fills.
+   4. Judas, not Eve (owner, 2026-12-21): Eve's The Curse discards a random card.
+      1. Judas's Book of Belial is a ↷ the `script` bot never uses.
 3. The player never leaves the script.
    1. Only the asked action is allowed; other controls are dimmed.
    2. Free play is what a regular game is for.
@@ -72,7 +74,7 @@ Order: 30.1 to 30.9.
    2. The player buys an item from the shop.
    3. The player kills the boss and gains its soul.
    4. The player ends the turn.
-   5. Eve plays a loot card.
+   5. Judas plays a loot card.
    6. The player plays Butter Bean! in response and cancels it.
    7. The player plays Butter Bean!, not the bot: to learn how.
 
@@ -81,21 +83,21 @@ Order: 30.1 to 30.9.
 The design is ADR 043; tables "At the table" and "Where the state is" there.
 
 1. Setup
-   1. Base Game V2; Isaac (seat 0, the player), Eve (seat 1, `script` bot).
+   1. Base Game V2; Isaac (seat 0, the player), Judas (seat 1, `script` bot).
    2. No bonus souls, rooms, giving ¢, rollback, timer, record.
 2. Deck tops (`Setup.Tops`), top first
    1. Treasure: `breakfast`, `synthoil`, then `dinner` (shop refill).
    2. Monster: `little_horn`, `pooter`, then `fly` (slot refill).
    3. Loot, in the order 30.2 needs for this deal:
       1. Isaac's hand: `a_dime`, `butter_bean`, `two_cents`.
-      2. Eve's hand: `bomb` and two coin cards.
+      2. Judas's hand: `bomb` and two coin cards.
       3. Isaac's loot-step card: `a_penny`.
       4. Little Horn's 2 loot: `three_cents`, `four_cents`.
-      5. Eve's loot-step card: a coin card.
+      5. Judas's loot-step card: a coin card.
 3. Dice (`Setup.Rolls`), in order
-   1. First-player roll: Isaac 1, Eve 6; the lowest goes first (R-SETUP-11; 30.2).
+   1. First-player roll: Isaac 1, Judas 6; the lowest goes first (R-SETUP-11; 30.2).
    2. Attack on Little Horn: 6 (hit), 6 (hit, kill).
-4. Eve's one move (the `script` bot)
+4. Judas's one move (the `script` bot)
    1. In her action phase she plays Bomb! on Isaac.
    2. Everything else: she passes.
 5. Why these cards
@@ -103,27 +105,27 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    2. Breakfast: +1 HP, so HP changes on the character.
    3. Little Horn: a boss with a soul, 2 HP, DC 6, no text.
    4. Bomb! on Isaac: a reason to cancel it.
-   5. On Eve's turn Isaac has no loot play (R-TURN-05, R-CARD-08).
+   5. On Judas's turn Isaac has no loot play (R-TURN-05, R-CARD-08).
       1. Isaac's ↷ gives one on any player's turn.
       2. So the player learns to use the character too.
    6. Isaac's coin cards pick no targets; Butter Bean! targets Bomb!.
 6. Steps (A: text with Next; B: an action ends it)
    1. A. What the tutorial is; Skip and Exit.
-   2. A. The table at a glance: you, Eve, the board.
+   2. A. The table at a glance: you, Judas, the board.
    3. A. The app dealt characters and starting items: Isaac and The D6.
-   4. B. First-player roll: Throw (Space); Eve throws by herself.
+   4. B. First-player roll: Throw (Space); Judas throws by herself.
    5. A. Turn start: the app recharged items and drew your loot.
    6. A. Your HP and ATK on the character.
    7. A. Your ¢.
    8. A. Your souls crystals: empty; 4 win.
    9. A. Your hand; your items row.
    10. A. "Left this turn": loot plays, buys, attacks.
-   11. A. Eve's area: her ¢, hand count, souls.
+   11. A. Judas's area: her ¢, hand count, souls.
    12. A. Shop, monsters, decks and discards.
    13. A. Stack panel; history strip; game menu.
    14. B. Hover Little Horn: the card zoom.
    15. B. Play A Dime!! by click or drag; it goes on the stack.
-   16. B. Pass (Space); "Waiting for" Eve; it resolves; 13¢.
+   16. B. Pass (Space); "Waiting for" Judas; it resolves; 13¢.
    17. A. 2 Cents! is refused: the reason says no loot play is left.
    18. B. Buy, pick Breakfast, Pass; 3¢; HP 3 on Isaac.
    19. B. Attack, aim at Little Horn.
@@ -132,8 +134,8 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    22. A. The soul and 2 loot came by themselves; the slot refilled.
    23. B. Hover your souls crystal: Little Horn shows.
    24. B. End turn (E).
-   25. A. Eve's turn: the app does her turn start; the turn badge moves.
-   26. B. Eve plays Bomb! on you; it waits on the stack for your answer.
+   25. A. Judas's turn: the app does her turn start; the turn badge moves.
+   26. B. Judas plays Bomb! on you; it waits on the stack for your answer.
    27. A. You have no loot play on her turn; Isaac's ↷ gives one.
    28. B. Click Isaac; his ↷ goes on the stack; Pass; it resolves.
    29. B. Play Butter Bean!, aim at Bomb! on the stack.
@@ -179,7 +181,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 1. Goal: the app starts a two-player tutorial game from a fixed start.
 2. Tasks:
    1. The start state from the ADR's chosen source.
-   2. Isaac and Eve; fixed hands, deck tops and dice for the whole script.
+   2. Isaac and Judas; fixed hands, deck tops and dice for the whole script.
    3. The opponent seat plays the script (ADR from 30.1).
    4. Only the app's own server starts one; a dedicated server refuses.
    5. No match record (owner's answer 4).
@@ -188,7 +190,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       1. `Clone` and `CloneRules` copy what they need.
       2. `ForceRolls` doc: tutorials use it too.
    8. Bot level `script` (ADR 043, Decision 4); ADR 033 names it.
-      1. Its one move: Bomb! on Isaac in Eve's first action phase.
+      1. Its one move: Bomb! on Isaac in Judas's first action phase.
    9. `internal/tutorial/controls.go`: the setup of "Script (30.1)".
    10. Server: `Config.Tutorials`, create option `tutorial` (ADR 043, Decision 1).
    11. Wiki: `Server.md`, `Bots.md`, `Rules-engine.md`.
@@ -207,10 +209,10 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       1. Shop, then monster slots fill from the tops, slot 0 first.
       2. Loot: seat 0 draws 3, then seat 1 (R-SETUP-10).
       3. First-player roll: seat order; the lowest goes first.
-   5. So the script's dice 6 and 1 became Isaac 1, Eve 6 (Script 3.1).
-   6. Loot tops: Isaac `a_dime butter_bean two_cents`, Eve `bomb two_cents a_penny`.
+   5. So the script's dice 6 and 1 became Isaac 1, Judas 6 (Script 3.1).
+   6. Loot tops: Isaac `a_dime butter_bean two_cents`, Judas `bomb two_cents a_penny`.
       1. Then `a_penny`, `three_cents four_cents`, `a_nickel`.
-   7. Eve's The Curse asks for a deck at her turn start.
+   7. Judas's Book of Belial asks for a deck at her turn start.
       1. The bot answers option 0: the treasure deck's top goes to discard.
       2. That card is random: the seed orders the decks below the tops.
    8. Server: `Config.Tutorials`, create option `tutorial`, errors `tutorials_off`, `no_tutorial`.
@@ -268,7 +270,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 1. Goal: the player does every main action of a turn in the app.
 2. Tasks:
    1. Play a loot card; see it on the stack, then resolve.
-   2. Isaac's ↷ comes in 30.7, on Eve's turn.
+   2. Isaac's ↷ comes in 30.7, on Judas's turn.
    3. Buy from the shop: the Buy action, the pick, the paid ¢.
    4. Attack: the Attack action, aim at a monster, roll the die.
    5. Combat rounds until the kill; the reward and the soul.
@@ -280,11 +282,11 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 
 ### [ ] 30.7 End of the turn and a response
 
-1. Goal: the player ends the turn and answers Eve with Butter Bean!.
+1. Goal: the player ends the turn and answers Judas with Butter Bean!.
 2. Tasks:
    1. End turn: the button and its hotkey.
-   2. Eve's turn start, done by the app; the turn badge.
-   3. Eve's Bomb! on the stack; "Waiting for" names the player.
+   2. Judas's turn start, done by the app; the turn badge.
+   3. Judas's Bomb! on the stack; "Waiting for" names the player.
    4. Isaac's ↷ for a loot play on her turn.
    5. Butter Bean! aimed at Bomb! on the stack; Pass; cancelled.
    6. Pass and Wait for my turn, as text.

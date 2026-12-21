@@ -11,7 +11,7 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
-// table drives a tutorial game as the server does: Eve's seat by the
+// table drives a tutorial game as the server does: Judas's seat by the
 // scripted bot on its imagined worlds, Isaac's by the test.
 type table struct {
 	t   *testing.T
@@ -55,14 +55,14 @@ func (tb *table) botMove(p engine.PlayerID) {
 	}
 }
 
-// run lets Eve play and Isaac pass or throw until stop holds while
+// run lets Judas play and Isaac pass or throw until stop holds while
 // Isaac is asked.
 func (tb *table) run(stop func() bool) {
 	tb.t.Helper()
 	for range 500 {
 		w := tb.g.Prompt()
-		if who := w.Who(); slices.Contains(who, eveSeat) {
-			tb.botMove(eveSeat)
+		if who := w.Who(); slices.Contains(who, judasSeat) {
+			tb.botMove(judasSeat)
 			continue
 		}
 		if stop() {
@@ -152,14 +152,14 @@ func play(t *testing.T, seed uint64) *table {
 	g := tb.g
 
 	// The deal: 3 loot each from the deck top, seat 0 first (R-SETUP-10);
-	// Isaac with The D6, Eve with The Curse (their character cards).
+	// Isaac with The D6, Judas with Book of Belial (their character cards).
 	if got, want := tb.cards(g.Players[isaacSeat].Hand), []engine.CardRef{"a_dime", "butter_bean", "two_cents"}; !slices.Equal(got, want) {
 		t.Fatalf("Isaac's hand %v, want %v (Script 2.3.1)", got, want)
 	}
-	if got, want := sorted(tb.cards(g.Players[eveSeat].Hand)...), sorted("bomb", "two_cents", "a_penny"); !slices.Equal(got, want) {
-		t.Fatalf("Eve's hand %v, want %v (Script 2.3.2)", got, want)
+	if got, want := sorted(tb.cards(g.Players[judasSeat].Hand)...), sorted("bomb", "two_cents", "a_penny"); !slices.Equal(got, want) {
+		t.Fatalf("Judas's hand %v, want %v (Script 2.3.2)", got, want)
 	}
-	if !tb.in(isaacSeat, "the_d6", engine.RoleItem) || !tb.in(eveSeat, "the_curse", engine.RoleItem) {
+	if !tb.in(isaacSeat, "the_d6", engine.RoleItem) || !tb.in(judasSeat, "book_of_belial", engine.RoleItem) {
 		t.Fatal("the starting items are not dealt (R-SETUP-08)")
 	}
 	// Slots fill from the deck tops (R-SETUP-03 to R-SETUP-05, Script 2.1 – 2.2).
@@ -173,7 +173,7 @@ func play(t *testing.T, seed uint64) *table {
 		t.Fatal("bonus souls, a room or giving ¢ in the tutorial (ADR 043, Decision 2.3)")
 	}
 
-	// First-player roll: Isaac throws 1, Eve 6; the lowest goes first (R-SETUP-11).
+	// First-player roll: Isaac throws 1, Judas 6; the lowest goes first (R-SETUP-11).
 	if w := g.Prompt(); w.Kind != engine.PromptThrow || w.Player != isaacSeat {
 		t.Fatalf("first prompt %+v, want Isaac's first-player throw", w)
 	}
@@ -234,7 +234,7 @@ func play(t *testing.T, seed uint64) *table {
 		t.Fatalf("monsters %v, want %v (R-SHOP-06)", got, want)
 	}
 
-	// End turn (R-TURN-06); Eve's turn 2 starts. In its action phase she
+	// End turn (R-TURN-06); Judas's turn 2 starts. In its action phase she
 	// plays Bomb! at Isaac (Script 4.1); it waits on the stack.
 	tb.apply(engine.Intent{Kind: engine.IntentEndTurn})
 	bombOnTop := func() bool {
@@ -242,24 +242,24 @@ func play(t *testing.T, seed uint64) *table {
 		return n > 0 && g.Stack[n-1].Card == "bomb" && g.Prompt().Kind == engine.PromptPriority && g.Prompt().Player == isaacSeat
 	}
 	tb.run(bombOnTop)
-	if g.Turn.Number != 2 || g.Turn.Active != eveSeat || g.Turn.Step != engine.StepAction {
-		t.Fatalf("turn %d of %d, step %v; want Bomb! in Eve's action phase of turn 2", g.Turn.Number, g.Turn.Active, g.Turn.Step)
+	if g.Turn.Number != 2 || g.Turn.Active != judasSeat || g.Turn.Step != engine.StepAction {
+		t.Fatalf("turn %d of %d, step %v; want Bomb! in Judas's action phase of turn 2", g.Turn.Number, g.Turn.Active, g.Turn.Step)
 	}
 	bomb := g.Stack[len(g.Stack)-1]
 	if len(bomb.Targets) != 1 || bomb.Targets[0].Kind != engine.TargetPlayer || bomb.Targets[0].Player != isaacSeat {
 		t.Fatalf("Bomb! targets %+v, want Isaac (Script 4.1)", bomb.Targets)
 	}
-	// Eve's loot step drew a_nickel (R-TURN-04); she played only Bomb!.
-	if got, want := sorted(tb.cards(g.Players[eveSeat].Hand)...), sorted("two_cents", "a_penny", "a_nickel"); !slices.Equal(got, want) {
-		t.Fatalf("Eve's hand %v, want %v", got, want)
+	// Judas's loot step drew a_nickel (R-TURN-04); she played only Bomb!.
+	if got, want := sorted(tb.cards(g.Players[judasSeat].Hand)...), sorted("two_cents", "a_penny", "a_nickel"); !slices.Equal(got, want) {
+		t.Fatalf("Judas's hand %v, want %v", got, want)
 	}
 
-	// On Eve's turn Isaac has no loot play (R-TURN-05, R-CARD-08): Butter
+	// On Judas's turn Isaac has no loot play (R-TURN-05, R-CARD-08): Butter
 	// Bean! is refused. Isaac's ↷ "Play an additional loot card this turn"
 	// (card text) gives one.
 	bean := tb.handCard(isaacSeat, "butter_bean")
 	if _, err := g.Apply(engine.Intent{Player: isaacSeat, Kind: engine.IntentPlayLoot, Objects: []engine.ObjectID{bean}}); err == nil {
-		t.Fatal("Isaac played loot on Eve's turn without a loot play (R-TURN-05)")
+		t.Fatal("Isaac played loot on Judas's turn without a loot play (R-TURN-05)")
 	}
 	tb.apply(engine.Intent{Kind: engine.IntentActivate, Objects: []engine.ObjectID{g.Players[isaacSeat].Character}})
 	tb.run(func() bool { return bombOnTop() && len(g.Stack) == 1 })

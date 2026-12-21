@@ -49,8 +49,8 @@ func TestTutorialRefused(t *testing.T) {
 
 // TestTutorialGame: on a server with Config.Tutorials the create starts
 // the controls tutorial at once, no lobby (ADR 043, Decision 1.8): the
-// player is Isaac in seat 0, Eve a scripted bot. Passing through
-// Isaac's turn, Eve plays Bomb! on Isaac in her first action phase
+// player is Isaac in seat 0, Judas a scripted bot. Passing through
+// Isaac's turn, Judas plays Bomb! on Isaac in her first action phase
 // (Script 4.1). No record and no save is written (owner's answer 4).
 func TestTutorialGame(t *testing.T) {
 	records, saves := t.TempDir(), t.TempDir()
@@ -66,19 +66,19 @@ func TestTutorialGame(t *testing.T) {
 	if len(u.Seats) != 2 || u.Seats[0].Name != "Ann" || u.Seats[0].Bot != "" || u.Seats[1].Bot != protocol.BotScript {
 		t.Fatalf("seats %+v, want Ann and a scripted bot", u.Seats)
 	}
-	if got := []engine.CardRef{u.View.Players[0].Character.Card, u.View.Players[1].Character.Card}; !slices.Equal(got, []engine.CardRef{"isaac", "eve"}) {
-		t.Fatalf("characters %v, want Isaac and Eve (Script 1.1)", got)
+	if got := []engine.CardRef{u.View.Players[0].Character.Card, u.View.Players[1].Character.Card}; !slices.Equal(got, []engine.CardRef{"isaac", "judas"}) {
+		t.Fatalf("characters %v, want Isaac and Judas (Script 1.1)", got)
 	}
 	for range 2000 {
 		if n := len(u.View.Stack); n > 0 && u.View.Stack[n-1].Card == "bomb" {
 			top := u.View.Stack[n-1]
 			if u.View.Turn.Active != 1 || len(top.Targets) != 1 || top.Targets[0].Kind != engine.TargetPlayer || top.Targets[0].Player != 0 {
-				t.Fatalf("Bomb! %+v on turn %+v, want Eve's at Isaac (Script 4.1)", top, u.View.Turn)
+				t.Fatalf("Bomb! %+v on turn %+v, want Judas's at Isaac (Script 4.1)", top, u.View.Turn)
 			}
 			break
 		}
 		if u.View.Turn.Number > 2 {
-			t.Fatal("Eve's turn ended without Bomb! (Script 4.1)")
+			t.Fatal("Judas's turn ended without Bomb! (Script 4.1)")
 		}
 		if in, ok := passOrForced(u); ok {
 			ann.say(protocol.TypeIntent, protocol.Intent{Intent: in})
