@@ -17,7 +17,9 @@
 }
 
 .tutorial-shade {
-  background: rgb(0 0 0 / 70%);
+  /* 85% (owner, 2026-12-21): at 70% the gold End turn and the hand
+     still read outside the spot. */
+  background: rgb(0 0 0 / 85%);
 }
 
 /* It takes every pointer event outside the holes: the table under it

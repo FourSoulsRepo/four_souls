@@ -261,6 +261,8 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       1. Skip goes to the last step; Exit leaves the game: kept.
       2. Bot names stay untranslated in Russian.
       3. Bubble buttons: the game's cut-out buttons; Next is gold.
+      4. The dim is 85%, not 70%.
+      5. A dragged card may drop anywhere on the board: kept.
 
 ### [ ] 30.4 Main menu entry
 
