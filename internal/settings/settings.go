@@ -54,6 +54,9 @@ type Settings struct {
 	// Scale is the interface scale in percent (ST-10): the root font
 	// size, so every rem in the frontend follows it. 0 is the default.
 	Scale int `json:"scale"`
+	// TutorialOffered: the first start offered the controls tutorial
+	// (ADR 043, Decision 6), whatever the answer; it never asks again.
+	TutorialOffered bool `json:"tutorial_offered"`
 }
 
 // RecentServer is a server joined lately (N-18).

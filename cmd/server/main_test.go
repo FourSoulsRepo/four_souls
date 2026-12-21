@@ -127,6 +127,28 @@ func TestParseTestSeeds(t *testing.T) {
 	}
 }
 
+// TestParseTestTutorials: a tutorial create is refused unless the flag
+// or ENV turns it on for e2e tests; a config file cannot (ADR 043).
+func TestParseTestTutorials(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.Tutorials {
+		t.Fatalf("default %+v, %v", cfg, err)
+	}
+	if cfg, err := parse([]string{"-test_tutorials"}); err != nil || !cfg.Tutorials {
+		t.Fatalf("flag %+v, %v", cfg, err)
+	}
+	file := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(file, []byte(`{"tutorials": true, "Tutorials": true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := parse([]string{"-config", file}); err != nil || cfg.Tutorials {
+		t.Fatalf("file %+v, %v", cfg, err)
+	}
+	t.Setenv("FOUR_SOULS_TEST_TUTORIALS", "true")
+	if cfg, err := parse(nil); err != nil || !cfg.Tutorials {
+		t.Fatalf("env %+v, %v", cfg, err)
+	}
+}
+
 // TestParseWebPort: the help page's plain-HTTP port is off by default
 // (owner, 2026-12-04); a flag, ENV or file sets it (N-24).
 func TestParseWebPort(t *testing.T) {

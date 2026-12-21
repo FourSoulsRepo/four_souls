@@ -135,6 +135,9 @@ export interface Options {
   // seed fixes the deal; only a test server takes it (ADR 032). The
   // app never sends it; e2e tests do.
   seed?: number;
+  // tutorial starts that tutorial game at once, e.g. 'controls'; only
+  // the app's tutorial server takes it (ADR 043, Decision 1).
+  tutorial?: string;
 }
 
 // Difficulty is a challenge's difficulty (ADR 028, Decision 4.2).

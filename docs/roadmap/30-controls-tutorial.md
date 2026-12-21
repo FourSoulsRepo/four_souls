@@ -264,7 +264,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       4. The dim is 85%, not 70%.
       5. A dragged card may drop anywhere on the board: kept.
 
-### [ ] 30.4 Main menu entry
+### [x] 30.4 Main menu entry
 
 1. Goal: "Learn to play" lists tutorials; the first start offers this one.
 2. Tasks:
@@ -279,6 +279,25 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 3. Done when:
    1. e2e: the entry opens the tutorial table; Exit returns to the menu.
    2. e2e: the first start offers it; a second start does not.
+4. Result (2026-12-21)
+   1. Learn to play opens `LearnScreen` (screen `learn`); the "Soon" tag is gone.
+      1. One line per entry of `src/tutorial/tutorials.ts`; for now `controls`.
+      2. Back and Esc go to the menu.
+   2. Store: `tutorial`, `startTutorial`, `tutorialOffered`.
+      1. Start: tutorial server, connect with no saved seat, `create` with `options.tutorial`.
+      2. Then the guide's steps; no rejoin seat is kept (`keepSeat`).
+   3. Leaving: `quit` also stops the tutorial server.
+      1. Exit, Finish on the last step, the game menu's Leave, a game-ending notice.
+   4. Step list `src/tutorial/controls.ts`: one welcome step until 30.5.
+   5. First start: after the nickname, `WelcomeScreen` offers it once.
+      1. "Start the tutorial" or "Not now"; either sets `tutorial_offered`.
+      2. Go `settings.TutorialOffered`; a player with an older nickname is never asked.
+   6. e2e: `cmd/server -test_tutorials` (flag or ENV only), as `-test_seeds`.
+      1. The fake `StartTutorial` points at the test server; `fakeTutorial` shows it runs.
+      2. ADR 043 items 1.10 and 6.5–6.6 appended.
+   7. Use case UC-55 "Play the controls tutorial", In progress until 30.8.
+      1. UC-01 11b: Learn to play opens the list.
+   8. Tests: Vitest store (leave stops the server, offer kept); `learn.spec.ts`.
 
 ### [ ] 30.5 Table tour and the start of the game
 

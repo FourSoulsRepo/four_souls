@@ -32,7 +32,7 @@
 * **8a. No private images:** The menu screens keep their plain color.
 * **8b. Animations off:** The sky stands still.
 * **11a. The player clicks Play again, or presses Esc:** The group closes.
-* **11b. Learn to play and Records:** Disabled, marked "Soon"; nothing happens.
+* **11b. Learn to play:** Opens the list of tutorials (UC-55).
 * **11c. The player comes back from LAN or Online:** The group is still open.
 * **5a. The player presses a key or a mouse button:** The next screen opens at once (19.251).
   * The menu, or the nickname screen on the first start.

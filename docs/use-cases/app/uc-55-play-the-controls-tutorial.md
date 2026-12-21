@@ -1,0 +1,39 @@
+# UC-55: Play the controls tutorial
+
+**Module:** `frontend/src/tutorial`, `frontend/src/screens`, `bindings/host`, `internal/tutorial`
+**Status:** In progress
+**Actors:** Player who knows the table game
+**Goal:** The player learns the app's controls in a guided game
+**Preconditions:** The app is installed; the player knows the rules
+
+## Main scenario (happy path)
+
+1. The player clicks Play, then Learn to play.
+2. The Learn to play screen lists the tutorials.
+   1. For now one: "Controls", for players who know the rules.
+3. The player clicks Start beside it.
+4. The app starts its tutorial server, on this computer only.
+5. The game starts at once: Isaac for the player, Judas as a bot.
+   1. The bot shows as "Bot 1 (Tutorial)".
+6. The table opens with the guide's first step over it.
+7. The player reads the step and clicks Finish on the last one.
+8. The app leaves the game and shows the main menu.
+9. The tutorial server stops.
+
+## Alternative scenarios and errors
+
+* **1a. First start:** After the nickname the app offers the tutorial once.
+  * "Start the tutorial" starts it, as from step 4.
+  * "Not now" opens the main menu.
+  * Either answer is kept in the settings; the offer never comes again.
+* **2a. The player clicks Back or presses Esc:** The main menu opens.
+* **4a. The tutorial server fails to start:** Its error shows under the list.
+* **7a. The player clicks Exit on any step:** As steps 8 and 9.
+* **7b. The player leaves by the game menu:** As steps 8 and 9.
+* **7c. The player clicks Skip tutorial:** The guide shows its last step.
+
+## Postconditions
+
+* The main menu is open.
+* Nothing of the tutorial runs: no server, no connection.
+* The tutorial game left no match record and no save.

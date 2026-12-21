@@ -764,6 +764,7 @@ export namespace settings {
 	    language: string;
 	    volume: number;
 	    scale: number;
+	    tutorial_offered: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -784,6 +785,7 @@ export namespace settings {
 	        this.language = source["language"];
 	        this.volume = source["volume"];
 	        this.scale = source["scale"];
+	        this.tutorial_offered = source["tutorial_offered"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

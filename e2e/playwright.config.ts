@@ -63,8 +63,9 @@ export default defineConfig({
     ...Object.values(serverPorts).map((p) => ({
       // A fresh folder per run: saved games from earlier runs would show.
       // The name shows instead of the address (N-18). -test_seeds lets
-      // startGame fix each test's deal (ADR 032).
-      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
+      // startGame fix each test's deal (ADR 032); -test_tutorials lets the
+      // app's tutorial entry start its game there (30.4).
+      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -test_tutorials -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
       cwd: '..',
       port: p,
       reuseExistingServer: false,

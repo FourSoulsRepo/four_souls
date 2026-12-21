@@ -3134,6 +3134,30 @@
     "text": "Host a game",
     "note": "Host screen title when this app hosts; also the button on the LAN screen that opens it."
   },
+  "learn.back": {
+    "text": "Back",
+    "note": "Learn to play screen: button back to the main menu."
+  },
+  "learn.controls": {
+    "text": "Controls",
+    "note": "Learn to play screen: name of the first tutorial, which teaches the app's controls to players who know the table game."
+  },
+  "learn.controls_about": {
+    "text": "For players who know the rules: where the app does what you do by hand at the table.",
+    "note": "Learn to play screen: one line under the Controls tutorial's name, saying who it is for and what it teaches."
+  },
+  "learn.heading": {
+    "text": "Learn to play",
+    "note": "Learn to play screen: its title, over the list of tutorials (ADR 043)."
+  },
+  "learn.start": {
+    "text": "Start",
+    "note": "Learn to play screen: button beside a tutorial that starts its guided game."
+  },
+  "learn.start_label": {
+    "text": "Start {name}",
+    "note": "Learn to play screen: screen-reader name of a tutorial's Start button. name: the tutorial's name, e.g. Controls."
+  },
   "lobby.back": {
     "text": "Back",
     "note": "Button at the bottom of the Host, LAN, Online and game list screens: one screen back."
@@ -3497,7 +3521,7 @@
   },
   "menu.learn": {
     "text": "Learn to play",
-    "note": "Main menu: a greyed button for the tutorial, still to come."
+    "note": "Main menu, in the Play group: button that opens the Learn to play screen, the list of tutorials."
   },
   "menu.online": {
     "text": "Online",
@@ -3526,14 +3550,6 @@
   "menu.settings": {
     "text": "Settings",
     "note": "Main menu: button that opens the settings screen."
-  },
-  "menu.soon": {
-    "text": "Soon",
-    "note": "Main menu: small tag on a greyed button for a feature still to come."
-  },
-  "menu.soon_label": {
-    "text": "{name} (soon)",
-    "note": "Main menu: screen-reader name of a greyed button. name: the button's text, e.g. Records."
   },
   "menu.update": {
     "text": "Update",
@@ -6650,6 +6666,10 @@
     "text": "Turn {n} · {player} · {step}",
     "note": "Game table: the turn badge on the board. n: the turn number; player: whose turn; step: the step, e.g. Action."
   },
+  "tutorial.controls.welcome": {
+    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial.",
+    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules."
+  },
   "tutorial.exit": {
     "text": "Exit",
     "note": "Tutorial bubble over the table (ADR 043): leaves the tutorial game now and goes back to the main menu."
@@ -6764,11 +6784,27 @@
   },
   "welcome.continue": {
     "text": "Continue",
-    "note": "First start: button that saves the nickname and opens the main menu."
+    "note": "First start: button that saves the nickname and opens the main menu, or first the one-time tutorial offer."
   },
   "welcome.hint": {
     "text": "Choose the name other players will see.",
     "note": "First start: line under Welcome!"
+  },
+  "welcome.offer_hint": {
+    "text": "You know Four Souls at the table? A short guided game shows how to play it here. It is always under Play, Learn to play.",
+    "note": "First start, under the offer's title: what the tutorial is and where to find it later. Play and Learn to play are main menu buttons."
+  },
+  "welcome.offer_later": {
+    "text": "Not now",
+    "note": "First start, the offer: button that closes it for the main menu; it never comes again."
+  },
+  "welcome.offer_start": {
+    "text": "Start the tutorial",
+    "note": "First start, the offer: button that starts the controls tutorial now."
+  },
+  "welcome.offer_title": {
+    "text": "Learn the controls?",
+    "note": "First start, after the nickname: title of the one-time offer of the controls tutorial."
   },
   "welcome.title": {
     "text": "Welcome!",

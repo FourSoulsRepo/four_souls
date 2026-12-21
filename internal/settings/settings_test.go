@@ -301,6 +301,21 @@ func TestNoEndTurnAsk(t *testing.T) {
 	}
 }
 
+// The first start offers the tutorial once (ADR 043, Decision 6): a
+// fresh file has not offered it, and the answer is kept.
+func TestTutorialOffered(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if Load(path).TutorialOffered {
+		t.Fatal("a fresh start has not offered the tutorial yet")
+	}
+	if _, err := Save(path, Settings{TutorialOffered: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !Load(path).TutorialOffered {
+		t.Fatal("the answer was lost")
+	}
+}
+
 // The LAN screen keeps the last typed address, trimmed (15.97).
 func TestLanAddressSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")

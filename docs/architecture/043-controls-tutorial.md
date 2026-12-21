@@ -76,6 +76,8 @@ Use options 1, 5 and 8.
    7. A dedicated server never sets it.
    8. The game starts when the player takes seat 0; no lobby.
    9. The server stops when the player leaves the tutorial.
+   10. e2e only: `cmd/server -test_tutorials` sets `Config.Tutorials` (30.4).
+       1. As `-test_seeds`: a flag or ENV, never a config file key.
 2. Script on the server
    1. Package `internal/tutorial`: one Go file per tutorial.
    2. It gives the engine setup: characters, deck tops, dice.
@@ -110,6 +112,9 @@ Use options 1, 5 and 8.
    2. The first entry: "Controls: for players who know the rules".
    3. After the first-start nickname, the app offers it once.
    4. The answer is a setting; the offer never comes again.
+   5. The setting: `tutorial_offered` (30.4).
+   6. Exit, Finish and the game menu's Leave go to the main menu (30.4).
+      1. The tutorial server stops; nothing is left running.
 7. By hand at the table, and in the app
 
 | At the table | In the app |

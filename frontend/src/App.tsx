@@ -7,6 +7,7 @@ import { CardGallery } from './screens/CardGallery';
 import { GameScreen } from './screens/GameScreen';
 import { HostScreen } from './screens/HostScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { LearnScreen } from './screens/LearnScreen';
 import { MainMenu } from './screens/MainMenu';
 import { RecordsScreen } from './screens/RecordsScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -84,5 +85,7 @@ function Screen({ screen, onSplashDone }: { screen: ScreenName; onSplashDone: ()
       return <UpdateScreen />;
     case 'records':
       return <RecordsScreen />;
+    case 'learn':
+      return <LearnScreen />;
   }
 }

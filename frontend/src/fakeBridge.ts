@@ -45,7 +45,8 @@ const settingsKey = 'fake-settings';
 
 function loadSettings(): unknown {
   // ?anim=off starts with animations off; ?mat=basement starts on that
-  // mat; ?firstrun starts without a nickname, as on the first start;
+  // mat; ?firstrun starts without a nickname and with the tutorial not
+  // yet offered, as on the first start;
   // ?noendask ends the turn without asking (V-46); ?scale=150 starts at
   // that interface scale (ST-10).
   const params = new URLSearchParams(window.location.search);
@@ -67,6 +68,7 @@ function loadSettings(): unknown {
     language: import.meta.env.VITE_LOCALE ?? '',
     volume: 100,
     scale: Number(params.get('scale') ?? 100),
+    tutorial_offered: !params.has('firstrun'),
   };
   return JSON.parse(localStorage.getItem(settingsKey) ?? JSON.stringify(fresh));
 }
@@ -103,6 +105,7 @@ interface FakeSettings {
   language?: string;
   volume?: number;
   scale?: number;
+  tutorial_offered?: boolean;
 }
 
 function saveSettings(s: FakeSettings): Promise<unknown> {
@@ -327,6 +330,8 @@ const w = window as unknown as {
   fakeFullscreen: boolean;
   // fakeQuit lets tests see that the app was asked to close.
   fakeQuit: boolean;
+  // fakeTutorial is set while the tutorial server runs (ADR 043).
+  fakeTutorial?: boolean;
   // fakeLan is what the LAN search finds, when a test sets it.
   fakeLan?: unknown[];
   // fakeUpdate is what the update check gives (18.24): a status as Go's
@@ -659,9 +664,17 @@ w.go = {
       Start: () => Promise.resolve(hostInfo),
       Info: () => Promise.resolve(hostInfo),
       Stop: () => Promise.resolve(),
-      // No tutorial server without Go (ADR 043).
-      StartTutorial: () => Promise.reject(new Error('no tutorial server in the fake bridge')),
-      StopTutorial: () => Promise.resolve(),
+      // The tutorial server is the test server too: it runs with
+      // -test_tutorials (ADR 043, 30.4). fakeTutorial tells tests it
+      // was stopped.
+      StartTutorial: () => {
+        w.fakeTutorial = true;
+        return Promise.resolve({ running: true, address: `127.0.0.1:${String(hostPort)}` });
+      },
+      StopTutorial: () => {
+        w.fakeTutorial = false;
+        return Promise.resolve();
+      },
     },
   },
   updater: {

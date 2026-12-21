@@ -72,7 +72,8 @@ type Config struct {
 	WebPort int `json:"web_port"`
 	// Tutorials lets a create ask for a tutorial game (options.tutorial,
 	// ADR 043, Decision 1). Only the app's tutorial server sets it; a
-	// dedicated server never does.
+	// dedicated server never does, but for the e2e tests'
+	// -test_tutorials flag (30.4).
 	Tutorials bool `json:"-"`
 }
 

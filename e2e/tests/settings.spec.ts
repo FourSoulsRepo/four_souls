@@ -40,6 +40,8 @@ test('the first start asks for a nickname, once', async ({ page }) => {
   await shot(page, 'welcome');
   await page.getByLabel(tr('lobby.nickname')).fill('Ada');
   await page.getByRole('button', { name: tr('lobby.games.continue') }).click();
+  // Then the tutorial offer, once (30.4; learn.spec.ts).
+  await page.getByRole('button', { name: tr('welcome.offer_later') }).click();
   await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();

@@ -81,6 +81,9 @@ export interface Settings {
   volume: number;
   // scale is the interface scale in percent, 75 to 200 (ST-10).
   scale: number;
+  // tutorial_offered: the first start offered the controls tutorial
+  // (ADR 043, Decision 6); it never asks again.
+  tutorial_offered: boolean;
 }
 
 // RecentServer is a server joined lately; name is the one it gave in
@@ -114,6 +117,7 @@ function fromGo(s: {
   language?: string;
   volume?: number;
   scale?: number;
+  tutorial_offered?: boolean;
 }): Settings {
   return {
     nickname: s.nickname,
@@ -129,6 +133,7 @@ function fromGo(s: {
     language: s.language ?? '',
     volume: s.volume ?? 100,
     scale: s.scale ?? 100,
+    tutorial_offered: s.tutorial_offered ?? false,
   };
 }
 

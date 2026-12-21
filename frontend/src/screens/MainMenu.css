@@ -83,17 +83,6 @@
   rotate: -0.6deg;
 }
 
-/* A feature still to come (M-07). */
-.menu-buttons .soon {
-  margin-left: 0.625rem;
-  padding: 1px 0.4375rem 0;
-  border: 0.125rem solid var(--ink);
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  vertical-align: 0.125rem;
-  background: #f7de8f;
-}
-
 /* Rejoin (M-05): a gold button in the top corner, clear of the menu. */
 .menu-rejoin {
   position: absolute;

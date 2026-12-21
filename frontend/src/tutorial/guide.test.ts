@@ -3,6 +3,7 @@ import type { Seen } from './checks';
 import { stackHolds, turnAtLeast } from './checks';
 import { advance, current, ids, keyAllowed, next, problems, skip, start, type Step } from './guide';
 import { testGuide } from './testGuide';
+import { tutorials } from './tutorials';
 
 const text = () => 'text';
 
@@ -90,5 +91,8 @@ describe('guide runner', () => {
 
   it('every built-in list is sound', () => {
     expect(problems(testGuide)).toEqual([]);
+    for (const tut of tutorials) {
+      expect(problems(tut.steps), tut.id).toEqual([]);
+    }
   });
 });
