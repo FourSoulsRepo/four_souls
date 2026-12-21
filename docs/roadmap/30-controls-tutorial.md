@@ -231,6 +231,8 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    5. Controls outside the step are dimmed and refuse input (owner's answer 3).
    6. "Skip tutorial" and "Exit" on every step.
    7. A new layer in `layers.css`; row in `Layers.md`.
+   8. The `script` bot shows as "Bot 1 (Tutorial)", not "script" (30.2).
+      1. A level name in `botLevelName` (`frontend/src/lobby.ts`); English and Russian.
 3. Done when:
    1. Vitest: steps advance on the right store states only.
    2. e2e: a test script of three steps runs on the fake table.
