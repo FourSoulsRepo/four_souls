@@ -115,6 +115,8 @@ Use options 1, 5 and 8.
    5. The setting: `tutorial_offered` (30.4).
    6. Exit, Finish and the game menu's Leave go to the main menu (30.4).
       1. The tutorial server stops; nothing is left running.
+   7. Settings with no `tutorial_offered` get the offer on start (owner, 2026-12-21).
+      1. Also with a nickname, e.g. from an older app; then only the offer shows.
 7. By hand at the table, and in the app
 
 | At the table | In the app |

@@ -115,3 +115,15 @@ test('the first start offer starts the tutorial; it is not offered again (30.4)'
   await expect(menu(page)).toBeVisible();
   await expect(page.getByRole('heading', { name: tr('welcome.offer_title') })).toHaveCount(0);
 });
+
+test('a player with a nickname but no answer is offered it once (30.4, owner)', async ({ page }) => {
+  // Settings from before 30.4: a nickname, no tutorial_offered.
+  await page.goto(`${appURL()}&offer`);
+  await expect(page.getByRole('heading', { name: tr('welcome.offer_title') })).toBeVisible();
+  await expect(page.getByLabel(tr('lobby.nickname'))).toHaveCount(0);
+  await page.getByRole('button', { name: tr('welcome.offer_later') }).click();
+  await expect(menu(page)).toBeVisible();
+  await page.reload();
+  await expect(menu(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('welcome.offer_title') })).toHaveCount(0);
+});

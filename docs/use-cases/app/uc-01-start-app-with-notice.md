@@ -38,6 +38,7 @@
   * The menu, or the nickname screen on the first start.
   * Any mouse button counts: left, right or middle.
   * It opens once; the 5-second timer then does nothing.
+  * With no answer to the tutorial offer yet: that offer (UC-55).
 * **5b. A click on a link:** Only 4a; the notice stays.
 * **5c. A key held from before the notice showed:** Its repeats do not skip.
 

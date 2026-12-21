@@ -46,7 +46,8 @@ const settingsKey = 'fake-settings';
 function loadSettings(): unknown {
   // ?anim=off starts with animations off; ?mat=basement starts on that
   // mat; ?firstrun starts without a nickname and with the tutorial not
-  // yet offered, as on the first start;
+  // yet offered, as on the first start; ?offer keeps the nickname but
+  // has no answer to the offer yet, as after an older app;
   // ?noendask ends the turn without asking (V-46); ?scale=150 starts at
   // that interface scale (ST-10).
   const params = new URLSearchParams(window.location.search);
@@ -68,7 +69,7 @@ function loadSettings(): unknown {
     language: import.meta.env.VITE_LOCALE ?? '',
     volume: 100,
     scale: Number(params.get('scale') ?? 100),
-    tutorial_offered: !params.has('firstrun'),
+    tutorial_offered: !params.has('firstrun') && !params.has('offer'),
   };
   return JSON.parse(localStorage.getItem(settingsKey) ?? JSON.stringify(fresh));
 }

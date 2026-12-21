@@ -252,7 +252,7 @@ Learn to play in the main menu's Play group opens `LearnScreen` (screen `learn`,
 
 `startTutorial(id)` in the store runs the tutorial server (`startTutorialServer`, [Server](Server)), connects to it with no saved seat, sends `create` with `options.tutorial`, and starts the entry's step list; the server starts the game at once, so the table opens with the guide. `store.tutorial` holds the id while it runs: `keepSeat` saves no rejoin seat for it, and `quit` stops the tutorial server as well as the friends' one. Every way out goes through `quit`, back to the main menu: Exit, Finish on the last step (`guideNext` after the last step of a tutorial), the game menu's Leave (`leaveTable`), and a server notice that ends the game.
 
-On the first start, after the nickname, `WelcomeScreen` offers the controls tutorial once (ADR 043, Decision 6): "Start the tutorial" or "Not now". Either answer sets the setting `tutorial_offered` first (`tutorialOffered`), so the offer never comes again. A player whose nickname was set before (an older app) is never asked.
+On the first start, after the nickname, `WelcomeScreen` offers the controls tutorial once (ADR 043, Decision 6): "Start the tutorial" or "Not now". Either answer sets the setting `tutorial_offered` first (`tutorialOffered`), so the offer never comes again. Settings with a nickname but no `tutorial_offered` (an older app) start on the offer alone: `App` shows `welcome` while either is missing, and `WelcomeScreen` skips the nickname when one is set. The fake bridge's `?offer` starts that way.
 
 In e2e the fake `StartTutorial` points at the project's test server, which runs with `-test_tutorials`; `window.fakeTutorial` says whether the fake tutorial server runs (`e2e/tests/learn.spec.ts`).
 

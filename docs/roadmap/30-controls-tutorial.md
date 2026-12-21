@@ -291,13 +291,17 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    4. Step list `src/tutorial/controls.ts`: one welcome step until 30.5.
    5. First start: after the nickname, `WelcomeScreen` offers it once.
       1. "Start the tutorial" or "Not now"; either sets `tutorial_offered`.
-      2. Go `settings.TutorialOffered`; a player with an older nickname is never asked.
+      2. Go `settings.TutorialOffered`.
    6. e2e: `cmd/server -test_tutorials` (flag or ENV only), as `-test_seeds`.
       1. The fake `StartTutorial` points at the test server; `fakeTutorial` shows it runs.
       2. ADR 043 items 1.10 and 6.5–6.6 appended.
    7. Use case UC-55 "Play the controls tutorial", In progress until 30.8.
       1. UC-01 11b: Learn to play opens the list.
    8. Tests: Vitest store (leave stops the server, offer kept); `learn.spec.ts`.
+   9. Owner review (2026-12-21)
+      1. No `tutorial_offered` in the settings: the offer shows on start.
+      2. Also for a player with a nickname from an older app; no nickname asked then.
+      3. Finish ends the tutorial; the test flag; the offer as a view: kept.
 
 ### [ ] 30.5 Table tour and the start of the game
 

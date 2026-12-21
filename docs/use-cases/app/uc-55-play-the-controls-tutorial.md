@@ -26,6 +26,8 @@
   * "Start the tutorial" starts it, as from step 4.
   * "Not now" opens the main menu.
   * Either answer is kept in the settings; the offer never comes again.
+* **1b. A nickname but no answer yet (an older app):** The app starts with the offer.
+  * No nickname is asked; the offer's buttons work as in 1a.
 * **2a. The player clicks Back or presses Esc:** The main menu opens.
 * **4a. The tutorial server fails to start:** Its error shows under the list.
 * **7a. The player clicks Exit on any step:** As steps 8 and 9.

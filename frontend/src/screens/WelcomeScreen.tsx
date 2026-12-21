@@ -4,13 +4,14 @@ import { useApp } from '../store';
 import './screens.css';
 
 // WelcomeScreen asks for a nickname on the first start (ST-06), then
-// offers the controls tutorial once (ADR 043, Decision 6).
+// offers the controls tutorial once (ADR 043, Decision 6). A player with
+// a nickname but no answer yet (an older app) sees only the offer.
 export function WelcomeScreen() {
   const saveNickname = useApp((s) => s.saveNickname);
   const show = useApp((s) => s.show);
   const error = useApp((s) => s.error);
   const [nickname, setNickname] = useState('');
-  const [offer, setOffer] = useState(false);
+  const [offer, setOffer] = useState(() => useApp.getState().settings.nickname !== '');
   if (offer) {
     return <TutorialOffer />;
   }
