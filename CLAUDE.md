@@ -83,6 +83,10 @@
        5. Cross-set: `./cards`; rule topics: `.`; same test name.
        6. Draft from a Go test: `SITUATION_DUMP=.cache/situations go test …`.
        7. Details: `docs/wiki/Situation-payload.md`, `docs/wiki/Adding-a-card.md`.
+   30. Test and check targets log their wall time (`scripts/timed.sh`).
+       1. Totals: `.cache/timings/runs.tsv`; each e2e test: `e2e-tests.tsv`.
+       2. A new long target joins `TIMED_TARGETS`; its body is `_<target>`.
+       3. Details: `docs/wiki/Test-timings.md`.
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.

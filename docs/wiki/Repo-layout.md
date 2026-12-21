@@ -46,7 +46,7 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs the tools; versions.env holds their versions
+scripts/               setup.sh installs the tools; versions.env holds their versions; timed.sh logs run times; tag-packages.sh lists what a build tag changes
 ```
 
 ## Go modules
@@ -76,7 +76,7 @@ The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the
 |--------|--------------|
 | `make build` | `go build` in every module |
 | `make vet` | `go vet` in every module, plus embed mode |
-| `make test` | `go test` in every module, plus embed mode |
+| `make test` | one `go test` over every module, plus embed mode on the packages it changes; logs its time |
 | `make lint` | golangci-lint in every module, plus embed mode |
 | `make wasm` | builds the engine and the website for `js/wasm` |
 | `make site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |

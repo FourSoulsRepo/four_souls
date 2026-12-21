@@ -48,3 +48,4 @@
 * [Bots](Bots)
 * [Server](Server)
 * [Banned cards](Banned-cards)
+* [Test timings](Test-timings)

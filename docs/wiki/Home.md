@@ -54,3 +54,4 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Bots](Bots) — bot levels, their worlds, card values, server options, a new set's rule, and the arena that measures them.
 * [Server](Server) — how the lobby, game rooms and transport fit together.
 * [Banned cards](Banned-cards) — cards no game deals, and how to lift a ban.
+* [Test timings](Test-timings) — how long each test run took, kept for every run.

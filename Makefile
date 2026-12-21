@@ -43,8 +43,27 @@ LOCALE ?=
 # make i18n LOCALE=xx AREA=lobby: one area of the key names (ADR 021, 16).
 AREA ?=
 
+# Packages of every module, for one go test or go vet call: then the
+# packages of all modules share the CPUs, not one module at a time.
+PACKAGES := $(addsuffix /...,$(MODULES))
+
+# The embed pass of test and vet: only the packages that build other
+# files with -tags embed, or import one (scripts/tag-packages.sh); the
+# rest would run the same code twice. Go's test cache keys on the tags,
+# so it never skips them by itself.
+EMBED_PASS = pkgs=$$(scripts/tag-packages.sh embed "$(TAGS)" $(PACKAGES)) && if [ -n "$$pkgs" ]; then go $(1) -tags "$(TAGS) embed" $$pkgs; fi
+
+# The test, check and long targets log their wall time into
+# .cache/timings/runs.tsv (docs/wiki/Test-timings.md): target X times
+# its body, the hidden target _X.
+TIMED = @TAGS="$(TAGS)" E2E_WORKERS="$(E2E_WORKERS)" LOCALE="$(LOCALE)" SIMS="$(SIMS)" BOT_GAMES="$(BOT_GAMES)" scripts/timed.sh $@ $(MAKE) --no-print-directory _$@
+TIMED_TARGETS := test vet lint frontend e2e e2e-games screenshots sims bots bot-values
+
 .DEFAULT_GOAL := help
-.PHONY: help doctor update-deps test vet build wasm site lint i18n frontend e2e e2e-games screenshots internal server-archives fuzz fuzz-engine fuzz-focused fuzz-sets fuzz-new fuzz-challenge sims bots bot-values
+.PHONY: help doctor update-deps test vet build wasm site lint i18n frontend e2e e2e-games screenshots internal server-archives fuzz fuzz-engine fuzz-focused fuzz-sets fuzz-new fuzz-challenge sims bots bot-values $(addprefix _,$(TIMED_TARGETS))
+
+$(TIMED_TARGETS):
+	$(TIMED)
 
 help: ## Show this help
 	@echo "Usage: make <target> [VAR=value]"
@@ -69,10 +88,12 @@ update-deps: ## Update Go modules and npm packages to their latest versions
 	@echo "Check: WAILS_VERSION in scripts/versions.env must equal wails/v2 in go.mod."
 
 test: ## Run tests in every Go module, plus embed mode
-	@for m in $(MODULES); do (cd $$m && go test -tags "$(TAGS)" ./... && go test -tags "$(TAGS) embed" ./...) || exit 1; done
+_test:
+	@go test -tags "$(TAGS)" $(PACKAGES) && $(call EMBED_PASS,test)
 
 vet: ## Run go vet in every Go module, plus embed mode
-	@for m in $(MODULES); do (cd $$m && go vet -tags "$(TAGS)" ./... && go vet -tags "$(TAGS) embed" ./...) || exit 1; done
+_vet:
+	@go vet -tags "$(TAGS)" $(PACKAGES) && $(call EMBED_PASS,vet)
 
 build: ## Build every Go module
 	@for m in $(MODULES); do (cd $$m && go build -tags "$(TAGS)" ./...) || exit 1; done
@@ -114,6 +135,7 @@ site: ## Build the rules website into frontend/dist-site: site.wasm.gz (size che
 # Strict linters with security rules (PR-03); one config for every module.
 # shellcheck is optional: without it the shell scripts are skipped.
 lint: ## Run golangci-lint in every Go module, plus embed mode, make i18n, shellcheck
+_lint:
 	@for m in $(MODULES); do (cd $$m && $(GOLANGCI) run --config $(ROOT)/.golangci.yml --build-tags "$(TAGS)" ./... && $(GOLANGCI) run --config $(ROOT)/.golangci.yml --build-tags "$(TAGS) embed" ./...) || exit 1; done
 	@$(MAKE) --no-print-directory i18n LOCALE= AREA=
 	@if command -v shellcheck > /dev/null; then shellcheck -x scripts/*.sh release/*.sh; else echo "shellcheck not found: shell scripts not checked (make doctor)"; fi
@@ -128,6 +150,7 @@ i18n: ## Check translations; LOCALE=xx: that language in full (AREA=lobby)
 
 # Frontend checks for every commit (ADR 008).
 frontend: ## Typecheck, lint and unit-test the frontend
+_frontend:
 	@cd frontend && npm run typecheck && npm run lint && npm test
 
 # Playwright lives in e2e/, so frontend installs never download Chromium.
@@ -135,13 +158,16 @@ frontend: ## Typecheck, lint and unit-test the frontend
 E2E := cd e2e && npm install --no-audit --no-fund && npx playwright install chromium webkit &&
 
 # make site first: site.spec.ts tests the built rules website (12.2).
-e2e: site ## Run end-to-end UI tests (Playwright), the rules website too
+e2e: ## Run end-to-end UI tests (Playwright), the rules website too
+_e2e: site
 	@$(E2E) npx playwright test --workers $(E2E_WORKERS)
 
 e2e-games: ## Play whole random games with every set through the UI (slow)
+_e2e-games:
 	@$(E2E) FULL_GAMES=1 npx playwright test games --project chromium --workers 1
 
-screenshots: site ## Run e2e and save UI screenshots into .cache/screenshots (LOCALE=qps)
+screenshots: ## Run e2e and save UI screenshots into .cache/screenshots (LOCALE=qps)
+_screenshots: site
 	@$(E2E) LOCALE=$(LOCALE) SCREENSHOTS=1 npx playwright test --project chromium --workers $(E2E_WORKERS)
 
 # Internal play-test build (7.12): card images embedded, the version
@@ -183,6 +209,7 @@ fuzz-challenge: ## Fuzz a test challenge with a final boss and minions, Krampus 
 	@cd pkg/rules_engine && go test -run '^$$' -fuzz=FuzzChallengeSets -fuzztime=$(FUZZTIME) -fuzzminimizetime=$(MINIMIZE) ./cards/
 
 sims: ## Play SIMS whole random games with the real sets, then the challenges; then the bot memory's long run
+_sims:
 	@cd pkg/rules_engine && FOUR_SOULS_SIMS=$(SIMS) go test -count=1 -timeout 60m -run '^TestSimulations$$' -v ./cards/
 	@FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run '^TestMemoryStress$$' -v ./internal/world
 
@@ -193,6 +220,7 @@ sims: ## Play SIMS whole random games with the real sets, then the challenges; t
 # 8.6), too long for go test's timeout; and TestBotsGame's twenty games
 # of a player and bots on the server (23.8). Local.
 bots: ## Play whole games between bot levels and print wins (BOT_GAMES, BOT_TEAMS); then the loop replays
+_bots:
 	@go run ./cmd/bot_arena -games $(BOT_GAMES) $(if $(BOT_TEAMS),-teams $(BOT_TEAMS))
 	@FOUR_SOULS_ARENA_GAMES=1 go test -count=1 -timeout 60m -run '^TestStandardNoLoop$$' -v ./internal/arena
 	@FOUR_SOULS_BOT_GAMES=1 go test -count=1 -timeout 60m -run '^TestBotsGame$$' ./internal/server
@@ -203,4 +231,5 @@ bots: ## Play whole games between bot levels and print wins (BOT_GAMES, BOT_TEAM
 # make bots. Local; a full run takes at most half an hour (11 minutes on
 # 12 cores, 2026-11-17).
 bot-values: ## Measure the bots' card values into internal/bot/values.json (BOT_VALUES)
+_bot-values:
 	@go run ./cmd/bot_values $(BOT_VALUES)

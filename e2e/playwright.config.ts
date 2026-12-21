@@ -17,7 +17,8 @@ export default defineConfig({
   // Five since its flaky tests were fixed (19.38 sweep, 19.14 – 19.51);
   // E2E_WORKERS in the Makefile overrides it.
   workers: 5,
-  reporter: 'list',
+  // timing-reporter.ts logs each test's time (docs/wiki/Test-timings.md).
+  reporter: [['list'], ['./timing-reporter.ts']],
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     // Same size as the window in main.go.

@@ -71,7 +71,7 @@ cd pkg/rules_engine
 FOUR_SOULS_SIMS=3000 go test -count=1 -timeout 30m -run TestSimulations ./cards/
 ```
 
-3000 games take a few minutes.
+3000 games take a few minutes. The games are independent, so they play in parallel lanes, one per CPU (`TestSimulations/lanes/N`), each with its own load check. A game's moves come from its seed alone, so the summary lines are the same as when they played one after another. A failure names its seed.
 
 `make sims` then runs `TestMemoryStress` (in `internal/world`): the bot memory's check of `TestMemoryIsTrue` (ADR 033, Decision 19.18) on 800 simulated games of every set and challenge, up to 2000 steps each; every seat's memory is checked against the real game at every step. Plain `go test` plays 100 games of 500 steps; the long run needs `FOUR_SOULS_MEMORY_STRESS` set and never runs with `-short`:
 
