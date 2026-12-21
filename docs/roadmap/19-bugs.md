@@ -42,7 +42,7 @@ This step never closes; new reports are appended.
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275 | 51 |
-| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220 | 36 |
+| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.278 | 37 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
@@ -9066,3 +9066,18 @@ Totals by system (265 items):
    4. The same spec passed in the `make e2e` gate just before.
    5. Evidence: `.cache/e2e-evidence/shots/` (not in git).
 3. Cause: not found yet.
+
+### [ ] 19.278 e2e: no must-attack mark on one page in a full run
+
+1. Goal: `duties.spec.ts:109` passes in a full run.
+2. Report (agent, ADR 044 probe, 2026-12-21)
+   1. Full run on the production bundle, Chromium, 5 workers.
+   2. 759 passed, 1 failed: `duties.spec.ts:109`.
+   3. `must-attack` never showed on the monster within 5 s.
+   4. The card still had the `blank` class: drawn without its face.
+   5. The same test alone, 5 repeats: 5 passed.
+   6. Evidence: `.cache/e2e-evidence/bundle-probe/` (not in git).
+3. Cause: not found yet.
+4. Tasks:
+   1. Check which page missed the mark: the active one or the other.
+   2. Check whether the feed reached a page before its table was drawn.
