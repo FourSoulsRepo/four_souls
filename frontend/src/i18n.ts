@@ -19,13 +19,13 @@ for (const [path, table] of Object.entries(files)) {
     locales.set(lang, localeOf(table));
   }
 }
-// The test language exists in development builds only (ADR 021, 12).
-if (import.meta.env.DEV) {
+// The test language exists with the test hooks only (ADR 021, 12; ADR 044).
+if (__TEST_HOOKS__) {
   locales.set(testLanguage, pseudoLocale(english));
 }
 
 const fileLanguages = [...locales.keys()].filter((l) => l !== testLanguage);
-let list = languageList(fileLanguages, [], import.meta.env.DEV);
+let list = languageList(fileLanguages, [], __TEST_HOOKS__);
 
 // languages are the choices in Settings, English first: the language
 // files, then the card languages once the cards load (16.10).
@@ -56,7 +56,7 @@ export function setLanguage(setting: string): void {
 // saved setting may name one, so it is resolved again. It gives the new
 // list for Settings.
 export function setCardLanguages(langs: readonly string[]): readonly string[] {
-  list = languageList(fileLanguages, langs, import.meta.env.DEV);
+  list = languageList(fileLanguages, langs, __TEST_HOOKS__);
   current = shownLanguage(saved);
   return list;
 }
@@ -72,7 +72,7 @@ export function say(m: Msg | undefined, names: { card: (ref: string) => string; 
   if (!m?.key) {
     return '';
   }
-  if (import.meta.env.DEV && !english.has(m.key)) {
+  if (__TEST_HOOKS__ && !english.has(m.key)) {
     console.warn(`no English line for ${m.key}`);
   }
   return translate(locales, current, m.key, msgValues(m, names));
@@ -81,7 +81,7 @@ export function say(m: Msg | undefined, names: { card: (ref: string) => string; 
 // t gives a line in the chosen language, then English, then the key.
 // Pass the key as a string literal, so checks can find it.
 export function t(key: Key, values?: Values): string {
-  if (import.meta.env.DEV && !english.has(key)) {
+  if (__TEST_HOOKS__ && !english.has(key)) {
     console.warn(`no English line for ${key}`);
   }
   return translate(locales, current, key, values);

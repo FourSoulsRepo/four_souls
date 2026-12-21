@@ -1,6 +1,6 @@
 # 44. e2e on a production build
 
-* **Status:** Proposed
+* **Status:** Accepted
 * **Date:** 2026-12-21
 * **Authors:** @HardDie
 
@@ -60,15 +60,19 @@
 Use option 1.
 
 1. A Vite mode `e2e` builds the app into `frontend/dist-e2e/`.
-   1. `vite build --mode e2e`; under a second.
+   1. `vite build --mode e2e`; about a second.
    2. `dist-e2e/` is git-ignored.
-2. One flag guards every test hook: development or mode `e2e`.
-   1. It lives in one module; `main.tsx`, `Splash.tsx`, `i18n.ts` use it.
-   2. The default build (Wails, `npm run build`) drops the hooks as now.
-   3. A check fails if `frontend/dist/` holds `fakeBridge`.
-3. `make e2e` and `make screenshots` build it, then test it.
-   1. Playwright serves it with `vite preview` on the same port.
-   2. `LOCALE` becomes a build input (`VITE_LOCALE`), not a server one.
+2. One flag guards every test hook: `__TEST_HOOKS__`.
+   1. A Vite `define` in `vite.config.ts`: on for serve and mode `e2e`.
+   2. Declared in `src/vite-env.d.ts`; `main.tsx`, `Splash.tsx`, `i18n.ts` use it.
+   3. A `define` is replaced as text, so the default build drops the code.
+   4. A module constant is not: the bundler kept `fakeBridge` (tried).
+   5. The `no-test-hooks` Vite plugin fails a default build that keeps any.
+   6. It runs in `wails build` and CI's `npm run build`.
+3. Playwright builds it at each start, then serves it.
+   1. `vite build --mode e2e && vite preview --mode e2e`, same port.
+   2. A bare `npx playwright test` never tests a stale bundle.
+   3. `LOCALE` becomes a build input (`VITE_LOCALE`), not a server one.
 4. The bundle is not minified and has source maps.
    1. Failure traces keep file names and lines.
 5. `E2E_DEV=1` runs the tests on the dev server as before.
@@ -88,8 +92,7 @@ Use option 1.
 1. React's development checks no longer run in the gate.
    1. Double renders of `StrictMode` find impure renders and effects.
    2. Vitest, `wails dev` and `E2E_DEV=1` still run them.
-2. A frontend change needs a new build before a single test.
-   1. `make e2e` builds it; a bare `npx playwright test` must too.
+2. Each start builds the bundle first: about a second.
 3. Test hooks are now in two modes; the flag must stay in one place.
 
 ### Neutral

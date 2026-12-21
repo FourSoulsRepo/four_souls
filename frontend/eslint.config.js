@@ -41,7 +41,7 @@ const hardText = [
 export default defineConfig(
   {
     // Generated Wails bindings and build output are not linted.
-    ignores: ['dist/', 'dist-site/', 'wailsjs/'],
+    ignores: ['dist/', 'dist-site/', 'dist-e2e/', 'wailsjs/'],
   },
   {
     files: ['src/**/*.{ts,tsx}'],

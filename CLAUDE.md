@@ -87,6 +87,9 @@
        1. Totals: `.cache/timings/runs.tsv`; each e2e test: `e2e-tests.tsv`.
        2. A new long target joins `TIMED_TARGETS`; its body is `_<target>`.
        3. Details: `docs/wiki/Test-timings.md`.
+   31. e2e runs on a production build with test hooks (ADR 044).
+       1. `E2E_DEV=1 make e2e`: on the dev server instead, to debug.
+       2. Test hooks use `__TEST_HOOKS__` only, never `import.meta.env.DEV`.
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.

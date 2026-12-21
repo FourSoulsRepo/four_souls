@@ -16,10 +16,43 @@ const site = {
   },
 }
 
+// The e2e build (ADR 044): vite build --mode e2e. The test hooks stay in
+// (__TEST_HOOKS__, src/vite-env.d.ts); the bundle is not minified and has
+// source maps, so a failure names files and lines. make e2e serves it
+// with vite preview --mode e2e.
+const e2e = {
+  build: {
+    outDir: 'dist-e2e',
+    minify: false,
+    sourcemap: true,
+  },
+}
+
+// noTestHooks fails the default build (Wails, npm run build) when test
+// hook code is left in its bundle (ADR 044): the fake bindings, or the
+// store handed to tests on window.
+function noTestHooks() {
+  return {
+    name: 'no-test-hooks',
+    apply: (_, env) => env.command === 'build' && env.mode === 'production',
+    generateBundle(_, bundle) {
+      for (const file of Object.values(bundle)) {
+        const code = file.type === 'chunk' ? file.code : ''
+        if (file.fileName.includes('fakeBridge') || code.includes('fourSouls')) {
+          this.error(`test hooks left in the build: ${file.fileName} (ADR 044)`)
+        }
+      }
+    },
+  }
+}
+
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+export default defineConfig(({ command, mode }) => ({
+  plugins: [react(), noTestHooks()],
+  // Replaced as text at build time, so the default build keeps no hook code.
+  define: { __TEST_HOOKS__: JSON.stringify(command === 'serve' || mode === 'e2e') },
   ...(mode === 'site' ? site : {}),
+  ...(mode === 'e2e' ? e2e : {}),
   server: {
     // e2e runs (playwright.config.ts) watch no files: a Wails build or an
     // edit elsewhere would reload every test page and drop its game (19.12).

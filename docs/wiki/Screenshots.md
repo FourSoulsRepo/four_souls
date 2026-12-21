@@ -12,8 +12,8 @@ The pictures on the wiki pages are copies in `docs/wiki/images/`, with the same 
 
 Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests](Frontend-tests)): `make screenshots` runs `make e2e` with `SCREENSHOTS=1`, and each test calls `shot(page, name)` where a screen is worth a picture.
 
-1. Vite serves the frontend with `?fake`.
-2. That flag loads `frontend/src/fakeBridge.ts`, which installs fake Wails bindings, so no Go process or real window is needed. The fixture is loaded only by the Vite dev server; release builds never contain it.
+1. Vite serves the e2e build of the frontend with `?fake` (ADR 044).
+2. That flag loads `frontend/src/fakeBridge.ts`, which installs fake Wails bindings, so no Go process or real window is needed. Only the dev server and the e2e build have the fixture; release builds never contain it.
 3. Playwright (headless Chromium, 1024×768 like the app window) opens the page.
 
 Playwright lives in `e2e/`, not in `frontend/`, so normal frontend installs and release builds never download Chromium.

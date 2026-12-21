@@ -1,5 +1,12 @@
 /// <reference types="vite/client" />
 
+// __TEST_HOOKS__ guards every test hook (ADR 044): ?fake, ?nosplash,
+// ?screen=cards, the store on window, the test language and the
+// missing-key warnings. vite.config.ts sets it: on for the dev server,
+// Vitest and the e2e build, off for the default build, which then
+// drops the hook code.
+declare const __TEST_HOOKS__: boolean;
+
 interface ImportMetaEnv {
   // VITE_LOCALE is the language fake settings start in (make screenshots LOCALE=qps).
   readonly VITE_LOCALE?: string;

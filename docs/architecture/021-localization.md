@@ -176,7 +176,7 @@ Use options 5, 7, 11, 12 and 14.
     2. `Join` becomes `[!! Ĵôîñ ~~ !!]`: accented, about 30% longer.
     3. Placeholders stay as they are.
     4. Plural rules as in English.
-    5. Shown only in development builds.
+    5. Shown only with the test hooks (ADR 044).
     6. Plain English on screen in `qps` means a missed string.
 13. Cards
     1. Names and texts stay in card_db: `text.<lang>`.

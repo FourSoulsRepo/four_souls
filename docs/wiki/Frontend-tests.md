@@ -48,9 +48,9 @@ Scope: the update message only. Lobby, setup and rollback request messages are n
 
 ## UI tests
 
-Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBridge.ts`). It fakes each bound struct where Wails puts it, `window.go.<package>.<Struct>`, e.g. `window.go.assets.Assets` (ADR 030). The fake keeps settings in `localStorage`, so a page reload acts like an app restart.
+Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBridge.ts`). The tests run on the e2e build (ADR 044): `vite build --mode e2e` into `frontend/dist-e2e/`, production React with the test hooks kept, served by `vite preview`. Playwright builds it fresh at each start, so a run never tests a stale bundle. It is not minified and has source maps, so a failure names files and lines. A full run takes about a third less than on the dev server. `E2E_DEV=1 make e2e` (or `E2E_DEV=1 npx playwright test …`) runs on the dev server instead, for debugging or React's development checks, which the e2e build skips (`StrictMode`'s double renders among them). It fakes each bound struct where Wails puts it, `window.go.<package>.<Struct>`, e.g. `window.go.assets.Assets` (ADR 030). The fake keeps settings in `localStorage`, so a page reload acts like an app restart.
 
-URL flags, dev server only:
+URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HOOKS__`, set in `vite.config.ts`). The default build drops their code, and its `no-test-hooks` Vite plugin fails the build if any is left:
 
 * `?fake` — fake Wails bindings.
 * `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01), and any key or mouse button skips it (19.251); `shell.spec.ts` checks both.

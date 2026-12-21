@@ -45,4 +45,4 @@
 | [041](041-giving-cents.md) | Giving ¢ | Accepted |
 | [042](042-trigger-targets-on-the-stack.md) | Trigger targets chosen on the stack | Proposed |
 | [043](043-controls-tutorial.md) | Controls tutorial | Accepted |
-| [044](044-e2e-on-a-production-build.md) | e2e on a production build | Proposed |
+| [044](044-e2e-on-a-production-build.md) | e2e on a production build | Accepted |
