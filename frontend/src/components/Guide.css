@@ -1,0 +1,73 @@
+/* The tutorial guide (ADR 043, Decision 5): a dim over the table with
+   the step's elements cut out, a ring on the target, and the text
+   bubble. Layer tutorial (Layers.md): over the table and its windows,
+   under a dragged card, the overlays, the zoom and the effects. */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tutorial);
+  pointer-events: none;
+}
+
+.tutorial-shade,
+.tutorial-catch {
+  position: absolute;
+  inset: 0;
+}
+
+.tutorial-shade {
+  background: rgb(0 0 0 / 70%);
+}
+
+/* It takes every pointer event outside the holes: the table under it
+   gets no click, no hover and no drag. */
+.tutorial-catch {
+  pointer-events: auto;
+}
+
+.tutorial-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0.1875rem solid #f7de8f;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0.75rem rgb(247 222 143 / 60%);
+}
+
+.tutorial-bubble {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  pointer-events: auto;
+  /* The ink frame of the menu panels (15.40), as .overlay-box. */
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
+  color: #f2f2f2;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(247 222 143 / 8%), transparent 60%),
+    rgb(20 28 40 / 97%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+}
+
+.tutorial-count {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #c9bfa6;
+}
+
+.tutorial-text {
+  margin: 0.25rem 0 0.625rem;
+  line-height: 1.35;
+}
+
+.tutorial-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.tutorial-next {
+  order: 1;
+}

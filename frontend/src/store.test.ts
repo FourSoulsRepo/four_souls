@@ -648,3 +648,53 @@ describe('replay (10.2, ADR 031)', () => {
     expect(useApp.getState().cards.has('zz_future')).toBe(false);
   });
 });
+
+// The guide over the table (ADR 043, Decision 5): an action step ends
+// when the update on screen shows its result, and only then (30.3).
+describe('tutorial guide', () => {
+  const view = (turn: number): GameView => ({
+    players: [],
+    shop: null,
+    monsters: null,
+    deck_sizes: [1, 1, 1, 0],
+    discards: [null, null, null, null],
+    discard_sizes: [0, 0, 0, 0],
+    stack: null,
+    turn: { active: 0, number: turn, step: 4, loot_plays: 0, attacks: 0, purchases: 0 },
+    waiting: { kind: 1, player: 0 },
+  });
+  const game = (step: number, turn: number): Update => ({ step, events: null, view: view(turn), allowed: [{ player: 0, kind: 1 }], seats: null });
+
+  it('moves on from an action step on the right state only', async () => {
+    const { testGuide } = await import('./tutorial/testGuide');
+    useApp.setState({ game: game(1, 1) });
+    useApp.getState().startGuide(testGuide);
+    expect(useApp.getState().guide?.index).toBe(0);
+    // A text step: a new turn does not move it; Next does.
+    useApp.setState({ game: game(2, 2) });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ game: game(3, 1) });
+    useApp.getState().guideNext();
+    expect(useApp.getState().guide?.index).toBe(1);
+    // The End turn step: Next does nothing, another update in turn 1
+    // neither; turn 2 on screen ends it.
+    useApp.getState().guideNext();
+    useApp.setState({ game: game(4, 1) });
+    expect(useApp.getState().guide?.index).toBe(1);
+    useApp.setState({ game: game(5, 2) });
+    expect(useApp.getState().guide?.index).toBe(2);
+    // The last step: Finish ends the guide.
+    useApp.getState().guideNext();
+    expect(useApp.getState().guide).toBeNull();
+  });
+
+  it('Skip goes to the last step; Exit ends the guide and leaves', async () => {
+    const { testGuide } = await import('./tutorial/testGuide');
+    useApp.setState({ game: game(1, 1), screen: 'game' });
+    useApp.getState().startGuide(testGuide);
+    useApp.getState().guideSkip();
+    expect(useApp.getState().guide?.index).toBe(2);
+    await useApp.getState().guideExit();
+    expect(useApp.getState()).toMatchObject({ guide: null, screen: 'menu', game: null });
+  });
+});

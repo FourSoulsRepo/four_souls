@@ -362,6 +362,11 @@ describe('bots at the table (ADR 033)', () => {
     expect(botLevelName('ultra')).toBe('ultra');
   });
 
+  // The tutorial's opponent is named by its use, not its ID (30.3).
+  it('names the script bot Tutorial', () => {
+    expect(seatName({ ...bot, bot: 'script', bot_n: 1 })).toBe('Bot 1 (Tutorial)');
+  });
+
   it('never shows a bot as away, though it has no connection', () => {
     expect(isAway(bot)).toBe(false);
     expect(isAway({ ...ann, connected: false })).toBe(true);

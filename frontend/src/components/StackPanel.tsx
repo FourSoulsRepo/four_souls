@@ -50,7 +50,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
   };
   useKey(' ', press);
   return (
-    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack">
+    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack" data-tour="stack">
       <header>
         <h2>{t('stack.title')}</h2>
         <LastRollDie names={names} />
@@ -58,6 +58,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
           <button
             type="button"
             className={`stack-pass${lit && answer ? ' answer' : ''}`}
+            data-tour="pass"
             title={t('stack.pass_tip')}
             disabled={!lit}
             onClick={press}

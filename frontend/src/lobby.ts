@@ -146,6 +146,9 @@ export function botLevelName(level: string): string {
       return t('bot.level.standard');
     case 'hard':
       return t('bot.level.hard');
+    // The tutorial's opponent (ADR 043, Decision 4): "Bot 1 (Tutorial)".
+    case 'script':
+      return t('bot.level.script');
     default:
       return level;
   }

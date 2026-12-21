@@ -66,6 +66,7 @@ export function GameMenu({ host }: { host: boolean }) {
         ref={buttonRef}
         type="button"
         className="game-menu-button"
+        data-tour="game-menu"
         onClick={() => {
           setOpen(true);
         }}

@@ -22,7 +22,8 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('fake
   const { setLostDialogAfter } = await import('./reconnect');
   const { liveSounds, loadSounds, playSound } = await import('./sounds');
   const sounds = { load: loadSounds, play: playSound, live: liveSounds };
-  (window as unknown as { fourSouls: unknown }).fourSouls = { store: useApp, drop: dropConnection, clashes, lostDialogAfter: setLostDialogAfter, sounds };
+  const { testGuide } = await import('./tutorial/testGuide');
+  (window as unknown as { fourSouls: unknown }).fourSouls = { store: useApp, drop: dropConnection, clashes, lostDialogAfter: setLostDialogAfter, sounds, testGuide };
 }
 
 const container = document.getElementById('root');

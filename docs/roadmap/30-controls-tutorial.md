@@ -220,7 +220,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    9. `bindings/host`: `StartTutorial`, `StopTutorial`; bridge `startTutorialServer`.
    10. Tests: `internal/tutorial` plays the script; server and host tests.
 
-### [ ] 30.3 Guide on the table
+### [x] 30.3 Guide on the table
 
 1. Goal: the client shows tutorial steps over the real table.
 2. Tasks:
@@ -236,6 +236,27 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 3. Done when:
    1. Vitest: steps advance on the right store states only.
    2. e2e: a test script of three steps runs on the fake table.
+4. Result (2026-12-21)
+   1. `frontend/src/tutorial/`: `guide.ts` (step format, runner), `checks.ts`, `spotlight.ts`.
+      1. A step: `id`, `text`, `target`, `also`, `keys`, `done`.
+      2. `done` is a store check, as the e2e waits; none: "Next".
+      3. A list ends with a text step (`problems`).
+   2. Store: `guide`, `startGuide`, `guideNext`, `guideSkip`, `guideExit`.
+      1. Every new state on screen checks the step.
+   3. `components/Guide.tsx`: dim, ring, bubble; layer `tutorial` (75).
+      1. Above the throw, menus and choices; under a dragged card and the overlays.
+   4. Input
+      1. A transparent catch layer takes the pointer outside the holes.
+      2. Holes are a `clip-path`; a text step's hole takes no input.
+      3. `setKeyGate` plus a capturing listener: only the step's keys.
+   5. "Skip tutorial" goes to the last step; "Exit" leaves for the menu.
+   6. `data-tour` ids: wiki `Client.md`, "Tour ids".
+   7. The `script` bot: "Bot 1 (Tutorial)" (`bot.level.script`).
+   8. Tests: Vitest for the runner, checks, spotlight and store.
+      1. e2e `tutorial.spec.ts`: the dev-only `testGuide` on a real game.
+      2. `layers.spec.ts`: the throw under the dim; zoom and End turn question above.
+   9. Found: an end-of-turn trigger asks the player for a Pass.
+      1. So an End turn step lists `pass` in `also` and Space in `keys`.
 
 ### [ ] 30.4 Main menu entry
 

@@ -90,6 +90,9 @@ interface Props {
   label?: string;
   // hint says what a click on the card does; it shows as its title.
   hint?: string;
+  // tour is the card's data-tour id for the tutorial (ADR 043); a card
+  // on the table is card-<ref> without it.
+  tour?: string;
   onClick?: () => void;
 }
 
@@ -118,6 +121,7 @@ export function Card({
   cost,
   label,
   hint,
+  tour,
   onClick,
 }: Props) {
   const scale = useApp(viewScale);
@@ -223,6 +227,7 @@ export function Card({
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.25 * scale }}
       data-zone={objectId === undefined ? undefined : `obj-${String(objectId)}`}
+      data-tour={tour ?? (objectId === undefined ? undefined : `card-${cardRef}`)}
       data-player={player}
       className={`card size-${size} kind-${kindOf(card.type)}${landscape(card.type) ? ' landscape' : ''}${image ? '' : ' blank'}${counted > 0 ? ' has-counters' : ''}${badges && copies.length > 0 ? ' has-copy' : ''}${spent ? ' spent' : ''}${fight ? ' fight' : ''}${must ? ' must-attack' : ''}${highlight ? ` hl-${highlight}` : ''}${flip.turn ? ` flip-${flip.turn}` : ''}`}
       style={flip.turn ? { animationDuration: `${String((FLIP_MS * scale) / 2)}ms` } : undefined}

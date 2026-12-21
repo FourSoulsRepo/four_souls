@@ -4,6 +4,7 @@
   "ask.decline": "отказаться",
   "banner.gift_other": "Отвечает на предложение {player}: {n}¢",
   "banner.gift_yours": "Отвечает на ваше предложение {n}¢",
+  "bot.level.script": "Обучение",
   "challenge.difficulty.hard": "Сложная",
   "challenge.difficulty.normal": "Обычная",
   "challenge.difficulty.ultra": "Очень сложная",
@@ -169,5 +170,11 @@
   "settings.volume": "Громкость звука",
   "table.team_a": "Команда А",
   "table.team_b": "Команда Б",
-  "table.team_mate": "{team} · напарник"
+  "table.team_mate": "{team} · напарник",
+  "tutorial.exit": "Выйти",
+  "tutorial.finish": "Готово",
+  "tutorial.label": "Обучение",
+  "tutorial.next": "Далее",
+  "tutorial.skip": "Пропустить обучение",
+  "tutorial.step": "Шаг {step} из {total}"
 }

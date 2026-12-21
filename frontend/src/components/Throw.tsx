@@ -47,7 +47,7 @@ export function Throw({ waiting, you, names, action, disabled }: Props) {
   if (lit) {
     return (
       <div className="throw" role="region" aria-label={t('throw.label')}>
-        <button type="button" className="throw-button" title={t('throw.tip')} onClick={press}>
+        <button type="button" className="throw-button" title={t('throw.tip')} onClick={press} data-tour="throw">
           <Die value={handFace} image={image} label={t('throw.your_dice')} hidden />
           <span className="throw-word">{t('throw.button')}</span>
         </button>
@@ -58,7 +58,7 @@ export function Throw({ waiting, you, names, action, disabled }: Props) {
   const player = names.player(waiting.player);
   return (
     <div className="throw" role="region" aria-label={t('throw.label')}>
-      <div className="throw-shake">
+      <div className="throw-shake" data-tour="throw">
         <Die value={handFace} image={image} label={mine ? t('throw.your_dice') : t('throw.dice_of', { player })} hidden />
       </div>
       <div className="throw-label" style={{ color: playerColor(waiting.player) }}>

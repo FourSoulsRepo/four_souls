@@ -728,6 +728,10 @@
     "text": "Hard",
     "note": "A bot's level, on the table screen and after a bot's name (ADR 033): the stronger bot, which thinks ahead."
   },
+  "bot.level.script": {
+    "text": "Tutorial",
+    "note": "A bot's level, after a bot's name (ADR 033, ADR 043): the opponent of a tutorial game, which only makes the tutorial's moves. The seat shows as \"Bot 1 (Tutorial)\"."
+  },
   "bot.level.standard": {
     "text": "Standard",
     "note": "A bot's level, on the table screen and after a bot's name (ADR 033): the plain bot."
@@ -6645,6 +6649,30 @@
   "turn_badge.turn": {
     "text": "Turn {n} · {player} · {step}",
     "note": "Game table: the turn badge on the board. n: the turn number; player: whose turn; step: the step, e.g. Action."
+  },
+  "tutorial.exit": {
+    "text": "Exit",
+    "note": "Tutorial bubble over the table (ADR 043): leaves the tutorial game now and goes back to the main menu."
+  },
+  "tutorial.finish": {
+    "text": "Finish",
+    "note": "Tutorial bubble, on the last step only: ends the tutorial."
+  },
+  "tutorial.label": {
+    "text": "Tutorial",
+    "note": "Tutorial bubble over the table: screen-reader name of the bubble with the step's text and buttons."
+  },
+  "tutorial.next": {
+    "text": "Next",
+    "note": "Tutorial bubble, on a step with text only: shows the next step."
+  },
+  "tutorial.skip": {
+    "text": "Skip tutorial",
+    "note": "Tutorial bubble, on every step but the last: jumps to the last step, which says where to find the tutorial again."
+  },
+  "tutorial.step": {
+    "text": "Step {step} of {total}",
+    "note": "Tutorial bubble, above its text. step: this step's number, from 1; total: how many steps the tutorial has."
   },
   "update.back": {
     "text": "Back",

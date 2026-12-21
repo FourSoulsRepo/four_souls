@@ -4950,6 +4950,7 @@ Totals by system (265 items):
       1. Record `g141_Ivo_Jun`: Jacob & Esau and Bethany; before the save, a dealt Laser Eye's trigger damaged a player.
       2. After the save, Blood Donation resolved and paid its cents; the test never went on.
       3. Evidence: `.cache/e2e-evidence/19.160-specs/` (not in git); not rerun.
+   9. Again in the 30.3 gate (2026-12-21, full `make e2e`, WebKit): see 19.276.
 3. Cause: not found yet.
    1. `giveRoom` swaps the character, not the eternal or other cards.
    2. Something dealt took Isaac below 2 HP before the room.
@@ -9035,3 +9036,33 @@ Totals by system (265 items):
    3. `make lint`: exit 0.
    4. `make frontend`: exit 0.
    5. `make e2e`: 750 passed, 26 skipped (exit 0).
+
+### [ ] 19.276 e2e: a card's action menu never opens under a full WebKit run
+
+1. Goal: a click on an own card opens its menu in a full `make e2e`.
+2. Report (30.3 gates, 2026-12-21)
+   1. Run 1: `rooms.spec.ts:72`, WebKit, 120 s timeout.
+      1. It waited for `getByRole('menu')` after the Blood Donation click.
+      2. Evidence: `.cache/e2e-evidence/gate2/` (not in git).
+   2. Run 2: `hidden-effects.spec.ts:180` (Blank Card), WebKit, 150 s timeout.
+      1. Same wait: the menu after the Blank Card click.
+      2. Evidence: `.cache/e2e-evidence/gate3/` (not in git).
+   3. Both specs follow a save and continue, then click an own card.
+   4. Both alone, WebKit, 3 repeats each: 6 passed.
+   5. 19.265 run 2 saw `rooms.spec.ts` fail at the room use too.
+   6. No tutorial guide runs in either spec.
+3. Cause: not found yet.
+4. Tasks:
+   1. Read the page traces: was the click sent, and did `select` run?
+   2. Check whether `click` hits the card before it stands still.
+
+### [ ] 19.277 e2e: no dead monster flight in a `make screenshots` run
+
+1. Goal: `playback.spec.ts:1105` passes in `make screenshots` too.
+2. Report (30.3, 2026-12-21)
+   1. `make screenshots`, Chromium, real images: 380 passed, 1 failed.
+   2. `a dead monster flies from its slot to the monster discard (19.73)`.
+   3. The skull showed; `effect-fly` never did within 5 s.
+   4. The same spec passed in the `make e2e` gate just before.
+   5. Evidence: `.cache/e2e-evidence/shots/` (not in git).
+3. Cause: not found yet.

@@ -38,6 +38,8 @@ import { language, languages, say, setCardLanguages, setLanguage, t } from './i1
 import { cardLanguagesOf } from './locale';
 import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded, type Entry, type Looked, type Move, type Outcome } from './history';
 import type { LinePart } from './stack';
+import { seenOf } from './tutorial/checks';
+import { advance, next as nextStep, skip as skipSteps, start as startSteps, type Run, type Step } from './tutorial/guide';
 import type { Box } from './zoom';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type AutoJoin, type Screen, type ServerUp, type Session } from './lobby';
 import { connectFirst, disconnect, drop, send } from './net';
@@ -408,6 +410,20 @@ interface AppState extends Session {
   // quit closes the connection, stops hosting, and goes to the menu,
   // or to another screen: the join screen, one level up from its games.
   quit: (to?: Screen) => Promise<void>;
+  // guide is the tutorial shown over the table (ADR 043, Decision 5);
+  // null: none.
+  guide: Run | null;
+  // startGuide shows a step list from its first step.
+  startGuide: (steps: readonly Step[]) => void;
+  // guideCheck ends the action steps whose check holds on the store.
+  guideCheck: () => void;
+  // guideNext is "Next" on a text step; after the last one the guide ends.
+  guideNext: () => void;
+  // guideSkip is "Skip tutorial": the last step, which says where the
+  // tutorial is found again.
+  guideSkip: () => void;
+  // guideExit is "Exit": the guide ends and the player leaves the game.
+  guideExit: () => Promise<void>;
 }
 
 // Path is a way to play from the main menu's Play group (M-03).
@@ -1431,10 +1447,48 @@ export const useApp = create<AppState>()((set, get) => {
       disconnect();
       stopPlayback();
       const hosting = get().hosting;
-      set({ connected: false, hosting: null, lobby: emptyLobby, game: null, screen: to, error: '', autoJoin: null });
+      set({ connected: false, hosting: null, lobby: emptyLobby, game: null, screen: to, error: '', autoJoin: null, guide: null });
       if (hosting) {
         await stopHosting().catch(() => undefined);
       }
     },
+    guide: null,
+    startGuide: (steps) => {
+      set({ guide: startSteps(steps) });
+    },
+    guideCheck: () => {
+      const s = get();
+      if (!s.guide) {
+        return;
+      }
+      const run = advance(s.guide, seenOf(s.game, { you: seatOf(s), behind: s.behind, sent: s.sent }));
+      if (run !== s.guide) {
+        set({ guide: run });
+      }
+    },
+    guideNext: () => {
+      const run = get().guide;
+      if (run) {
+        set({ guide: nextStep(run) });
+      }
+    },
+    guideSkip: () => {
+      const run = get().guide;
+      if (run) {
+        set({ guide: skipSteps(run) });
+      }
+    },
+    guideExit: async () => {
+      set({ guide: null });
+      await get().quit();
+    },
   };
+});
+
+// A tutorial step that asks for an action ends on the store (ADR 043,
+// Decision 5): every new state on screen checks it.
+useApp.subscribe((s, prev) => {
+  if (s.guide && (s.game !== prev.game || s.behind !== prev.behind || s.sent !== prev.sent || s.guide.index !== prev.guide?.index)) {
+    s.guideCheck();
+  }
 });

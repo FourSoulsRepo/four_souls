@@ -23,6 +23,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/i18n.ts` | `t()`, the language files and the chosen language ([Languages](#languages)). |
 | `src/locale.ts` | Pure: lookup, plural forms, the test language, the language list, the translation checks. |
 | `src/locales/` | One JSON file per language; `en.json` is the source; `glossary/` holds the game terms. |
+| `src/tutorial/` | Pure: the tutorial guide's step format and runner (`guide.ts`), its store checks (`checks.ts`), the spotlight's geometry (`spotlight.ts`); `components/Guide.tsx` draws it ([Tutorial guide](#tutorial-guide)). |
 | `src/translations.test.ts` | `make i18n`: the checks on the real files ([Translation checks](#translation-checks)). |
 
 ## Data flow
@@ -221,6 +222,73 @@ A lost connection keeps the table; **Reconnect** takes the player back to their 
 The in-game **Menu** (`GameMenu`) offers **Save and leave** to seat 1, the host (`save` message), and **Leave game** to all. After `saved`, everyone is back on the server's game list. **Continue a saved game** on the LAN screen, beside **Host a game** (19.250), saves the LAN screen's nickname, then starts the in-app server and shows that list (`store.hostSaved`); Back or Esc there goes back to the LAN screen; **Continue** sends `load`. A loaded table shows its seats as "back" or "not back yet".
 
 The host's menu also has **End game** (19.84). It opens a confirm step, "End the game?", with **End game** and **Back**; the confirm sends `end`. Everyone lands on the game list; the others see "The host ended the game" (`game_ended`, which `endsGame` counts). The store's `ending` flag hides that notice from the host who sent it. Overlay buttons wrap to a second row when they do not fit one.
+
+## Tutorial guide
+
+A tutorial (ADR 043, step 30) is a real game on the app's own tutorial server with a step list shown over the table: a spotlight cuts the step's element out of a dimmed layer, and a text bubble beside it says what to look at or what to do. The store keeps the run (`store.guide`, a `Run`: the steps and the index shown); `components/Guide.tsx` draws it in `GameScreen`, in the `tutorial` layer ([Layers](Layers)).
+
+### Step format
+
+A step (`Step` in `src/tutorial/guide.ts`):
+
+| Field | What |
+|---|---|
+| `id` | Names the step in tests and docs; unique in its list. |
+| `text` | `() => t('…')`: the bubble's text. A function, so the key stays a literal for the i18n checks and a new language shows at once. |
+| `target` | The `data-tour` id the ring and the bubble point at, cut out of the dim. None: the bubble stands in the middle. |
+| `also` | More `data-tour` ids cut out with it, e.g. `board` for a hand card played by a click, `pass` while a trigger may need a Pass. |
+| `keys` | The hotkeys the step lets through, as `KeyboardEvent.key` in lower case: `' '` (Throw, Pass), `'e'` (End turn), `'b'`, `'a'`. |
+| `done` | A check on the store (`src/tutorial/checks.ts`). None: a text step, which "Next" ends. |
+
+A step that asks for an action ends when its check holds, never on a button or a text, as the named e2e waits ([Frontend tests](Frontend-tests#named-waits-228)). `seenOf` reads the same snapshot as `seen()` in `e2e/tests/turn.ts` (step, turn, active, prompt, allowed intents of a ready page, stack, attack target) plus the player's ¢ and souls; the checks mirror the e2e ones: `may`, `asked`, `stackHolds`, `onStack`, `turnFree`, `turnAtLeast`, `yourTurn`, `centsAtLeast`, `soulsAtLeast`, `all`. The store checks the step on every new state on screen (`useApp.subscribe` at the end of `store.ts`), so a step ends when the table shows the result, after its effects.
+
+The runner is pure: `advance` moves past every action step whose check holds, in turn, and stops at a text step; `next` is "Next" (an action step does not move; after the last step the guide ends); `skip` goes to the last step. The last step never ends by itself, so a list ends with a text step; `problems` finds a list that breaks that or repeats an id, and a Vitest test runs it on every built-in list.
+
+The bubble shows "Step N of M", the text, and its buttons: "Next" on a text step ("Finish" on the last), "Skip tutorial" on every step but the last, and "Exit" on every step. Skip goes to the last step, which says where to find the tutorial again; Exit ends the guide and leaves the game for the main menu (`guideExit`, then `quit`).
+
+### Input
+
+* **Pointer**: `.tutorial-shade` draws the dim with the holes (`clip-path: path(evenodd, …)` from `clipPath` in `spotlight.ts`; overlapping holes are merged first, or the even-odd rule would fill them again). Over it lies `.tutorial-catch`, transparent, which takes every pointer event: on an action step it has the same clip path, so only the holes let the pointer through to the element; on a text step it has none, so the cut-out only shows. A clip path clips hit testing too, in Chromium and WebKit.
+* **Keys**: while the guide shows, `setKeyGate` in `keys.ts` lets only the step's `keys` reach `useKey` and `useEscape` (Escape too on an action step: it takes back an aim or a lifted card). A capturing listener on `window` stops every other key before React and the browser see it, so Space or Enter cannot press a dimmed focused button and Tab moves no focus. Keys aimed at the bubble or at a window above the layer (`.overlay`: the End turn question, the game menu) work. Ctrl and Cmd shortcuts pass. A pressed bubble button drops its focus, so Space then reaches the next step's hotkey.
+* Windows the asked action opens above the layer stay usable: the End turn question and other overlays, the zoom, the effects and the aiming arrow. A dragged card stays above the dim. A window under it (a throw, a card's menu, a choice) is used through a cut-out.
+
+The elements are measured on every animation frame (`getBoundingClientRect` of every element with the id, joined into one box); the layout is set again only when a box changes. An id with no element on screen cuts nothing out.
+
+### Tour ids
+
+Each id is a `data-tour` attribute on the table; a step names it. Keep them stable: a tutorial's e2e test fails when one is gone.
+
+| ID | Element | Code |
+|---|---|---|
+| `character` | The player's own character card (HP and ATK on it) | `PlayerArea.tsx` (`OwnArea`, `Card`'s `tour`) |
+| `coins` | The player's ¢ | `PlayerArea.tsx` (`OwnCents`) |
+| `souls` | The player's soul crystals | `PlayerArea.tsx` (`Souls`) |
+| `hand` | The player's hand | `PlayerArea.tsx` (`OwnArea`) |
+| `items` | The player's items row | `PlayerArea.tsx` (`OwnArea`) |
+| `loot-left` | "Loot N" by the own name, on the own turn | `PlayerArea.tsx` (`OwnArea`) |
+| `turn-actions` | The Buy and Attack icons, with their "left this turn" badges | `TurnActions.tsx` |
+| `buy`, `attack` | One icon each | `TurnActions.tsx` |
+| `end-turn` | The End turn button | `TurnActions.tsx` (`EndTurn`) |
+| `opponent` | Each other player's area (¢, hand count, souls, character, items) | `PlayerArea.tsx` (`OpponentArea`) |
+| `board` | The whole board, where a hand card is played | `Board.tsx` |
+| `shop`, `monsters` | The shop and monster slots | `Board.tsx` |
+| `decks` | The decks and their discards | `Board.tsx` |
+| `history` | The history strip | `Board.tsx` |
+| `turn` | The turn badge | `InfoPanels.tsx` (`TurnBadge`) |
+| `stack` | The stack panel ("Waiting for" included) | `StackPanel.tsx` |
+| `pass` | The Pass button | `StackPanel.tsx` |
+| `throw` | The Throw button, or the shaking die of another's throw | `Throw.tsx` |
+| `game-menu` | The Menu button | `GameMenu.tsx` |
+| `card-<ref>` | Any card on the table by its card ref, e.g. `card-little_horn` (a card with an object id; the own character is `character`) | `Card.tsx` |
+
+### Adding a step
+
+1. Give the element a `data-tour` id if it has none; add its row above.
+2. Add the text to `en.json` with a note, and to `ru.json` (`make i18n`).
+3. Add the step to the list: `{ id, text: () => t('…'), target, also, keys, done }`. A text step has no `done`.
+4. For an action, pick a check from `checks.ts` that holds only once the store shows the result; a new kind of check goes there, with a Vitest test.
+5. List every control the action may need in `also` and `keys` (a trigger may ask for a Pass on the way).
+6. Run the list's e2e test; `make screenshots` and look at the step.
 
 ## Menu screens
 
