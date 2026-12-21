@@ -81,9 +81,18 @@ export type Side = 'above' | 'below' | 'right' | 'left' | 'middle';
 
 // bubbleAt places a bubble of size b next to the target in a view of
 // size v, gap px away: above it, else below, right, left; centred on
-// the target along that side and kept inside the view by margin. No
-// target, or no side with room: the middle of the view.
-export function bubbleAt(target: Rect | null, b: { w: number; h: number }, v: { w: number; h: number }, gap = 14, margin = 8): { x: number; y: number; side: Side } {
+// the target along that side and kept inside the view by margin. The
+// first side that covers none of avoid (the step's other holes, 30.5)
+// wins; when each covers one, the first side with room. No target, or
+// no side with room: the middle of the view.
+export function bubbleAt(
+  target: Rect | null,
+  b: { w: number; h: number },
+  v: { w: number; h: number },
+  avoid: readonly Rect[] = [],
+  gap = 14,
+  margin = 8,
+): { x: number; y: number; side: Side } {
   const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, Math.max(lo, hi)));
   const middle = { x: (v.w - b.w) / 2, y: (v.h - b.h) / 2, side: 'middle' as const };
   if (!target) {
@@ -91,17 +100,14 @@ export function bubbleAt(target: Rect | null, b: { w: number; h: number }, v: { 
   }
   const cx = clamp(target.x + target.w / 2 - b.w / 2, margin, v.w - b.w - margin);
   const cy = clamp(target.y + target.h / 2 - b.h / 2, margin, v.h - b.h - margin);
-  if (target.y - gap - b.h >= margin) {
-    return { x: cx, y: target.y - gap - b.h, side: 'above' };
-  }
-  if (target.y + target.h + gap + b.h <= v.h - margin) {
-    return { x: cx, y: target.y + target.h + gap, side: 'below' };
-  }
-  if (target.x + target.w + gap + b.w <= v.w - margin) {
-    return { x: target.x + target.w + gap, y: cy, side: 'right' };
-  }
-  if (target.x - gap - b.w >= margin) {
-    return { x: target.x - gap - b.w, y: cy, side: 'left' };
-  }
-  return middle;
+  const sides: { x: number; y: number; side: Side; room: boolean }[] = [
+    { x: cx, y: target.y - gap - b.h, side: 'above', room: target.y - gap - b.h >= margin },
+    { x: cx, y: target.y + target.h + gap, side: 'below', room: target.y + target.h + gap + b.h <= v.h - margin },
+    { x: target.x + target.w + gap, y: cy, side: 'right', room: target.x + target.w + gap + b.w <= v.w - margin },
+    { x: target.x - gap - b.w, y: cy, side: 'left', room: target.x - gap - b.w >= margin },
+  ];
+  const fits = sides.filter((s) => s.room);
+  const clear = fits.find((s) => !avoid.some((a) => overlap(a, { x: s.x, y: s.y, w: b.w, h: b.h })));
+  const pick = clear ?? fits.at(0);
+  return pick ? { x: pick.x, y: pick.y, side: pick.side } : middle;
 }

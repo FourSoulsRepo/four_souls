@@ -33,4 +33,15 @@ describe('spotlight', () => {
     // Kept inside the view at the edge.
     expect(bubbleAt({ x: 950, y: 600, w: 40, h: 40 }, b, v).x).toBe(792);
   });
+
+  // The bubble keeps clear of the step's other holes (30.5).
+  it('skips a side that covers another hole; covers one when every side does', () => {
+    const v = { w: 1000, h: 800 };
+    const b = { w: 200, h: 100 };
+    const target = { x: 400, y: 600, w: 200, h: 100 };
+    const above = { x: 450, y: 520, w: 50, h: 30 };
+    expect(bubbleAt(target, b, v, [above])).toMatchObject({ side: 'right' });
+    const all = { x: 0, y: 0, w: 1000, h: 800 };
+    expect(bubbleAt(target, b, v, [all])).toEqual({ x: 400, y: 486, side: 'above' });
+  });
 });

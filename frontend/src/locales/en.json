@@ -6666,9 +6666,73 @@
     "text": "Turn {n} · {player} · {step}",
     "note": "Game table: the turn badge on the board. n: the turn number; player: whose turn; step: the step, e.g. Action."
   },
+  "tutorial.controls.board": {
+    "text": "The board: the monsters, the shop, and the decks with their discard piles. The app refills empty slots.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 12: points at the monster slots, the shop and the decks."
+  },
+  "tutorial.controls.coins": {
+    "text": "Your ¢. The app adds and pays them for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 7: points at the player's coins."
+  },
+  "tutorial.controls.deal": {
+    "text": "At the table you shuffle and deal by hand. Here the app did it: your character Isaac, his starting item The D6, your loot cards and your ¢. Judas got his too.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 3: points at the player's character and items. Isaac, The D6 and Judas are card names."
+  },
+  "tutorial.controls.done": {
+    "text": "That is the table tour. The tutorial is always in the main menu: {play}, {learn}.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. The last step; Skip tutorial comes here too. play and learn: the menu's words, as menu.play and menu.learn."
+  },
+  "tutorial.controls.hand": {
+    "text": "Your hand of loot cards, with the one the app drew for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 9: points at the player's hand."
+  },
+  "tutorial.controls.history": {
+    "text": "The history strip fills as cards resolve, items are bought and monsters die, newest on top. Hover a tile to read its card; the button on top opens the full history.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the history strip on the board."
+  },
+  "tutorial.controls.items": {
+    "text": "Your items row, with The D6. An item you use turns sideways; the app recharges it for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 9: points at the player's items row. The D6 is a card name."
+  },
+  "tutorial.controls.left": {
+    "text": "What is left this turn: loot plays next to your ¢, buys and attacks on the {buy} and {attack} icons. The app counts them down.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 10: points at the turn actions and the \"Loot N\" badge. buy and attack: the icons' names, as turn.buy and turn.attack."
+  },
+  "tutorial.controls.menu": {
+    "text": "{menu} opens the game menu: the settings, and leaving the game.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the game menu button. menu: its word, as game_menu.button."
+  },
+  "tutorial.controls.opponent": {
+    "text": "Judas's area: his ¢, how many cards he holds, his souls, his character and his items.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 11: points at the opponent's area. Judas is the opponent's character."
+  },
+  "tutorial.controls.souls": {
+    "text": "Your soul crystals, empty for now. A soul you gain fills one; hover a filled crystal to see its soul card.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 8: points at the player's soul crystals."
+  },
+  "tutorial.controls.stack": {
+    "text": "The {stack} panel shows what waits to resolve. “{waiting}” names who must answer.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the stack panel. stack: its title, as stack.title; waiting: its label, as stack.waiting_label."
+  },
+  "tutorial.controls.stats": {
+    "text": "Your HP and ATK are on your character card. The app counts damage and healing; you never put counters by hand.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 6: points at the player's character card."
+  },
+  "tutorial.controls.table": {
+    "text": "This is the table: the board in the middle, with the monsters, the shop and the decks; Judas's area above it. Your area is at the bottom; the next steps show it.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 2: the table at a glance; the spotlight shows the board and the opponent's area."
+  },
+  "tutorial.controls.throw": {
+    "text": "Now the roll for the first player. Press {throw} (Space) to throw your die; Judas throws by himself. The stack panel lists the rolls.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 4, an action: the player throws. throw: the Throw button's word, as throw.button."
+  },
+  "tutorial.controls.turn_start": {
+    "text": "You go first: the turn badge shows whose turn it is and its step. The app recharges your items and draws your loot card. Where you would say “no response”, press {pass} (Space); pass until your action phase.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 5, an action: the turn start; the player passes the start and loot steps. pass: the Pass button's word, as stack.pass."
+  },
   "tutorial.controls.welcome": {
-    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial.",
-    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules."
+    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial. {skip} jumps to the end; {exit} leaves at any time.",
+    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules. skip and exit: the bubble's buttons, as tutorial.skip and tutorial.exit."
   },
   "tutorial.exit": {
     "text": "Exit",

@@ -32,7 +32,7 @@ function connected(page: Page): Promise<boolean> {
 // atTutorialTable waits for the tutorial table with its first step:
 // the guide over a real game, the player's coins on the table.
 async function atTutorialTable(page: Page): Promise<void> {
-  await expect(bubble(page)).toContainText(tr('tutorial.controls.welcome'));
+  await expect(bubble(page)).toContainText(tr('tutorial.controls.welcome', { skip: tr('tutorial.skip'), exit: tr('tutorial.exit') }));
   await expect(page.locator('[data-tour="coins"]').first()).toBeVisible();
   expect(await tutorialServer(page)).toBe(true);
 }
@@ -64,11 +64,13 @@ test('Learn to play lists the tutorials; the entry opens its table; Exit and Fin
   await bubble(page).getByRole('button', { name: tr('tutorial.exit') }).click();
   await leftTutorial(page);
 
-  // A second run starts a new game; the last step's Finish leaves too.
+  // A second run starts a new game; Skip goes to the last step, whose
+  // Finish leaves too.
   await play(page);
   await page.getByRole('button', { name: tr('menu.learn'), exact: true }).click();
   await start.click();
   await atTutorialTable(page);
+  await bubble(page).getByRole('button', { name: tr('tutorial.skip') }).click();
   await bubble(page).getByRole('button', { name: tr('tutorial.finish') }).click();
   await leftTutorial(page);
 });

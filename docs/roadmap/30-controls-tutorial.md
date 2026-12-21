@@ -114,7 +114,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    2. A. The table at a glance: you, Judas, the board.
    3. A. The app dealt characters and starting items: Isaac and The D6.
    4. B. First-player roll: Throw (Space); Judas throws by herself.
-   5. A. Turn start: the app recharged items and drew your loot.
+   5. B. Turn start: the app recharges and draws; Pass (Space) to the action phase (30.5).
    6. A. Your HP and ATK on the character.
    7. A. Your ¢.
    8. A. Your souls crystals: empty; 4 win.
@@ -303,7 +303,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       2. Also for a player with a nickname from an older app; no nickname asked then.
       3. Finish ends the tutorial; the test flag; the offer as a view: kept.
 
-### [ ] 30.5 Table tour and the start of the game
+### [x] 30.5 Table tour and the start of the game
 
 1. Goal: the player finds the state and sees what the app did for them.
 2. Tasks:
@@ -316,6 +316,27 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
 3. Done when:
    1. e2e: the tour steps run to the first action step.
    2. Screenshots: two tour steps, English and Russian.
+4. Result (2026-12-21)
+   1. `src/tutorial/controls.ts`: 17 steps, Script 1 – 13 and the last step.
+      1. welcome, table, deal, throw, turn-start.
+      2. stats, coins, souls, hand, items, left, opponent, board.
+      3. stack, history, menu, done.
+      4. Script 9 became two steps: hand, items; the bubble hid the items row.
+      5. Script 14 (hover Little Horn) goes to 30.6 with the zoom.
+   2. Found: the turn start asks the active player for a Pass twice.
+      1. The start step and the loot step; the engine asks Isaac first.
+      2. So Script 5 is an action step: Pass (Space) until `turnFree`.
+      3. The throw step ends on turn 1; both throws take about 5 s.
+   3. Texts name a control by its own key: `{pass}` is `t('stack.pass')`.
+      1. Russian has no line for Pass, Throw, Buy yet: the screen and text say "Pass".
+   4. The bubble keeps clear of the step's other holes (`bubbleAt`, ADR 043 5.12).
+   5. Judas is "he" in the texts: the character is male; Script says "she".
+   6. The history strip lists resolved cards, buys and kills, not the roll.
+      1. The text says what fills it; no tile exists at this point.
+   7. No new `data-tour` ids; wiki `Client.md` "The controls tutorial".
+   8. Tests: Vitest `controls.test.ts`, `spotlight.test.ts`; e2e `controls.spec.ts`.
+      1. `learn.spec.ts`: the welcome text has values; Skip, then Finish.
+   9. Use case UC-55: the steps under 7; 7d.
 
 ### [ ] 30.6 The player's turn
 

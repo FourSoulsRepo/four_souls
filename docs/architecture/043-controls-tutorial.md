@@ -107,6 +107,8 @@ Use options 1, 5 and 8.
    9. A new layer `tutorial` in `layers.css`.
    10. A text step's cut-out only shows; an action step's takes the pointer (30.3).
    11. "Skip tutorial" goes to the last step; "Exit" leaves the game (30.3).
+   12. The bubble keeps clear of the step's other cut-outs when it can (30.5).
+   13. A control's name in a step text is its own key's text, e.g. `{pass}` (30.5).
 6. Menu and first start
    1. "Learn to play" opens a list of tutorials.
    2. The first entry: "Controls: for players who know the rules".

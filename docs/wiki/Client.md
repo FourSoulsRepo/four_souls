@@ -254,6 +254,10 @@ Learn to play in the main menu's Play group opens `LearnScreen` (screen `learn`,
 
 On the first start, after the nickname, `WelcomeScreen` offers the controls tutorial once (ADR 043, Decision 6): "Start the tutorial" or "Not now". Either answer sets the setting `tutorial_offered` first (`tutorialOffered`), so the offer never comes again. Settings with a nickname but no `tutorial_offered` (an older app) start on the offer alone: `App` shows `welcome` while either is missing, and `WelcomeScreen` skips the nickname when one is set. The fake bridge's `?offer` starts that way.
 
+### The controls tutorial
+
+Its steps are `src/tutorial/controls.ts`, in the order of "Script (30.1)" in `docs/roadmap/30-controls-tutorial.md`. 30.5 has the start of the game and the table tour: what the tutorial is, the table, the deal, the first-player Throw (ends on turn 1), the turn start (Pass until the action phase: the start and loot steps each ask, so it ends on `turnFree`), then one text step per place: HP and ATK, ¢, souls, hand, items, what is left this turn, Judas's area, the board, the stack panel, the history strip, the game menu; the last step says where the tutorial is found again. Texts name a control by its own key as a value (`{pass}` is `t('stack.pass')`), so they read as the screen does in every language. `controls.test.ts` checks the two action steps' ends; `e2e/tests/controls.spec.ts` runs the steps on the real tutorial game and shoots each tour step (`screen-tutorial-<id>.png`).
+
 In e2e the fake `StartTutorial` points at the project's test server, which runs with `-test_tutorials`; `window.fakeTutorial` says whether the fake tutorial server runs (`e2e/tests/learn.spec.ts`).
 
 ### Input
@@ -263,6 +267,8 @@ In e2e the fake `StartTutorial` points at the project's test server, which runs 
 * Windows the asked action opens above the layer stay usable: the End turn question and other overlays, the zoom, the effects and the aiming arrow. A dragged card stays above the dim. A window under it (a throw, a card's menu, a choice) is used through a cut-out.
 
 The elements are measured on every animation frame (`getBoundingClientRect` of every element with the id, joined into one box); the layout is set again only when a box changes. An id with no element on screen cuts nothing out.
+
+The bubble stands next to the target: above it, else below, right, left (`bubbleAt`). A side that would cover another of the step's holes is skipped (30.5), so the bubble does not hide an `also` element; when every side with room covers one, the first of them wins.
 
 ### Tour ids
 

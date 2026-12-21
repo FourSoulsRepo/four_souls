@@ -17,6 +17,11 @@
    1. The bot shows as "Bot 1 (Tutorial)".
 6. The table opens with the guide's first step over it.
 7. The player reads the step and clicks Finish on the last one.
+   1. Text steps end on Next; the bubble points at one place each.
+   2. The first-player roll: the player presses Throw (Space).
+   3. The turn start: the player presses Pass (Space) until the action phase.
+   4. The tour: HP and ATK, ¢, souls, hand, items, what is left.
+   5. Then Judas's area, the board, the stack, the history, the game menu.
 8. The app leaves the game and shows the main menu.
 9. The tutorial server stops.
 
@@ -33,6 +38,7 @@
 * **7a. The player clicks Exit on any step:** As steps 8 and 9.
 * **7b. The player leaves by the game menu:** As steps 8 and 9.
 * **7c. The player clicks Skip tutorial:** The guide shows its last step.
+* **7d. A key or click outside the step:** Nothing happens; the step stays.
 
 ## Postconditions
 

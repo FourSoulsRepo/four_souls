@@ -38,7 +38,7 @@ function measure(step: Step, bubble: HTMLElement | null): Layout {
   const found = step.target ? tourRect(step.target) : null;
   const target = found ? grow(found, room) : null;
   const b = bubble?.getBoundingClientRect();
-  return { ...v, holes, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v) };
+  return { ...v, holes, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v, holes) };
 }
 
 const same = (a: Layout | null, b: Layout) => a !== null && JSON.stringify(a) === JSON.stringify(b);
