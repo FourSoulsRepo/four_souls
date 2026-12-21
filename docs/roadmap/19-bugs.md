@@ -41,8 +41,8 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275 | 51 |
-| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.278 | 37 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279 | 53 |
+| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277 | 38 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
@@ -65,7 +65,7 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257                                                 | 1     |
 
-Totals by system (265 items):
+Totals by system (268 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -73,7 +73,7 @@ Totals by system (265 items):
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
-| e2e       | I, J    | 88    |
+| e2e       | I, J    | 91    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
 | Go tests  | M, Z, AB | 3    |
@@ -4892,6 +4892,11 @@ Totals by system (265 items):
    5. Rerun: the spec, 5 separate runs, both browsers: 30 of 30 passed.
    6. `--repeat-each` fails here on its own: repeats save games with one name.
       1. "Continue" then matches two rows (strict mode); 19.152 fixed this elsewhere.
+5. Seen again (30.4, 2026-12-21)
+   1. `mise run e2e`, chromium; 766 passed, 2 failed, this one of them.
+   2. Line 112: `march.starts` was 2, not 1, as in 25.2.
+   3. Unrelated to 30.4: a menu and tutorial entry change.
+   4. Evidence: `.cache/e2e-evidence/30.4-run1/` (not in git).
 
 ### [x] 19.154 e2e: Krampus win test misses when Delirium is dealt
 
@@ -9081,3 +9086,40 @@ Totals by system (265 items):
 4. Tasks:
    1. Check which page missed the mark: the active one or the other.
    2. Check whether the feed reached a page before its table was drawn.
+5. Seen again (30.4, 2026-12-21)
+   1. `mise run e2e` run 2, chromium; 766 passed, 2 failed, this one of them.
+   2. The spec alone, chromium, 3 runs: it passed each time.
+   3. Evidence: `.cache/e2e-evidence/30.4-run2/` (not in git).
+6. Cause and fix: as 19.279; the feed raced a page still behind.
+
+### [ ] 19.279 e2e: a roll result on the stack waits behind the first-player roll
+
+1. Goal: `duties.spec.ts:169` passes in Chromium.
+2. Report (30.4 agent, 2026-12-21)
+   1. `mise run e2e`, chromium; 766 passed, 2 failed, this one of them.
+   2. Line 188: "Book Of Sin: roll result 4" never showed within 5 s.
+   3. The stack still showed "Xia rolled 5 — first player roll".
+   4. "Waiting for Xia, You": the first-player roll was not over.
+   5. Seed 3202362767; WebKit passed the same test in the same run.
+   6. Evidence: `.cache/e2e-evidence/30.4-run1/`, `30.4-run2/` (not in git).
+   7. Fails every time: full run 2, and the spec alone, chromium, 3 of 3.
+   8. Fails the same on `52572f87` (before 30.4), in a clean worktree: 2 of 2.
+   9. `e2e-tests.tsv`: it passed at 15:11 UTC that day, fails from 16:00 on.
+3. Cause: not found yet; not the 30.4 change.
+4. Tasks:
+   1. Check whether the test's setup waits for the first-player roll to end.
+   2. Find what changed between the 15:11 pass and the 16:00 failure.
+5. Cause (main agent, 2026-12-21)
+   1. `activePage` returns once the active page can end its turn.
+   2. The other page may still be behind the real game.
+   3. `duties.spec` then feeds both pages a made-up update.
+   4. A real update reaches the lagging page later and replaces it.
+   5. Which test loses depends on timing: 109, 124, 157 and 169 all failed.
+   6. Not 30.4 and not a time of day: plain load and timing.
+6. Fix
+   1. `untilSameStep` in `e2e/tests/turn.ts`: every page ready, one step, empty stack.
+   2. `activePage` waits for it before it returns.
+   3. One shared place: every spec that feeds after `activePage` gets it.
+   4. Checked: the 14 specs that feed updates; `stack.spec.ts:147` failed the same way once.
+   5. `duties.spec.ts` alone, 3 runs: 7 of 7 each time (failed 1–2 of 7 before).
+7. Also fixes 19.278 (same cause).
