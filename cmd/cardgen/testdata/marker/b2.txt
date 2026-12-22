@@ -1,0 +1,76 @@
+# Magic Marker numbers: exceptions to TestMarkerNumbersMatchCardDB (ADR 046 item 7).
+# The check: every number printed in a card's effect text is a value of
+# engine.CardNumbers, and every value of CardNumbers is printed.
+# One line per exception: card ref, value, reason, split by spaces.
+#   ref     the engine card ref, as in card_db ("the_d6", "x@2").
+#   value   the number, without its sign.
+#   reason  why the two sides differ; the rest of the line.
+# A reason "todo" is work left for step 32; it ends with none.
+# Any other reason is lasting: the digit is no number of effect text.
+# Each line must still be needed: a line that matches nothing fails.
+# Rewrite the todo lines: MARKER_TODO=1 go test ./cmd/cardgen -run TestMarkerNumbersMatchCardDB
+ambush 2 todo
+belly_button 1 todo
+black_bony 1 todo
+bum_bo 99 todo
+cambion_conception 1 todo
+cambion_conception 6 todo
+carrion_queen 4 todo
+carrion_queen 5 todo
+chub 2 todo
+contract_from_below 2 todo
+counterfeit_penny 1 todo
+crystal_ball 3 todo
+curse_of_amnesia 2 todo
+cursed_keeper_head 2 todo
+cursed_moms_hand 6 todo
+cursed_psy_horf 1 todo
+dank_globin 2 todo
+delirium 6 todo
+devil_deal 1 todo
+devil_deal 2 todo
+dinga 6 todo
+dry_baby 1 todo
+eden 3 todo
+gluttony 1 todo
+gluttony 6 todo
+godhead 1 todo
+godhead 6 todo
+greedling 7 todo
+guppys_paw 1 todo
+guppys_paw 2 todo
+hanger 1 todo
+holy_dinga 1 todo
+holy_keeper_head 2 todo
+holy_squirt 1 todo
+hopper 6 todo
+horf 1 todo
+horf 2 todo
+iv_the_emperor 1 todo
+ix_the_hermit 1 todo
+keeper_head 2 todo
+larry_jr 2 todo
+leaper 1 todo
+mask_of_infamy 1 todo
+mega_fatty 1 todo
+mom 1 todo
+moms_box 1 todo
+moms_razor 1 todo
+mulligan 1 todo
+pin 6 todo
+pride 2 todo
+sacred_heart 1 todo
+sacred_heart 6 todo
+shop_upgrade 1 todo
+shop_upgrade 2 todo
+sleight_of_hand 5 todo
+soul_of_gluttony 10 todo
+soul_of_greed 25 todo
+soul_of_guppy 2 todo
+starter_deck 8 todo
+tech_x 1 todo
+the_haunt 1 todo
+theres_options 1 todo
+we_need_to_go_deeper 1 todo
+xviii_the_moon 1 todo
+xxi_the_world 2 todo

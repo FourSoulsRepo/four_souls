@@ -1,0 +1,35 @@
+# Magic Marker numbers: exceptions to TestMarkerNumbersMatchCardDB (ADR 046 item 7).
+# The check: every number printed in a card's effect text is a value of
+# engine.CardNumbers, and every value of CardNumbers is printed.
+# One line per exception: card ref, value, reason, split by spaces.
+#   ref     the engine card ref, as in card_db ("the_d6", "x@2").
+#   value   the number, without its sign.
+#   reason  why the two sides differ; the rest of the line.
+# A reason "todo" is work left for step 32; it ends with none.
+# Any other reason is lasting: the digit is no number of effect text.
+# Each line must still be needed: a line that matches nothing fails.
+# Rewrite the todo lines: MARKER_TODO=1 go test ./cmd/cardgen -run TestMarkerNumbersMatchCardDB
+9_volt 2 todo
+boil 1 todo
+curse_of_fatigue 1 todo
+fistula 1 todo
+gaper 6 todo
+gurglings 2 todo
+imp 1 todo
+infamy 1 todo
+lemon_mishap 2 todo
+moms_knife 6 todo
+more_options 1 todo
+more_options 2 todo
+ouija_board 4 todo
+pink_eye 1 todo
+placenta 4 todo
+skeleton_key 98 todo
+skeleton_key 99 todo
+the_lost 1 todo
+wooden_nickel 1 todo
+wooden_nickel 2 todo
+wooden_nickel 3 todo
+wooden_nickel 4 todo
+wooden_nickel 5 todo
+wooden_nickel 6 todo

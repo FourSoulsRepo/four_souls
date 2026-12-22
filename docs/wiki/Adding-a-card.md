@@ -133,6 +133,8 @@ A condition for using an ability that is not before its colon is no cost (R-ABIL
 
 "Counter" in a card text means a counter of any kind; a named kind ("a gold counter", "levels") means only that kind (R-MECH-12, S-DCR #74, 19.270). Putting "a counter" on a card puts a general one: `engine.AddCounters(n)`, `c.G.AddCountersTo`. Counting "counters on this" reads `o.AnyCounters()`, never `o.CountersOf("")`; a named kind reads `o.CountersOf(name)`, levels `engine.LevelCounter`. Removing them: the cost `engine.RemoveCounters(n)` and the effect `engine.RemoveCountersFromThis(n)` ask the player which kind each counter is, only while the choice matters; "remove all counters" is `c.G.RemoveAllCounters`. A number the card keeps for itself among the counters, which its text names no counter (Lemegeton's owed items, a bonus soul's "the first time"), is registered with `engine.Mark(name)`: no counter, so "any counter" leaves it out.
 
+Every number in the effect text is one Magic Marker may change (ADR 046, [Effect blocks](Effect-blocks)). The shared blocks and statics list and read theirs. A number the card's own code uses is read with `c.Num(engine.NumText, 3)` (or `NumLoot`, `NumCents`, `NumDamage`, `NumRoll` when it is one of those) every time, never a plain `3`, and listed in `CardDef.Numbers: []engine.Number{{Kind: engine.NumText, Value: 3}}`. A block that prints no number ("an additional loot card") is `engine.Unprinted(…)`, a roll table "equal to the result" `engine.EqualToRoll(…)`. `TestMarkerNumbersMatchCardDB` (`go test ./cmd/cardgen`) fails until the listed numbers match the printed ones; a digit that is no number of the text gets a line with its reason in `cmd/cardgen/testdata/marker/<set>.txt`.
+
 Rules follow our rules text in `pkg/rules_engine/docs/rules/`; each rule has an ID such as `R-DEATH-14`. When the card text and a rule seem to disagree, add the case to `open-questions.md` instead of guessing.
 
 ## 3. Test it
@@ -330,3 +332,4 @@ After the set's cards are in: `mise run bot-values`, then `mise run bots`, as fo
 * A card that cancels an attack sets `Attack`.
 * A card's own condition is in `Needs`, never in `Costs`.
 * Its questions and options are keys with lines in `en.json`; `server-keys.json` is rewritten.
+* Its printed numbers read through `c.Num` and match card_db (`TestMarkerNumbersMatchCardDB`).

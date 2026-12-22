@@ -59,7 +59,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 in parallel; 32.7 last.
 3. Done when:
    1. The docs are committed on `step-32-magic-marker`.
 
-### [ ] 32.2 Engine core and the check
+### [x] 32.2 Engine core and the check
 
 1. Goal: the ADR 046 machinery, shared blocks and statics, and the check.
 2. Tasks:

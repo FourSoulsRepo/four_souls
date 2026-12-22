@@ -72,6 +72,17 @@ Use option 1.
    1. Magic Marker was in no game (19.96).
    2. So new options in its questions break no record.
 10. Magic Marker leaves `alwaysBanned` when the check has no `todo`.
+11. Helpers for shared code (32.2).
+   1. `Numbered(e, ns…)`: a closure block lists the numbers it reads.
+   2. `Trigger.Numbers`: the roll a trigger waits for, as `NumRoll`.
+   3. `Unprinted(e)`: a number the card writes in words ("an additional").
+   4. `EqualToRoll(each)`: a roll table whose results are not printed.
+   5. A number inside a roll range (the 2 of "1-3") is not printed.
+   6. A stat outside a `Ctx`: `g.NumberNow(src, n)` with `n.Stat`.
+12. Labels (32.2).
+   1. A stat number is named by its stat: `ask.number.stat.<stat>`.
+   2. So "+1 ATK" and "+1 HP" on one card read apart.
+   3. `NumText` reads `ask.number.text`: "the number 2".
 
 ## Consequences
 

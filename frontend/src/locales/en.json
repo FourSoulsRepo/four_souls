@@ -319,6 +319,90 @@
     "text": "roll {n}",
     "note": "Option of Magic Marker: a roll result in a card's dice table. n: the result."
   },
+  "ask.number.stat": {
+    "text": "{n} (a stat)",
+    "note": "Option of Magic Marker: the number of a stat change the other lines do not name. n: the number, without its sign."
+  },
+  "ask.number.stat.atk": {
+    "text": "{n} ATK",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.attack_roll": {
+    "text": "{n} to attack rolls",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.attack_tax": {
+    "text": "{n}¢ to attack",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.attacked_dc": {
+    "text": "{n} DC of monsters you attack",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.attacks": {
+    "text": {
+      "one": "{n} attack",
+      "other": "{n} attacks"
+    },
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.damage_taken": {
+    "text": "{n} more damage taken",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.dc": {
+    "text": "{n} DC",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.hand_cap": {
+    "text": "max hand size {n}",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.hp": {
+    "text": "{n} HP",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.loot_plays": {
+    "text": {
+      "one": "{n} loot play",
+      "other": "{n} loot plays"
+    },
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.loot_step": {
+    "text": {
+      "one": "{n} card in the loot step",
+      "other": "{n} cards in the loot step"
+    },
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.paid_discount": {
+    "text": "{n}¢ off $ abilities",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.player_attack_dc": {
+    "text": "DC {n} when attacked",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.purchases": {
+    "text": {
+      "one": "{n} purchase",
+      "other": "{n} purchases"
+    },
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.roll": {
+    "text": "{n} to rolls",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.shop_price": {
+    "text": "{n}¢ shop price",
+    "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.text": {
+    "text": "the number {n}",
+    "note": "Option of Magic Marker: any other number printed in a card's effect text. n: the number."
+  },
   "ask.one_on_top": {
     "text": "Which card stays on top? The rest go to the bottom.",
     "note": "Card question after looking at a deck's top cards."
