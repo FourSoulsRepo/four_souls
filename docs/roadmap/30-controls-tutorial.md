@@ -464,12 +464,13 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    1. UC-55 Implemented, and its `INDEX.md` row.
       1. 7.19: "Step N of 41"; 4b: a failed start from the offer; 7e: the server ends the game.
    2. Wiki `Controls-tutorial.md` (players group), in `Home.md` and `_Sidebar.md`.
-      1. Its image `screen-tutorial-play.png`: a clean worktree, text cards.
+      1. Its image `screen-tutorial-play.png`: with card images, as `Screenshots.md` asks.
    3. Wiki `Client.md`: `block` in the step format.
       1. The bubble placement as `bubbleAt` is now (30.7): around touched holes, least cover.
       2. Tour ids, checks and "Adding a step" matched the code.
    4. `docs/ideas.md`: LR-12 done in step 30.
    5. CHANGELOG: one line under Unreleased.
+   6. The image is listed in `Screenshots.md`.
 
 ### [ ] 30.9 Check with a table player
 

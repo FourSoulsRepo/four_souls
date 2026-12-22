@@ -98,5 +98,6 @@ The fixture copies the fan-game notice. `internal/legal` has a test that fails w
 | Host a game: the Krampus challenge at Hard | `screen-host-challenge.png` |
 | The challenge table: boss, rule card, timer, presents | `screen-challenge-table.png` |
 | Game over: a challenge lost, and why | `screen-challenge-lost.png` |
+| Controls tutorial: the play step, A Dime!! and the board lit | `screen-tutorial-play.png` |
 
 When a screen is added, call `shot` in its test and add a row here.
