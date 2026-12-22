@@ -108,7 +108,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
 
 1. Goal and tasks: as 32.3, for `fsp2`.
 
-### [ ] 32.6 Requiem cards (`r`)
+### [x] 32.6 Requiem cards (`r`)
 
 1. Goal and tasks: as 32.3, for `r`.
 
