@@ -192,13 +192,20 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.7 Monsters
+### [x] 29.7 Monsters
 
 1. Goal: 50 more `b2` cards have Russian text.
 2. Tasks:
    1. Basic Monster (39), Cursed Monster (6), Holy/Charmed Monster (5).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 50 cards: basic, cursed and holy monsters.
+   2. Cursed monsters print no curse icon in Russian; the token stays.
+   3. Keeper Head: "урон" for "combat damage".
+   4. Pooter: Russian verse number.
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.8 Bosses
 
