@@ -105,6 +105,9 @@ export function outcomeLines(o: OutcomeView, name: (card: string) => string): st
     return [t('choice.outcome.again')];
   }
   const lines: string[] = [];
+  if (o.damage !== undefined) {
+    lines.push(t('choice.outcome.damage', { n: o.damage })); // a damage order (19.286)
+  }
   for (const a of o.actions ?? []) {
     const card = name(a.card ?? '');
     if (a.kind === ActionKind.gainCents) {
@@ -115,7 +118,7 @@ export function outcomeLines(o: OutcomeView, name: (card: string) => string): st
       lines.push(t('choice.outcome.roll_cents', { card, n: a.amount })); // Poker Chip
     }
   }
-  if ((o.actions ?? []).length === 0) {
+  if ((o.actions ?? []).length === 0 && o.damage === undefined) {
     lines.push(t('choice.outcome.nothing'));
   }
   for (const c of o.unused ?? []) {

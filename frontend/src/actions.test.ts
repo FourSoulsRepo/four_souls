@@ -322,6 +322,8 @@ describe('outcomeLines', () => {
       'Poker Chip rolls for 4¢',
     ]);
     expect(outcomeLines({}, name)).toEqual(['Nothing happens']);
+    expect(outcomeLines({ damage: 0 }, name)).toEqual(['You take 0 damage']); // 19.286
+    expect(outcomeLines({ damage: 1, unused: ['counterfeit_penny'] }, name)).toEqual(['You take 1 damage', 'Counterfeit Penny does nothing']);
     expect(outcomeLines({ again: true }, name)).toEqual(['Then you pick the next card']);
   });
 

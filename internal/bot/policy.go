@@ -38,7 +38,8 @@ const (
 	// Other choices.
 	wDeckBuy     = 0.6 // the treasure deck's top, against 1 for a shop item
 	wCurseSelf   = 0.05
-	wCurseLeader = 1.0 // plus one per soul of the opponent that gets it
+	wCurseLeader = 1.0  // plus one per soul of the opponent that gets it
+	wMoreDamage  = 0.05 // a damage order that leaves more than the least damage (19.286)
 )
 
 // policyPick picks one allowed intent of seat p by the policy weights
@@ -144,6 +145,8 @@ func choiceWeights(g *engine.Game, p engine.PlayerID, w engine.Prompt, allowed [
 			ws[i] = pick(o >= len(c.Abilities), 0, 1)
 		case engine.ChooseCounters:
 			ws[i] = pick(o == n-1, 0, 1) // the last option cancels (19.270)
+		case engine.ChooseDamageOrder:
+			ws[i] = pick(damageTaken(c, o) > leastDamage(c), wMoreDamage, 1)
 		case engine.ChooseCursed, engine.ChoosePassCurse:
 			if o < len(c.Slots) {
 				q := engine.PlayerID(c.Slots[o])
@@ -154,6 +157,24 @@ func choiceWeights(g *engine.Game, p engine.PlayerID, w engine.Prompt, allowed [
 		}
 	}
 	return ws
+}
+
+// damageTaken is the damage option o of a damage order leads to, from
+// its preview; an order still to be chosen counts as 0.
+func damageTaken(c *engine.Choice, o int) int {
+	if o < len(c.Previews) && c.Previews[o].Damage != nil {
+		return *c.Previews[o].Damage
+	}
+	return 0
+}
+
+// leastDamage is the least damage any option of a damage order leads to.
+func leastDamage(c *engine.Choice) int {
+	least := damageTaken(c, 0)
+	for o := range c.Steps {
+		least = min(least, damageTaken(c, o))
+	}
+	return least
 }
 
 // attackTargetWeight weighs option o of an attack target choice: the

@@ -318,6 +318,7 @@
   "prompt.redirect",
   "prompt.replacement",
   "prompt.replacement_cents",
+  "prompt.replacement_damage",
   "prompt.which_die",
   "refuse.action_phase",
   "refuse.answer_prompt",

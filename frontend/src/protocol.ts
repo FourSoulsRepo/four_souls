@@ -717,6 +717,8 @@ export interface OutcomeView {
   actions?: { kind: number; player: number; amount: number; card?: string }[];
   unused?: string[];
   again?: boolean;
+  // damage is the damage then taken, in a damage order (19.286).
+  damage?: number;
 }
 
 // Aim is what the allowed intent at index intent asks to target first.

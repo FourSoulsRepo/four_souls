@@ -9304,6 +9304,30 @@ Totals by system (282 items):
    2. Shields: The Poop, Yum Heart, Soul Heart, Host Hat, Dagaz, The Duke Of Flies (`b2`).
    3. Shields: Holy Chest (`fsp2`); The Jar, Black Heart (`r`).
    4. One-instance shields: Guppy's Hairball, Guppy's Paw, V. The Hierophant (`b2`).
+7. Fix (2026-12-22)
+   1. `damage_order.go`: the next shield and each `DamageMod` card are damage steps.
+   2. Two or more that change the damage: the target is asked `ChooseDamageOrder`.
+   3. A shield always counts: it is used up; a mod is tried on a copy of the game.
+   4. Each option is the card; its outcome is the damage then taken (as 19.17).
+   5. Each step applies once (R-ABIL-32); one hit still uses one shield.
+   6. `StatDamageTaken` keeps its place (step 14): after a shield that went first, before mods.
+   7. The answer finishes the damage, then priority opens for the active player.
+   8. Client: `outcomeLines` shows "You take N damage"; key `prompt.replacement_damage`.
+   9. Bots: an order with the least damage (`internal/bot/policy.go`).
+   10. Dry Baby counts as a replacement: "would take … is reduced" changes the event (R-ABIL-29).
+   11. No open question covers it; Q-95 (Dead Cat with too few counters) is unchanged.
+8. Checked (2026-12-22, the code)
+   1. Every shield card above goes through `Game.Shields`: one step.
+   2. Every `DamageMod` card above is a step: Dry Baby, The Dead Cat, Callus, Gnawed Leaf.
+   3. "Prevent N of that damage" (`PreventOfThatDamage`) is a trigger on the stack (Q-71): not ordered.
+   4. Death wards (Holy Mantle, 1-Up) replace a death, not damage: not in this order.
+   5. Monsters have no `DamageMod`; `armored` and `guarded` stay as they were.
+9. Done when met
+   1. Situations `b2/dry_baby/order-dry-baby-then-the-poop` (0 taken), `order-the-poop-then-dry-baby` (1).
+   2. `TestDryBabyShieldOrder`: both outcomes; the shield is used either way.
+   3. `TestDryBabyDeadCatOrder`: counters 6 or 8; the previews remove none.
+   4. `TestDryBabyShieldOneDamage`: 1 damage asks nothing.
+   5. `frontend/src/actions.test.ts`: the damage outcome lines.
 
 ### [ ] 19.287 Mom's Eye Shadow moves an attack the player must make
 

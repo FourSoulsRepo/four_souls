@@ -1310,6 +1310,10 @@
     "text": "You gain {n}¢",
     "note": "Choice dialog, under an option: what picking it gives. n: cents."
   },
+  "choice.outcome.damage": {
+    "text": "You take {n} damage",
+    "note": "Choice dialog, under an option (which card changes damage first): the damage then taken. n: the damage, 0 or more."
+  },
   "choice.outcome.level_up": {
     "text": "{card} levels up by {n}",
     "note": "Choice dialog, under an option: the card (e.g. Bum-Bo!) gets n counters."
@@ -3778,6 +3782,10 @@
   "prompt.replacement_cents": {
     "text": "Gaining {n}¢: which card applies first?",
     "note": "Question when several cards change a gain of cents. n: the cents gained."
+  },
+  "prompt.replacement_damage": {
+    "text": "Taking {n} damage: which card applies first?",
+    "note": "Question when several cards change damage the player would take. n: the damage."
   },
   "prompt.which_die": {
     "text": "Which dice is the result?",
