@@ -261,7 +261,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.10 Whole set check
+### [x] 29.10 Whole set check
 
 1. Goal: every `b2` card has Russian text, checked in the app.
 2. Tasks:
@@ -285,6 +285,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
       1. God Head dice look, Red Candle die, "Costs 10 cents": fail before 29.2 too.
       2. Menu scroll: hangs only with the real images in `qps`; passes with `TEXT_CARDS=1`.
       3. **Owner**: log them as bugs?
+   7. **Owner** approves step 29 (2026-12-22).
 
 ### [x] 29.11 Stack and history words
 

@@ -32,7 +32,7 @@ Each step ends in something that runs and is tested.
 | 25 | Diagnostics | `--diagnose` measures the webview; later the game repairs itself (ADR 035) | 8 | In progress |
 | 27 | Two vs two | Teams of two; a player's win is the team's (ADR 040) | 8, 23 | Done |
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
-| 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | In progress |
+| 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | Done |
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
@@ -72,6 +72,7 @@ Items 3.10, 3.11 added (owner, 2026-12-15): compare S-DCR with our rules, then t
 Item 3.12 added (owner, 2026-12-15): trigger targets on the stack (ADR 042, Proposed).
 Step 29 branch merged into `main` (owner, 2026-12-16): items 3.9–3.11 and step 19 fixes; step 29 itself not started.
 Step 30 added (owner, 2026-12-19): controls tutorial for table players (LR-12).
+Step 29 done (owner, 2026-12-22): on the step 30 branch; it merges with step 30.
 
 ---
 
