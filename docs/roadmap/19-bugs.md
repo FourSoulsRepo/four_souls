@@ -9576,14 +9576,27 @@ Totals by system (282 items):
    1. `combat.go` `receiver` gives a `RewardsToKiller` card's soul to the killer.
    2. `soulStep` uses `receiver` for the soul.
 4. Tasks:
-   1. The soul goes to the active player; only rewards follow `RewardsToKiller`.
-   2. Check every "gains its rewards" card (5.24).
+   1. [x] The soul goes to the active player; only rewards follow `RewardsToKiller`.
+   2. [x] Check every "gains its rewards" card (5.24).
 5. Done when:
    1. A test: another player's roll kills Ultra Greed!: they gain 40¢, the active player the soul.
 6. Cards to check
    1. Ultra Greed! (`r`): the only `RewardsToKiller` card.
    2. Sibling Rivalry (`r`): "also gains the rewards"; no soul.
    3. The Revenant (`r`): "gains its reward"; no soul.
+7. Done (2026-12-22)
+   1. `combat.go` `soulStep` gives the soul to `Turn.Active`.
+   2. `receiver` now covers rewards only; its comment says so.
+   3. Situation `ultra_greed/the-player-who-kills-it-gains-its-rewards`:
+      1. Samson kills it: Samson 40¢, no soul; Isaac (active) the soul.
+      2. Sources: R-DEATH-08, S-DCR #177, Q-88.
+8. Cards and helpers checked (2026-12-22, the code)
+   1. `ActBecomeSoul` is enqueued only by `soulStep`; Krampus only reads it.
+   2. Data search "gains its reward", "gains the rewards", "kills this gains": three cards.
+   3. Ultra Greed!: fixed; its rewards still go to the killer.
+   4. Sibling Rivalry: `ShareRewards` adds rewards only; never a soul.
+   5. The Revenant (Anima Sola's back): loots for the active player; eternal, no soul.
+   6. Other `Killer()` readers (Black Bony, Sloth, Conjoined Twin, Soul of Lust, Social Goals): no soul.
 
 ### [ ] 19.300 Red Key is refused before the attack's target is chosen
 
