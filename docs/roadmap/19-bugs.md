@@ -41,8 +41,8 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279 | 53 |
-| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277 | 38 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
+| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296 | 41 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
@@ -9224,3 +9224,60 @@ Totals by system (269 items):
    4. Social Goals prints "1." to "5." (`images/en/r/social_goals.webp`); its data is right.
    5. Test: `words.test.ts`, "3: Loot 3." shows "3: Возьми 3 добычи." (29.11 follow-up commit).
    6. Display text only: no engine, record or protocol change.
+
+### [ ] 19.293 e2e qps: God Head's 1 or 6 shows no dice
+
+1. Goal: `choice.spec.ts:593` passes in `LOCALE=qps` screenshots.
+2. Report (main agent, 2026-12-22)
+   1. Found by 29.10: `LOCALE=qps mise run screenshots`, Chromium.
+   2. "God Head asks for a 1 or 6 with dice in the chooser's look (18.27)".
+   3. The options "1" and "6" lack the class `choice-dice` (line 620).
+   4. Passes in English and `LOCALE=ru`.
+   5. Fails the same at `559400b6`, before step 29's client changes.
+   6. Evidence: `.cache/evidence-29.10-qps/` (not in git).
+3. Cause: not found yet; the app or the test misses the dice look in `qps`.
+4. Tasks:
+   1. Find whether the dialog or the test reads the options' text.
+
+### [ ] 19.294 e2e qps: Red Candle's number "4" is not found
+
+1. Goal: `hidden-effects.spec.ts:206` passes in `LOCALE=qps` screenshots.
+2. Report (main agent, 2026-12-22)
+   1. Found by 29.10, as 19.293.
+   2. "Red Candle: the chosen number is a die on its card, on no character".
+   3. The button named "4" in `card.red_candle.choose_a_number` is never found (line 220).
+   4. The test times out at 2.5 min.
+   5. Fails the same at `559400b6`, before step 29's client changes.
+   6. Evidence: `.cache/evidence-29.10-qps/` (not in git).
+3. Cause: not found yet; likely the same as 19.293 (a number choice in `qps`).
+4. Tasks:
+   1. Check with 19.293: one cause may cover both.
+
+### [ ] 19.295 e2e qps: "Costs 10 cents" is written in English in the test
+
+1. Goal: `playback.spec.ts:2256` passes in `LOCALE=qps` screenshots.
+2. Report (main agent, 2026-12-22)
+   1. Found by 29.10, as 19.293.
+   2. "a buy previews its cost on the cents counter while hovered (20.11)".
+   3. Line 2269 looks for a status named "Costs 10 cents", plain English.
+   4. In `qps` the label is the pseudo line, so it is not found.
+   5. Fails the same at `559400b6`, before step 29's client changes.
+   6. Evidence: `.cache/evidence-29.10-qps/` (not in git).
+3. Cause (e2e test): the name is a literal, not `tr(…)` of its key.
+4. Tasks:
+   1. Take the name from its line with `tr`; search other specs for the same (5.26).
+
+### [ ] 19.296 e2e qps: menu scroll check hangs with the real images
+
+1. Goal: `page.spec.ts:59` passes in `LOCALE=qps` screenshots.
+2. Report (main agent, 2026-12-22)
+   1. Found by 29.10, as 19.293.
+   2. "menu screens never scroll, even in a small window": 30 s timeout, every run.
+   3. Passes in English with `SCREENSHOTS=1`, and in `qps` without it.
+   4. Passes in `qps` with `SCREENSHOTS=1 TEXT_CARDS=1`: no private images or fonts.
+   5. So it hangs only when `realAssets` serves the real images and fonts in `qps`.
+   6. The page shows the main menu; the step that hangs is not logged.
+   7. Evidence: `.cache/evidence-29.10-qps/` (not in git).
+3. Cause: not found yet; perhaps the real font makes the longer `qps` lines overflow.
+4. Tasks:
+   1. Run it with a trace and find the step that waits.
