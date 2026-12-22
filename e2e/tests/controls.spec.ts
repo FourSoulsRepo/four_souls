@@ -1,17 +1,18 @@
-// The controls tutorial on its real game (30.5, 30.6, ADR 043): Learn to
-// play starts it on the tutorial server; the table tour, the start of the
-// game and the player's turn run to the last step, each action by the
-// control its step asks for. The steps follow "Script (30.1)" in
-// docs/roadmap/30-controls-tutorial.md; 30.7 adds the end of the turn.
+// The controls tutorial on its real game (30.5 – 30.7, ADR 043): Learn
+// to play starts it on the tutorial server; the table tour, the start of
+// the game, the player's turn and the answer on Judas's turn run to the
+// last step, each action by the control its step asks for; Finish goes
+// back to the menu and stops the server. The steps follow "Script
+// (30.1)" in docs/roadmap/30-controls-tutorial.md.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { tr } from './locale';
 import { play } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
-import { Ask, asked, holds, playLoot, Purpose, seen, turnAction, until } from './turn';
+import { Ask, asked, endTurnQuestion, holds, Intent, playLoot, Purpose, seen, turnAction, until } from './turn';
 
-test.setTimeout(90_000);
+test.setTimeout(150_000);
 
 function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });
@@ -97,11 +98,20 @@ async function player(page: Page): Promise<{ hp: number; cents: number; souls: n
   });
 }
 
-// The step list of frontend/src/tutorial/controls.ts: Script steps 1 – 23
-// and the last step.
-const total = 31;
+// The step list of frontend/src/tutorial/controls.ts: Script steps 1 – 32.
+const total = 41;
 
-test("the controls tutorial: the table tour, the start of the game and the player's turn (30.5, 30.6)", async ({ page }) => {
+// tutorialServer: the fake Host's tutorial server runs (fakeBridge.ts).
+function tutorialServer(page: Page): Promise<boolean> {
+  return page.evaluate(() => (window as unknown as { fakeTutorial?: boolean }).fakeTutorial === true);
+}
+
+// connected: the store's socket to a server is open.
+function connected(page: Page): Promise<boolean> {
+  return page.evaluate(() => (window as unknown as { fourSouls: { store: { getState: () => { connected: boolean } } } }).fourSouls.store.getState().connected);
+}
+
+test("the controls tutorial from the menu to its last step: the table, the player's turn and an answer on Judas's (30.5 – 30.7)", async ({ page }) => {
   await realAssets(page);
   await page.goto(appURL());
   await play(page);
@@ -291,10 +301,103 @@ test("the controls tutorial: the table tour, the start of the game and the playe
   await shot(page, 'tutorial-soul-zoom');
   await page.mouse.move(1, 1);
 
-  // The last step: Finish leaves for the menu.
-  await atStep(page, 'done', total, tr('tutorial.controls.done', { play: tr('menu.play'), learn: tr('menu.learn') }));
+  // 30.7. Script 24: End turn (E). The ↷s of Isaac and The D6 are left,
+  // so the app asks first (V-46); End turn in its window confirms.
+  await atStep(page, 'end-turn', 31, tr('tutorial.controls.end_turn', { end: tr('turn.end'), pass: tr('stack.pass') }));
+  expect(await ringOn(page, 'end-turn')).toBe(true);
+  await shot(page, 'tutorial-end-turn');
+  await page.keyboard.press('e');
+  await endTurnQuestion(page).getByRole('button', { name: tr('turn.end') }).click();
+  await passWhile(page, 'end-turn');
+
+  // Script 25 – 26: Judas's turn 2 (Script 3.1: he goes second); Pass
+  // through his turn start until his one move, Bomb! on Isaac (Script 4).
+  await atStep(page, 'their-turn', 32, tr('tutorial.controls.their_turn', { pass: tr('stack.pass') }), 30_000);
+  const theirs = await seen(page);
+  expect([theirs.turn, theirs.active]).toEqual([2, 1 - theirs.you]);
+  expect(await ringOn(page, 'turn')).toBe(true);
+  await shot(page, 'tutorial-their-turn');
+  await passWhile(page, 'their-turn');
+  await atStep(page, 'bomb', 33, tr('tutorial.controls.bomb', { waiting: tr('stack.waiting_label') }), 30_000);
+  const bombed = await seen(page);
+  expect(bombed.stack.map((it) => it.card)).toEqual(['bomb']);
+  // "Waiting for" names the viewer as You (stack.waiting).
+  await expect(page.getByRole('complementary', { name: tr('stack.title') })).toContainText(tr('stack.waiting', { players: tr('stack.you') }));
+  await shot(page, 'tutorial-bomb');
+  // The large card goes into the stack panel by itself (20.9); the next
+  // steps point under it.
+  await expect(page.getByTestId('played-pop')).toBeHidden();
+  await shot(page, 'tutorial-bomb-landed');
+  await next(page);
+
+  // Script 31: Pass, or Wait for my turn; it shows only on another's turn.
+  await atStep(page, 'pass-wait', 34, tr('tutorial.controls.pass_wait', { pass: tr('stack.pass'), wait: tr('actions.wait') }));
+  expect(await ringOn(page, 'wait-turn')).toBe(true);
+  await shot(page, 'tutorial-pass-wait');
+  await next(page);
+
+  // Script 27: no loot play on his turn (R-TURN-05): Butter Bean! is not
+  // allowed yet.
+  await atStep(page, 'no-loot', 35, tr('tutorial.controls.no_loot'));
+  expect((await seen(page)).allowed).not.toContain(Intent.playLoot);
+  await shot(page, 'tutorial-no-loot');
+  await next(page);
+
+  // Script 28: click Isaac; his ↷ goes on the stack; Pass until it
+  // resolves: "Play an additional loot card this turn" (card text).
+  await atStep(page, 'tap', 36, tr('tutorial.controls.tap', { use: tr('actions.use') }));
+  await shot(page, 'tutorial-tap');
+  await page.locator('[data-tour="character"]').click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await page.mouse.move(1, 1);
+  await shot(page, 'tutorial-tap-menu');
+  await menu.getByRole('menuitem', { name: tr('actions.use'), exact: true }).click();
+  await page.mouse.move(1, 1);
+  await atStep(page, 'tap-resolve', 37, tr('tutorial.controls.tap_resolve', { pass: tr('stack.pass') }), 30_000);
+  await passWhile(page, 'tap-resolve');
+
+  // Script 29: Butter Bean! aimed at Bomb! on the stack.
+  await atStep(page, 'bean', 38, tr('tutorial.controls.bean'), 30_000);
+  const free = await seen(page);
+  expect(free.stack.map((it) => it.card)).toEqual(['bomb']);
+  expect(free.allowed).toContain(Intent.playLoot);
+  // A ↷ costs deactivating its card (R-ABIL-10): Isaac is spent now.
+  expect(await page.evaluate(() => {
+    interface S {
+      game: { view: { players: { id: number; character: { charged?: boolean } }[] } };
+      lobby: { seat: number | null };
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    return s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0))?.character.charged ?? true;
+  })).toBe(false);
+  await shot(page, 'tutorial-bean');
+  await card('butter_bean').click();
+  const bomb = page.locator('.stack-row.hl-aim');
+  await expect(bomb).toHaveCount(1);
+  await bomb.hover();
+  await shot(page, 'tutorial-bean-aim');
+  await bomb.click();
+  await page.mouse.move(1, 1);
+
+  // Script 30: Pass; Butter Bean! cancels Bomb! (card text), so its 1
+  // damage never comes: Isaac keeps Breakfast's 3 HP (30.6).
+  await atStep(page, 'cancel', 39, tr('tutorial.controls.cancel', { pass: tr('stack.pass') }), 30_000);
+  await shot(page, 'tutorial-cancel');
+  await passWhile(page, 'cancel');
+  await atStep(page, 'cancelled', 40, tr('tutorial.controls.cancelled'), 30_000);
+  expect((await player(page)).hp).toBe(3);
+  await shot(page, 'tutorial-cancelled');
+  await next(page);
+
+  // Script 32: the last step; Finish leaves for the menu, and the
+  // tutorial server stops (30.4).
+  await atStep(page, 'done', total, tr('tutorial.controls.done', { finish: tr('tutorial.finish'), play: tr('menu.play'), learn: tr('menu.learn') }));
   await expect(bubble(page).getByRole('button', { name: tr('tutorial.skip') })).toHaveCount(0);
+  await shot(page, 'tutorial-done');
   await bubble(page).getByRole('button', { name: tr('tutorial.finish') }).click();
   await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   await expect(bubble(page)).toBeHidden();
+  await expect.poll(() => tutorialServer(page)).toBe(false);
+  expect(await connected(page)).toBe(false);
 });

@@ -146,6 +146,7 @@ export function PlayedCard({ view, you, names }: { view: GameView; you: number; 
       className="played"
       aria-label={t('stack.played_label', { player: who, card: names.card(it.card) })}
       data-zone={`played-${String(it.source)}`}
+      data-tour="played"
       style={leaving ? { visibility: 'hidden' } : undefined}
     >
       <Card cardRef={it.card} size="hand" />

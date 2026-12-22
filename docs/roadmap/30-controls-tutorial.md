@@ -393,7 +393,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       2. The refused step ends when 2 Cents!'s zoom closes, so the "why" bubble shows clear.
       3. The reason in English in Russian, and the hover wording: kept.
 
-### [ ] 30.7 End of the turn and a response
+### [x] 30.7 End of the turn and a response
 
 1. Goal: the player ends the turn and answers Judas with Butter Bean!.
 2. Tasks:
@@ -406,6 +406,33 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    7. The last step: what was shown; back to the menu; the server stops.
 3. Done when:
    1. e2e: the whole tutorial from the menu to its last step.
+4. Result (2026-12-22)
+   1. `src/tutorial/controls.ts`: 41 steps; Script 24 – 32 before and as the last step.
+      1. end-turn, their-turn, bomb, pass-wait, no-loot.
+      2. tap, tap-resolve, bean, cancel, cancelled, done.
+      3. Script 25 and 26 became their-turn (an action) and bomb (text).
+      4. Script 28 became two: tap (Isaac, then Use) and tap-resolve (Pass).
+      5. Script 30 became two: cancel (Pass) and cancelled (text: HP 3).
+   2. Script 31 (Pass, Wait for my turn) moved before Script 27: pass-wait.
+      1. The button shows only on another's turn, before it ends (`waitTurn`, N-16).
+      2. Judas ends his turn as soon as Bomb! is cancelled; the button is gone then.
+      3. While Bomb! waits for Isaac, the game stands still and the button shows.
+   3. Found: a click on Isaac opens his action menu (Use, Cancel) under the dim.
+      1. So tap cuts out `action-menu` too (ADR 043 5.16).
+   4. Found: Judas's Bomb! shows large in the middle for about 3 s (20.9).
+      1. It covers the middle over the dim; the e2e shot waits for it to go.
+   5. tap and bean let no Pass through: it would let Bomb! resolve (ADR 043 5.17).
+      1. bean lights the stack panel for the aim, so Pass is in `block`.
+   6. Checks: their-turn ends on Bomb! and Isaac asked; tap-resolve on `may(playLoot)`.
+      1. cancel ends when neither Bomb! nor Butter Bean! is on the stack.
+   7. The last step: what was shown; Finish goes to the menu; the server stops.
+   8. New `data-tour` ids: `wait-turn`, `played`, `action-menu`; wiki `Client.md`.
+   9. Tests: Vitest `controls.test.ts`; e2e `controls.spec.ts` from the menu to Finish.
+      1. Values from the script, card text and rules: turn 2, Bomb! only, Isaac spent (R-ABIL-10), HP 3.
+   10. Use case UC-55: steps 7.12 – 7.18.
+   11. Open for the owner
+      1. Script 31 before the answer, not after it (item 2).
+      2. Use (`actions.use`) and Wait for my turn show in English in Russian, as Pass.
 
 ### [ ] 30.8 Docs
 

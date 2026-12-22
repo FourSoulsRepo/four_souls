@@ -38,6 +38,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
       <div
         className="action-menu"
         role="menu"
+        data-tour="action-menu"
         style={{ left: at.left, top: at.top }}
         onClick={(e) => {
           e.stopPropagation();

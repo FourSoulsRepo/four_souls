@@ -28,6 +28,13 @@
    9. Buy, Pass, then a click on Breakfast; Attack, Pass, a click on Little Horn.
    10. Throw and Pass until Little Horn dies; the app gives its soul and loot.
    11. The player hovers the filled soul crystal: Little Horn shows.
+   12. The player ends the turn: End turn (E), confirmed in its question.
+   13. Judas's turn: Pass until he plays Bomb! on the player.
+   14. Text steps: Bomb! on the stack; Pass and Wait for my turn; no loot play.
+   15. The player clicks Isaac, then Use; Pass until his ↷ resolves.
+   16. The player plays Butter Bean! at Bomb! on the stack; Pass until it resolves.
+   17. Bomb! is cancelled; the player's HP stays 3.
+   18. The last step says what was shown; the player clicks Finish.
 8. The app leaves the game and shows the main menu.
 9. The tutorial server stops.
 

@@ -112,9 +112,13 @@ Use options 1, 5 and 8.
    12. The bubble keeps clear of the step's other cut-outs when it can (30.5).
    13. A control's name in a step text is its own key's text, e.g. `{pass}` (30.5).
    14. A hover step ends when its zoom closes again, not when it opens (30.6).
+      1. The next step's dim would cover the card and close the zoom at once.
    15. `block` ids inside a cut-out stay dimmed and take no input (owner, 30.6).
       1. The play step lights the board as the drop area; End turn and Pass are blocked.
-       1. The next step's dim would cover the card and close the zoom at once.
+   16. A card used through its menu cuts out `action-menu` too (30.7).
+      1. The menu opens under the dim, above the card.
+   17. Steps on others' turns that ask for a click keep Pass dimmed (30.7).
+      1. A Pass would let the card waiting for an answer resolve.
 6. Menu and first start
    1. "Learn to play" opens a list of tutorials.
    2. The first entry: "Controls: for players who know the rules".

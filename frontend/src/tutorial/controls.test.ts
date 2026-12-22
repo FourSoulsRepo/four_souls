@@ -138,6 +138,67 @@ describe("controls tutorial steps: the player's turn (30.6)", () => {
   it('the soul zoom step waits for Little Horn large, then closed', () => {
     expect(idOf(advance(at('soul-zoom'), seen({ ...free, souls: 1 })))).toBe('soul-zoom');
     expect(idOf(advance(at('soul-zoom'), seen({ ...free, souls: 1, zoom: 'little_horn', looked: ['little_horn'] })))).toBe('soul-zoom');
-    expect(idOf(advance(at('soul-zoom'), seen({ ...free, souls: 1, looked: ['little_horn'] })))).toBe('done');
+    expect(idOf(advance(at('soul-zoom'), seen({ ...free, souls: 1, looked: ['little_horn'] })))).toBe('end-turn');
+  });
+});
+
+describe("controls tutorial steps: the end of the turn and an answer on Judas's (30.7)", () => {
+  const priority = { kind: PromptKind.priority, purpose: 0, key: '' };
+  // Judas is seat 1; his turn is turn 2 (Script 3.1: Isaac goes first).
+  const theirs = { prompt: priority, turn: 2, active: 1, allowed: [IntentKind.pass, IntentKind.activate] };
+  const bomb = { kind: StackKind.loot, controller: 1, attack: false, thrown: false, card: 'bomb' };
+  const tap = { kind: StackKind.ability, controller: 0, attack: false, thrown: false, card: 'isaac' };
+  const bean = { kind: StackKind.loot, controller: 0, attack: false, thrown: false, card: 'butter_bean' };
+
+  // Script 24: End turn ends when Judas's turn 2 begins (R-TURN-06).
+  it('the end-turn step waits for turn 2', () => {
+    expect(idOf(advance(at('end-turn'), seen({ prompt: priority, turn: 1, allowed: [IntentKind.endTurn] })))).toBe('end-turn');
+    expect(idOf(advance(at('end-turn'), seen({ ...theirs, waiting: 1 })))).toBe('their-turn');
+  });
+
+  // Script 25 – 26: his turn start asks Isaac for Passes; Bomb! (Script
+  // 4) waiting for Isaac's answer ends it.
+  it('the their-turn step waits for Bomb! and Isaac asked', () => {
+    expect(idOf(advance(at('their-turn'), seen(theirs)))).toBe('their-turn');
+    expect(idOf(advance(at('their-turn'), seen({ ...theirs, stack: [bomb], waiting: 1 })))).toBe('their-turn');
+    expect(idOf(advance(at('their-turn'), seen({ ...theirs, stack: [bomb] })))).toBe('bomb');
+    expect(controlsSteps.find((s) => s.id === 'pass-wait')?.done).toBeUndefined();
+  });
+
+  // Script 28: Isaac's ↷ on the stack ends the tap; it resolved, and a
+  // loot play is allowed ("Play an additional loot card this turn", card
+  // text), ends the Pass.
+  it('the tap steps wait for the ↷, then a loot play', () => {
+    expect(idOf(advance(at('tap'), seen({ ...theirs, stack: [bomb] })))).toBe('tap');
+    expect(idOf(advance(at('tap'), seen({ ...theirs, stack: [bomb, tap] })))).toBe('tap-resolve');
+    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb, tap] })))).toBe('tap-resolve');
+    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb] })))).toBe('tap-resolve');
+    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb], allowed: [IntentKind.pass, IntentKind.playLoot] })))).toBe('bean');
+  });
+
+  // Script 29 – 30: Butter Bean! on the stack; then it and Bomb! gone:
+  // it cancels Bomb! (card text).
+  it('the bean and cancel steps wait for Butter Bean!, then both gone', () => {
+    expect(idOf(advance(at('bean'), seen({ ...theirs, stack: [bomb] })))).toBe('bean');
+    expect(idOf(advance(at('bean'), seen({ ...theirs, stack: [bomb, bean] })))).toBe('cancel');
+    expect(idOf(advance(at('cancel'), seen({ ...theirs, stack: [bomb, bean] })))).toBe('cancel');
+    expect(idOf(advance(at('cancel'), seen({ ...theirs, stack: [bomb] })))).toBe('cancel');
+    expect(idOf(advance(at('cancel'), seen({ ...theirs, waiting: 1 })))).toBe('cancelled');
+  });
+
+  // The play steps on Judas's turn keep Pass from letting Bomb! resolve.
+  it('the tap and bean steps let no Pass through', () => {
+    for (const id of ['tap', 'bean']) {
+      const step = controlsSteps.find((s) => s.id === id);
+      expect(step?.keys ?? []).not.toContain(' ');
+      expect(step?.also ?? []).not.toContain('pass');
+    }
+    expect(controlsSteps.find((s) => s.id === 'bean')?.block).toContain('pass');
+  });
+
+  // Script 32: the list ends with the closing text step.
+  it('ends with the closing text step', () => {
+    expect(controlsSteps.at(-1)?.id).toBe('done');
+    expect(controlsSteps.at(-1)?.done).toBeUndefined();
   });
 });

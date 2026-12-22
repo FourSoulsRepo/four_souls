@@ -1,12 +1,12 @@
 // The controls tutorial's steps (ADR 043, "Script (30.1)" in
 // docs/roadmap/30-controls-tutorial.md). 30.5: the table tour and the
 // start of the game, Script steps 1 – 13; 30.6: the player's turn,
-// Script 14 – 23; the end of the turn and Judas's comes in 30.7, before
-// the last step. Texts name the table action, then the control;
+// Script 14 – 23; 30.7: the end of the turn and an answer on Judas's
+// turn, Script 24 – 32. Texts name the table action, then the control;
 // a control's name comes from its own key, so it reads as on screen.
-import { PromptKind, Purpose } from '../actions';
+import { IntentKind, PromptKind, Purpose } from '../actions';
 import { t } from '../i18n';
-import { all, asked, attackRoll, centsAtLeast, damaged, onStack, owns, soulsAtLeast, stackHolds, toldWhy, turnAtLeast, turnFree, zoomSeen } from './checks';
+import { all, asked, attackRoll, centsAtLeast, damaged, may, onStack, owns, soulsAtLeast, stackHolds, toldWhy, turnAtLeast, turnFree, zoomSeen } from './checks';
 import type { Step } from './guide';
 
 const pass = () => t('stack.pass');
@@ -151,6 +151,86 @@ export const controlsSteps: readonly Step[] = [
   { id: 'soul', text: () => t('tutorial.controls.soul'), target: 'souls', also: ['hand', 'monsters'] },
   // Script 23: hover the filled crystal: Little Horn's soul card.
   { id: 'soul-zoom', text: () => t('tutorial.controls.soul_zoom'), target: 'souls', done: zoomSeen('little_horn') },
+  // Script 24: End turn (E). While plays are left (Isaac's ↷, The D6)
+  // the app asks first; its window takes its own clicks. The declared
+  // end and the end step may ask for a Pass (30.3). Judas's turn 2 ends it.
+  {
+    id: 'end-turn',
+    text: () => t('tutorial.controls.end_turn', { end: t('turn.end'), pass: pass() }),
+    target: 'end-turn',
+    also: ['pass'],
+    keys: ['e', ' '],
+    done: turnAtLeast(2),
+  },
+  // Script 25 – 26: Judas's turn start, done by the app; it asks Isaac
+  // for Passes on the way (as 30.5), so this is an action step. It ends
+  // when Bomb! (Script 4) waits on the stack for Isaac's answer.
+  {
+    id: 'their-turn',
+    text: () => t('tutorial.controls.their_turn', { pass: pass() }),
+    target: 'turn',
+    also: ['pass', 'stack'],
+    keys: [' '],
+    done: all(onStack('bomb'), asked(PromptKind.priority)),
+  },
+  { id: 'bomb', text: () => t('tutorial.controls.bomb', { waiting: t('stack.waiting_label') }), target: 'stack', also: ['played'] },
+  // Script 31, moved here: Wait for my turn shows only on another's
+  // turn before it ends (waitTurn, N-16). After Bomb! is cancelled
+  // Judas ends his turn at once, and the button is gone.
+  {
+    id: 'pass-wait',
+    text: () => t('tutorial.controls.pass_wait', { pass: pass(), wait: t('actions.wait') }),
+    target: 'wait-turn',
+    also: ['pass'],
+  },
+  // Script 27: no loot play on Judas's turn (R-TURN-05); Isaac's ↷
+  // "Play an additional loot card this turn" (card text) gives one.
+  { id: 'no-loot', text: () => t('tutorial.controls.no_loot'), target: 'character', also: ['card-butter_bean'] },
+  // Script 28: click Isaac, then Use in his action menu; his ↷ goes on
+  // the stack. The menu is cut out once it opens. No Pass yet: it would
+  // let Bomb! resolve.
+  {
+    id: 'tap',
+    text: () => t('tutorial.controls.tap', { use: t('actions.use') }),
+    target: 'character',
+    also: ['action-menu'],
+    done: onStack('isaac'),
+  },
+  // Pass until it resolves: Bomb! alone on the stack again, and a loot
+  // play is allowed now.
+  {
+    id: 'tap-resolve',
+    text: () => t('tutorial.controls.tap_resolve', { pass: pass() }),
+    target: 'pass',
+    also: ['stack', 'character'],
+    keys: [' '],
+    done: all(stackHolds(1), onStack('bomb'), may(IntentKind.playLoot)),
+  },
+  // Script 29: play Butter Bean!, aim at Bomb! on the stack. Pass on
+  // the lit stack panel stays dimmed: it would let Bomb! resolve.
+  {
+    id: 'bean',
+    text: () => t('tutorial.controls.bean'),
+    target: 'card-butter_bean',
+    also: ['stack'],
+    block: ['pass'],
+    done: onStack('butter_bean'),
+  },
+  // Script 30: Pass; Butter Bean! resolves and cancels Bomb! (card
+  // text): neither is on the stack any more.
+  {
+    id: 'cancel',
+    text: () => t('tutorial.controls.cancel', { pass: pass() }),
+    target: 'pass',
+    also: ['stack'],
+    keys: [' '],
+    done: (s) => !onStack('bomb')(s) && !onStack('butter_bean')(s),
+  },
+  // Bomb! did nothing: Isaac's HP stays at Breakfast's 3.
+  { id: 'cancelled', text: () => t('tutorial.controls.cancelled'), target: 'character', also: ['history'] },
   // Script 32: the last step; Skip tutorial comes here too.
-  { id: 'done', text: () => t('tutorial.controls.done', { play: t('menu.play'), learn: t('menu.learn') }) },
+  {
+    id: 'done',
+    text: () => t('tutorial.controls.done', { finish: t('tutorial.finish'), play: t('menu.play'), learn: t('menu.learn') }),
+  },
 ];

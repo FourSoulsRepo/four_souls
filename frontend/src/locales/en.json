@@ -6678,9 +6678,17 @@
     "text": "At the table you say “I attack”. Here click {attack} (A), then press {pass} (Space) while Judas may answer.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 19, an action: the player declares an attack and passes. attack: the Attack icon's name, as turn.attack; pass: as stack.pass."
   },
+  "tutorial.controls.bean": {
+    "text": "Now play Butter Bean!: click it. What it can target glows; click Bomb! on the stack. That is your pointing.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 29, an action: the player plays the loot card Butter Bean! and aims it at Bomb! on the stack (card names)."
+  },
   "tutorial.controls.board": {
     "text": "The board: the monsters, the shop, and the decks with their discard piles. The app refills empty slots.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 12: points at the monster slots, the shop and the decks."
+  },
+  "tutorial.controls.bomb": {
+    "text": "Judas played Bomb! on you. It shows large and waits on the stack; “{waiting}” names you: the game waits for your answer.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 26: points at the stack panel and the large played card. waiting: the stack panel's label, as stack.waiting_label. Bomb! and Judas are card names."
   },
   "tutorial.controls.bought": {
     "text": "Breakfast is in your items row, and its 10¢ left your ¢. Its +1 HP is already on Isaac's card: HP 3.",
@@ -6689,6 +6697,14 @@
   "tutorial.controls.buy": {
     "text": "At the table you say “I buy”. Here click {buy} (B), then press {pass} (Space) while Judas may answer.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 18, an action: the player declares a purchase and passes. buy: the Buy icon's name, as turn.buy; pass: as stack.pass."
+  },
+  "tutorial.controls.cancel": {
+    "text": "Butter Bean! waits above Bomb! on the stack. Press {pass} (Space) until it resolves.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30, an action: the player passes until Butter Bean! resolves and cancels Bomb! (card names). pass: as stack.pass."
+  },
+  "tutorial.controls.cancelled": {
+    "text": "Butter Bean! cancelled Bomb!, so Bomb! did nothing: your HP is still 3. The history strip shows what resolved.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30: points at the character card and the history strip. Butter Bean! and Bomb! are card names."
   },
   "tutorial.controls.coins": {
     "text": "Your ¢. The app adds and pays them for you.",
@@ -6699,8 +6715,12 @@
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 3: points at the player's character and items. Isaac, The D6 and Judas are card names."
   },
   "tutorial.controls.done": {
-    "text": "That is the table and the main actions of your turn. The tutorial is always in the main menu: {play}, {learn}.",
-    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. The last step; Skip tutorial comes here too. play and learn: the menu's words, as menu.play and menu.learn."
+    "text": "You have played a whole turn in the app and answered on Judas's turn: loot, buying, attacking, ending the turn, using Isaac and cancelling a card. {finish} goes back to the main menu; the tutorial is always there: {play}, {learn}.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. The last step; Skip tutorial comes here too: what the tutorial showed. finish: the bubble's button, as tutorial.finish; play and learn: the menu's words, as menu.play and menu.learn. Judas and Isaac are card names."
+  },
+  "tutorial.controls.end_turn": {
+    "text": "At the table you say your turn is over. Here click {end} (E). While you still have plays left, the app asks first: answer {end} again. Press {pass} (Space) if it then waits for you.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 24, an action: the player ends the turn. end: the End turn button's words, as turn.end; pass: as stack.pass."
   },
   "tutorial.controls.hand": {
     "text": "Your hand of loot cards, with the one the app drew for you.",
@@ -6726,9 +6746,17 @@
     "text": "{menu} opens the game menu: the settings, and leaving the game.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the game menu button. menu: its word, as game_menu.button."
   },
+  "tutorial.controls.no_loot": {
+    "text": "Butter Bean! can cancel Bomb!, but on Judas's turn you have no loot play. Isaac's ↷ gives you one: “Play an additional loot card this turn.”",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 27: points at the character Isaac and the loot card Butter Bean! (card names). The quote is Isaac's ability text; ↷ is the tap sign."
+  },
   "tutorial.controls.opponent": {
     "text": "Judas's area: his ¢, how many cards he holds, his souls, his character and his items.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 11: points at the opponent's area. Judas is the opponent's character."
+  },
+  "tutorial.controls.pass_wait": {
+    "text": "On another player's turn, each card waits for your answer. Where you would say “no response”, press {pass} (Space). {wait} passes for you until your turn comes, unless someone targets you. Here you answer Bomb! instead.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 31: points at the Wait for my turn button and Pass. pass: as stack.pass; wait: the button's words, as actions.wait. Bomb! is a card name."
   },
   "tutorial.controls.pick": {
     "text": "Now point at the item: the ones you can buy glow. Click Breakfast; the app pays its 10¢.",
@@ -6773,6 +6801,18 @@
   "tutorial.controls.table": {
     "text": "This is the table: the board in the middle, with the monsters, the shop and the decks; Judas's area above it. Your area is at the bottom; the next steps show it.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 2: the table at a glance; the spotlight shows the board and the opponent's area."
+  },
+  "tutorial.controls.tap": {
+    "text": "At the table you turn Isaac sideways. Here click Isaac, then {use} in the menu by him: his ↷ goes above Bomb! on the stack.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28, an action: the player clicks the own character card Isaac and picks the menu's Use, to use its ↷ (tap) ability. use: the menu line, as actions.use. Isaac and Bomb! are card names."
+  },
+  "tutorial.controls.tap_resolve": {
+    "text": "Press {pass} (Space) until Isaac's ↷ resolves: Isaac turns sideways, and you have a loot play.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28, an action: the player passes until the character's ability resolves. pass: as stack.pass. Isaac is a card name."
+  },
+  "tutorial.controls.their_turn": {
+    "text": "Judas's turn: the turn badge names him and his step. The app does his turn start for him, as it did yours. Press {pass} (Space) whenever the game waits for you, until he plays a card.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 25, an action: the opponent's turn start; the player passes. pass: as stack.pass. Judas is the opponent's character."
   },
   "tutorial.controls.throw": {
     "text": "Now the roll for the first player. Press {throw} (Space) to throw your die; Judas throws by himself. The stack panel lists the rolls.",
