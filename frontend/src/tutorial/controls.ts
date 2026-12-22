@@ -27,6 +27,8 @@ export const controlsSteps: readonly Step[] = [
     also: ['stack'],
     keys: [' '],
     done: turnAtLeast(1),
+    // No flash of the bubble between the two dice (owner, 30.9).
+    hideAfterRoll: true,
   },
   // Script 5: the turn start. The start and loot steps each wait for a
   // Pass (30.5: the engine asks the active player first), so the step

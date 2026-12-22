@@ -15,7 +15,7 @@ The tutorial game runs on a server the app starts on your computer only. It need
 
 You play Isaac against Judas, a bot that follows the tutorial; his seat shows a robot and "Judas". The deal and the dice are always the same, so every run goes the same way.
 
-A bubble over the real table says what to look at or what to do, and a spotlight cuts that place out of the dimmed table. It counts the steps: "Step N of 43". While a die rolls on the table, the bubble steps aside and comes back when the die has landed.
+A bubble over the real table says what to look at or what to do, and a spotlight cuts that place out of the dimmed table. It counts the steps: "Step N of 43". While a die rolls on the table, the bubble steps aside and comes back when the die has landed; in the first-player roll it waits until both dice have landed.
 
 * **Text steps** show a place on the table: press **Next**.
 * **Action steps** ask you to do something. Only the lit controls and the step's hotkeys work; the rest of the table takes no clicks or keys. The step goes on by itself once the table shows the result.

@@ -549,3 +549,13 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    10. Open for the owner
       1. The bar's corner: top-left.
       2. Three board steps, not one ring around all three.
+   11. Owner's answers (2026-12-22)
+      1. The top-left corner: good.
+      2. Three board steps: good.
+      3. The bubble flashing back between the two first-player dice: not OK.
+   12. Fix for 11.3: a new step field `hideAfterRoll`.
+      1. From the step's first die the bubble stays hidden until the step ends.
+      2. Only the throw step: nothing to press between Isaac's die and Judas's.
+      3. The attack rolls keep the old way: their text says to Pass after.
+      4. e2e checks every frame from Isaac's die until the step leaves.
+      5. ADR 043 5.20, UC-55 7.21, `Client.md`, `Controls-tutorial.md`.

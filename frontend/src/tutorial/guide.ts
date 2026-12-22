@@ -33,6 +33,11 @@ export interface Step {
   // e.g. the "Loot N" badge by the turn actions (30.9). They are cut
   // out too; the bubble stands clear of the whole ring.
   ring?: string[];
+  // hideAfterRoll: once a die rolls on this step, the bubble stays
+  // hidden until the step ends, not only while a die rolls (30.9). For
+  // a step with more dice in a row and nothing left to press between
+  // them: the first-player roll, Isaac's die and then Judas's.
+  hideAfterRoll?: boolean;
 }
 
 // Run is a tutorial in progress: its steps and the one shown.

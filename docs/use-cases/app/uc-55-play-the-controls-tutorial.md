@@ -39,6 +39,7 @@
    20. Skip tutorial and Exit stand in a bar in the top-left corner (30.9).
        1. The bubble holds only Next, or Finish on the last step.
    21. While a die rolls on the table, the bubble hides; it comes back after.
+       1. In the first-player roll it stays hidden until both dice landed.
    22. A step the app ends alone waits: its Next works once the app is done.
        1. 7.15 and 7.16: the player can do nothing else, so the app passes.
 8. The app leaves the game and shows the main menu.

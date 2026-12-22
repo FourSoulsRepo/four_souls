@@ -127,6 +127,8 @@ Use options 1, 5 and 8.
       3. Same layer `tutorial`; the bubble keeps clear of the bar.
    20. The bubble hides while a die rolls on the table (30.9).
       1. While `store.playing` is a `dice` effect; every step.
+      2. A `hideAfterRoll` step keeps it hidden from its first die to its end.
+      3. The throw step has it: no flash between Isaac's die and Judas's (owner).
    21. A step the app or the bot ends alone holds (30.9, `hold`).
       1. Its Next works once its `done` holds; it takes no input.
       2. E.g. the server passes for a player who can only pass (N-05).

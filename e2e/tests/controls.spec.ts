@@ -48,6 +48,30 @@ async function rollHides(page: Page): Promise<void> {
   );
 }
 
+// staysHidden: from now until the step id leaves the screen, the bubble
+// never shows, checked on every frame (30.9, hideAfterRoll).
+async function staysHidden(page: Page, id: string): Promise<boolean> {
+  return page.evaluate(
+    (id) =>
+      new Promise<boolean>((done) => {
+        const tick = () => {
+          if (document.querySelector('.tutorial')?.getAttribute('data-step') !== id) {
+            done(true);
+            return;
+          }
+          const b = document.querySelector('.tutorial-bubble');
+          if (b !== null && getComputedStyle(b).visibility !== 'hidden') {
+            done(false);
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    id,
+  );
+}
+
 // holdsForNext: the hold step id stays on screen after the app did its
 // part (the state check), and its Next works then (30.9).
 async function holdsForNext(page: Page, id: string, check: Check): Promise<void> {
@@ -192,7 +216,11 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   await page.keyboard.press(' ');
   // The bubble hides while the die rolls (30.9).
   await rollHides(page);
+  // It stays hidden until the step ends: no flash between Isaac's die
+  // and Judas's (owner, 30.9).
+  const hidden = staysHidden(page, 'throw');
   await shot(page, 'tutorial-throw-rolling');
+  expect(await hidden).toBe(true);
 
   // Script 5: the turn start; Pass (Space) through it to the action
   // phase. The step ends on the store, however many passes it asks.

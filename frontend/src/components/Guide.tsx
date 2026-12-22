@@ -75,7 +75,8 @@ function inGuide(target: EventTarget | null): boolean {
 // (30.9). Only an action step's cut-outs take the pointer; a text
 // step's only show. Keys outside the step's own hotkeys stop here.
 // While a die rolls on the table the bubble hides, so the throw reads
-// clear (30.9); it comes back when the die's effect ends.
+// clear (30.9); it comes back when the die's effect ends. On a
+// hideAfterRoll step it stays hidden until the step ends.
 export function Guide({ run }: { run: Run }) {
   const step = current(run);
   const action = asksAction(step);
@@ -86,6 +87,13 @@ export function Guide({ run }: { run: Run }) {
   // rolling: a die's effect plays on the table: a throw, or a roll
   // that changes (playback.ts, kind dice).
   const rolling = useApp((s) => s.playing?.effect.kind === 'dice');
+  // rolledOn: the hideAfterRoll step a die has rolled on; set while
+  // rendering, as React's "adjust state on a change" pattern.
+  const [rolledOn, setRolledOn] = useState<string | null>(null);
+  if (rolling && step.hideAfterRoll === true && rolledOn !== step.id) {
+    setRolledOn(step.id);
+  }
+  const hidden = rolling || (step.hideAfterRoll === true && rolledOn === step.id);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -137,7 +145,7 @@ export function Guide({ run }: { run: Run }) {
   const clip = layout ? clipPath(layout.w, layout.h, layout.holes) : undefined;
   const n = run.index + 1;
   return (
-    <div className={`tutorial${action ? ' tutorial-action' : ''}${rolling ? ' tutorial-rolling' : ''}`} data-step={step.id}>
+    <div className={`tutorial${action ? ' tutorial-action' : ''}${hidden ? ' tutorial-rolling' : ''}`} data-step={step.id}>
       <div className="tutorial-shade" style={{ clipPath: clip }} />
       {/* The pointer passes only through an action step's cut-outs. */}
       <div className="tutorial-catch" data-testid="tutorial-catch" style={action ? { clipPath: clip } : undefined} />

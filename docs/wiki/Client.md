@@ -250,7 +250,7 @@ The runner is pure: `advance` moves past every action step whose check holds, in
 
 The bubble shows "Step N of M", the text, and "Next" on a text step ("Finish" on the last); on a hold step Next shows disabled until its check held. An action step's bubble has no button. "Skip tutorial" (on every step but the last) and "Exit" (on every step) stand apart, in a small bar in the window's top-left corner (`.tutorial-bar`, a toolbar named `tutorial.bar`, 30.9): in the bubble the owner took Exit for the step's own button. No step lights a control in that corner, and the bubble keeps clear of the bar (`bubbleAt` gets its box with the holes to avoid). Skip goes to the last step, which says where to find the tutorial again; Exit ends the guide and leaves the game for the main menu (`guideExit`, then `quit`).
 
-While a die rolls on the table, the bubble hides (30.9): `Guide` reads `store.playing`, and while its effect is a `dice` one (a throw, or a roll that changes) the guide gets `.tutorial-rolling`, which hides the bubble; the dim, the ring and the bar stay. It comes back when that effect ends, on every step: the first-player roll and the attack rolls.
+While a die rolls on the table, the bubble hides (30.9): `Guide` reads `store.playing`, and while its effect is a `dice` one (a throw, or a roll that changes) the guide gets `.tutorial-rolling`, which hides the bubble; the dim, the ring and the bar stay. It comes back when that effect ends, on every step: the first-player roll and the attack rolls. A step with `hideAfterRoll` keeps it hidden from its first die until the step ends (`rolledOn` in `Guide`): the throw step has it, so the bubble does not flash back between Isaac's die and Judas's (owner, 30.9).
 
 ### Starting a tutorial
 
