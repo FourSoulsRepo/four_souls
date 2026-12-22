@@ -9253,13 +9253,31 @@ Totals by system (282 items):
    2. `turn.go` clears it at the end of a turn and at the start of your turn.
    3. So the lasting copy under the timed one is lost.
 4. Tasks:
-   1. Keep the lasting copy; a timed copy ends back to it.
-   2. Check every `CopyOf` writer (5.24).
+   1. [x] Keep the lasting copy; a timed copy ends back to it.
+   2. [x] Check every `CopyOf` writer (5.24).
 5. Done when:
    1. Tests: Clay → Diplopia → passive; Clay → Undefined → shop item.
 6. Cards checked (2026-12-22, the code)
    1. `CopyOf` writers: Modeling Clay, Diplopia (`b2`); Undefined, Birthright (`r`).
    2. Birthright copying an item that is a timed copy then: same fix.
+7. Fix (2026-12-22)
+   1. New `copy.go`: `Game.BecomeCopy(id, card, till)`, one place for every copy.
+      1. Till: `CopyForGood`, `CopyEndOfTurn`, `CopyTillYourTurn`.
+      2. A timed copy covers the copy before it; that one shows again later.
+      3. A copy for good covers every older copy for good.
+   2. New field `Object.CopiesUnder` (`copies_under`): the covered copies, oldest first.
+      1. Only added: a save with one copy looks as before.
+      2. `enginetest/clone.go` lists it.
+   3. `turn.go`: both ends of a copy call `Object.endCopies`; the newest left shows.
+   4. All four writers call `BecomeCopy`: Modeling Clay, Birthright for good.
+      1. Diplopia till end of turn; Undefined till the start of your turn.
+   5. Card texts searched in every set: no other "becomes a copy".
+   6. Leaving play ends every copy: the new object has none (R-ZONE-01).
+8. Tests
+   1. `modeling_clay/as-diplopia-a-timed-copy-ends-back-to-diplopia` (`b2`).
+   2. `interactions/modeling-clay-undefined-timed-copy-ends-back-to-undefined`.
+   3. `TestCopiesEndInLayers` (`copy_test.go`): three layers, a copy for good on top.
+   4. Both situations fail without the fix.
 
 ### [ ] 19.285 Magic Marker clamps a number instead of refusing the change
 

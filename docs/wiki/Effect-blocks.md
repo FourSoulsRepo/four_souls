@@ -247,7 +247,7 @@ A monster's death runs in steps: "when this dies" triggers, rewards, "after rewa
 
 ## Copies
 
-An object's `CopyOf` makes it act as another card: abilities, statics and stats come from that card (`CardOf`). Where it goes when it leaves play still follows its own card. `CopyThisTurn` ends the copy at the end of the turn (Diplopia). A player's `CopyNextLoot` puts a copy of their next non-trinket loot on the stack above it (Blank Card).
+An object's `CopyOf` makes it act as another card: abilities, statics and stats come from that card (`CardOf`). Where it goes when it leaves play still follows its own card. Cards make copies with `Game.BecomeCopy(id, card, till)`: `CopyForGood` (Modeling Clay, Birthright), `CopyEndOfTurn` (Diplopia) or `CopyTillYourTurn` (Undefined). A timed copy covers the copy before it, kept in `CopiesUnder`; when the timed one ends, the newest copy left shows again (19.284). A copy for good covers every older copy for good. A player's `CopyNextLoot` puts a copy of their next non-trinket loot on the stack above it (Blank Card).
 
 ## Orders the player picks
 
