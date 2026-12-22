@@ -9388,7 +9388,7 @@ Totals by system (282 items):
    5. Test: `moms_eye_shadow/no-pick-against-an-owed-attack` (`fsp2`).
    6. R-ATK-03 and S-DCR row 110 name it.
 
-### [ ] 19.288 An extra loot play or attack gained before the action step is lost
+### [x] 19.288 An extra loot play or attack gained before the action step is lost
 
 1. Goal: "this turn" gains made in the start phase last till the end of the turn.
 2. Report (step 31.6, 2026-12-22)
@@ -9413,6 +9413,14 @@ Totals by system (282 items):
    3. Duties (`ForceAttacks`, `ForceAttackOn`): Ambush!, Gaper, I Am Error!, Boss Rush!, Friendly Ball, Lust for Blood!, Challenge Room.
    4. A duty set before the action step keeps `MustAttacks` but loses its attack.
    5. No card adds to `Turn.Purchases`; the same line resets it.
+   6. All of them add to the `Turn` fields, so one fix in `enterStep` covers them.
+   7. Other players' gains (`ExtraLootPlays`) never were reset there.
+7. Done (2026-12-22)
+   1. `turn.go` `StepAction` adds 1 to each count instead of setting 1.
+   2. A new turn still starts at 0 (`startNextTurn`); setup at a phase too.
+   3. Tests (`g2` `the_lost`): a loot play gained in the loot step, and in the start phase.
+   4. Test (`b2` `xi_strength`): an attack gained in the loot step.
+   5. Each checks the counts in the action phase (a pass there is refused, R-TURN-09).
 
 ### [ ] 19.289 Knight's damage on a 1 is not combat damage
 
