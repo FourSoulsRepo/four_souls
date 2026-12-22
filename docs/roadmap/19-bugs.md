@@ -4897,6 +4897,12 @@ Totals by system (269 items):
    2. Line 112: `march.starts` was 2, not 1, as in 25.2.
    3. Unrelated to 30.4: a menu and tutorial entry change.
    4. Evidence: `.cache/e2e-evidence/30.4-run1/` (not in git).
+6. Seen again (30.7, 2026-12-22)
+   1. `mise run e2e`, chromium; 771 passed, 1 failed: this one.
+   2. Line 112: `march.starts` was 2, not 1.
+   3. Unrelated: the change moves only the tutorial bubble.
+   4. Evidence: `.cache/e2e-evidence/30.7-bubble/` (not in git).
+   5. Third time seen: worth a look at what starts the march twice.
 
 ### [x] 19.154 e2e: Krampus win test misses when Delirium is dealt
 

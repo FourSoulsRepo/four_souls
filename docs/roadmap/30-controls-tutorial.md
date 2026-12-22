@@ -441,6 +441,13 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
          3. Allowed Latin: "Four Souls", hotkey letters like (E), and "D6", the card's Russian name.
          4. Vitest `controls.test.ts` checks every step's Russian text.
       3. This replaces 30.5 review 10.2 and 30.6 review 12.3: no English in Russian texts.
+   13. Found by the Russian run (2026-12-22)
+      1. The longer Russian bubble covered Isaac's Use menu; the run stopped there.
+      2. Cause: Isaac's hole and the menu's merge into one wider box.
+      3. Each side was placed next to Isaac alone, so every side touched that box.
+      4. Fix in `bubbleAt`: sides stand around the target and every hole it touches.
+      5. With no clear side, the one that covers the least wins.
+      6. Vitest `spotlight.test.ts` has the 1024 × 768 case from the run.
 
 ### [ ] 30.8 Docs
 

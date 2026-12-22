@@ -119,6 +119,8 @@ Use options 1, 5 and 8.
       1. The menu opens under the dim, above the card.
    17. Steps on others' turns that ask for a click keep Pass dimmed (30.7).
       1. A Pass would let the card waiting for an answer resolve.
+   18. The bubble stands around the target and every hole it touches (30.7).
+      1. With no clear side, the side that covers the least.
 6. Menu and first start
    1. "Learn to play" opens a list of tutorials.
    2. The first entry: "Controls: for players who know the rules".

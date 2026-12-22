@@ -41,7 +41,23 @@ describe('spotlight', () => {
     const target = { x: 400, y: 600, w: 200, h: 100 };
     const above = { x: 450, y: 520, w: 50, h: 30 };
     expect(bubbleAt(target, b, v, [above])).toMatchObject({ side: 'right' });
-    const all = { x: 0, y: 0, w: 1000, h: 800 };
-    expect(bubbleAt(target, b, v, [all])).toEqual({ x: 400, y: 486, side: 'above' });
+    // Every side covers a hole: the one that covers the least wins.
+    const big = { x: 300, y: 400, w: 400, h: 190 };
+    const small = { x: 610, y: 640, w: 20, h: 20 };
+    const leftBand = { x: 0, y: 0, w: 390, h: 800 };
+    expect(bubbleAt(target, b, v, [big, small, leftBand])).toMatchObject({ side: 'right' });
+  });
+
+  // 30.7, Russian, 1024 × 768: Isaac's hole merged with his action menu
+  // above him. A side next to Isaac alone still covered the menu.
+  it('stands clear of the hole its target is merged into', () => {
+    const v = { w: 1024, h: 768 };
+    const b = { w: 352, h: 177 };
+    const isaac = { x: 466, y: 463, w: 92, h: 124 };
+    const merged = { x: 431, y: 371, w: 162, h: 216 };
+    const at = bubbleAt(isaac, b, v, [merged]);
+    // Above the menu: the bubble's foot stays over the merged hole's top.
+    expect(at.side).toBe('above');
+    expect(at.y + b.h).toBeLessThanOrEqual(merged.y);
   });
 });

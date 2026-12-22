@@ -33,6 +33,13 @@ export function grow(r: Rect, m: number): Rect {
   return { x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m };
 }
 
+// area is how much of a and b overlap, in px².
+function area(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
 function overlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
@@ -83,10 +90,12 @@ export type Side = 'above' | 'below' | 'right' | 'left' | 'middle';
 // size v, gap px away: above it, else below, right, left; centred on
 // the target along that side and kept inside the view by margin. The
 // first side that covers none of avoid (the step's other holes, 30.5)
-// wins; when each covers one, the first side with room. No target, or
-// no side with room: the middle of the view.
+// wins; when each covers one, the side with room that covers the least.
+// No target, or no side with room: the middle of the view. The sides
+// stand around the target and every hole it touches: a hole merged with
+// it (Isaac and his menu, 30.7) is not covered by a side next to it.
 export function bubbleAt(
-  target: Rect | null,
+  aim: Rect | null,
   b: { w: number; h: number },
   v: { w: number; h: number },
   avoid: readonly Rect[] = [],
@@ -95,9 +104,10 @@ export function bubbleAt(
 ): { x: number; y: number; side: Side } {
   const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, Math.max(lo, hi)));
   const middle = { x: (v.w - b.w) / 2, y: (v.h - b.h) / 2, side: 'middle' as const };
-  if (!target) {
+  if (!aim) {
     return middle;
   }
+  const target = union([aim, ...avoid.filter((a) => overlap(a, aim))]) ?? aim;
   const cx = clamp(target.x + target.w / 2 - b.w / 2, margin, v.w - b.w - margin);
   const cy = clamp(target.y + target.h / 2 - b.h / 2, margin, v.h - b.h - margin);
   const sides: { x: number; y: number; side: Side; room: boolean }[] = [
@@ -108,6 +118,8 @@ export function bubbleAt(
   ];
   const fits = sides.filter((s) => s.room);
   const clear = fits.find((s) => !avoid.some((a) => overlap(a, { x: s.x, y: s.y, w: b.w, h: b.h })));
-  const pick = clear ?? fits.at(0);
+  const covered = (s: { x: number; y: number }) =>
+    avoid.reduce((n, a) => n + area(a, { x: s.x, y: s.y, w: b.w, h: b.h }), 0);
+  const pick = clear ?? fits.toSorted((p, q) => covered(p) - covered(q)).at(0);
   return pick ? { x: pick.x, y: pick.y, side: pick.side } : middle;
 }
