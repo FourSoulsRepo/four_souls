@@ -104,7 +104,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
 
 1. Goal and tasks: as 32.3, for `g2`.
 
-### [ ] 32.5 Four Souls+ cards (`fsp2`)
+### [x] 32.5 Four Souls+ cards (`fsp2`)
 
 1. Goal and tasks: as 32.3, for `fsp2`.
 
