@@ -162,6 +162,9 @@ Use options 5, 7, 11, 12 and 14.
        7. No place found: the English words.
        8. The server, the protocol and records stay as they are.
        9. Code: `frontend/src/words.ts`; `say` and `abilityWords` use it.
+       10. Words no card prints get their own line: `words.<card>.<part>`.
+       11. That line's English is the engine's words exactly; `abilityWords` finds it first.
+       12. The keys: `frontend/src/unprinted.ts`, as `t()` literals for the key checks.
 10. Checks
     1. Every key used in code is in `en.json`.
     2. Every key in `en.json` is used: frontend literals or `server-keys.json`.

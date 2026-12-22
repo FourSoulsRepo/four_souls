@@ -328,6 +328,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    10. Docs: ADR 021 9.16 and 9.19; UC-32 item 10; wiki `Client.md`.
    11. **Owner**: Russian words keep "HP", "ATK", "DC" as the engine writes them.
    12. **Owner**: X. Wheel of Fortune's English "3." and "4." look like a data typo.
+   13. Owner (2026-12-22): "HP", "ATK", "DC" stay as they are.
+   14. Owner: X. Wheel of Fortune fixed as printed (19.292); its roll lines now show in Russian.
+   15. Owner: words no card prints are translated.
+       1. Lines `words.book_of_belial.add`, `.subtract`, `words.devil_deal.search`.
+       2. Their English is the engine's words exactly; ADR 021 9.19.10.
+       3. Russian in the cards' wording: The Bone "Прибавь 1 к броску", Devil Deal's search.
+   16. Owner: history lines keep the language they were shown in.
 
 ### [x] 29.12 OCR tool in the tools repo
 
@@ -366,3 +373,4 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
       4. -Проклятие-: as printed on the curses (29.9).
    5. `TestTranslatedWords`: no "ё"; one text per keyword per language.
    6. `TestTranslatedText`: a footnote's text may no longer be empty.
+   7. Owner (2026-12-22): the odd agreement stays as printed (item 2).

@@ -4,6 +4,7 @@
 import en from './locales/en.json';
 import { languageList, languageOfFile, localeOf, msgValues, pseudoLocale, resolveLanguage, testLanguage, textOf, translate, type Locale, type Msg, type Text, type Values } from './locale';
 import { abilityWordsIn } from './words';
+import { unprintedWords } from './unprinted';
 
 // Key is a line of en.json, so a typo fails tsc.
 export type Key = keyof typeof en;
@@ -95,8 +96,16 @@ export function say(m: Msg | undefined, names: { card: (ref: string) => string; 
 // there (29.11). card is the ability's card when known. English when the
 // card has no text in that language or no such place.
 export function abilityWords(text: string, card?: string): string {
-  return abilityWordsIn(text, current, card, t);
+  const own = unprintedEnglish.indexOf(text);
+  return own >= 0 ? (unprintedWords(t).at(own) ?? text) : abilityWordsIn(text, current, card, t);
 }
+
+// unprintedEnglish are the English of the words no card prints, in the
+// order unprintedWords gives them (unprinted.ts).
+const unprintedEnglish = unprintedWords((key) => {
+  const text = english.get(key);
+  return typeof text === 'string' ? text : '';
+});
 
 // t gives a line in the chosen language, then English, then the key.
 // Pass the key as a string literal, so checks can find it.

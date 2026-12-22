@@ -6990,6 +6990,18 @@
     "text": "Welcome!",
     "note": "First start: the screen's title, above the nickname field."
   },
+  "words.book_of_belial.add": {
+    "text": "Add 1 to a roll.",
+    "note": "An ability's words that no card prints: Book of Belial's first choice. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
+  },
+  "words.book_of_belial.subtract": {
+    "text": "Subtract 1 from a roll.",
+    "note": "An ability's words that no card prints: Book of Belial's second choice. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
+  },
+  "words.devil_deal.search": {
+    "text": "When you take that damage, search the treasure deck for a guppy item, gain it, then shuffle the treasure deck.",
+    "note": "An ability's words that no card prints: the later part of Devil Deal's third choice, which waits for the damage. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
+  },
   "zoom.artists": {
     "text": "Art: {names}",
     "note": "Under a zoomed card, above the translators line: who drew the card. names: the artists, joined by commas."

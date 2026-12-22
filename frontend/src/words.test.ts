@@ -98,6 +98,11 @@ describe('wordsIn', () => {
     expect(wordsIn(words, 'ru')).toBeUndefined();
   });
 
+  it('finds a roll result of X. Wheel of Fortune (19.292)', () => {
+    // b2.json x_wheel_of_fortune: the printed "3: Loot 3." and its text.ru line.
+    expect(wordsIn('3: Loot 3.', 'ru', 'x_wheel_of_fortune')).toBe('3: Возьми 3 добычи.');
+  });
+
   it('finds the same words on any card without its card', () => {
     // Every b2 character prints this line (b2.json text.ru.effects[0]).
     expect(wordsIn('↷: Play an additional loot card this turn.', 'ru')).toBe('↷: Разыграй дополнительную карту добычи в этом ходу.');
@@ -119,7 +124,12 @@ describe('abilityWords', () => {
     setLanguage('ru');
     // b2.json isaac text.ru.effects[0].
     expect(abilityWords(words, 'isaac')).toBe('↷: Разыграй дополнительную карту добычи в этом ходу.');
-    expect(abilityWords('Add 1 to a roll.', 'book_of_belial')).toBe('Add 1 to a roll.');
+    // Book of Belial's modes are printed nowhere: their own lines (ru.json words.*).
+    expect(abilityWords('Add 1 to a roll.', 'book_of_belial')).toBe('Прибавь 1 к броску.');
+    expect(abilityWords('Subtract 1 from a roll.', 'book_of_belial')).toBe('Отними 1 от броска.');
+    expect(abilityWords('When you take that damage, search the treasure deck for a guppy item, gain it, then shuffle the treasure deck.', 'devil_deal')).toBe(
+      'Когда ты получаешь этот урон, найди в колоде сокровищ предмет Гаппи и получи его, затем перемешай колоду сокровищ.',
+    );
     // The engine's words for a result with no line (view.go, rollResultText).
     expect(abilityWords('5: Nothing happens.')).toBe('5: Ничего не происходит.');
   });
