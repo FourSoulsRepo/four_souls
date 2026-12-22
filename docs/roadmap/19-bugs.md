@@ -46,7 +46,7 @@ This step never closes; new reports are appended.
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
-| M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245                                          | 2     |
+| M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245, 19.282                                  | 3     |
 | N  | A missing control: no way to do it       | Server     | 19.84                                                  | 1     |
 | O  | Reconnect: old connection state kept     | Client     | 19.78, 19.86, 19.190                                   | 3     |
 | P  | A missing setting: no way to change it   | Client     | 19.93                                                  | 1     |
@@ -9165,3 +9165,17 @@ Totals by system (269 items):
    3. Two hits: Book of Belial and Glitch (`r`).
    4. Glitch's printed card has no ↷ (`images/en/r/glitch.webp`); its data is right.
    5. Display text only: no engine, record or protocol change.
+
+### [ ] 19.282 Go test: the bot stall limit fails under a parallel e2e run
+
+1. Goal: `TestBotsGame` passes while another task loads the machine.
+2. Report (main agent, 2026-12-22)
+   1. `mise run test` for 29.5: `TestBotsGame/1002` failed.
+   2. "the bot driver held the room 108.68ms, over the stall limit 100ms".
+   3. A 29.2 agent ran `mise run e2e` at the same time: 44 test processes.
+   4. Alone, right after: passed in 60 s.
+   5. The change under test: Russian card text only; bots never read it.
+   6. Evidence: `.cache/evidence-29.5/test-29.5.log` (not in git).
+3. Cause: CPU load; the limit is wall time (23-bots 11).
+4. Tasks:
+   1. **Owner**: keep the limit and run gates alone, or measure CPU time.
