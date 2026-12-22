@@ -1,7 +1,7 @@
 import { useIsPresent } from 'motion/react';
 import { useState, type PointerEvent } from 'react';
 import { diceImage, firstRollRows, lastRollText } from '../dice';
-import { t } from '../i18n';
+import { abilityWords, t } from '../i18n';
 import { useKey } from '../keys';
 import type { FirstRoll, GameView, Intent, StackItem } from '../protocol';
 import { partsOf, playedCard, stackCard, stackIcon, stackParts, stackRows, stackWait, type LinePart, type Names } from '../stack';
@@ -259,7 +259,8 @@ export function itemZoom(it: StackItem, card: string, view: GameView, names: Nam
     caption: {
       owner,
       color: playerColor(it.controller),
-      ...(it.text ? { ability: it.text } : { line: stackParts(it, view, names) }),
+      // The words in the chosen language, from the card's text (29.11).
+      ...(it.text ? { ability: abilityWords(it.text, it.ability.card || card) } : { line: stackParts(it, view, names) }),
     },
   };
 }

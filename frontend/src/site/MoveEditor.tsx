@@ -1,7 +1,7 @@
 // The move editor: what a player does, its card, ability and choices.
 // The constructor's Goal step (26.9) and the stack view's "Add a
 // response" (26.10, ADR 039 item 6.3) both use it.
-import { t } from '../i18n';
+import { abilityWords, t } from '../i18n';
 import { ChoicesEditor } from './buildParts';
 import { needsCard, type ActionKind } from './draft';
 import { abilitiesOf, type SiteCard } from './engine';
@@ -125,7 +125,7 @@ export function MoveEditor({ kinds, kind, card, ability, choices, cards, noCards
           >
             {abilities.map((a) => (
               <option key={a.index} value={a.index}>
-                {a.text}
+                {abilityWords(a.text, card)}
               </option>
             ))}
           </select>

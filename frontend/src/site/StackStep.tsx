@@ -4,7 +4,7 @@
 // attack roll on a monster in a slot (wiki Situation-payload, Stacked
 // items and Priority).
 import { useMemo, useState } from 'react';
-import { t } from '../i18n';
+import { abilityWords, t } from '../i18n';
 import { ChoicesEditor, Suggestions } from './buildParts';
 import { cardLookup, labelSuggestions, takenNotes } from './buildUtil';
 import { CardPicker } from './CardPicker';
@@ -278,7 +278,7 @@ export function StackStep({ draft, change, loaded }: { draft: Draft; change: (ne
                       >
                         {abilities.map((a) => (
                           <option key={a.index} value={a.index}>
-                            {a.text}
+                            {abilityWords(a.text, item.card)}
                           </option>
                         ))}
                       </select>

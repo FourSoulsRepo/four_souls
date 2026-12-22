@@ -266,7 +266,7 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
         // A card's item names the card and its ability's words; any
         // other item (a roll, damage, a death) says what it did in the
         // strip's words (19.52). The words come from the server.
-        const words = say(e.label, n);
+        const words = say(e.label, n, e.card);
         const label = words ? ` — ${words}` : '';
         const it = e.item;
         // line says it, with rolled in the die's place, if given.
@@ -631,7 +631,7 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
         break;
       case 'cancelled':
         // Without a card, the text names it; it comes from the server.
-        add('✗', t('history.cancelled', { card: card || say(e.label, n) || t('history.an_ability') }), e.card);
+        add('✗', t('history.cancelled', { card: card || say(e.label, n, e.card) || t('history.an_ability') }), e.card);
         break;
       case 'fizzled':
         add('✗', t('history.fizzled', { card: card || t('history.an_ability') }), e.card);

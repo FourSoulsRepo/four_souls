@@ -1,7 +1,7 @@
 // What the player may do now, from the update's allowed intents (7.7).
 // Pure: the table only offers what the server allows.
 import type { Kind } from './cards';
-import { say, t } from './i18n';
+import { abilityWords, say, t } from './i18n';
 import type { Block, GameView, Intent, ModeView, Msg, MsgNames, OptionView, OutcomeView, Prompt, Update } from './protocol';
 
 // Engine enums, in Go's order (pkg/rules_engine/prompt.go, choice.go).
@@ -221,7 +221,8 @@ export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []):
   const lines = new Map<number, string[]>();
   for (const c of u.view.players.flatMap((p) => [p.character, ...(p.in_play ?? [])])) {
     if (c.abilities) {
-      lines.set(c.id, c.abilities);
+      // An ability's words in the chosen language (29.11).
+      lines.set(c.id, c.abilities.map((text) => (text ? abilityWords(text, c.card) : text)));
     }
   }
   const aims = new Map((u.aims ?? []).map((a) => [a.intent, a]));
@@ -302,11 +303,12 @@ export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []):
 // modeLines is a mode prompt as card lines, every mode in card order
 // (15.58): a mode with no valid target now has no intent. cancel is the
 // prompt's option that is no mode.
-export function modeLines(choice: Choice, modes: ModeView[]): { lines: { text: string; intent?: Intent }[]; cancel?: Intent } {
+export function modeLines(choice: Choice, modes: ModeView[], card?: string): { lines: { text: string; intent?: Intent }[]; cancel?: Intent } {
   const pick = (i: number) => choice.options.find((o) => (o.intent.choice ?? 0) === i)?.intent;
   const lines = modes.map((m) => {
     const intent = m.option >= 0 ? pick(m.option) : undefined;
-    return { text: m.text, ...(intent ? { intent } : {}) };
+    // A mode's words in the chosen language, from card's text (29.11).
+    return { text: abilityWords(m.text, card), ...(intent ? { intent } : {}) };
   });
   const cancel = choice.options.find((o) => !modes.some((m) => m.option === (o.intent.choice ?? 0)))?.intent;
   return { lines, ...(cancel ? { cancel } : {}) };
@@ -385,7 +387,7 @@ function optionPile(m: Msg | undefined, discards: GameView['discards'] | undefin
 function triggerLabel(m?: Msg): { card: string; line: string } | undefined {
   const card = m?.key === 'ask.ability' ? m.args?.card : undefined;
   const text = m?.args?.text;
-  return typeof card === 'object' && 'card' in card && typeof text === 'string' ? { card: card.card, line: text } : undefined;
+  return typeof card === 'object' && 'card' in card && typeof text === 'string' ? { card: card.card, line: abilityWords(text, card.card) } : undefined;
 }
 
 // orderIntent puts the cards back in the given order, top first.

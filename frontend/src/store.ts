@@ -37,6 +37,7 @@ import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
 import { loadFonts } from './fonts';
 import { language, languages, say, setCardLanguages, setLanguage, t } from './i18n';
+import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
 import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded, type Entry, type Looked, type Move, type Outcome } from './history';
 import type { LinePart } from './stack';
@@ -1186,6 +1187,8 @@ export const useApp = create<AppState>()((set, get) => {
         loadSounds(sounds);
         // A saved card-only language shows once its cards are known.
         const langs = setCardLanguages(cardLanguagesOf(list));
+        // An ability's words are found in these cards' texts (29.11).
+        setWordCards(new Map(list.map((c) => [c.ref, c])));
         set({
           languages: langs,
           cards: new Map(list.map((c) => [c.ref, inLanguage(c, language())])),

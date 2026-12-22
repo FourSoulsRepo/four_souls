@@ -4,6 +4,7 @@
 // mise run site puts them there. cmd/website sets globalThis.fourSouls.
 import type { CardInfo } from '../cards';
 import type { Msg } from '../locale';
+import { setWordCards } from '../words';
 
 // Engine is globalThis.fourSouls; every function answers a JSON string
 // (docs/wiki/Website-wasm.md), except image: a thumbnail's bytes, or
@@ -306,10 +307,13 @@ export async function loadEngine(base: string, progress: (loaded: number, total:
     if (!engine) {
       throw new Error('the engine set no fourSouls');
     }
+    const cards = parse(engine.cards()) as SiteCard[];
+    // An ability's words are found in these cards' texts (29.11).
+    setWordCards(new Map(cards.map((c) => [c.ref, c])));
     return {
       engine,
       version: parse(engine.version()) as Loaded['version'],
-      cards: parse(engine.cards()) as SiteCard[],
+      cards,
       notice: parse(engine.notice()) as NoticeLine[],
     };
   } catch (e) {

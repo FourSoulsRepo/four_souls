@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Action } from '../actions';
-import { t } from '../i18n';
+import { abilityWords, t } from '../i18n';
 import { useEscape } from '../keys';
 import { useApp } from '../store';
 import { CardDialog, type CardLine } from './CardDialog';
@@ -85,7 +85,8 @@ function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onCl
         act(use.intent);
       }
     };
-    return [{ text, why: t('actions.not_usable'), ...(use ? { pick } : {}) }];
+    // The words in the chosen language, from the card's text (29.11).
+    return [{ text: abilityWords(text, card?.card), why: t('actions.not_usable'), ...(use ? { pick } : {}) }];
   });
   return (
     <CardDialog

@@ -3,6 +3,7 @@
 // The store sets the language from the settings (setLanguage).
 import en from './locales/en.json';
 import { languageList, languageOfFile, localeOf, msgValues, pseudoLocale, resolveLanguage, testLanguage, textOf, translate, type Locale, type Msg, type Text, type Values } from './locale';
+import { abilityWordsIn } from './words';
 
 // Key is a line of en.json, so a typo fails tsc.
 export type Key = keyof typeof en;
@@ -66,16 +67,35 @@ export function language(): string {
   return current;
 }
 
+// wordKeys are the server lines whose text is an ability's own words.
+const wordKeys = new Set(['event.words', 'ask.words', 'ask.ability']);
+
 // say gives a line the server sent (ADR 021, 9): its key in the chosen
 // language, with its cards and players named by names. No line is ''.
-export function say(m: Msg | undefined, names: { card: (ref: string) => string; player: (p: number) => string }): string {
+// An ability's words are shown in that language too (abilityWords); card
+// is their card when the caller knows it, else the line's own card.
+export function say(m: Msg | undefined, names: { card: (ref: string) => string; player: (p: number) => string }, card?: string): string {
   if (!m?.key) {
     return '';
   }
   if (__TEST_HOOKS__ && !english.has(m.key)) {
     console.warn(`no English line for ${m.key}`);
   }
-  return translate(locales, current, m.key, msgValues(m, names));
+  const values = msgValues(m, names);
+  const text = m.args?.text;
+  if (wordKeys.has(m.key) && typeof text === 'string') {
+    const own = m.args?.card;
+    values.text = abilityWords(text, card ?? (typeof own === 'object' && 'card' in own ? own.card : undefined));
+  }
+  return translate(locales, current, m.key, values);
+}
+
+// abilityWords gives an ability's words, as the engine sends them in
+// English, in the chosen language: the same place of its card's text
+// there (29.11). card is the ability's card when known. English when the
+// card has no text in that language or no such place.
+export function abilityWords(text: string, card?: string): string {
+  return abilityWordsIn(text, current, card, t);
 }
 
 // t gives a line in the chosen language, then English, then the key.

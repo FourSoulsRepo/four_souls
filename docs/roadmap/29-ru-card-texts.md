@@ -271,7 +271,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 3. Done when:
    1. **Owner** approves step 29.
 
-### [ ] 29.11 Stack and history words
+### [x] 29.11 Stack and history words
 
 1. Goal: decide whether ability words show in Russian (open question 4).
 2. Tasks:
@@ -279,6 +279,55 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    2. Write the answer and a plan here; no code before the **Owner** agrees.
 3. Done when:
    1. **Owner** picks: plan it here, or move it to an idea.
+4. Findings (2026-12-22)
+   1. The words are `Ability.Text` and `Mode.Text` in the card scripts.
+   2. They reach the client as English strings, five ways:
+      1. `event.words` `{text}`: an activated item's label; history.
+      2. `ask.ability` and `ask.words` `{text}`: choice options.
+      3. `StackItem.text` (`usedText`): roll start, one result line, a mode.
+      4. `ModeView.text`: the mode dialog.
+      5. `CardView.abilities`: the ability dialog.
+   3. Engine words are hand-written, not card_db's lines.
+      1. Icons as words: "↷: ", "1 HP", "rolls a 2" for ❷.
+      2. Case, commas and dropped words differ.
+      3. One ability may span lines (Pills) or be part of one (Host Hat).
+   4. Compared without icons, punctuation and case: 247 of 256 b2 abilities match.
+      1. 5 more are rewordings: likeness ≥ 0.85.
+      2. 3 are a later sentence of a line.
+   5. Ability words appear in records; records play forever.
+      1. So no engine, protocol or record change.
+5. Design
+   1. The client finds the words in the card's `texts.en`.
+   2. It shows the same place of the chosen language's text.
+   3. A place: a run of lines, or of one line's pieces.
+   4. Pieces: split at line breaks, sentences, a lead-in dash ("Roll-").
+   5. Pieces count only where both languages split alike.
+   6. A known card is the only card looked in.
+   7. Without a card: the same words on any card, if all word them alike.
+   8. Written as the engine writes: "↷: ", "HP", digits for die faces.
+   9. No place: English, never a guess from another card.
+6. Result
+   1. `frontend/src/words.ts`: `wordsIn`, `setWordCards`, `abilityWordsIn`.
+   2. `say` translates `{text}` of `event.words`, `ask.words`, `ask.ability`.
+   3. `abilityWords` in `i18n.ts`: every other place.
+   4. Places covered:
+      1. History: `stack_resolved` and `cancelled` labels (`history.ts`).
+      2. Stack zoom caption (`StackPanel.tsx`, `itemZoom`).
+      3. Ability dialog (`ActionMenu.tsx`), card action lines (`actions.ts`).
+      4. Mode dialog (`modeLines`, `ChoiceDialog.tsx`).
+      5. Trigger order options (`triggerLabel`, `actions.ts`).
+      6. Website: stack view, stack and move editors' ability lists.
+   5. Checked, no ability words: stack row lines, throw banner, dice labels.
+   6. b2 coverage: 377 of 387 shown words find their Russian place.
+   7. Still English, no place on the card:
+      1. Book of Belial's modes "Add 1 to a roll.", "Subtract 1 from a roll.".
+      2. Devil Deal's lingering "When you take that damage, …".
+      3. X. Wheel of Fortune: English data prints "3. Loot 3.", so pieces differ.
+   8. "N: Nothing happens." is a new client line, `event.nothing_happens`.
+   9. Tests: `words.test.ts` (b2.json texts); `languages.spec.ts` (Russian history).
+   10. Docs: ADR 021 9.16 and 9.19; UC-32 item 10; wiki `Client.md`.
+   11. **Owner**: Russian words keep "HP", "ATK", "DC" as the engine writes them.
+   12. **Owner**: X. Wheel of Fortune's English "3." and "4." look like a data typo.
 
 ### [x] 29.12 OCR tool in the tools repo
 

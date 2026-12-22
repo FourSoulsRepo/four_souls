@@ -20,6 +20,7 @@
   "error.nickname_length": "ник должен быть длиной 1–{n} символов",
   "error.setting_value": "неизвестное значение настройки",
   "error.unknown": "что-то пошло не так",
+  "event.nothing_happens": "{n}: Ничего не происходит.",
   "game_menu.button": "Меню",
   "give.amount": "Сколько ¢ отдать, от 1 до {n}",
   "give.button": "Отдать ¢",

@@ -570,7 +570,7 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
       />
     );
   }
-  const { lines, cancel } = modeLines(choice, modes);
+  const { lines, cancel } = modeLines(choice, modes, card);
   return (
     <CardDialog
       cardRef={card}

@@ -149,9 +149,19 @@ Use options 5, 7, 11, 12 and 14.
    13. A refusal with no words for players reads `refuse.not_usable`.
    14. A server error carries its message as `text`.
    15. A Go error the app shows is a message as JSON; `messageOf` reads it.
-   16. An ability's own words stay card data: a `{text}` value until card texts.
+   16. An ability's own words stay card data: a `{text}` value; the client translates it (9.19).
    17. Event `text` stays a code for the client and card triggers, never shown.
    18. Tests name an option by its plain form: a ref, a number, or key and values.
+   19. The client shows an ability's words in its language (29.11).
+       1. It finds the English words in the card's `texts.en`.
+       2. It shows the same place of that language's text.
+       3. A place: a run of lines, or of one line's pieces.
+       4. Pieces split at line breaks, sentences, a lead-in dash.
+       5. Compared without icons, punctuation and case.
+       6. Reworded words match by likeness ≥ 0.85, in their own card only.
+       7. No place found: the English words.
+       8. The server, the protocol and records stay as they are.
+       9. Code: `frontend/src/words.ts`; `say` and `abilityWords` use it.
 10. Checks
     1. Every key used in code is in `en.json`.
     2. Every key in `en.json` is used: frontend literals or `server-keys.json`.

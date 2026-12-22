@@ -93,7 +93,7 @@
   },
   "ask.ability": {
     "text": "{card}: {text}",
-    "note": "An option that is an ability. card: its card; text: its words from the card (not translated yet)."
+    "note": "An option that is an ability. card: its card; text: its words from the card, in the card's text of this language when the card has one (else English)."
   },
   "ask.accept": {
     "text": "accept",
@@ -461,7 +461,7 @@
   },
   "ask.words": {
     "text": "{text}",
-    "note": "An option that is words printed on a card, e.g. a \"choose one\" line. text: the words (not translated yet)."
+    "note": "An option that is words printed on a card, e.g. a \"choose one\" line. text: the words, in the card's text of this language when the card has one (else English)."
   },
   "ask.yes": {
     "text": "yes",
@@ -2020,6 +2020,10 @@
     "text": "first player roll",
     "note": "What a stack item is: on the stack, in the history and on the throw banner. The roll before turn 1 for who goes first."
   },
+  "event.nothing_happens": {
+    "text": "{n}: Nothing happens.",
+    "note": "An ability's words for a roll result its card prints no line for: on the stack and in the history. n: the result, 1 to 6."
+  },
   "event.reward_roll": {
     "text": "reward roll",
     "note": "What a stack item is: on the stack, in the history and on the throw banner. A roll that gives a monster's reward."
@@ -2042,7 +2046,7 @@
   },
   "event.words": {
     "text": "{text}",
-    "note": "What a stack item is: on the stack, in the history and on the throw banner. text: an ability's words from the card (not translated yet)."
+    "note": "What a stack item is: on the stack, in the history and on the throw banner. text: an ability's words from the card, in the card's text of this language when the card has one (else English)."
   },
   "first_roll.again": {
     "text": "Tie: roll again, lowest goes first",

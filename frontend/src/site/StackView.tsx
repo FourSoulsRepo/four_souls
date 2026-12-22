@@ -5,7 +5,7 @@
 // back button and the page's Back both drop the last move.
 import { useEffect, useMemo, useState } from 'react';
 import example from '../../../internal/website/testdata/stacked-bomb-and-lucky-foot.json?raw';
-import { say, t } from '../i18n';
+import { abilityWords, say, t } from '../i18n';
 import { Suggestions } from './buildParts';
 import { cardLookup } from './buildUtil';
 import type { ActionKind } from './draft';
@@ -324,7 +324,7 @@ function Item({ item, names, url }: { item: StackItem; names: Names; url: string
         {item.roll ? ` · ${t('site.stack.rolled', { n: item.roll })}` : ''}
         {` · ${names.player(item.owner)}`}
       </p>
-      {item.text && <p className="hint">{item.text}</p>}
+      {item.text && <p className="hint">{abilityWords(item.text, item.card)}</p>}
       {aims.length > 0 && <p className="hint">{t('site.stack.aims', { targets: aims.join(', ') })}</p>}
       {url && <img className="event-thumb" src={url} alt="" />}
     </div>
