@@ -476,7 +476,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       2. New fake flag `?realcards` leaves them out; `controls.spec.ts` uses it.
       3. The image was taken again: every card shows its art.
 
-### [ ] 30.9 Check with a table player
+### [x] 30.9 Check with a table player
 
 1. Goal: the tutorial works for its real audience.
 2. Tasks:
