@@ -9202,7 +9202,7 @@ Totals by system (282 items):
    6. Docs: 23-bots 23.8 task 11, wiki `Server.md`.
    7. Commit `c44ea70b`.
 
-### [ ] 19.283 Mega Satan! revealed at setup takes a normal monster slot
+### [x] 19.283 Mega Satan! revealed at setup takes a normal monster slot
 
 1. Goal: an Indomitable card revealed at setup takes a new slot (R-ABIL-23).
 2. Report (step 31.2, 2026-12-22)
@@ -9239,7 +9239,7 @@ Totals by system (282 items):
    1. `TestMegaSatanAtSetup` (`cards/r/mega_satan_test.go`): 2 and 4 players, 3 slots.
    2. It fails without the fix: 2 slots.
 
-### [ ] 19.284 A timed copy over a lasting copy ends as the printed card
+### [x] 19.284 A timed copy over a lasting copy ends as the printed card
 
 1. Goal: when a timed copy ends, the item is the lasting copy again (R-MECH-08).
 2. Report (step 31.3, 2026-12-22)
@@ -9279,7 +9279,7 @@ Totals by system (282 items):
    3. `TestCopiesEndInLayers` (`copy_test.go`): three layers, a copy for good on top.
    4. Both situations fail without the fix.
 
-### [ ] 19.285 Magic Marker clamps a number instead of refusing the change
+### [x] 19.285 Magic Marker clamps a number instead of refusing the change
 
 1. Goal: Magic Marker never changes a number by more than 1.
 2. Report (step 31.3, 2026-12-22)
@@ -9311,7 +9311,7 @@ Totals by system (282 items):
    2. `a-6-goes-only-down`, `a-1-goes-only-up`: one option each.
    3. All three fail without the fix.
 
-### [ ] 19.286 Dry Baby and a prevent shield: no order choice
+### [x] 19.286 Dry Baby and a prevent shield: no order choice
 
 1. Goal: the affected player picks the order of damage replacements (R-ABIL-33).
 2. Report (step 31.6, 2026-12-22)
@@ -9422,7 +9422,7 @@ Totals by system (282 items):
    4. Test (`b2` `xi_strength`): an attack gained in the loot step.
    5. Each checks the counts in the action phase (a pass there is refused, R-TURN-09).
 
-### [ ] 19.289 Knight's damage on a 1 is not combat damage
+### [x] 19.289 Knight's damage on a 1 is not combat damage
 
 1. Goal: Knight's roll-1 damage is combat damage, as the card says.
 2. Report (step 31.6, 2026-12-22)
@@ -9451,7 +9451,7 @@ Totals by system (282 items):
 8. Done when met
    1. Situation `g2/knight/combat-damage-triggers-brimstone`: Cain takes 1.
 
-### [ ] 19.290 Boss Rush! never reshuffles the monster discard
+### [x] 19.290 Boss Rush! never reshuffles the monster discard
 
 1. Goal: Boss Rush! goes on into the shuffled discard when the deck runs out (R-ZONE-05).
 2. Report (step 31.6, 2026-12-22)
@@ -9611,7 +9611,7 @@ Totals by system (282 items):
 4. Tasks:
    1. Run it with a trace and find the step that waits.
 
-### [ ] 19.297 A death ward used in response to a death saves nothing
+### [x] 19.297 A death ward used in response to a death saves nothing
 
 1. Goal: Holy Mantle and Holy Card stop a death already on the stack (Q-80).
 2. Report (step 31 research, 2026-12-22)
@@ -9675,7 +9675,7 @@ Totals by system (282 items):
    1. `ForceAttackOn`: Friendly Ball, Lust For Blood! (`r`), Boss Rush! (`fsp2`).
    2. Other duties: Monster Manual, Krampus, The Harbingers, Blind Rage.
 
-### [ ] 19.299 Ultra Greed!: the killer gains the soul too
+### [x] 19.299 Ultra Greed!: the killer gains the soul too
 
 1. Goal: the killer gains the rewards; the active player gains the soul (Q-88).
 2. Report (step 31 research, 2026-12-22)
