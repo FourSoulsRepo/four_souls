@@ -14,6 +14,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Playing with bots](Playing-with-bots) — seat standard or hard bots on free seats; how they show at the table; 2 vs 2 in teams.
 * [Diagnostics](Diagnostics) — the game is slow: run `--diagnose` and send the report.
 * [Giving cents](Giving-cents) — offer some of your ¢ to another player; they accept or decline.
+* [Controls tutorial](Controls-tutorial) — a guided game that shows a table player the app's controls.
 
 ## Server admins
 

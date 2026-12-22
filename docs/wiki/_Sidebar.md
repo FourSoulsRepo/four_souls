@@ -8,6 +8,7 @@
 * [Playing with bots](Playing-with-bots)
 * [Diagnostics](Diagnostics)
 * [Giving cents](Giving-cents)
+* [Controls tutorial](Controls-tutorial)
 
 **Server admins**
 

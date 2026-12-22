@@ -238,6 +238,7 @@ A step (`Step` in `src/tutorial/guide.ts`):
 | `target` | The `data-tour` id the ring and the bubble point at, cut out of the dim. None: the bubble stands in the middle. |
 | `also` | More `data-tour` ids cut out with it, e.g. `board` for a hand card played by a click, `pass` while a trigger may need a Pass. |
 | `keys` | The hotkeys the step lets through, as `KeyboardEvent.key` in lower case: `' '` (Throw, Pass), `'e'` (End turn), `'b'`, `'a'`. |
+| `block` | `data-tour` ids inside a cut-out that stay dimmed and take no input, e.g. `end-turn` and `pass` on the board a card is dropped on (ADR 043, 5.15). |
 | `done` | A check on the store (`src/tutorial/checks.ts`). None: a text step, which "Next" ends. |
 
 A step that asks for an action ends when its check holds, never on a button or a text, as the named e2e waits ([Frontend tests](Frontend-tests#named-waits-228)). `seenOf` reads the same snapshot as `seen()` in `e2e/tests/turn.ts` (step, turn, active, prompt, allowed intents of a ready page, stack, attack target) plus the player's ¢ and souls; the checks mirror the e2e ones: `may`, `asked`, `stackHolds`, `onStack`, `turnFree`, `turnAtLeast`, `yourTurn`, `centsAtLeast`, `soulsAtLeast`, `all`. The store checks the step on every new state on screen (`useApp.subscribe` at the end of `store.ts`), so a step ends when the table shows the result, after its effects.
@@ -268,7 +269,7 @@ In e2e the fake `StartTutorial` points at the project's test server, which runs 
 
 The elements are measured on every animation frame (`getBoundingClientRect` of every element with the id, joined into one box); the layout is set again only when a box changes. An id with no element on screen cuts nothing out.
 
-The bubble stands next to the target: above it, else below, right, left (`bubbleAt`). A side that would cover another of the step's holes is skipped (30.5), so the bubble does not hide an `also` element; when every side with room covers one, the first of them wins.
+The bubble stands next to the target: above it, else below, right, left (`bubbleAt`). The sides stand around the target and every hole it touches (30.7): a hole merged with it, such as Isaac and his open action menu, is never covered by a side that only cleared the target. A side that would cover another of the step's holes is skipped (30.5), so the bubble does not hide an `also` element; when every side with room covers one, the one that covers the least area wins. No target, or no side with room: the middle of the view.
 
 ### Tour ids
 

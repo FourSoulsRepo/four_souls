@@ -449,7 +449,7 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       5. With no clear side, the one that covers the least wins.
       6. Vitest `spotlight.test.ts` has the 1024 × 768 case from the run.
 
-### [ ] 30.8 Docs
+### [x] 30.8 Docs
 
 1. Goal: the tutorial documented for players and developers.
 2. Tasks:
@@ -460,6 +460,16 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    5. CHANGELOG line under Unreleased.
 3. Done when:
    1. Docs match the app (18.3).
+4. Result (2026-12-22)
+   1. UC-55 Implemented, and its `INDEX.md` row.
+      1. 7.19: "Step N of 41"; 4b: a failed start from the offer; 7e: the server ends the game.
+   2. Wiki `Controls-tutorial.md` (players group), in `Home.md` and `_Sidebar.md`.
+      1. Its image `screen-tutorial-play.png`: a clean worktree, text cards.
+   3. Wiki `Client.md`: `block` in the step format.
+      1. The bubble placement as `bubbleAt` is now (30.7): around touched holes, least cover.
+      2. Tour ids, checks and "Adding a step" matched the code.
+   4. `docs/ideas.md`: LR-12 done in step 30.
+   5. CHANGELOG: one line under Unreleased.
 
 ### [ ] 30.9 Check with a table player
 

@@ -56,4 +56,4 @@
 | UC-52 | Open a server's address in a browser | `internal/server`, `cmd/server` | Implemented | [server/uc-52-help-page-in-a-browser.md](server/uc-52-help-page-in-a-browser.md) |
 | UC-53 | Give ¢ to another player | `rules_engine`, `frontend` | Implemented | [app/uc-53-give-cents-to-another-player.md](app/uc-53-give-cents-to-another-player.md) |
 | UC-54 | Play 2 vs 2 | `frontend`, `internal/settings`, `internal/server`, `bindings/records` | Implemented | [app/uc-54-play-2-vs-2.md](app/uc-54-play-2-vs-2.md) |
-| UC-55 | Play the controls tutorial | `frontend`, `bindings/host`, `internal/tutorial` | In progress | [app/uc-55-play-the-controls-tutorial.md](app/uc-55-play-the-controls-tutorial.md) |
+| UC-55 | Play the controls tutorial | `frontend`, `bindings/host`, `internal/tutorial` | Implemented | [app/uc-55-play-the-controls-tutorial.md](app/uc-55-play-the-controls-tutorial.md) |

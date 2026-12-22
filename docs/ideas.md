@@ -807,6 +807,7 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    3. A set-up 2-player game, step by step to the end of the turn.
    4. Shows where souls, ¢ and the rest of the state are.
    5. Work: step 30.
+   6. Done in step 30 (2026-12-22).
 
 ## Testing
 

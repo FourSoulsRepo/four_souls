@@ -6,6 +6,8 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+- A controls tutorial for players who know the table game: **Play → Learn to play**, also offered on the first start. A guided turn as Isaac against Judas shows where the app does what you do by hand.
+
 ## 0.7.0 - 2026-12-16
 
 - Players may give ¢ to each other while they hold priority: **Give ¢** under your coins; the other player accepts or declines. A detailed-setup option, on by default; never in challenges.

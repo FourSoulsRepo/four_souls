@@ -1,7 +1,7 @@
 # UC-55: Play the controls tutorial
 
 **Module:** `frontend/src/tutorial`, `frontend/src/screens`, `bindings/host`, `internal/tutorial`
-**Status:** In progress
+**Status:** Implemented
 **Actors:** Player who knows the table game
 **Goal:** The player learns the app's controls in a guided game
 **Preconditions:** The app is installed; the player knows the rules
@@ -35,6 +35,7 @@
    16. The player plays Butter Bean! at Bomb! on the stack; Pass until it resolves.
    17. Bomb! is cancelled; the player's HP stays 3.
    18. The last step says what was shown; the player clicks Finish.
+   19. The bubble counts the steps: "Step N of 41".
 8. The app leaves the game and shows the main menu.
 9. The tutorial server stops.
 
@@ -48,10 +49,13 @@
   * No nickname is asked; the offer's buttons work as in 1a.
 * **2a. The player clicks Back or presses Esc:** The main menu opens.
 * **4a. The tutorial server fails to start:** Its error shows under the list.
+* **4b. It fails from the first-start offer:** The error shows under the offer.
+  * The answer is kept; "Not now" opens the main menu.
 * **7a. The player clicks Exit on any step:** As steps 8 and 9.
 * **7b. The player leaves by the game menu:** As steps 8 and 9.
 * **7c. The player clicks Skip tutorial:** The guide shows its last step.
 * **7d. A key or click outside the step:** Nothing happens; the step stays.
+* **7e. The server ends the game:** As steps 8 and 9.
 
 ## Postconditions
 
