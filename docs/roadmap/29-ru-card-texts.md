@@ -222,13 +222,20 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.9 Events and curses
+### [x] 29.9 Events and curses
 
 1. Goal: the last 22 `b2` cards have Russian text.
 2. Tasks:
    1. Good Event (12), Bad Event (5), Curse (5).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 22 cards: good and bad events, curses.
+   2. Curses print their reminder text; it is the footnote text (rule 12).
+   3. Curse of Greed: "сбрось 4¢" for "lose 4¢".
+   4. Devil Deal: printed bullets left out (rule 14).
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.10 Whole set check
 
