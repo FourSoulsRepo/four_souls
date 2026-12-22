@@ -58,7 +58,21 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 10. A `\n` stays where the English line has one, e.g. after a cost's colon.
 11. `TestTranslatedText` in `pkg/card_db` checks every translated text.
     1. Same count of effects and footnotes; notes as English or none.
-    2. Same `{…}` tokens, `¢` and digits per line, in any order.
+    2. Same `{…}` tokens, `¢`, dice faces and digits per line, in any order.
+    3. Notes: no digit check (rule 16).
+12. A keyword box with printed reminder text (curses): that text is the footnote's `text`.
+    1. Without the parentheses.
+13. Two keywords in one box ("-Брелок, Гаппи-"): two footnotes, in English order.
+14. Bullets before "Выбери одно-" choices stay out; the line follows English.
+15. Icons inside a line: the English characters (`↷`, `$`, `❶`–`❻`, `➀`–`➅`).
+16. Notes quote a source; the Russian card may cite other numbers.
+    1. E.g. Psalm 33:21 for 34:20 (Russian Bible numbering).
+17. Text whose meaning differs from English: as printed; listed in the result.
+18. An icon printed on the card but missing in English data: a card data bug.
+    1. Fixed in English first (19.281, Book of Belial).
+19. Batches are read in parallel; each agent writes its own scratchpad file.
+    1. A script merges them into `b2.json`, one commit per sub-step.
+    2. Each card's text is compared with its own OCR draft; all ≥ 0.93.
 
 ## Open questions
 
@@ -70,6 +84,8 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    1. Proposal: one fixed Russian text per keyword, from the Russian rules.
 6. **Owner**: keep the OCR tool in `FourSoulsRepo/tools` (29.12)?
 7. Until answered: typos and "е"/"ё" as printed; no credit change.
+8. **Owner**: text that differs from English in meaning (lists in 29.3–29.9 results).
+   1. Kept as printed; the engine follows the English card.
 
 ---
 

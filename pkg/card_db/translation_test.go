@@ -9,14 +9,19 @@ import (
 )
 
 // marks are what a translated line keeps from its English line (29.1):
-// icon tokens such as {Tap Effect}, the ¢ sign and every digit. A digit
-// that went missing is often a letter read in its place, e.g. "З" for 3.
-var marks = regexp.MustCompile(`\{[^}]*\}|¢|[0-9]`)
+// icon tokens such as {Tap Effect}, the ¢ sign, dice faces and every
+// digit. A digit that went missing is often a letter read in its place,
+// e.g. "З" for 3.
+var marks = regexp.MustCompile(`\{[^}]*\}|¢|[❶-❻➀-➅]|[0-9]`)
+
+// iconMarks are the marks of a note: a note quotes a source, and the
+// Russian card may cite it by other numbers, e.g. Psalm 33:21 for 34:20.
+var iconMarks = regexp.MustCompile(`\{[^}]*\}|¢|[❶-❻➀-➅]`)
 
 // lineMarks are the marks of one line, sorted: their order may change
 // with the word order of a language.
-func lineMarks(s string) []string {
-	m := marks.FindAllString(s, -1)
+func lineMarks(re *regexp.Regexp, s string) []string {
+	m := re.FindAllString(s, -1)
 	slices.Sort(m)
 	return m
 }
@@ -62,7 +67,7 @@ func hasText(t Text) bool {
 // textProblems lists where tr differs from en in shape or marks.
 func textProblems(en, tr Text) []string {
 	var out []string
-	lines := func(field string, a, b []string) {
+	lines := func(field string, re *regexp.Regexp, a, b []string) {
 		if len(b) == 0 && field == "notes" {
 			return // a note the card does not print stays out (29.1)
 		}
@@ -74,13 +79,13 @@ func textProblems(en, tr Text) []string {
 			if b[i] == "" && field == "footnotes" {
 				continue // the card prints the keyword only (29.1)
 			}
-			if want, got := lineMarks(a[i]), lineMarks(b[i]); !slices.Equal(want, got) {
+			if want, got := lineMarks(re, a[i]), lineMarks(re, b[i]); !slices.Equal(want, got) {
 				out = append(out, fmt.Sprintf("%s %d: marks %q, English has %q", field, i+1, got, want))
 			}
 		}
 	}
-	lines("effects", en.Effects, tr.Effects)
-	lines("notes", en.Notes, tr.Notes)
+	lines("effects", marks, en.Effects, tr.Effects)
+	lines("notes", iconMarks, en.Notes, tr.Notes)
 	var enFoot, trFoot []string
 	for _, f := range en.Footnotes {
 		enFoot = append(enFoot, f.Text)
@@ -88,12 +93,12 @@ func textProblems(en, tr Text) []string {
 	for _, f := range tr.Footnotes {
 		trFoot = append(trFoot, f.Text)
 	}
-	lines("footnotes", enFoot, trFoot)
+	lines("footnotes", marks, enFoot, trFoot)
 	return out
 }
 
 func TestTextProblems(t *testing.T) {
-	en := Text{Effects: []string{"{Tap Effect}Look at the top 3 cards.", "Gain 3¢."}}
+	en := Text{Effects: []string{"{Tap Effect}Look at the top 3 cards.", "Gain 3¢."}, Notes: []string{"Psalm 34:20"}}
 	cases := []struct {
 		name string
 		tr   Text
@@ -103,8 +108,10 @@ func TestTextProblems(t *testing.T) {
 		{"letter for a digit", Text{Effects: []string{"{Tap Effect}Посмотри З верхние карты.", "Получи 3¢."}}, 1},
 		{"lost icon", Text{Effects: []string{"Посмотри 3 верхние карты.", "Получи 3¢."}}, 1},
 		{"one line short", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты."}}, 1},
+		{"other verse numbers", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}, Notes: []string{"Псалом 33:21"}}, 0},
+		{"lost die face", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}}, 0},
 		{"notes left out", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}}, 0},
-		{"extra note", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}, Notes: []string{"Нота."}}, 1},
+		{"extra note", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}, Notes: []string{"Нота.", "Ещё."}}, 1},
 	}
 	for _, c := range cases {
 		if got := textProblems(en, c.tr); len(got) != c.want {
