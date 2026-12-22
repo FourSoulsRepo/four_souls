@@ -9,42 +9,25 @@
 # Any other reason is lasting: the digit is no number of effect text.
 # Each line must still be needed: a line that matches nothing fails.
 # Rewrite the todo lines: MARKER_TODO=1 go test ./cmd/cardgen -run TestMarkerNumbersMatchCardDB
-how_the_krampus_stole_christmas_comp 3 todo
-how_the_krampus_stole_christmas_hard 4 todo
-how_the_krampus_stole_christmas_hard 6 todo
-how_the_krampus_stole_christmas_norm 3 todo
-how_the_krampus_stole_christmas_norm 5 todo
-how_the_krampus_stole_christmas_ultra 4 todo
-how_the_krampus_stole_christmas_ultra 7 todo
-mischievous_the_haunt_comp 1 todo
-mischievous_the_haunt_comp 2 todo
-mischievous_the_haunt_comp 3 todo
-mischievous_the_haunt_hard 1 todo
-mischievous_the_haunt_hard 2 todo
-mischievous_the_haunt_hard 14 todo
-mischievous_the_haunt_norm 1 todo
-mischievous_the_haunt_norm 2 todo
-mischievous_the_haunt_norm 12 todo
-mischievous_the_haunt_ultra 1 todo
-mischievous_the_haunt_ultra 2 todo
-mischievous_the_haunt_ultra 14 todo
-pilfering_krampus_comp 1 todo
-pilfering_krampus_comp 2 todo
-pilfering_krampus_comp 3 todo
-pilfering_krampus_comp 4 todo
-pilfering_krampus_comp 5 todo
-pilfering_krampus_comp 6 todo
-pilfering_krampus_ultra 7 todo
-pilfering_krampus_ultra 8 todo
-trick_treat_comp 1 todo
-trick_treat_comp 2 todo
-trick_treat_comp 3 todo
-trick_treat_comp 4 todo
-trick_treat_comp 5 todo
-trick_treat_comp 6 todo
-treat_comp 1 todo
-treat_comp 2 todo
-treat_comp 3 todo
-treat_comp 4 todo
-treat_comp 5 todo
-treat_comp 6 todo
+how_the_krampus_stole_christmas_comp 3 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+mischievous_the_haunt_comp 1 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+mischievous_the_haunt_comp 2 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+mischievous_the_haunt_comp 3 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 1 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 2 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 3 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 4 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 5 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+pilfering_krampus_comp 6 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 1 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 2 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 3 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 4 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 5 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+trick_treat_comp 6 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 1 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 2 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 3 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 4 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 5 competitive card: a TODO(card) stub with no code, never dealt (14.28)
+treat_comp 6 competitive card: a TODO(card) stub with no code, never dealt (14.28)

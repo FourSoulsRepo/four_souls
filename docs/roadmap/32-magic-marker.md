@@ -126,7 +126,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
    1. `mise run test`, `lint`, `frontend` and `e2e` pass.
    2. A test: a game may deal Magic Marker.
 
-### [ ] 32.8 Challenge cards (`challenge`)
+### [x] 32.8 Challenge cards (`challenge`)
 
 1. Goal and tasks: as 32.3, for the challenge set.
    1. Its cards: `cards/challenge/`; its file: `testdata/marker/challenge.txt`.
