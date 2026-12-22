@@ -129,13 +129,20 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    1. A text-only build shows Isaac's Russian text with Russian selected.
    2. Vitest and e2e cover it; `make frontend e2e site`.
 
-### [ ] 29.3 Eternal items, soul treasures, bonus souls
+### [x] 29.3 Eternal items, soul treasures, bonus souls
 
 1. Goal: 15 more `b2` cards have Russian text.
 2. Tasks:
    1. Eternal Treasure (10), Soul Treasure (2), Bonus Soul (3).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 15 cards: 10 eternal items, 2 soul treasures, 3 bonus souls.
+   2. Book of Belial: English data lacked ↷; fixed first (19.281).
+   3. The Chest: the Russian card adds "и теряет все способности".
+   4. Forever Alone, Incubus: printed bullets left out (rule 14).
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.4 Active, paid and one-use treasures
 
