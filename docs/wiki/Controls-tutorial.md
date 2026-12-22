@@ -7,7 +7,7 @@ You know Four Souls at the table, but not this app? The controls tutorial is a s
 ## Where to find it
 
 * **Play → Learn to play** lists the tutorials. For now there is one: **Controls**, for players who know the rules. Press **Start** beside it. **Back** or Esc goes back to the main menu.
-* On the first start, after you pick a nickname, the app offers it once: **Start the tutorial** or **Not now**. Either answer is kept, so the offer never comes again; the tutorial stays under Learn to play.
+* On the first start, after you pick a nickname, the app offers it once: **Start the tutorial** or **Not now**. A player who already had a nickname from an older version gets the same offer once at start. Either answer is kept, so the offer never comes again; the tutorial stays under Learn to play.
 
 The tutorial game runs on a server the app starts on your computer only. It needs no network and no friends.
 
