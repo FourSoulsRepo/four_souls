@@ -207,13 +207,20 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.8 Bosses
+### [x] 29.8 Bosses
 
 1. Goal: 35 more `b2` cards have Russian text.
 2. Tasks:
    1. Boss (31), Epic Boss (4).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 35 cards: bosses and epic bosses.
+   2. Typo as printed: Little Horn "еше".
+   3. Mega Fatty, Scolex: "урон" for "combat damage".
+   4. The Lamb: "ты можешь выбрать игрока" for "the active player may choose another player".
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.9 Events and curses
 
