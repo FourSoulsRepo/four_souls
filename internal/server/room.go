@@ -137,7 +137,8 @@ type Room struct {
 	// seat's memory (nil for the others; Decision 19), the hard bot's
 	// time budget,
 	// and the longest time the driver held the room, in nanoseconds.
-	// worldFor stands in for world.For when set: a test's bot panic.
+	// worldFor stands in for world.For when set: a test's bot panic, or
+	// a test that checks where the bots think (19.282).
 	thinkers []*thinker
 	due      []int // bot seats to think, for Run to start (startThinkers)
 	thinkN   int

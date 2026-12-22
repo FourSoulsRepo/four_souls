@@ -12,6 +12,7 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/four_souls/internal/world"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
@@ -174,6 +175,9 @@ type Hub struct {
 	// thinkSlots holds one token per hard bot thinking now, in every
 	// room: at most thinkLimit at once (Decision 17.2).
 	thinkSlots chan struct{}
+	// worldFor stands in for world.For in every room when set: a test
+	// checks where the bots think (Room.worldFor; 19.282).
+	worldFor func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
 	// name is the server's name for the welcome (N-18).
 	name string
 	// restart is the folder for restart files (N-20); "" keeps nothing.
@@ -757,7 +761,7 @@ func (t *table) gameSeats(seed uint64) []roomSeat {
 // setUpRoom gives a new room the server's settings.
 func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
 	room.second, room.hub, room.saves, room.botThink, room.thinkSlots = h.second, h, h.saves, h.botThink, h.thinkSlots
-	room.botPlayouts = h.botPlayouts
+	room.botPlayouts, room.worldFor = h.botPlayouts, h.worldFor
 	room.presenceOn = h.presence
 	room.recDir = h.records
 	room.recInfo = recordInfo{game: id, server: h.name, sets: sets, cards: h.cards}
