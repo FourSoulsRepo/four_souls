@@ -464,8 +464,13 @@ export interface Turn {
   bonus_attacks_used?: number;
   bonus_purchases_used?: number;
   must_attack?: number;
+  // must_attack_more: more monsters owed an attack as must_attack is
+  // (Krampus and The Harbingers); each stays owed (Q-82, 19.298).
+  must_attack_more?: number[];
   // manual_attack: Monster Manual's monster, owed before any other (Q-76).
   manual_attack?: number;
+  // manual_more: the monsters of later Monster Manual uses (19.298).
+  manual_more?: number[];
   must_attacks?: number;
   must_attack_deck?: number;
   // must_attack_one_of: the cards the active player owes an extra
@@ -475,6 +480,9 @@ export interface Turn {
   // must_attack_one_of_cards: the same duty by card ref, so a boss that
   // comes up from under a dead one still counts (19.241, owner 2026-11-24).
   must_attack_one_of_cards?: string[];
+  // must_attack_more_of: later duties of that kind, each its own list
+  // of cards; each stays owed, the attacker picks the order (Q-82, 19.298).
+  must_attack_more_of?: string[][];
   deck_attacks?: number;
   // attack_now: an owed additional attack comes before any purchase (Q-62).
   attack_now?: boolean;

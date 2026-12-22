@@ -9653,7 +9653,7 @@ Totals by system (282 items):
    6. The Harbingers: its "would die" trigger cancels the stack item; fine.
    7. Hornfel prevents damage, not death; not this bug.
 
-### [ ] 19.298 A second "additional attack on X" duty replaces the first
+### [x] 19.298 A second "additional attack on X" duty replaces the first
 
 1. Goal: each forced attack stays owed; the attacker picks the order (Q-82).
 2. Report (step 31 research, 2026-12-22)
@@ -9674,6 +9674,31 @@ Totals by system (282 items):
 6. Cards to check
    1. `ForceAttackOn`: Friendly Ball, Lust For Blood! (`r`), Boss Rush! (`fsp2`).
    2. Other duties: Monster Manual, Krampus, The Harbingers, Blind Rage.
+7. Done (2026-12-22)
+   1. Each duty kind keeps a list; a new duty is added, never replaces.
+   2. `Turn.MustAttackMore`: more "must attack this" monsters (Krampus, The Harbingers).
+   3. `Turn.ManualMore`: a second Monster Manual use; still before other duties (Q-76).
+   4. `Turn.MustAttackMoreOf`: more "additional attack on" duties, one card list each.
+   5. Fields only added; old records keep their meaning.
+   6. `monsters.go`: `ForceAttackOn`, `OweAttack`, `OweManualAttack`; cards use them.
+   7. `owedTargets` joins every duty; the attacker picks (R-ATK-03).
+   8. An attack meets every object duty on its target and one card duty.
+   9. That card duty is the one with the fewest cards.
+   10. Eye Shadow: Manual's monsters are now an owed pool (`redirectOptions`).
+   11. Situation fields `must_attack_more`, `must_attack_more_of`; the dump writes them.
+   12. Client: `forcedAttack` reads the new fields; no new screen or line.
+   13. Tests: interactions/friendly-ball-lust-for-blood-both-attacks-owed, krampus-the-harbingers-both-owed.
+   14. Tests: boss_rush/a-later-duty-stays-owed, `TestSeveralDutiesStayOwed`, dump and Vitest.
+   15. R-ATK-03, Q-82 and S-DCR row 119 name it.
+8. Cards and helpers checked (2026-12-22, the code)
+   1. `ForceAttackOn`: Friendly Ball, Lust For Blood! (`r`), Boss Rush! (`fsp2`): fixed.
+   2. `mustAttackThis` (`r`, `fsp2` common): The Harbingers, Krampus: fixed.
+   3. Monster Manual (`b2`): fixed.
+   4. `ForceAttacks` (counts): Portal, Envy, Ambush!, Conquest, Blood Lust, Gutted Fatty, Challenge Room, I Am Error!, Gaper: they add.
+   5. `MustAttackDeck` (Blind Rage, Ambush!): a count; adds up already.
+   6. `MustAttackRandom` (Pilfering Krampus): one random duty; the game picks.
+   7. `AttackAtOnce` (Q-62): a flag; any attack meets it.
+   8. Bots: answer the target question's options; no change.
 
 ### [x] 19.299 Ultra Greed!: the killer gains the soul too
 

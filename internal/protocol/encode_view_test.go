@@ -93,12 +93,15 @@ func TestAppendPromptMatchesJSON(t *testing.T) {
 
 // TestAppendTurnMatchesJSON: a turn encodes to the bytes encoding/json
 // writes for it, bare and with every optional field set (19.241: the
-// bosses' cards Boss Rush! owes an attack on, and random_attack_made).
+// bosses' cards Boss Rush! owes an attack on, and random_attack_made;
+// 19.298: the later duties).
 func TestAppendTurnMatchesJSON(t *testing.T) {
 	full := engine.Turn{
 		Active: 1, Number: 7, Step: engine.StepAction, LootPlays: 1, Attacks: 2, Purchases: 1, AttackRolls: 3,
 		BonusLootUsed: 1, BonusAttacksUsed: 1, BonusPurchasesUsed: 1,
-		MustAttack: 9, MustAttacks: 1, MustAttackDeck: 1, MustAttackOneOfCards: []engine.CardRef{"monstro", "widow"},
+		MustAttack: 9, MustAttackMore: []engine.ObjectID{10}, ManualAttack: 11, ManualMore: []engine.ObjectID{12},
+		MustAttacks: 1, MustAttackDeck: 1, MustAttackOneOfCards: []engine.CardRef{"monstro", "widow"},
+		MustAttackMoreOf: [][]engine.CardRef{{"gaper"}, {"isaac"}},
 		RandomAttackMade: true, DeckAttacks: 1, ShopBought: 1, FreeShopItem: true, EndDeclared: true, DeathEnd: true,
 		NextHelpers: []engine.PlayerID{2}, NextShare: []engine.PlayerID{2},
 		MonsterDied: true, RoomReplaced: true, LateRooms: []engine.ObjectID{13}, Entered: true,

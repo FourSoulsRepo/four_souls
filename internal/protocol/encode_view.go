@@ -108,11 +108,20 @@ func appendTurn(b []byte, t engine.Turn) []byte {
 	b = appendIntIfSet(b, "bonus_attacks_used", t.BonusAttacksUsed)
 	b = appendIntIfSet(b, "bonus_purchases_used", t.BonusPurchasesUsed)
 	b = appendIntIfSet(b, "must_attack", int(t.MustAttack))
+	if len(t.MustAttackMore) > 0 {
+		b = appendMarshaled(b, `,"must_attack_more":`, t.MustAttackMore)
+	}
 	b = appendIntIfSet(b, "manual_attack", int(t.ManualAttack))
+	if len(t.ManualMore) > 0 {
+		b = appendMarshaled(b, `,"manual_more":`, t.ManualMore)
+	}
 	b = appendIntIfSet(b, "must_attacks", t.MustAttacks)
 	b = appendIntIfSet(b, "must_attack_deck", t.MustAttackDeck)
 	if len(t.MustAttackOneOfCards) > 0 {
 		b = appendMarshaled(b, `,"must_attack_one_of_cards":`, t.MustAttackOneOfCards)
+	}
+	if len(t.MustAttackMoreOf) > 0 {
+		b = appendMarshaled(b, `,"must_attack_more_of":`, t.MustAttackMoreOf)
 	}
 	if t.RandomAttackMade {
 		b = append(b, `,"random_attack_made":true`...)

@@ -130,6 +130,7 @@ Use option 1.
    31. `team` is refused until Q-03 is resolved.
    32. `"card": "player"` in counters: counters on the player (R-MECH-13).
    33. `expect.presents`: a challenge's presents.
+   34. `setup.must_attack_more`, `must_attack_more_of`: later duties of a kind (19.298).
 11. `expect` comes from the rules, never from a run (5.25).
    1. A tool may write `setup` and `steps`; never `expect` (24.7).
    2. `enginetest` dumps a Go test with `SITUATION_DUMP` (24.7).
