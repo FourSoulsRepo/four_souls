@@ -34,6 +34,7 @@ Each step ends in something that runs and is tested.
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
 | 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | Done |
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | Done |
+| 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -459,6 +460,13 @@ Step 30 done (owner, 2026-12-22).
 3. Results: bugs in step 19, rule questions, a list of tests to port.
 4. Ideas: TS-14.
 
+## 32. Magic Marker numbers
+
+1. Every number in effect text may change, as on fouronlinesouls.net (owner, 2026-12-22).
+2. A check against card_db finds numbers the engine misses.
+3. Then Magic Marker leaves the ban (19.96).
+4. Ideas: CD-13; decision: ADR 046.
+
 ## Future
 
 Not scheduled; revisit after the MVP.
@@ -481,4 +489,5 @@ Not scheduled; revisit after the MVP.
    3. Delayed view for viewers (SP-01).
    4. The plain draft pick screen moved to 14.11.
 14. Magic Marker: every card lists the numbers it may change (CD-13).
+   1. Planned in step 32 (owner, 2026-12-22).
 15. Shuffle animation on the table (V-55); needs 22.3's event.

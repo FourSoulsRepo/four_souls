@@ -1,0 +1,93 @@
+# 46. Magic Marker changes every printed number
+
+* **Status:** Accepted
+* **Date:** 2026-12-22
+* **Authors:** @HardDie
+
+---
+
+## Context
+
+1. Magic Marker: "Change a number in the effect text of a card in play or loot being played by 1 till end of turn."
+2. The engine knows four kinds of number (R-ABIL-39, Q-14).
+   1. Loot N, gain N¢, deal N damage, roll results in a roll table.
+   2. Stat bonuses ("+1 ATK") and numbers inside card code are out of reach.
+3. So the card is banned from every game (19.96).
+4. About 370 of 663 cards print a number in their effect text.
+   1. 77 of them have a fixed stat bonus.
+   2. Counted from the ability texts on 2026-12-22.
+5. TS-Four-Souls (fouronlinesouls.net) builds effects from card text.
+   1. It edits every digit in the text, then builds the effects again.
+   2. Our cards are Go code, so that way is closed to us.
+6. Owner (2026-12-22): every number, as there; then unban (CD-13).
+
+## Considered options
+
+1. **Shared blocks, statics and a per-card list, checked against card_db**
+   1. Won. Most numbers come for free; card code lists the rest.
+   2. A test against the printed text finds every number left out.
+2. **Parse numbers out of the ability text at run time**
+   1. Lost. Our effects are code; a changed text changes nothing.
+3. **Only stat bonuses and more shared blocks**
+   1. Lost. Numbers in card code stay out of reach; the card stays partial.
+
+## Decision
+
+Use option 1.
+
+1. A number is one value of one kind on one object.
+   1. `Number` gets a `Stat` field, used by the stat kind only.
+   2. `Marker` gets the same field; JSON `stat,omitempty`.
+   3. A value printed twice in one kind is one number (Q-83, parked).
+2. New kinds, appended to `NumberKind`; old values keep their numbers.
+   1. `NumStat`: a fixed amount of a static ("+1 ATK", "+1 HP").
+   2. `NumText`: any other printed number, read by card code.
+   3. More shared-block kinds may follow (heal, treasure, …).
+3. Where numbers come from, in this order:
+   1. Shared effect blocks, as now.
+   2. Statics with a fixed `Amount` whose number is printed.
+   3. `CardDef.Numbers`: the numbers a card's own code reads.
+4. Statics.
+   1. The number is the amount without its sign.
+   2. `eachPart` reads it through the markers and keeps the sign.
+   3. A stat whose amount is a flag (`StatLockOthers` …) has no number.
+   4. A `Value` func has no fixed number; its card lists one if printed.
+5. Card code.
+   1. It reads a printed number with `c.Num(kind, n)`.
+   2. Outside a `Ctx`: `g.Num(src, kind, n)`.
+   3. The card lists the same `Number` in `CardDef.Numbers`.
+6. `CardNumbers(d CardDef)` lists a card's numbers without a game.
+   1. `NumbersOf(id)` uses it for every face of the object.
+7. Check: `TestMarkerNumbersMatchCardDB` in `cmd/cardgen`.
+   1. Printed values: digits in the card_db English effect lines.
+   2. Every printed value is a value of `CardNumbers`.
+   3. Every value of `CardNumbers` is printed.
+   4. Exceptions: `cmd/cardgen/testdata/marker/<set>.txt`.
+   5. A line: card ref, value, reason.
+   6. A `todo` reason is work left; step 32 ends with none.
+8. Limits stay as the card says.
+   1. A change is by 1; the result is 1 to 6 (19.285).
+   2. A number above 6 is listed but has no change.
+9. Records.
+   1. Magic Marker was in no game (19.96).
+   2. So new options in its questions break no record.
+10. Magic Marker leaves `alwaysBanned` when the check has no `todo`.
+
+## Consequences
+
+### Positive
+
+1. Magic Marker can play in every game.
+2. A new card with a printed number fails the check until it lists it.
+
+### Negative and risks
+
+1. Card code must read numbers through `c.Num`; a plain literal is missed.
+   1. The check sees the list, not the code.
+   2. Situation tests on chosen cards cover the reading.
+2. The value-only check cannot tell two kinds with one value apart.
+
+### Neutral
+
+1. R-ABIL-39 becomes "every printed number"; Q-14 gets the owner's (b).
+2. A number printed twice still changes in every place (Q-83).
