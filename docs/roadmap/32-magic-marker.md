@@ -4,7 +4,7 @@ Goal: Magic Marker reaches every number in effect text; then it is unbanned.
 
 Ideas: CD-13; decision: ADR 046; rule: R-ABIL-39; questions: Q-14, Q-83.
 
-Order: 32.1, 32.2; then 32.3 to 32.6 in parallel; 32.7 last.
+Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
 
 ## Owner request (2026-12-22)
 
@@ -38,7 +38,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 in parallel; 32.7 last.
 3. Fix game-wide (CLAUDE.md 5.24).
    1. A shared helper reads through markers once, for every card.
    2. No per-set copies of the marker logic.
-4. Parallel sub-steps 32.3 to 32.6.
+4. Parallel sub-steps 32.3 to 32.6 and 32.8.
    1. Each runs in its own git worktree and branch.
    2. Each changes only its set: `cards/<set>/` and its `testdata/marker/<set>.txt`.
    3. Never `cardkit`, the engine package, locales or another set.
@@ -125,3 +125,10 @@ Order: 32.1, 32.2; then 32.3 to 32.6 in parallel; 32.7 last.
 3. Done when:
    1. `mise run test`, `lint`, `frontend` and `e2e` pass.
    2. A test: a game may deal Magic Marker.
+
+### [ ] 32.8 Challenge cards (`challenge`)
+
+1. Goal and tasks: as 32.3, for the challenge set.
+   1. Its cards: `cards/challenge/`; its file: `testdata/marker/challenge.txt`.
+   2. Found by 32.2: the check covers each challenge's set too.
+   3. Runs in parallel with 32.3 to 32.6; 32.7 waits for it.
