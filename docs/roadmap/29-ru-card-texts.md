@@ -144,13 +144,20 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.4 Active, paid and one-use treasures
+### [x] 29.4 Active, paid and one-use treasures
 
 1. Goal: 49 more `b2` cards have Russian text.
 2. Tasks:
    1. Active Treasure (37), Paid Treasure (8), One-Use Treasure (4).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 49 cards: 37 active, 8 paid, 4 one-use treasures.
+   2. Typos as printed: Placebo "спобность", Guppy's Head "благословление".
+   3. Guppy's Paw: odd agreement "до 2 следующего урона, которые".
+   4. Mini Mush, The Battery: Russian verse numbers.
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.5 Passive treasures
 
