@@ -9494,7 +9494,7 @@ Totals by system (282 items):
    2. It fails without the fix: one slot question for Monstro only.
    3. `TestRevealTillRefills`, `TestRevealTillStops` (`reveal_till_test.go`).
 
-### [ ] 19.291 Crystal Ball and Red Candle count a roll already on the stack
+### [x] 19.291 Crystal Ball and Red Candle count a roll already on the stack
 
 1. Goal: the two cards count only rolls made after they were used.
 2. Report (step 31.6, 2026-12-22)
@@ -9517,6 +9517,19 @@ Totals by system (282 items):
    1. "Before a dice is rolled": Crystal Ball (`b2`), Red Candle (`fsp2`) only.
    2. Telepathy For Dummies: "your next roll" after a start-of-turn roll; fine.
    3. Polycephalus, Parabite, Round Worm: next-attack-roll boosts read at resolution (R-ATK-19).
+   4. Helpers: `EvRollResolved` triggers; `cardkit.UsedOn`, `MarkUsedOn` (kept for other cards).
+7. Done (2026-12-22)
+   1. Q-85 answered by the owner: no window before a throw; this fix stands alone.
+   2. `Game.Throws` counts throws, rerolls too (R-DICE-13).
+   3. `Game.RollThrows`: each thrown roll on the stack and its throw; not in views.
+   4. `EvRollResolved` now sets its `StackID` (an old field) to find it.
+   5. One rule in the engine: `ThrowMark` when choosing, `ThrownAfter` on the roll (`stack.go`).
+   6. Crystal Ball keeps the mark in `Object.ChosenAt`; a roll thrown before keeps the guess.
+   7. Red Candle: `cardkit.MarkChosenNumber`, `ChosenNumberRolled` (`Boost.Since`).
+   8. A roll set up on the stack (situations) counts as thrown before.
+   9. Clone rules list the new fields (`enginetest/clone.go`).
+   10. Tests: `crystal_ball/a-roll-thrown-already-is-not-the-next` (`b2`).
+   11. Test: `red_candle/a-roll-thrown-already-deals-nothing` (`fsp2`).
 
 ### [x] 19.292 Card data: X. Wheel of Fortune reads "3." and "4." for "3:" and "4:"
 
