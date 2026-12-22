@@ -44,6 +44,16 @@ For every card it writes `text.ru.name` and `translators.ru` (Alchba, Mitboy, d0
 
 `scraper build` keeps every language but English from the current data file, by card ID and version, so a new scrape keeps the Russian names. A translator's own fixes can go straight into `text.ru` the same way ([Translate cards](Translate-cards)).
 
+## Card text drafts (OCR)
+
+Russian card text (step 29) is typed from drafts that macOS Vision reads off the card images. The tools make them again on any Mac with Xcode command line tools:
+
+```sh
+cd ../tools && go run ./scraper card-ocr -out .cache/ocr/ru/b2 ../four_souls/pkg/card_db/images/ru/b2
+```
+
+It writes one `<image name>.txt` per image into `-out`, each line `top left confidence<TAB>text`: the line's place on the card (0–1 from the top-left corner) and Vision's confidence. `-lang` sets the languages (default `ru-RU,en-US`). A draft is not card text: read every card by the rules in `docs/roadmap/29-ru-card-texts.md` and type what the card shows; low confidence marks lines to check against the image. On other systems the command stops with an error.
+
 ## The images submodule
 
 `pkg/card_db/images` is a git submodule pointing to the **private** repository `FourSoulsRepo/card_db`. It holds only images and a README: card images in one folder per language and in it one per set (`en/b2/`), and the game's own assets (fonts, backs, dice, mats) in `assets/`, outside the language folders. A translated card image goes to `<lang>/<set>/` under the English file name; the game shows it with that language chosen, else the English one (16.6).

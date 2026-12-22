@@ -280,7 +280,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 3. Done when:
    1. **Owner** picks: plan it here, or move it to an idea.
 
-### [ ] 29.12 OCR tool in the tools repo
+### [x] 29.12 OCR tool in the tools repo
 
 1. Goal: the Vision OCR draft can be made again by anyone with a Mac.
 2. Tasks:
@@ -289,6 +289,12 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    3. Only after the **Owner** answers open question 6.
 3. Done when:
    1. It writes the same drafts as the session's script.
+4. Result (2026-12-22)
+   1. `scraper card-ocr -out <dir> <image|dir>...` in `FourSoulsRepo/tools`.
+   2. `-lang`: Vision languages; default `ru-RU,en-US`.
+   3. One `<image>.txt` per image: `top left confidence<TAB>text`.
+   4. All 340 `ru/b2` drafts equal the session's script, byte for byte.
+   5. macOS only; it shares the Swift helper build with `discord-ocr`.
 
 ### [x] 29.13 Typos, "е" and keyword texts
 
