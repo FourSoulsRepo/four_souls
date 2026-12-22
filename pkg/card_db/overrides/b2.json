@@ -68,5 +68,19 @@
     "rewards": [
       {"count": "4x", "kind": "Coin"}
     ]
+  },
+  "book_of_belial": {
+    "text": {
+      "en": {
+        "name": "Book Of Belial",
+        "effects": [
+          "{Tap Effect}Add or subtract 1 from a roll.",
+          "At the end of your turn, recharge this."
+        ],
+        "footnotes": [
+          {"title": "-Eternal-", "text": "This can't be destroyed or put into discard."}
+        ]
+      }
+    }
   }
 }

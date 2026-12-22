@@ -828,7 +828,7 @@
         "en": {
           "name": "Book Of Belial",
           "effects": [
-            "Add or subtract 1 from a roll.",
+            "{Tap Effect}Add or subtract 1 from a roll.",
             "At the end of your turn, recharge this."
           ],
           "footnotes": [

@@ -35,7 +35,7 @@ This step never closes; new reports are appended.
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
 | A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274 | 51 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
-| C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224                                   | 3     |
+| C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281                           | 4     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
@@ -9145,3 +9145,23 @@ Totals by system (269 items):
 3. Cause: not found yet.
 4. Tasks:
    1. Check in the evidence where the load stopped: the lobby, the seats, or the page.
+
+### [x] 19.281 Card data: Book of Belial lacks its ↷ icon
+
+1. Goal: Book of Belial's text shows the ↷ its printed card has.
+2. Report (main agent, 2026-12-22)
+   1. Found while reading the Russian cards for 29.3.
+   2. The Russian and the English card both print ↷ before "Add or subtract 1".
+   3. `data/b2.json` has the line without `{Tap Effect}`.
+3. Cause (card data)
+   1. `scraper build` took the line from the site without its icon.
+   2. The engine card has the ↷ (`book_of_belial.go`); only the shown text lacked it.
+4. Tasks:
+   1. Override in `pkg/card_db/overrides/b2.json`; same line in `data/b2.json`.
+   2. Check every card that recharges itself, all sets (5.24).
+5. Done (2026-12-22)
+   1. Override sets the English text with `{Tap Effect}`; data edited to match.
+   2. Search: every face whose text recharges it but has no `{Tap Effect}` or ↷.
+   3. Two hits: Book of Belial and Glitch (`r`).
+   4. Glitch's printed card has no ↷ (`images/en/r/glitch.webp`); its data is right.
+   5. Display text only: no engine, record or protocol change.
