@@ -159,13 +159,21 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. **Owner** still checks the texts.
 
 
-### [ ] 29.5 Passive treasures
+### [x] 29.5 Passive treasures
 
 1. Goal: 54 more `b2` cards have Russian text.
 2. Tasks:
    1. Passive Treasure (54).
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 54 cards: passive treasures.
+   2. Meaning differs: Cheese Grater (no "any" deck), Monstro's Tooth ("не-вечный").
+   3. The Blue Map: "Положи их обратно", no "may".
+   4. Breakfast, Dry Baby, Sacred Heart: Russian verse numbers.
+   5. The Polaroid: another verse, Второзаконие 21:19.
+   6. **Owner** still checks the texts.
+
 
 ### [ ] 29.6 Loot
 
