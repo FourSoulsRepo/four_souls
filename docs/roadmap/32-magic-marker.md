@@ -4,7 +4,7 @@ Goal: Magic Marker reaches every number in effect text; then it is unbanned.
 
 Ideas: CD-13; decision: ADR 046; rule: R-ABIL-39; questions: Q-14, Q-83.
 
-Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in parallel; 32.12; 32.7 last.
+Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in parallel; 32.13; 32.12; 32.7 last.
 
 ## Owner request (2026-12-22)
 
@@ -216,3 +216,25 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
    5. One for each engine gap of 32.9.
 3. Done when:
    1. `mise run test` and `lint` pass.
+
+### [ ] 32.13 Follow-ups from 32.9 to 32.11
+
+1. Goal: the gaps the three parallel agents reported are closed.
+2. Tasks:
+   1. An `Unprinted` block reads no markers (engine).
+      1. Seen: XL Floor ("expand by 1" and its extra attack), Tick.
+      2. Check every `Unprinted` card for the same clash.
+   2. `cardkit.AskDeal1DamageTo` prints a fixed 1.
+      1. A new `{n}` key; the old one kept for match records (ADR 046 item 14).
+      2. Users: r `damageOtherThanEvent`, fsp2 `damageAnotherThan`.
+   3. A `cardkit.May` that takes question values.
+      1. The 7 inline yes/no questions of 32.11 use it (CLAUDE.md 5.24).
+      2. Mom's Box, Mom's Razor, Sacred Heart, The Missing Page, Holy Greedling, Planetarium, The Mirror.
+   4. Drop wrappers that `May` now makes redundant.
+      1. Mom's Box `Numbered`; Holy Greedling and Planetarium `listing`.
+   5. Labels for flag stats with a number.
+      1. Curse of Fatigue's recharge limit; Cursed Lil Haunt's dice.
+      2. `statNumberKeys` in `marker.go` and their en.json lines.
+   6. The boost text "a 2 or 3 becomes 1" (`rollToOneKey`) reads Eternal D6's numbers.
+3. Done when:
+   1. `mise run test`, `lint`, `frontend` and `e2e` pass.
