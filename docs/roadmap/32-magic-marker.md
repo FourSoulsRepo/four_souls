@@ -151,7 +151,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 4. 32.11: `frontend/src/locales/`, and the cards named in its tasks.
 5. A change in a file another owns: leave a note in the report instead.
 
-### [ ] 32.9 Engine gaps
+### [x] 32.9 Engine gaps
 
 1. Goal: the `todo` lines that need the engine are gone.
 2. Tasks:

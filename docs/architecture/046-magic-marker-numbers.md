@@ -83,6 +83,18 @@ Use option 1.
    1. A stat number is named by its stat: `ask.number.stat.<stat>`.
    2. So "+1 ATK" and "+1 HP" on one card read apart.
    3. `NumText` reads `ask.number.text`: "the number 2".
+13. Engine gaps (32.9).
+   1. Every fixed static amount reads through markers, flag stats too.
+   2. A flag stat's card lists its printed amount as `NumStat`.
+   3. Curse of Fatigue: the recharge limit is the smallest amount.
+   4. A limit above 1 asks once per item; `Choice.Amount` keeps the picks left.
+   5. Cursed Lil Haunt: the static's amount is the dice count; 1 is a plain roll.
+   6. Eternal D6: its "2 or 3" and "1" are `NumRoll` numbers of the boost's source.
+   7. `DestroyItems(n)`, `DiscardLoot(n)`: costs whose n picks are the first targets.
+   8. Their effects find their own targets from the end of `c.Targets`.
+   9. Unmarked, they ask the same questions as the old fixed target lists.
+   10. `RemoveACounter()`: "Remove a counter", with no number.
+   11. Magic Marker's own 1 and 6 are lasting exceptions (Q-103).
 
 ## Consequences
 
