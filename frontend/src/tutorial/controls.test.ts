@@ -4,6 +4,7 @@ import { StackKind } from '../stack';
 import type { Seen } from './checks';
 import { controlsSteps } from './controls';
 import { advance, start, type Run } from './guide';
+import { setLanguage } from '../i18n';
 
 // seen is the tutorial player's (seat 0) snapshot with the given parts.
 function seen(parts: Partial<Seen>): Seen {
@@ -200,5 +201,23 @@ describe("controls tutorial steps: the end of the turn and an answer on Judas's 
   it('ends with the closing text step', () => {
     expect(controlsSteps.at(-1)?.id).toBe('done');
     expect(controlsSteps.at(-1)?.done).toBeUndefined();
+  });
+});
+
+// Owner, 2026-12-22: a Russian line holds Russian only, with every
+// control it names filled in. Allowed Latin: the game's name, the
+// hotkey letters in brackets, and "D6", The D6's Russian card name
+// (pkg/card_db/data/b2.json).
+describe('controls tutorial in Russian', () => {
+  it('shows no English in any step', () => {
+    setLanguage('ru');
+    try {
+      for (const step of controlsSteps) {
+        const text = step.text().replaceAll('Four Souls', '').replaceAll('D6', '').replaceAll(/\([A-Z]\)/g, '');
+        expect(text, step.id).not.toMatch(/[A-Za-z]/);
+      }
+    } finally {
+      setLanguage('en');
+    }
   });
 });

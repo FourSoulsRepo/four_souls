@@ -433,6 +433,14 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    11. Open for the owner
       1. Script 31 before the answer, not after it (item 2).
       2. Use (`actions.use`) and Wait for my turn show in English in Russian, as Pass.
+   12. Owner review (2026-12-22)
+      1. Script 31 before the answer: the owner had no view; kept, for the reason in item 2.
+      2. A Russian line holds Russian only; no English words mixed in.
+         1. The 13 table lines the texts quote got Russian lines: Pass, Throw, Use, End turn and the rest.
+         2. So the buttons on screen read the same as the texts.
+         3. Allowed Latin: "Four Souls", hotkey letters like (E), and "D6", the card's Russian name.
+         4. Vitest `controls.test.ts` checks every step's Russian text.
+      3. This replaces 30.5 review 10.2 and 30.6 review 12.3: no English in Russian texts.
 
 ### [ ] 30.8 Docs
 
