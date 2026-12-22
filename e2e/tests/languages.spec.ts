@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { locale, trIn } from './locale';
+import { abilityWordsOf, locale, trIn } from './locale';
 import { appURL } from './server';
 import { shot } from './shot';
 import { enabled } from './turn';
@@ -200,7 +200,9 @@ test('two players see the server in their own languages (16.4)', async ({ browse
     const lang = langOf(page);
     await page.getByRole('button', { name: trIn(lang, 'history.title'), exact: true }).click();
     const history = page.getByRole('complementary', { name: trIn(lang, 'history.title'), exact: true });
-    await expect(history.locator('li').last()).toContainText(trIn(lang, 'event.words', { text: words }));
+    // Every character prints these words alike (b2.json): the client finds
+    // them without the card, in the page's language (29.11).
+    await expect(history.locator('li').last()).toContainText(trIn(lang, 'event.words', { text: abilityWordsOf(lang, words) }));
     await shot(page, `languages-${lang}-history`);
   }
 });

@@ -1,7 +1,7 @@
 // Card component (7.4) in the dev-only card gallery.
 import { expect, test } from './fixtures';
 import { realAssets, shot } from './shot';
-import { cardName, locale, tr, trIn } from './locale';
+import { cardName, cardSentence, keywordOf, locale, tr, trIn } from './locale';
 
 const gallery = '/?fake&nosplash&screen=cards';
 
@@ -39,7 +39,8 @@ test('hovering a card zooms it with its full text', async ({ page }) => {
   await page.goto(gallery);
   const zoom = page.getByTestId('card-zoom');
   await page.getByLabel('Table size').getByRole('img', { name: cardName('big_spider') }).hover();
-  await expect(zoom).toContainText('When this dies, the active player may attack');
+  // Big Spider's effect (b2.json), in the tests' language (29.2).
+  await expect(zoom).toContainText(cardSentence('big_spider', 0));
   await shot(page, 'card-zoom');
   await page.getByRole('heading', { name: 'Cards' }).hover();
   await expect(zoom).toBeHidden();
@@ -50,7 +51,8 @@ test('a long press zooms a card on touch; a tap closes it', async ({ page }) => 
   const zoom = page.getByTestId('card-zoom');
   const d6 = page.getByLabel('Table size').getByRole('img', { name: cardName('the_d6') });
   await d6.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 100 });
-  await expect(zoom).toContainText("This can't be destroyed");
+  // The D6's keyword box (b2.json), in the tests' language (29.13).
+  await expect(zoom).toContainText(keywordOf('the_d6', 0).text);
   await zoom.dispatchEvent('pointerdown', { pointerType: 'touch' });
   await expect(zoom).toBeHidden();
   // A short tap does not zoom.
@@ -67,7 +69,9 @@ test('a long press zooms a card on touch; a tap closes it', async ({ page }) => 
 test('the zoom credits the card artist', async ({ page }) => {
   await page.goto(gallery);
   await page.getByLabel('Table size').getByRole('img', { name: cardName('big_spider') }).hover();
-  const credits = page.getByTestId('card-zoom').locator('.card-zoom-credit');
+  // A language with translators credits them too (CD-06): the artist
+  // line is the one that names the artists.
+  const credits = page.getByTestId('card-zoom').locator('.card-zoom-credit').filter({ hasText: 'TikaratheMew' });
   await expect(credits).toHaveCount(1);
   await expect(credits).toHaveText(tr('zoom.artists', { names: 'TikaratheMew' }));
   await shot(page, 'card-zoom-artist');

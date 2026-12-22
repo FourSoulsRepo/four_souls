@@ -270,6 +270,21 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    3. Owner reads a sample in the app.
 3. Done when:
    1. **Owner** approves step 29.
+4. Result (2026-12-22)
+   1. `TestRussianBaseGame`: all 287 `b2` cards have Russian effects and keyword boxes.
+   2. `TEXT_CARDS=1` leaves out the private images in screenshots: every card shows as text.
+   3. The first `LOCALE=ru` run failed 12 tests: they wrote card or ability text in English.
+      1. New e2e helpers: `cardSentence`, `keywordOf`, `abilityWords`, `abilityWordsOf`.
+      2. They take the text from card data, via the client's own `words.ts`.
+      3. Fixed: actions, aim, cards, hover, info, stack, languages, start, table specs.
+      4. `start.spec`: a literal "Eden" became `cardName('eden')`.
+      5. `cards.spec`: the artist credit is found by its name; Russian adds a translator credit.
+   4. Screenshots: `.cache/screenshots/ru/` (not in git).
+   5. Gates: lint, test, frontend, e2e (778 passed), `LOCALE=ru TEXT_CARDS=1` screenshots (389 passed).
+   6. `LOCALE=qps` screenshots: 4 failed; none from step 29.
+      1. God Head dice look, Red Candle die, "Costs 10 cents": fail before 29.2 too.
+      2. Menu scroll: hangs only with the real images in `qps`; passes with `TEXT_CARDS=1`.
+      3. **Owner**: log them as bugs?
 
 ### [x] 29.11 Stack and history words
 

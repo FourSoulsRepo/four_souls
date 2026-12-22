@@ -100,6 +100,35 @@ func TestTranslatedWords(t *testing.T) {
 	}
 }
 
+// TestRussianBaseGame checks that every Base Game V2 card has its
+// Russian text wherever English has some (29.10): effects and keyword
+// boxes. The Russian cards print every one of them (step 29).
+func TestRussianBaseGame(t *testing.T) {
+	db, err := Load(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := 0
+	for _, ref := range db.Refs() {
+		c, _ := db.Get(ref)
+		if c.Set != "b2" {
+			continue
+		}
+		cards++
+		en, ru := c.Text[English], c.Text["ru"]
+		if len(en.Effects) > 0 && len(ru.Effects) == 0 {
+			t.Errorf("%s: no Russian effects", ref)
+		}
+		if len(en.Footnotes) > 0 && len(ru.Footnotes) == 0 {
+			t.Errorf("%s: no Russian keyword boxes", ref)
+		}
+	}
+	if cards == 0 {
+		t.Fatal("no b2 cards loaded")
+	}
+	t.Logf("%d b2 cards checked", cards)
+}
+
 // hasText reports whether t has more than a name.
 func hasText(t Text) bool {
 	return len(t.Effects) > 0 || len(t.Footnotes) > 0 || len(t.Notes) > 0

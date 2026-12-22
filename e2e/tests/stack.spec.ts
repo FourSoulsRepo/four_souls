@@ -25,7 +25,7 @@ import {
   untilAttackRoll,
   untilStackWaits,
 } from './turn';
-import { anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
+import { abilityWords, anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
 
 // choosing matches a choice's title: the app's, or the server's question
 // (in English until 16.4).
@@ -320,7 +320,8 @@ test('the stack panel: icons, colored names, and a hover with card and owner (15
   await rows.nth(2).hover();
   const zoom = active.getByTestId('card-zoom');
   await expect(zoom.locator('.card.size-zoom')).toHaveAttribute('aria-label', new RegExp(`^${lineRe(cardName('bomb')).source}`));
-  await expect(zoom.locator('.card-zoom-ability')).toHaveText('Deal 1 damage to a monster or player.');
+  // Bomb!'s words (bomb.go), as the client shows them (29.11).
+  await expect(zoom.locator('.card-zoom-ability')).toHaveText(abilityWords('Deal 1 damage to a monster or player.', 'bomb'));
   await expect(zoom.locator('.card-zoom-owner')).toHaveText(owner);
   await shot(active, 'stack-panel-hover');
   await active.mouse.move(1200, 420);

@@ -4,6 +4,9 @@
 // a card's name (16.5).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { CardInfo } from '../../frontend/src/cards';
+import { unprintedWords } from '../../frontend/src/unprinted';
+import { abilityWordsIn, setWordCards } from '../../frontend/src/words';
 import { cardLanguagesOf, languageList, languageName, languageOfFile, localeOf, pseudoLocale, requiredForms, textOf, translate, type Entry, type Locale, type Text, type Values } from '../../frontend/src/locale';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -28,11 +31,17 @@ for (const name of readdirSync(dir)) {
   }
 }
 
+interface DataText {
+  name?: string;
+  effects?: string[];
+  footnotes?: { title: string; text: string }[];
+}
+
 interface DataCard {
   id: string;
   version?: number;
   reprint?: boolean;
-  text: Record<string, { name?: string } | undefined>;
+  text: Record<string, DataText | undefined>;
   back?: DataCard; // a two-sided card's other face (ADR 023)
 }
 
@@ -66,6 +75,69 @@ export function cardName(ref: string): string {
     throw new Error(`no card ${ref} in b2.json, r.json or challenge.json`);
   }
   return name;
+}
+
+// textIn is a card's printed text in lang as the store picks it
+// (inLanguage, 29.2): the whole text in lang when it has effects or
+// keyword boxes, else English.
+function textIn(ref: string, lang: string): DataText {
+  const card = cards.get(ref);
+  if (!card) {
+    throw new Error(`no card ${ref} in b2.json, r.json, challenge.json or fsp2.json`);
+  }
+  const own = card.text[lang];
+  return own?.effects?.length || own?.footnotes?.length ? own : (card.text.en ?? {});
+}
+
+// cardSentence is the first sentence of a card's effect line i in the
+// tests' language, without its icons: text the zoom and text cards show.
+export function cardSentence(ref: string, i: number): string {
+  const line = textIn(ref, locale).effects?.at(i);
+  if (line === undefined) {
+    throw new Error(`${ref} has no effect ${String(i)}`);
+  }
+  return (line.replace(/\{[^}]*\}/g, '').split(/(?<=\.)\s|\n/)[0] ?? '').trim();
+}
+
+// keywordOf is a card's keyword box i in the tests' language: its word
+// without the dashes, as the zoom shows it, and its text (29.13).
+export function keywordOf(ref: string, i: number): { title: string; text: string } {
+  const box = textIn(ref, locale).footnotes?.at(i);
+  if (!box) {
+    throw new Error(`${ref} has no keyword box ${String(i)}`);
+  }
+  return { title: box.title.replace(/^-+|-+$/g, '').trim(), text: box.text };
+}
+
+// The client finds an ability's English words in its card's texts
+// (words.ts, 29.11); the tests give it the same texts, so they expect
+// what the client shows in each language.
+setWordCards(
+  new Map(
+    [...cards].map(([ref, c]) => {
+      const texts = Object.fromEntries(
+        Object.entries(c.text).flatMap(([lang, t]) => (t?.effects?.length || t?.footnotes?.length ? [[lang, { effects: t.effects ?? [], footnotes: t.footnotes ?? [] }]] : [])),
+      );
+      return [ref, { texts } as unknown as CardInfo];
+    }),
+  ),
+);
+const unprintedEnglish = unprintedWords((key) => trIn('en', key));
+
+// abilityWordsOf is an ability's words, as the engine sends them in
+// English, shown in lang: a line no card prints (unprinted.ts), else
+// the same place of the card's text there, else the English.
+export function abilityWordsOf(lang: string, text: string, card?: string): string {
+  const own = unprintedEnglish.indexOf(text);
+  if (own >= 0) {
+    return unprintedWords((key) => trIn(lang, key)).at(own) ?? text;
+  }
+  return abilityWordsIn(text, lang, card, (key, values) => trIn(lang, key, values));
+}
+
+// abilityWords is abilityWordsOf in the tests' language.
+export function abilityWords(text: string, card?: string): string {
+  return abilityWordsOf(locale, text, card);
 }
 
 // tr is the line key in the tests' language.

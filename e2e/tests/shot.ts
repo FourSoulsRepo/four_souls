@@ -25,9 +25,11 @@ export async function shotOf(l: Locator, name: string): Promise<void> {
 // private images submodule when SCREENSHOTS is set and the submodule is
 // there, so screenshots show the real images. Tests never depend on it.
 // A missing file falls back to the test's own route, if any (19.82).
+// TEXT_CARDS=1 leaves them out: every card shows its text, in the
+// screenshots' language, as in a public clone (29.10).
 export async function realAssets(page: Page): Promise<void> {
   const dir = join(root, 'pkg', 'card_db', 'images');
-  if (!process.env.SCREENSHOTS || !existsSync(dir)) {
+  if (!process.env.SCREENSHOTS || process.env.TEXT_CARDS || !existsSync(dir)) {
     return;
   }
   await page.route(/\/cardimg\/.+\.(webp|ttf|mp3)$/, async (route) => {

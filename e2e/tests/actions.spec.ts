@@ -34,7 +34,7 @@ import {
   untilPick,
   type Tap,
 } from './turn';
-import { cardName, tr, trRe } from './locale';
+import { abilityWords, cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -646,8 +646,12 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
   await shot(quill, 'trigger-order');
   await expect(dialog).toBeVisible();
   const option = (card: string) => dialog.locator('.choice-option').filter({ has: quill.getByRole('button', { name: card, exact: true }) });
-  await expect(option(cardName('cains_eye'))).toContainText('look at the top card of the loot deck');
-  await expect(option(cardName('golden_horseshoe'))).toContainText('look at the top card of the treasure deck');
+  // The engine's words for each (cains_eye.go, golden_horseshoe.go), in
+  // the tests' language as the client shows them (29.11).
+  await expect(option(cardName('cains_eye'))).toContainText(abilityWords('At the start of your turn, look at the top card of the loot deck. You may put it on the bottom.', 'cains_eye'));
+  await expect(option(cardName('golden_horseshoe'))).toContainText(
+    abilityWords('At the start of your turn, look at the top card of the treasure deck. You may put it on the bottom.', 'golden_horseshoe'),
+  );
   await expect(dialog).not.toContainText('cains_eye');
   await option(cardName('golden_horseshoe')).locator('button').click();
   const sent = await quill.evaluate(() => (window as unknown as { sentChoice: unknown }).sentChoice);
