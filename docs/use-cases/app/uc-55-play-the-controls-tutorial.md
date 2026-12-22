@@ -31,11 +31,16 @@
    12. The player ends the turn: End turn (E), confirmed in its question.
    13. Judas's turn: Pass until he plays Bomb! on the player.
    14. Text steps: Bomb! on the stack; Pass and Wait for my turn; no loot play.
-   15. The player clicks Isaac, then Use; Pass until his ↷ resolves.
-   16. The player plays Butter Bean! at Bomb! on the stack; Pass until it resolves.
+   15. The player clicks Isaac, then Use; the app passes while his ↷ resolves.
+   16. The player plays Butter Bean! at Bomb! on the stack; the app passes.
    17. Bomb! is cancelled; the player's HP stays 3.
    18. The last step says what was shown; the player clicks Finish.
-   19. The bubble counts the steps: "Step N of 41".
+   19. The bubble counts the steps: "Step N of 43".
+   20. Skip tutorial and Exit stand in a bar in the top-left corner (30.9).
+       1. The bubble holds only Next, or Finish on the last step.
+   21. While a die rolls on the table, the bubble hides; it comes back after.
+   22. A step the app ends alone waits: its Next works once the app is done.
+       1. 7.15 and 7.16: the player can do nothing else, so the app passes.
 8. The app leaves the game and shows the main menu.
 9. The tutorial server stops.
 

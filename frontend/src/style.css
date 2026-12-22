@@ -108,6 +108,7 @@ button {
 .menu-buttons button,
 .overlay-buttons button,
 .tutorial-buttons button,
+.tutorial-bar button,
 .game-menu-button,
 .replay-bar button {
   padding: 0.4375rem 1.25rem 0.3125rem;
@@ -130,7 +131,8 @@ button {
 .screen button:nth-of-type(even),
 .menu-buttons button:nth-of-type(even),
 .overlay-buttons button:nth-of-type(even),
-.tutorial-buttons button:nth-of-type(even) {
+.tutorial-buttons button:nth-of-type(even),
+.tutorial-bar button:nth-of-type(even) {
   rotate: 0.6deg;
 }
 
@@ -144,6 +146,7 @@ button {
 .menu-buttons button:enabled:hover,
 .overlay-buttons button:enabled:hover,
 .tutorial-buttons button:enabled:hover,
+.tutorial-bar button:enabled:hover,
 .game-menu-button:hover,
 .replay-bar button:enabled:hover {
   translate: 0 -0.125rem;
@@ -156,6 +159,7 @@ button {
 .menu-buttons button:enabled:active,
 .overlay-buttons button:enabled:active,
 .tutorial-buttons button:enabled:active,
+.tutorial-bar button:enabled:active,
 .game-menu-button:active,
 .replay-bar button:enabled:active {
   translate: 0 0.125rem;
@@ -176,6 +180,7 @@ button {
 .menu-buttons button:focus-visible,
 .overlay-buttons button:focus-visible,
 .tutorial-buttons button:focus-visible,
+.tutorial-bar button:focus-visible,
 .game-menu-button:focus-visible,
 .replay-bar button:focus-visible {
   outline: 0.1875rem solid #f7de8f;

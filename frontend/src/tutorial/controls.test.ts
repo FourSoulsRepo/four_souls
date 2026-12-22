@@ -3,7 +3,7 @@ import { IntentKind, PromptKind, Purpose } from '../actions';
 import { StackKind } from '../stack';
 import type { Seen } from './checks';
 import { controlsSteps } from './controls';
-import { advance, start, type Run } from './guide';
+import { advance, canNext, next, start, type Run } from './guide';
 import { setLanguage } from '../i18n';
 
 // seen is the tutorial player's (seat 0) snapshot with the given parts.
@@ -58,6 +58,20 @@ describe('controls tutorial steps (30.5)', () => {
     const priority = { kind: PromptKind.priority, purpose: 0, key: '' };
     expect(idOf(advance(at('turn-start'), seen({ turn: 1, prompt: priority, allowed: [IntentKind.pass, IntentKind.activate] })))).toBe('turn-start');
     expect(idOf(advance(at('turn-start'), seen({ turn: 1, prompt: priority, allowed: [IntentKind.endTurn, IntentKind.playLoot] })))).toBe('stats');
+  });
+
+  // Script 10: the ring goes around the "Loot N" badge too (30.9).
+  it('the left step rings the turn actions and the loot badge', () => {
+    expect(controlsSteps.find((s) => s.id === 'left')?.ring).toEqual(['loot-left']);
+  });
+
+  // Script 12: the monsters, the shop, the decks: one step each, in the
+  // order of the board's text (30.9).
+  it('the board is three steps, one place each', () => {
+    const ids = controlsSteps.map((s) => s.id);
+    const from = ids.indexOf('monsters');
+    expect(ids.slice(from, from + 3)).toEqual(['monsters', 'shop', 'decks']);
+    expect(controlsSteps.slice(from, from + 3).map((s) => s.target)).toEqual(['monsters', 'shop', 'decks']);
   });
 
   // The tour is text only after the turn start, up to the zoom (30.6).
@@ -168,23 +182,39 @@ describe("controls tutorial steps: the end of the turn and an answer on Judas's 
 
   // Script 28: Isaac's ↷ on the stack ends the tap; it resolved, and a
   // loot play is allowed ("Play an additional loot card this turn", card
-  // text), ends the Pass.
-  it('the tap steps wait for the ↷, then a loot play', () => {
+  // text), lets the hold step's Next work. The server passes for Isaac
+  // there (N-05), so the step holds for the player to read (30.9).
+  it('the tap steps wait for the ↷, then hold until a loot play', () => {
     expect(idOf(advance(at('tap'), seen({ ...theirs, stack: [bomb] })))).toBe('tap');
     expect(idOf(advance(at('tap'), seen({ ...theirs, stack: [bomb, tap] })))).toBe('tap-resolve');
-    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb, tap] })))).toBe('tap-resolve');
-    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb] })))).toBe('tap-resolve');
-    expect(idOf(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb], allowed: [IntentKind.pass, IntentKind.playLoot] })))).toBe('bean');
+    const waiting = advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb, tap] }));
+    expect([idOf(waiting), canNext(waiting)]).toEqual(['tap-resolve', false]);
+    expect(canNext(advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb] })))).toBe(false);
+    const resolved = advance(at('tap-resolve'), seen({ ...theirs, stack: [bomb], allowed: [IntentKind.pass, IntentKind.playLoot] }));
+    expect([idOf(resolved), canNext(resolved)]).toEqual(['tap-resolve', true]);
+    expect(idOf(next(resolved) ?? resolved)).toBe('bean');
   });
 
   // Script 29 – 30: Butter Bean! on the stack; then it and Bomb! gone:
-  // it cancels Bomb! (card text).
-  it('the bean and cancel steps wait for Butter Bean!, then both gone', () => {
+  // it cancels Bomb! (card text). The cancel step holds as tap-resolve.
+  it('the bean and cancel steps wait for Butter Bean!, then hold until both are gone', () => {
     expect(idOf(advance(at('bean'), seen({ ...theirs, stack: [bomb] })))).toBe('bean');
     expect(idOf(advance(at('bean'), seen({ ...theirs, stack: [bomb, bean] })))).toBe('cancel');
-    expect(idOf(advance(at('cancel'), seen({ ...theirs, stack: [bomb, bean] })))).toBe('cancel');
-    expect(idOf(advance(at('cancel'), seen({ ...theirs, stack: [bomb] })))).toBe('cancel');
-    expect(idOf(advance(at('cancel'), seen({ ...theirs, waiting: 1 })))).toBe('cancelled');
+    expect(canNext(advance(at('cancel'), seen({ ...theirs, stack: [bomb, bean] })))).toBe(false);
+    expect(canNext(advance(at('cancel'), seen({ ...theirs, stack: [bomb] })))).toBe(false);
+    const gone = advance(at('cancel'), seen({ ...theirs, waiting: 1 }));
+    expect([idOf(gone), canNext(gone)]).toEqual(['cancel', true]);
+    expect(idOf(next(gone) ?? gone)).toBe('cancelled');
+  });
+
+  // 30.9: a step the app or the bot ends alone holds; every other action
+  // step waits for the player's own control (keys or a cut-out to click).
+  it('only tap-resolve and cancel hold', () => {
+    expect(controlsSteps.filter((s) => s.hold).map((s) => s.id)).toEqual(['tap-resolve', 'cancel']);
+    for (const id of ['tap-resolve', 'cancel']) {
+      const step = controlsSteps.find((s) => s.id === id);
+      expect(step?.keys ?? []).toEqual([]);
+    }
   });
 
   // The play steps on Judas's turn keep Pass from letting Bomb! resolve.

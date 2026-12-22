@@ -511,3 +511,41 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
       4. Check every action step for the same: a state the bot or the app reaches alone.
    6. Retake the screenshots of every changed step, English and Russian.
    7. The owner plays it again after the fixes.
+6. Result (2026-12-22)
+   1. Notes 1 and 3: Skip tutorial and Exit stand in a corner bar.
+      1. Top-left, on every step; the bubble keeps only Next or Finish.
+      2. An action step's bubble has no button now.
+      3. Every step's shot checked: no lit control in that corner.
+      4. The opponent step lights Judas's whole area; the bar is on its empty end.
+      5. Layer: inside `tutorial`; its `Layers.md` row; the bubble avoids the bar.
+   2. Note 2: the bubble hides while a die's effect plays.
+      1. `store.playing` of kind `dice`: a throw or a changed roll.
+      2. Every step: the first-player roll and both attack rolls.
+   3. Note 4, cause: the ring went only around the step's target.
+      1. `loot-left` in `also` got a hole, but no ring.
+      2. Its hole touched the turn actions' hole; both merged into one box.
+      3. Fix: a new step field `ring`; the ring goes around both.
+   4. Note 5: three steps, monsters, shop, decks (the choice).
+      1. One place a step, as the rest of the tour; the text names it.
+      2. The list has 43 steps now; tap-resolve is 39, cancel 41.
+   5. Notes 6 and 7, cause: the server's automatic pass (N-05, `autoIntent`).
+      1. While Isaac's ↷ or Butter Bean! waits, Isaac can do nothing else.
+      2. No loot play yet, or none left; Isaac spent; no roll for The D6.
+      3. `CanAct` is false, so the server passes for him.
+      4. The `script` bot passes; the card resolves; no key is needed.
+      5. The steps showed only for the bot's think time.
+      6. No bug: N-05 is the agreed rule (ADR 006, Decision 7.7).
+   6. Notes 6 and 7, fix: a new step field `hold`.
+      1. tap-resolve and cancel hold; Next works once the card resolved.
+      2. Their texts say that the app passes for the player.
+      3. A hold step takes no input; its Next shows disabled until then.
+   7. Every other action step checked with a probe of the script's Go test.
+      1. In each, Isaac can still act, so the game waits for his key.
+   8. Tests: Vitest `guide.test.ts`, `controls.test.ts`.
+      1. e2e: the bar in the corner, the bubble hidden in a roll, the holds.
+   9. Docs: ADR 043 items 5.19 – 5.22, UC-55 7.20 – 7.22.
+      1. Wiki `Controls-tutorial.md`, `Client.md`, `Layers.md`.
+      2. `screen-tutorial-play.png` taken again, with card images.
+   10. Open for the owner
+      1. The bar's corner: top-left.
+      2. Three board steps, not one ring around all three.

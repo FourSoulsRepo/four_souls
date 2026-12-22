@@ -25,12 +25,22 @@ export interface Step {
   // done ends the step when it holds on the store. None: a text step,
   // which "Next" ends; its cut-out only shows, it takes no input.
   done?: Check;
+  // hold: done comes by itself, from the app or the bot, not from the
+  // player (30.9). The step then does not move on: it is read as a text
+  // step, and its Next works once done holds. Its cut-out only shows.
+  hold?: boolean;
+  // ring are more data-tour ids the ring goes around with the target,
+  // e.g. the "Loot N" badge by the turn actions (30.9). They are cut
+  // out too; the bubble stands clear of the whole ring.
+  ring?: string[];
 }
 
 // Run is a tutorial in progress: its steps and the one shown.
 export interface Run {
   steps: readonly Step[];
   index: number;
+  // held: the hold step shown has seen its done; its Next works (30.9).
+  held?: boolean;
 }
 
 // start runs a list from its first step; an empty list runs nothing.
@@ -52,45 +62,71 @@ export function isLast(run: Run): boolean {
   return run.index >= run.steps.length - 1;
 }
 
-// asksAction: the step ends on the store, not on "Next".
+// asksAction: the step ends on the store, not on "Next". A hold step
+// does not: the store only lets its Next work (30.9).
 export function asksAction(step: Step): boolean {
-  return step.done !== undefined;
+  return step.done !== undefined && step.hold !== true;
+}
+
+// canNext: "Next" works on the step shown: a text step, or a hold step
+// whose done has held.
+export function canNext(run: Run): boolean {
+  const step = current(run);
+  return step.done === undefined || (step.hold === true && run.held === true);
 }
 
 // advance moves past every action step whose check holds on s, in
-// turn; a text step waits for "Next". The last step never ends here:
-// the player finishes the guide, so a list ends with a text step
+// turn; a text step waits for "Next". A hold step whose check holds
+// stays, held: its Next works now (30.9). The last step never ends
+// here: the player finishes the guide, so a list ends with a text step
 // (problems). Unchanged: the same run.
 export function advance(run: Run, s: Seen): Run {
   let index = run.index;
+  let held = run.held === true;
   for (;;) {
     const step = run.steps.at(index);
-    if (!step?.done || index >= run.steps.length - 1 || !step.done(s)) {
+    if (!step?.done || index >= run.steps.length - 1 || (step.hold && held) || !step.done(s)) {
+      break;
+    }
+    if (step.hold) {
+      held = true;
       break;
     }
     index++;
+    held = false;
   }
-  return index === run.index ? run : { ...run, index };
+  if (index === run.index && held === (run.held === true)) {
+    return run;
+  }
+  return held ? { ...run, index, held } : { steps: run.steps, index };
 }
 
 // next is "Next" on a text step: the following step, or null after
-// the last one (the guide is over). An action step does not move.
+// the last one (the guide is over). An action step, or a hold step
+// whose done has not held yet, does not move.
 export function next(run: Run): Run | null {
-  if (asksAction(current(run))) {
+  if (!canNext(run)) {
     return run;
   }
-  return isLast(run) ? null : { ...run, index: run.index + 1 };
+  return isLast(run) ? null : { steps: run.steps, index: run.index + 1 };
 }
 
 // skip is "Skip tutorial": straight to the last step, which says where
 // the tutorial is found again.
 export function skip(run: Run): Run {
-  return { ...run, index: run.steps.length - 1 };
+  return { steps: run.steps, index: run.steps.length - 1 };
 }
 
-// ids are the data-tour ids the step cuts out: its target, then also.
+// ids are the data-tour ids the step cuts out: its target, then also
+// and ring.
 export function ids(step: Step): string[] {
-  return [...(step.target ? [step.target] : []), ...(step.also ?? [])];
+  return [...(step.target ? [step.target] : []), ...(step.also ?? []), ...(step.ring ?? [])];
+}
+
+// ringIds are the data-tour ids the ring goes around: the target and
+// ring (30.9).
+export function ringIds(step: Step): string[] {
+  return step.target ? [step.target, ...(step.ring ?? [])] : [];
 }
 
 // keyAllowed: a hotkey the step lets through. Escape is always let
@@ -121,6 +157,9 @@ export function problems(steps: readonly Step[]): string[] {
   const last = steps.at(-1);
   if (last && asksAction(last)) {
     out.push(`last step ${last.id} asks for an action`);
+  }
+  if (last?.hold) {
+    out.push(`last step ${last.id} holds`);
   }
   return out;
 }

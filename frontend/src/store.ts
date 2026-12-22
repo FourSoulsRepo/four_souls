@@ -432,8 +432,9 @@ interface AppState extends Session {
   startGuide: (steps: readonly Step[]) => void;
   // guideCheck ends the action steps whose check holds on the store.
   guideCheck: () => void;
-  // guideNext is "Next" on a text step; after the last one the guide
-  // ends, and a tutorial game is left for the menu.
+  // guideNext is "Next" on a text step, or on a hold step once its state
+  // held (30.9); after the last one the guide ends, and a tutorial game
+  // is left for the menu.
   guideNext: () => void;
   // guideSkip is "Skip tutorial": the last step, which says where the
   // tutorial is found again.

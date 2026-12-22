@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seen } from './checks';
 import { stackHolds, turnAtLeast } from './checks';
-import { advance, current, ids, keyAllowed, next, problems, skip, start, type Step } from './guide';
+import { advance, asksAction, canNext, current, ids, keyAllowed, next, problems, ringIds, skip, start, type Step } from './guide';
 import { testGuide } from './testGuide';
 import { tutorials } from './tutorials';
 
@@ -92,6 +92,45 @@ describe('guide runner', () => {
     expect(problems(steps)).toEqual([]);
     expect(problems([])).toEqual(['no steps']);
     expect(problems([steps[0], steps[0], steps[2]])).toEqual(['step hello twice', 'last step end asks for an action']);
+  });
+
+  // 30.9: a hold step ends by itself (the app passes for the player);
+  // it waits for Next, which works once its state has held.
+  const held: Step[] = [
+    { id: 'tap', text, target: 'character', done: stackHolds(1) },
+    { id: 'resolve', text, target: 'stack', hold: true, done: stackHolds(0) },
+    { id: 'bye', text },
+  ];
+
+  it('a hold step stays; its Next works once its state held', () => {
+    const run = { steps: held, index: 1 };
+    expect(asksAction(held[1])).toBe(false);
+    expect(canNext(run)).toBe(false);
+    expect(next(run)).toBe(run);
+    const done = advance(run, seen(1, 0));
+    expect([current(done).id, canNext(done)]).toEqual(['resolve', true]);
+    // It stays held when the state changes again.
+    expect(advance(done, seen(1, 1))).toBe(done);
+    const after = next(done);
+    expect(after && [current(after).id, canNext(after)]).toEqual(['bye', true]);
+  });
+
+  it('an action step whose state holds stops at the hold step after it', () => {
+    const run = advance({ steps: held, index: 0 }, seen(1, 1));
+    expect([current(run).id, canNext(run)]).toEqual(['resolve', false]);
+  });
+
+  it('a hold step takes no hotkey; a last hold step is a problem', () => {
+    expect(keyAllowed({ ...held[1], keys: [' '] }, ' ')).toBe(false);
+    expect(problems([held[0], held[1]])).toEqual(['last step resolve holds']);
+  });
+
+  it('cuts out and rings the ring ids with the target', () => {
+    const left: Step = { id: 'left', text, target: 'turn-actions', ring: ['loot-left'] };
+    expect(ids(left)).toEqual(['turn-actions', 'loot-left']);
+    expect(ringIds(left)).toEqual(['turn-actions', 'loot-left']);
+    expect(ringIds(steps[1])).toEqual(['hand']);
+    expect(ringIds(steps[0])).toEqual([]);
   });
 
   it('every built-in list is sound', () => {

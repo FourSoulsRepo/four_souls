@@ -6670,6 +6670,10 @@
     "text": "Turn {n} · {player} · {step}",
     "note": "Game table: the turn badge on the board. n: the turn number; player: whose turn; step: the step, e.g. Action."
   },
+  "tutorial.bar": {
+    "text": "Leave the tutorial",
+    "note": "Tutorial, the small bar in the top-left corner of the table (30.9): screen-reader name of the bar with Skip tutorial and Exit."
+  },
   "tutorial.controls.aim": {
     "text": "The monsters you can attack glow. Click Little Horn: that is your pointing.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 19, an action: the player picks the monster Little Horn (a card name) to attack."
@@ -6681,10 +6685,6 @@
   "tutorial.controls.bean": {
     "text": "Now play Butter Bean!: click it. What it can target glows; click Bomb! on the stack. That is your pointing.",
     "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 29, an action: the player plays the loot card Butter Bean! and aims it at Bomb! on the stack (card names)."
-  },
-  "tutorial.controls.board": {
-    "text": "The board: the monsters, the shop, and the decks with their discard piles. The app refills empty slots.",
-    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 12: points at the monster slots, the shop and the decks."
   },
   "tutorial.controls.bomb": {
     "text": "Judas played Bomb! on you. It shows large and waits on the stack; “{waiting}” names you: the game waits for your answer.",
@@ -6699,8 +6699,8 @@
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 18, an action: the player declares a purchase and passes. buy: the Buy icon's name, as turn.buy; pass: as stack.pass."
   },
   "tutorial.controls.cancel": {
-    "text": "Butter Bean! waits above Bomb! on the stack. Press {pass} (Space) until it resolves.",
-    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30, an action: the player passes until Butter Bean! resolves and cancels Bomb! (card names). pass: as stack.pass."
+    "text": "Butter Bean! waits above Bomb! on the stack. Again you have nothing else to play, so the app presses {pass} for you; Judas passes too, and Butter Bean! resolves. Press {next} once it has.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30: the app passes for the player until Butter Bean! resolves and cancels Bomb! (card names); the bubble's Next works once it has. pass: as stack.pass; next: as tutorial.next."
   },
   "tutorial.controls.cancelled": {
     "text": "Butter Bean! cancelled Bomb!, so Bomb! did nothing: your HP is still 3. The history strip shows what resolved.",
@@ -6713,6 +6713,10 @@
   "tutorial.controls.deal": {
     "text": "At the table you shuffle and deal by hand. Here the app did it: your character Isaac, his starting item The D6, your loot cards and your ¢. Judas got his too.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 3: points at the player's character and items. Isaac, The D6 and Judas are card names."
+  },
+  "tutorial.controls.decks": {
+    "text": "The decks: monsters, treasure and loot, each with its discard pile beside it. The app draws from them and shuffles them.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 15: points at the three decks and their discard piles."
   },
   "tutorial.controls.done": {
     "text": "You have played a whole turn in the app and answered on Judas's turn: loot, buying, attacking, ending the turn, using Isaac and cancelling a card. {finish} goes back to the main menu; the tutorial is always there: {play}, {learn}.",
@@ -6746,6 +6750,10 @@
     "text": "{menu} opens the game menu: the settings, and leaving the game.",
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the game menu button. menu: its word, as game_menu.button."
   },
+  "tutorial.controls.monsters": {
+    "text": "The monster slots: the monsters you can attack. The app refills an empty slot by itself.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the monster slots."
+  },
   "tutorial.controls.no_loot": {
     "text": "Butter Bean! can cancel Bomb!, but on Judas's turn you have no loot play. Isaac's ↷ gives you one: “Play an additional loot card this turn.”",
     "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 27: points at the character Isaac and the loot card Butter Bean! (card names). The quote is Isaac's ability text; ↷ is the tap sign."
@@ -6778,6 +6786,10 @@
     "text": "Roll for the attack: press {throw} (Space). Then press {pass} (Space) until the next roll; the app checks the hit and puts the damage on Little Horn.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 20, an action: the first attack roll. throw: the Throw button's word, as throw.button; pass: as stack.pass. Little Horn is a card name."
   },
+  "tutorial.controls.shop": {
+    "text": "The shop: the items you can buy. The app refills it after a buy.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 14: points at the shop's slots."
+  },
   "tutorial.controls.soul": {
     "text": "Little Horn died. The app gave you its soul and its 2 loot, and filled its slot: nothing to take or deal by hand.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 22: points at the soul crystals, the hand and the monster slots. Little Horn is a card name."
@@ -6807,8 +6819,8 @@
     "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28, an action: the player clicks the own character card Isaac and picks the menu's Use, to use its ↷ (tap) ability. use: the menu line, as actions.use. Isaac and Bomb! are card names."
   },
   "tutorial.controls.tap_resolve": {
-    "text": "Press {pass} (Space) until Isaac's ↷ resolves: Isaac turns sideways, and you have a loot play.",
-    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28, an action: the player passes until the character's ability resolves. pass: as stack.pass. Isaac is a card name."
+    "text": "Isaac's ↷ waits above Bomb! on the stack. You have nothing else to play now, so the app presses {pass} for you; Judas passes too, and it resolves: you get a loot play. Press {next} once it has.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28: the app passes for the player, who can do nothing else, until the character's ability resolves; the bubble's Next works once it has. pass: as stack.pass; next: as tutorial.next. Isaac and Bomb! are card names."
   },
   "tutorial.controls.their_turn": {
     "text": "Judas's turn: the turn badge names him and his step. The app does his turn start for him, as it did yours. Press {pass} (Space) whenever the game waits for you, until he plays a card.",
@@ -6823,8 +6835,8 @@
     "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 5, an action: the turn start; the player passes the start and loot steps. pass: the Pass button's word, as stack.pass."
   },
   "tutorial.controls.welcome": {
-    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial. {skip} jumps to the end; {exit} leaves at any time.",
-    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules. skip and exit: the bubble's buttons, as tutorial.skip and tutorial.exit."
+    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial. {skip} in the top-left corner jumps to the end; {exit} there leaves at any time.",
+    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules. skip and exit: the buttons of the small bar in the top-left corner (30.9), as tutorial.skip and tutorial.exit."
   },
   "tutorial.controls.why": {
     "text": "The app refuses a move you can't make and says why where you clicked: “{reason}”. The card's zoom says it too. A dimmed control tells why the same way.",
@@ -6836,7 +6848,7 @@
   },
   "tutorial.exit": {
     "text": "Exit",
-    "note": "Tutorial bubble over the table (ADR 043): leaves the tutorial game now and goes back to the main menu."
+    "note": "Tutorial, the small bar in the top-left corner of the table (ADR 043, 30.9), on every step: leaves the tutorial game now and goes back to the main menu."
   },
   "tutorial.finish": {
     "text": "Finish",
@@ -6848,11 +6860,11 @@
   },
   "tutorial.next": {
     "text": "Next",
-    "note": "Tutorial bubble, on a step with text only: shows the next step."
+    "note": "Tutorial bubble, on a step with text only: shows the next step. On a step where the app acts for the player it works once the app is done (30.9)."
   },
   "tutorial.skip": {
     "text": "Skip tutorial",
-    "note": "Tutorial bubble, on every step but the last: jumps to the last step, which says where to find the tutorial again."
+    "note": "Tutorial, the small bar in the top-left corner of the table (30.9), on every step but the last: jumps to the last step, which says where to find the tutorial again."
   },
   "tutorial.step": {
     "text": "Step {step} of {total}",

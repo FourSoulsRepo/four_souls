@@ -121,6 +121,17 @@ Use options 1, 5 and 8.
       1. A Pass would let the card waiting for an answer resolve.
    18. The bubble stands around the target and every hole it touches (30.7).
       1. With no clear side, the side that covers the least.
+   19. "Skip tutorial" and "Exit" stand in a corner bar, not in the bubble (30.9).
+      1. Top-left, on every step; no step lights a control there.
+      2. In the bubble the owner took Exit for the step's own button.
+      3. Same layer `tutorial`; the bubble keeps clear of the bar.
+   20. The bubble hides while a die rolls on the table (30.9).
+      1. While `store.playing` is a `dice` effect; every step.
+   21. A step the app or the bot ends alone holds (30.9, `hold`).
+      1. Its Next works once its `done` holds; it takes no input.
+      2. E.g. the server passes for a player who can only pass (N-05).
+   22. `ring` ids get the ring with the target (30.9).
+      1. An `also` id is cut out but gets no ring.
 6. Menu and first start
    1. "Learn to play" opens a list of tutorials.
    2. The first entry: "Controls: for players who know the rules".

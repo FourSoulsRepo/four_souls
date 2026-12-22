@@ -45,17 +45,21 @@ export const controlsSteps: readonly Step[] = [
   { id: 'souls', text: () => t('tutorial.controls.souls'), target: 'souls' },
   { id: 'hand', text: () => t('tutorial.controls.hand'), target: 'hand' },
   { id: 'items', text: () => t('tutorial.controls.items'), target: 'items' },
-  // Script 10: what is left this turn.
+  // Script 10: what is left this turn. The ring goes around the "Loot
+  // N" badge too: as an also id it had a hole but no ring (30.9).
   {
     id: 'left',
     text: () => t('tutorial.controls.left', { buy: t('turn.buy'), attack: t('turn.attack') }),
     target: 'turn-actions',
-    also: ['loot-left'],
+    ring: ['loot-left'],
   },
   // Script 11: Judas's area.
   { id: 'opponent', text: () => t('tutorial.controls.opponent'), target: 'opponent' },
-  // Script 12: shop, monsters, decks and discards.
-  { id: 'board', text: () => t('tutorial.controls.board'), target: 'shop', also: ['monsters', 'decks'] },
+  // Script 12: monsters, shop, decks and discards. One step each, so
+  // the ring and the text name the same place (30.9).
+  { id: 'monsters', text: () => t('tutorial.controls.monsters'), target: 'monsters' },
+  { id: 'shop', text: () => t('tutorial.controls.shop'), target: 'shop' },
+  { id: 'decks', text: () => t('tutorial.controls.decks'), target: 'decks' },
   // Script 13: stack panel, history strip, game menu.
   {
     id: 'stack',
@@ -196,14 +200,16 @@ export const controlsSteps: readonly Step[] = [
     also: ['action-menu'],
     done: onStack('isaac'),
   },
-  // Pass until it resolves: Bomb! alone on the stack again, and a loot
-  // play is allowed now.
+  // It resolves: Bomb! alone on the stack again, and a loot play is
+  // allowed now. Isaac can do nothing else while his ↷ waits, so the
+  // server passes for him (N-05); Judas passes. The step holds: its Next
+  // works once that is done (30.9).
   {
     id: 'tap-resolve',
-    text: () => t('tutorial.controls.tap_resolve', { pass: pass() }),
-    target: 'pass',
-    also: ['stack', 'character'],
-    keys: [' '],
+    text: () => t('tutorial.controls.tap_resolve', { pass: pass(), next: t('tutorial.next') }),
+    target: 'stack',
+    also: ['character'],
+    hold: true,
     done: all(stackHolds(1), onStack('bomb'), may(IntentKind.playLoot)),
   },
   // Script 29: play Butter Bean!, aim at Bomb! on the stack. Pass on
@@ -216,14 +222,14 @@ export const controlsSteps: readonly Step[] = [
     block: ['pass'],
     done: onStack('butter_bean'),
   },
-  // Script 30: Pass; Butter Bean! resolves and cancels Bomb! (card
-  // text): neither is on the stack any more.
+  // Script 30: Butter Bean! resolves and cancels Bomb! (card text):
+  // neither is on the stack any more. As tap-resolve, the server passes
+  // for Isaac (N-05) and Judas passes: the step holds (30.9).
   {
     id: 'cancel',
-    text: () => t('tutorial.controls.cancel', { pass: pass() }),
-    target: 'pass',
-    also: ['stack'],
-    keys: [' '],
+    text: () => t('tutorial.controls.cancel', { pass: pass(), next: t('tutorial.next') }),
+    target: 'stack',
+    hold: true,
     done: (s) => !onStack('bomb')(s) && !onStack('butter_bean')(s),
   },
   // Bomb! did nothing: Isaac's HP stays at Breakfast's 3.

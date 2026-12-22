@@ -26,6 +26,11 @@ function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });
 }
 
+// bar is the corner bar with Skip tutorial and Exit (30.9).
+function bar(page: Page): Locator {
+  return page.getByRole('toolbar', { name: tr('tutorial.bar') });
+}
+
 // sentNothing: the page sent no intent for the shown step (store.sent).
 async function sentNothing(page: Page): Promise<boolean> {
   return page.evaluate(() => {
@@ -52,8 +57,10 @@ test('a three-step guide runs on the table: Next, an action, Finish (30.3)', asy
   const b = bubble(page);
   await expect(b).toContainText(tr('table.coins'));
   await expect(b).toContainText(tr('tutorial.step', { step: 1, total: 3 }));
-  await expect(b.getByRole('button', { name: tr('tutorial.skip') })).toBeVisible();
-  await expect(b.getByRole('button', { name: tr('tutorial.exit') })).toBeVisible();
+  // Skip and Exit stand in the corner bar, not in the bubble (30.9).
+  await expect(bar(page).getByRole('button', { name: tr('tutorial.skip') })).toBeVisible();
+  await expect(bar(page).getByRole('button', { name: tr('tutorial.exit') })).toBeVisible();
+  await expect(b.getByRole('button')).toHaveText([tr('tutorial.next')]);
   // The ring stands on the coins.
   const ring = await page.locator('.tutorial-ring').boundingBox();
   const coins = await page.locator('[data-tour="coins"]').boundingBox();
@@ -82,7 +89,7 @@ test('a three-step guide runs on the table: Next, an action, Finish (30.3)', asy
   // step's Pass cut-out; the step ends when its store shows the next turn.
   await settle(pages, click, async () => (await seen(page)).turn > turn);
   await expect(b).toContainText(tr('stack.title'));
-  await expect(b.getByRole('button', { name: tr('tutorial.skip') })).toHaveCount(0);
+  await expect(bar(page).getByRole('button', { name: tr('tutorial.skip') })).toHaveCount(0);
   await b.getByRole('button', { name: tr('tutorial.finish') }).click();
   await expect(b).toBeHidden();
   await expect(page.locator('.tutorial')).toHaveCount(0);
@@ -95,9 +102,9 @@ test('Skip tutorial goes to the last step; Exit leaves for the menu (30.3)', asy
   }
   await startGuide(page);
   const b = bubble(page);
-  await b.getByRole('button', { name: tr('tutorial.skip') }).click();
+  await bar(page).getByRole('button', { name: tr('tutorial.skip') }).click();
   await expect(b).toContainText(tr('tutorial.step', { step: 3, total: 3 }));
-  await b.getByRole('button', { name: tr('tutorial.exit') }).click();
+  await bar(page).getByRole('button', { name: tr('tutorial.exit') }).click();
   await expect(page.getByRole('button', { name: tr('menu.settings') })).toBeVisible();
   await expect(b).toBeHidden();
 });

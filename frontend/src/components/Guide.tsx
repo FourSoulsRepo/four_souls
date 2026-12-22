@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { setKeyGate } from '../keys';
 import { useApp } from '../store';
-import { asksAction, current, ids, isLast, keyAllowed, type Run, type Step } from '../tutorial/guide';
+import { asksAction, canNext, current, ids, isLast, keyAllowed, ringIds, type Run, type Step } from '../tutorial/guide';
 import { bubbleAt, clipPath, grow, merge, pad, union, type Rect, type Side } from '../tutorial/spotlight';
 import { px } from '../uiScale';
 import './Guide.css';
@@ -29,8 +29,16 @@ function tourRect(id: string): Rect | null {
   return union(rects);
 }
 
-// measure reads the step's elements and the bubble's size.
-function measure(step: Step, bubble: HTMLElement | null): Layout {
+// box is an element's box on screen; null when it is not there.
+function box(el: HTMLElement | null): Rect | null {
+  const r = el?.getBoundingClientRect();
+  return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+}
+
+// measure reads the step's elements and the bubble's size. The ring
+// goes around the target and the step's ring ids (30.9); the bubble
+// keeps clear of the holes and of the corner bar.
+function measure(step: Step, bubble: HTMLElement | null, bar: HTMLElement | null): Layout {
   const v = { w: window.innerWidth, h: window.innerHeight };
   const room = px(pad);
   const holes = merge(ids(step).flatMap((id) => {
@@ -41,26 +49,33 @@ function measure(step: Step, bubble: HTMLElement | null): Layout {
     const r = tourRect(id);
     return r ? [{ id, r }] : [];
   });
-  const found = step.target ? tourRect(step.target) : null;
+  const found = union(ringIds(step).flatMap((id) => {
+    const r = tourRect(id);
+    return r ? [r] : [];
+  }));
   const target = found ? grow(found, room) : null;
   const b = bubble?.getBoundingClientRect();
-  return { ...v, holes, blocks, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v, holes) };
+  const corner = box(bar);
+  const avoid = corner ? [...holes, corner] : holes;
+  return { ...v, holes, blocks, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v, avoid) };
 }
 
 const same = (a: Layout | null, b: Layout) => a !== null && JSON.stringify(a) === JSON.stringify(b);
 
-// inGuide: the event comes from the bubble, or from a window over the
-// tutorial layer (the End turn question, the game menu): their own
-// keys and buttons work.
+// inGuide: the event comes from the bubble or the corner bar, or from
+// a window over the tutorial layer (the End turn question, the game
+// menu): their own keys and buttons work.
 function inGuide(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('.tutorial-bubble, .overlay') !== null;
+  return target instanceof Element && target.closest('.tutorial-bubble, .tutorial-bar, .overlay') !== null;
 }
 
 // Guide draws the tutorial step over the table (ADR 043, Decision 5):
-// the dim with the step's elements cut out, a ring on the target and
-// the text bubble with Next, Skip tutorial and Exit. Only an action
-// step's cut-outs take the pointer; a text step's only show. Keys
-// outside the step's own hotkeys stop here.
+// the dim with the step's elements cut out, a ring on the target, the
+// text bubble with Next, and the corner bar with Skip tutorial and Exit
+// (30.9). Only an action step's cut-outs take the pointer; a text
+// step's only show. Keys outside the step's own hotkeys stop here.
+// While a die rolls on the table the bubble hides, so the throw reads
+// clear (30.9); it comes back when the die's effect ends.
 export function Guide({ run }: { run: Run }) {
   const step = current(run);
   const action = asksAction(step);
@@ -68,7 +83,11 @@ export function Guide({ run }: { run: Run }) {
   const guideNext = useApp((s) => s.guideNext);
   const guideSkip = useApp((s) => s.guideSkip);
   const guideExit = useApp((s) => s.guideExit);
+  // rolling: a die's effect plays on the table: a throw, or a roll
+  // that changes (playback.ts, kind dice).
+  const rolling = useApp((s) => s.playing?.effect.kind === 'dice');
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
 
   // The elements move and resize (a card arrives, the window changes):
@@ -76,7 +95,7 @@ export function Guide({ run }: { run: Run }) {
   useLayoutEffect(() => {
     let frame = 0;
     const tick = () => {
-      const next = measure(step, bubbleRef.current);
+      const next = measure(step, bubbleRef.current, barRef.current);
       setLayout((prev) => (same(prev, next) ? prev : next));
       frame = requestAnimationFrame(tick);
     };
@@ -106,11 +125,11 @@ export function Guide({ run }: { run: Run }) {
     };
   }, [step]);
 
-  // A pressed bubble button keeps no focus: Space then reaches the
-  // next step's hotkey, not the button.
+  // A pressed bubble or bar button keeps no focus: Space then reaches
+  // the next step's hotkey, not the button.
   useEffect(() => {
     const el = document.activeElement;
-    if (el instanceof HTMLElement && bubbleRef.current?.contains(el)) {
+    if (el instanceof HTMLElement && (bubbleRef.current?.contains(el) || barRef.current?.contains(el))) {
       el.blur();
     }
   }, [step]);
@@ -118,7 +137,7 @@ export function Guide({ run }: { run: Run }) {
   const clip = layout ? clipPath(layout.w, layout.h, layout.holes) : undefined;
   const n = run.index + 1;
   return (
-    <div className={`tutorial${action ? ' tutorial-action' : ''}`} data-step={step.id}>
+    <div className={`tutorial${action ? ' tutorial-action' : ''}${rolling ? ' tutorial-rolling' : ''}`} data-step={step.id}>
       <div className="tutorial-shade" style={{ clipPath: clip }} />
       {/* The pointer passes only through an action step's cut-outs. */}
       <div className="tutorial-catch" data-testid="tutorial-catch" style={action ? { clipPath: clip } : undefined} />
@@ -146,26 +165,31 @@ export function Guide({ run }: { run: Run }) {
       >
         <p className="tutorial-count">{t('tutorial.step', { step: n, total: run.steps.length })}</p>
         <p className="tutorial-text">{step.text()}</p>
-        <div className="tutorial-buttons">
-          {!action && (
-            <button type="button" className="tutorial-next primary" onClick={guideNext}>
+        {!action && (
+          <div className="tutorial-buttons">
+            {/* A hold step's Next works once the app has done it (30.9). */}
+            <button type="button" className="tutorial-next primary" onClick={guideNext} disabled={!canNext(run)}>
               {last ? t('tutorial.finish') : t('tutorial.next')}
             </button>
-          )}
-          {!last && (
-            <button type="button" onClick={guideSkip}>
-              {t('tutorial.skip')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              void guideExit();
-            }}
-          >
-            {t('tutorial.exit')}
+          </div>
+        )}
+      </div>
+      {/* Skip tutorial and Exit in a corner, on every step (30.9): in the
+          bubble they were taken for the step's own buttons. */}
+      <div ref={barRef} className="tutorial-bar" role="toolbar" aria-label={t('tutorial.bar')}>
+        {!last && (
+          <button type="button" onClick={guideSkip}>
+            {t('tutorial.skip')}
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            void guideExit();
+          }}
+        >
+          {t('tutorial.exit')}
+        </button>
       </div>
     </div>
   );

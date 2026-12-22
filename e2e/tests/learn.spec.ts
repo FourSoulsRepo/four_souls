@@ -15,6 +15,11 @@ function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });
 }
 
+// bar is the tutorial's corner bar with Skip tutorial and Exit (30.9).
+function bar(page: Page): Locator {
+  return page.getByRole('toolbar', { name: tr('tutorial.bar') });
+}
+
 function menu(page: Page): Locator {
   return page.getByRole('button', { name: tr('menu.play'), exact: true });
 }
@@ -61,7 +66,7 @@ test('Learn to play lists the tutorials; the entry opens its table; Exit and Fin
   await start.click();
   await atTutorialTable(page);
   await shot(page, 'tutorial-start');
-  await bubble(page).getByRole('button', { name: tr('tutorial.exit') }).click();
+  await bar(page).getByRole('button', { name: tr('tutorial.exit') }).click();
   await leftTutorial(page);
 
   // A second run starts a new game; Skip goes to the last step, whose
@@ -70,7 +75,7 @@ test('Learn to play lists the tutorials; the entry opens its table; Exit and Fin
   await page.getByRole('button', { name: tr('menu.learn'), exact: true }).click();
   await start.click();
   await atTutorialTable(page);
-  await bubble(page).getByRole('button', { name: tr('tutorial.skip') }).click();
+  await bar(page).getByRole('button', { name: tr('tutorial.skip') }).click();
   await bubble(page).getByRole('button', { name: tr('tutorial.finish') }).click();
   await leftTutorial(page);
 });
@@ -111,7 +116,7 @@ test('the first start offer starts the tutorial; it is not offered again (30.4)'
   await firstStart(page);
   await page.getByRole('button', { name: tr('welcome.offer_start') }).click();
   await atTutorialTable(page);
-  await bubble(page).getByRole('button', { name: tr('tutorial.exit') }).click();
+  await bar(page).getByRole('button', { name: tr('tutorial.exit') }).click();
   await leftTutorial(page);
   await page.reload();
   await expect(menu(page)).toBeVisible();
