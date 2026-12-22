@@ -484,3 +484,30 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    2. Their notes become items here or in `19-bugs.md`.
 3. Done when:
    1. Stop for the owner's review of the step.
+4. Owner's play-through (2026-12-22): notes, each to fix.
+   1. Step 4 (Throw): the owner pressed Exit instead of Throw; the bubble's buttons mislead.
+   2. Step 4: the bubble stays up while the dice roll; it misleads.
+   3. Skip tutorial and Exit: not in every bubble; somewhere in a corner.
+   4. Step 11 (what is left): the "Loot 1" badge has no outline; it looks hidden.
+   5. Step 13 (board): the ring is on the shop, but the text starts with the monsters.
+   6. After Use on Isaac, steps go on by themselves before step 38; no time to read.
+   7. After Butter Bean! is played, steps go on by themselves too.
+5. Plan for the notes (main agent, 2026-12-22)
+   1. Notes 1 and 3: Skip tutorial and Exit leave the bubble.
+      1. They stand in a small bar in a screen corner, on every step.
+      2. The corner must not cover a control a step lights; check every step's screenshot.
+      3. The bubble keeps only Next, or Finish on the last step.
+   2. Note 2: the bubble hides while a die rolls on the table; it comes back after.
+      1. Every step, not only step 4: the attack rolls too.
+   3. Note 4: step 11 rings the "Loot N" badge as well as Buy and Attack.
+      1. Find why `loot-left` in `also` gave it no visible cut-out; fix that.
+   4. Note 5: the ring and the text name the same places, in the same order.
+      1. E.g. three short steps: monsters, shop, decks; or one ring around all three.
+      2. Pick one; note it in the Result.
+   5. Notes 6 and 7: no step may go by before the player could read it.
+      1. Find why steps 37 and 39 end with no Pass: who passes, and why.
+      2. A step whose end comes without the player's action shows its text anyway.
+      3. It then waits for Next, or it becomes a text step about what the app did.
+      4. Check every action step for the same: a state the bot or the app reaches alone.
+   6. Retake the screenshots of every changed step, English and Russian.
+   7. The owner plays it again after the fixes.
