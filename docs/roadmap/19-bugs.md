@@ -9384,15 +9384,36 @@ Totals by system (282 items):
    1. `cards/fsp2/common.go` `revealTwoBosses` sets each found boss at the deck bottom.
    2. So the deck is never empty; it stops when the top is a found boss.
 4. Tasks:
-   1. Revealed bosses leave the deck; an empty deck refills (R-ZONE-05).
-   2. The stop rule when no second boss exists: owner question Q-81.
-   3. Check every "reveal till" and "top N" deck look (5.24).
+   1. [x] Revealed bosses leave the deck; an empty deck refills (R-ZONE-05).
+   2. [x] The stop rule when no second boss exists: owner question Q-81.
+   3. [x] Check every "reveal till" and "top N" deck look (5.24).
 5. Done when:
    1. A test: one boss in the deck, one in the discard: both are found.
 6. Places checked (2026-12-22, the code)
    1. "Reveal till": Boss Rush! and Trick or Treat 3-4 (challenge; cards go to the bottom).
    2. `DeckTop(n)` never refills: Black Candle (6), Hagalaz, `r` top-10 reveal, look-at-top cards.
    3. Those read fewer cards than printed when the deck is short; check with the fix.
+7. Fix (2026-12-22)
+   1. New engine helper `RevealTill(d, n, match)` (`zones.go`).
+   2. Matches still wait at the deck's bottom till placed (19.260).
+   3. Only matches left: the deck counts as empty.
+   4. It then refills from the shuffled discard, on top of them (R-ZONE-05).
+   5. Boss Rush! (`fsp2/common.go` `revealTwoBosses`) uses it.
+8. Stop rule (Q-81 stays **Owner**; main session default: option (a))
+   1. The deck refills once.
+   2. When it runs out again every card was revealed; the reveal stops.
+   3. The milled cards come back in the refill and show once more; all are non-bosses.
+9. Places checked again (2026-12-22, the fix)
+   1. Trick or Treat 3-4, Ghostly Trickery: `RevealUntilMonster` refills already (Q-47).
+   2. `DeckTop(n)` looks: unchanged.
+      1. Black Candle, Hagalaz, `r` top-10 reveal, Ouija Board, Red Key, Spelunker Hat.
+      2. Also Friendly Sack, More Options, `PutBackInOrder`, Sleight of Hand.
+      3. Their cards go back or stay; the deck never empties.
+      4. A short deck shows what it holds; no rule or ruling says it refills.
+10. Tests (source: card text, R-ZONE-05; stop rule: Q-81 default)
+   1. `TestBossRushRefillsTheDeck` (`cards/fsp2/boss_rush_test.go`): 2 bosses found.
+   2. It fails without the fix: one slot question for Monstro only.
+   3. `TestRevealTillRefills`, `TestRevealTillStops` (`reveal_till_test.go`).
 
 ### [ ] 19.291 Crystal Ball and Red Candle count a roll already on the stack
 
