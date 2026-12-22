@@ -87,7 +87,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
    1. `mise run test`, `mise run lint`, `mise run frontend` pass.
    2. The check passes with the `todo` lines; their count is in the commit message.
 
-### [ ] 32.3 Base Game cards (`b2`)
+### [x] 32.3 Base Game cards (`b2`)
 
 1. Goal: no `todo` line left in `cmd/cardgen/testdata/marker/b2.txt`.
 2. Tasks:
