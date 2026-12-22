@@ -1,0 +1,114 @@
+package carddb
+
+import (
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"testing"
+)
+
+// marks are what a translated line keeps from its English line (29.1):
+// icon tokens such as {Tap Effect}, the ¢ sign and every digit. A digit
+// that went missing is often a letter read in its place, e.g. "З" for 3.
+var marks = regexp.MustCompile(`\{[^}]*\}|¢|[0-9]`)
+
+// lineMarks are the marks of one line, sorted: their order may change
+// with the word order of a language.
+func lineMarks(s string) []string {
+	m := marks.FindAllString(s, -1)
+	slices.Sort(m)
+	return m
+}
+
+// TestTranslatedText checks every card text in a language other than
+// English against the English text of the same card (29.1): the same
+// count of effects, footnotes and notes, and the same marks per line.
+// Notes may be left out and a footnote's text may be empty: the Russian
+// cards print only the keyword, and not every note (29.1).
+func TestTranslatedText(t *testing.T) {
+	db, err := Load(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, ref := range db.Refs() {
+		c, _ := db.Get(ref)
+		texts := []map[Lang]Text{c.Text}
+		if c.Back != nil {
+			texts = append(texts, c.Back.Text)
+		}
+		for _, text := range texts {
+			en := text[English]
+			for lang, tr := range text {
+				if lang == English || !hasText(tr) {
+					continue
+				}
+				checked++
+				for _, p := range textProblems(en, tr) {
+					t.Errorf("%s %s: %s", ref, lang, p)
+				}
+			}
+		}
+	}
+	t.Logf("%d translated texts checked", checked)
+}
+
+// hasText reports whether t has more than a name.
+func hasText(t Text) bool {
+	return len(t.Effects) > 0 || len(t.Footnotes) > 0 || len(t.Notes) > 0
+}
+
+// textProblems lists where tr differs from en in shape or marks.
+func textProblems(en, tr Text) []string {
+	var out []string
+	lines := func(field string, a, b []string) {
+		if len(b) == 0 && field == "notes" {
+			return // a note the card does not print stays out (29.1)
+		}
+		if len(a) != len(b) {
+			out = append(out, fmt.Sprintf("%s: %d lines, English has %d", field, len(b), len(a)))
+			return
+		}
+		for i := range a {
+			if b[i] == "" && field == "footnotes" {
+				continue // the card prints the keyword only (29.1)
+			}
+			if want, got := lineMarks(a[i]), lineMarks(b[i]); !slices.Equal(want, got) {
+				out = append(out, fmt.Sprintf("%s %d: marks %q, English has %q", field, i+1, got, want))
+			}
+		}
+	}
+	lines("effects", en.Effects, tr.Effects)
+	lines("notes", en.Notes, tr.Notes)
+	var enFoot, trFoot []string
+	for _, f := range en.Footnotes {
+		enFoot = append(enFoot, f.Text)
+	}
+	for _, f := range tr.Footnotes {
+		trFoot = append(trFoot, f.Text)
+	}
+	lines("footnotes", enFoot, trFoot)
+	return out
+}
+
+func TestTextProblems(t *testing.T) {
+	en := Text{Effects: []string{"{Tap Effect}Look at the top 3 cards.", "Gain 3¢."}}
+	cases := []struct {
+		name string
+		tr   Text
+		want int
+	}{
+		{"same", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}}, 0},
+		{"letter for a digit", Text{Effects: []string{"{Tap Effect}Посмотри З верхние карты.", "Получи 3¢."}}, 1},
+		{"lost icon", Text{Effects: []string{"Посмотри 3 верхние карты.", "Получи 3¢."}}, 1},
+		{"one line short", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты."}}, 1},
+		{"notes left out", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}}, 0},
+		{"extra note", Text{Effects: []string{"{Tap Effect}Посмотри 3 верхние карты.", "Получи 3¢."}, Notes: []string{"Нота."}}, 1},
+	}
+	for _, c := range cases {
+		if got := textProblems(en, c.tr); len(got) != c.want {
+			t.Errorf("%s: %d problems %q, want %d", c.name, len(got), got, c.want)
+		}
+	}
+}

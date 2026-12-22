@@ -12,6 +12,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 2. Start with Base Game V2, characters first.
 3. Go step by step: one card group per sub-step.
 
+## Owner request (2026-12-22)
+
+1. Read the text with the macOS text recognition (Vision).
+2. Work on the current branch, `step-30-controls-tutorial`.
+3. Run sub-steps in parallel where they can be, in one session.
+   1. This replaces CLAUDE.md 5.21 item 1 for this step.
+
 ## What exists
 
 1. Every card has `text.ru.name` (16.5); nothing else in Russian.
@@ -32,6 +39,9 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 
 1. Source: the card's image in `images/ru/b2/`, read by eye.
    1. Convert to PNG in the scratchpad to view it; never commit it.
+   2. A draft comes from macOS Vision OCR (`VNRecognizeTextRequest`, `ru-RU`).
+   3. The draft is checked against the image, line by line.
+   4. OCR mixes case and reads the digit 3 as the letter "З".
 2. Fields as in English: `effects`, `footnotes`, `notes`.
    1. One Russian line per English line, same order.
    2. A field the English data lacks stays out (e.g. "Стартовый предмет").
@@ -42,6 +52,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 5. Text as printed; a suspected typo goes to the sub-step's result for the **Owner**.
 6. Edit `pkg/card_db/data/b2.json` by hand; keep its key order and indent.
 7. A word that cannot be read: ask the **Owner**; never guess.
+8. Keyword boxes: the card prints only the keyword, e.g. "-Вечный-".
+   1. The footnote's `title` is that word; its `text` stays `""`.
+9. A note the Russian card does not print stays out.
+10. A `\n` stays where the English line has one, e.g. after a cost's colon.
+11. `TestTranslatedText` in `pkg/card_db` checks every translated text.
+    1. Same count of effects and footnotes; notes as English or none.
+    2. Same `{…}` tokens, `¢` and digits per line, in any order.
 
 ## Open questions
 
@@ -49,10 +66,14 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 2. **Owner**: printed typos: keep as printed, or fix?
 3. **Owner**: "ё" where Russian needs it, or "е" as printed?
 4. **Owner**: stack and history words in Russian too (29.11), or later?
+5. **Owner**: keyword texts (Eternal, Trinket, Curse, Guppy): empty for now.
+   1. Proposal: one fixed Russian text per keyword, from the Russian rules.
+6. **Owner**: keep the OCR tool in `FourSoulsRepo/tools` (29.12)?
+7. Until answered: typos and "е"/"ё" as printed; no credit change.
 
 ---
 
-### [ ] 29.1 Characters
+### [x] 29.1 Characters
 
 1. Goal: the 11 `b2` characters have Russian text.
 2. Tasks:
@@ -67,6 +88,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 3. Done when:
    1. The test passes; `make test lint`.
    2. **Owner** approves the texts and the reading rules.
+4. Result (2026-12-22)
+   1. 11 characters in `text.ru`: effects and the printed notes.
+   2. Vision OCR of all 340 `ru/b2` images: 34 s; drafts in the scratchpad.
+   3. OCR read Eden's "3" as "З"; the digit check in the test catches it.
+   4. Cain and Eden print no note, as in English.
+   5. `TestTranslatedText`, `TestTextProblems` in `translation_test.go`.
+   6. **Owner** still checks the texts.
 
 ### [ ] 29.2 Russian card text in the client
 
@@ -161,3 +189,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    2. Write the answer and a plan here; no code before the **Owner** agrees.
 3. Done when:
    1. **Owner** picks: plan it here, or move it to an idea.
+
+### [ ] 29.12 OCR tool in the tools repo
+
+1. Goal: the Vision OCR draft can be made again by anyone with a Mac.
+2. Tasks:
+   1. `scraper ocr` or a small Swift tool in `FourSoulsRepo/tools`.
+   2. Output: one text file per image, lines with their place and confidence.
+   3. Only after the **Owner** answers open question 6.
+3. Done when:
+   1. It writes the same drafts as the session's script.
