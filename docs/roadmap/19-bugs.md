@@ -35,7 +35,7 @@ This step never closes; new reports are appended.
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
 | A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274 | 51 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
-| C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281                           | 4     |
+| C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
@@ -9176,6 +9176,44 @@ Totals by system (269 items):
    4. Alone, right after: passed in 60 s.
    5. The change under test: Russian card text only; bots never read it.
    6. Evidence: `.cache/evidence-29.5/test-29.5.log` (not in git).
-3. Cause: CPU load; the limit is wall time (23-bots 11).
+3. Cause (agent, 2026-12-22)
+   1. The limit timed the driver's longest hold in wall time.
+   2. The driver does only the copy for a thinker (`world.For`): about 2 ms alone.
+   3. Under load the same code took 30–84 ms, and 108 ms in the report.
+   4. `bot.Choose` already ran off the room; no code held it too long.
+   5. The timing check was weak too: thinking moved into the room held it 75–112 ms.
+   6. So 2 of the 4 games still passed under the 100 ms limit.
 4. Tasks:
    1. **Owner**: keep the limit and run gates alone, or measure CPU time.
+   2. Owner (2026-12-22): fix it.
+5. Fix
+   1. `thinkWatch` in `bots_test.go` wraps `world.For` (`Hub.worldFor`, `Room.worldFor`).
+   2. It counts each world a bot imagines with a room method on the stack.
+   3. `Choose` imagines `World(0)` first, so every move counts.
+   4. Any world imagined in the room fails `TestBotsGame`; so does no world at all.
+   5. The longest hold is logged only; the server's stall log is unchanged.
+   6. CPU time lost: macOS has no thread clock in Go; process time counts other games.
+6. Done (2026-12-22)
+   1. `TestThinkWatch`: a copy hook that runs `Choose` in the room is caught.
+   2. `think` without its goroutine, by hand: all 4 games failed the count.
+   3. `GOMAXPROCS=1`: passed.
+   4. `-count=3` beside the engine tests: passed, 45 s and 43 s.
+   5. Plus 20 CPU burners, load 27: passed in 87 s; holds up to 84 ms.
+   6. Docs: 23-bots 23.8 task 11, wiki `Server.md`.
+   7. Commit `c44ea70b`.
+
+### [ ] 19.292 Card data: X. Wheel of Fortune reads "3." and "4." for "3:" and "4:"
+
+1. Goal: its roll results read as the printed card.
+2. Report (owner, 2026-12-22)
+   1. Found by 29.11: its roll lines stay English with Russian selected.
+   2. The printed card: "3: Loot 3." and "4: Lose 4¢." (`images/en/b2/x_wheel_of_fortune.webp`).
+   3. `data/b2.json` has "3. Loot 3." and "4. Lose 4¢.".
+   4. Owner: fix it as on the printed card.
+3. Cause (card data)
+   1. `scraper build` took the site's text; the site has the typo.
+   2. The engine card's own text has the colons; only shown text and a comment differ.
+4. Tasks:
+   1. Override in `pkg/card_db/overrides/b2.json`; same line in `data/b2.json`.
+   2. The engine card's comment, written from the data.
+   3. Check every roll line of every card, all sets (5.24): "N." where "N:" is meant.
