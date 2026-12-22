@@ -9359,7 +9359,7 @@ Totals by system (282 items):
    4. `TestDryBabyShieldOneDamage`: 1 damage asks nothing.
    5. `frontend/src/actions.test.ts`: the damage outcome lines.
 
-### [ ] 19.287 Mom's Eye Shadow moves an attack the player must make
+### [x] 19.287 Mom's Eye Shadow moves an attack the player must make
 
 1. Goal: Eye Shadow can't pick a monster the attacker can't attack (S-DCR #110).
 2. Report (step 31.6, 2026-12-22)
@@ -9379,6 +9379,14 @@ Totals by system (282 items):
    2. `MustAttackOneOfCards`: Boss Rush!, Friendly Ball, Lust for Blood!.
    3. Deck duties: Ambush!, Gaper, I Am Error!, Blind Rage; a redirect needs a monster, so none.
    4. Monster Manual: fixed in Q-76.
+   5. Random duty (`MustAttackRandom`): Pilfering Krampus (`challenge`); the game picks, so no redirect.
+7. Done (2026-12-22)
+   1. `guards.go` `redirectOptions`: one list for every duty.
+   2. An owed attack: only the other owed monsters; Manual or random: none.
+   3. One option left: no Eye Shadow prompt at all.
+   4. `askRedirect` takes that list (`combat.go`).
+   5. Test: `moms_eye_shadow/no-pick-against-an-owed-attack` (`fsp2`).
+   6. R-ATK-03 and S-DCR row 110 name it.
 
 ### [ ] 19.288 An extra loot play or attack gained before the action step is lost
 
