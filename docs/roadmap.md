@@ -490,4 +490,5 @@ Not scheduled; revisit after the MVP.
    4. The plain draft pick screen moved to 14.11.
 14. Magic Marker: every card lists the numbers it may change (CD-13).
    1. Planned in step 32 (owner, 2026-12-22).
+   2. Done in step 32; the card is back in games (32.7).
 15. Shuffle animation on the table (V-55); needs 22.3's event.

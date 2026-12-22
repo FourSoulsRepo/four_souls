@@ -112,7 +112,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 
 1. Goal and tasks: as 32.3, for `r`.
 
-### [ ] 32.7 Unban
+### [x] 32.7 Unban
 
 1. Goal: Magic Marker plays in every game.
 2. Tasks:
@@ -127,6 +127,13 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 3. Done when:
    1. `mise run test`, `lint`, `frontend` and `e2e` pass.
    2. A test: a game may deal Magic Marker.
+4. Notes:
+   1. `TestMagicMarkerIsDealt` (`cmd/cardgen`): the copies card_db prints.
+   2. One more loot card changes every seeded deal.
+   3. Krampus and Trick won seeds re-picked: 14, and 76.
+   4. Of the four lost games, only Krampus Hard 11 played Magic Marker.
+   5. Win rates over seeds 1 to 40 match with and without the card.
+   6. `alwaysBanned` stays, empty, for the next such card.
 
 ### [x] 32.8 Challenge cards (`challenge`)
 

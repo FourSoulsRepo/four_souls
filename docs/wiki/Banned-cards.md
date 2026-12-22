@@ -6,13 +6,14 @@ Cards that no game deals, for every host and every game. This page is the list o
 
 | Card | Ref | Why | Bug | Since |
 |------|-----|-----|-----|-------|
-| Magic Marker | `magic_marker` | Does not work properly yet. | 19.96 | 2026-10-28 |
+
+No card is banned in every game now. Magic Marker was, from 2026-10-28 (19.96); step 32 brought it back once it could change every printed number (ADR 046).
 
 ## Where the list lives
 
 * `alwaysBanned` in `pkg/rules_engine/ratios.go`: the cards no deck gets.
 * `inDecks` checks it with the host bans, so both deck paths skip the card.
-* `TestMagicMarkerIsLeftOut` in `pkg/rules_engine/cards/r/magic_marker_test.go` checks it.
+* A banned card gets a test that no game deals it, any seed; remove that test with the ban. `TestMagicMarkerIsDealt` in `cmd/cardgen/deal_test.go` checks Magic Marker is dealt again.
 
 ## Host bans (GS-13)
 
@@ -24,5 +25,5 @@ Cards that no game deals, for every host and every game. This page is the list o
 1. Fix the card and its bug item in `docs/roadmap/19-bugs.md`.
 2. Remove the card from `alwaysBanned`.
 3. Remove its row above.
-4. Remove or update `TestMagicMarkerIsLeftOut` for the card.
+4. Remove or update the card's left-out test.
 5. Run `mise run test` and `mise run lint`.
