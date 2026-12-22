@@ -50,7 +50,7 @@ Use option 1.
 4. Statics.
    1. The number is the amount without its sign.
    2. `eachPart` reads it through the markers and keeps the sign.
-   3. A stat whose amount is a flag (`StatLockOthers` …) has no number.
+   3. A flag stat (`StatLockOthers` …) has no number unless its card lists one (item 13).
    4. A `Value` func has no fixed number; its card lists one if printed.
 5. Card code.
    1. It reads a printed number with `c.Num(kind, n)`.
