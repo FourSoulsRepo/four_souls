@@ -70,7 +70,16 @@ export const controlsSteps: readonly Step[] = [
   { id: 'zoom', text: () => t('tutorial.controls.zoom'), target: 'card-little_horn', done: zoomSeen('little_horn') },
   // Script 15: play A Dime!! by click or drag. The board is cut out:
   // a held card is played anywhere on it (30.3 owner review).
-  { id: 'play', text: () => t('tutorial.controls.play'), target: 'card-a_dime', also: ['board'], done: onStack('a_dime') },
+  // The board is the drop area; End turn and Pass on it stay dimmed
+  // (owner, 2026-12-22).
+  {
+    id: 'play',
+    text: () => t('tutorial.controls.play'),
+    target: 'card-a_dime',
+    also: ['board'],
+    block: ['end-turn', 'pass'],
+    done: onStack('a_dime'),
+  },
   // Script 16: Pass; Judas passes; A Dime!! gives 10¢: 3 + 10 = 13
   // (card text). The step ends back in the open action phase.
   {
@@ -84,7 +93,14 @@ export const controlsSteps: readonly Step[] = [
   // Script 17: 2 Cents! is refused (one loot play a turn, R-TURN-05).
   // A click asks why (15.29); the reason is a refuse.* line. The step
   // is an action: only a click shows the reason; the next one reads it.
-  { id: 'refused', text: () => t('tutorial.controls.refused'), target: 'card-two_cents', done: toldWhy('two_cents') },
+  // It ends once the card's zoom closes: the zoom would cover the next
+  // step's bubble (owner, 2026-12-22).
+  {
+    id: 'refused',
+    text: () => t('tutorial.controls.refused'),
+    target: 'card-two_cents',
+    done: all(toldWhy('two_cents'), (s) => s.zoom !== 'two_cents'),
+  },
   { id: 'why', text: () => t('tutorial.controls.why', { reason: t('refuse.no_loot_plays') }), target: 'card-two_cents' },
   // Script 18: Buy, pick Breakfast. The engine opens a window to answer
   // the Buy before the pick (R-SHOP-02): a Pass comes between.

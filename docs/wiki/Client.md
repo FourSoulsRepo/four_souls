@@ -306,6 +306,8 @@ Each id is a `data-tour` attribute on the table; a step names it. Keep them stab
 5. List every control the action may need in `also` and `keys` (a trigger may ask for a Pass on the way).
 6. Run the list's e2e test; `mise run screenshots` and look at the step.
 7. A hover step ends on `zoomSeen(card)`, and its text asks to move the pointer off the card.
+8. A control inside a lit area that must not take input goes in `block`: `Guide` draws a dimmed `.tutorial-block` over it that takes the pointer (the play step blocks End turn and Pass on the board).
+9. A click step on a hand card ends only when the card's zoom has closed too, or the zoom covers the next bubble (`refused`).
 
 ## Menu screens
 

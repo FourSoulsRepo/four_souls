@@ -387,6 +387,11 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    11. Open for the owner
       1. The board lit on play lets End turn through (7.1); its question still asks.
       2. The refused reason shows in English in Russian, as Pass (30.5 review 2).
+   12. Owner review (2026-12-22)
+      1. The play step lights A Dime!! and the board; End turn and Pass are blocked.
+         1. A new step field `block` (ADR 043 5.15).
+      2. The refused step ends when 2 Cents!'s zoom closes, so the "why" bubble shows clear.
+      3. The reason in English in Russian, and the hover wording: kept.
 
 ### [ ] 30.7 End of the turn and a response
 

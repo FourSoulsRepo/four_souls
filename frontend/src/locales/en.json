@@ -6739,7 +6739,7 @@
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 15, an action: the player plays the loot card A Dime!! (a card name) from the hand."
   },
   "tutorial.controls.refused": {
-    "text": "You have 13¢. Now try 2 Cents!: click it.",
+    "text": "You have 13¢. Now try 2 Cents!: click it, then move the pointer off it.",
     "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 17, an action: the player clicks the loot card 2 Cents! (a card name), which can't be played now."
   },
   "tutorial.controls.resolve": {

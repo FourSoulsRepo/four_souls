@@ -22,6 +22,14 @@
   background: rgb(0 0 0 / 85%);
 }
 
+/* A blocked element inside a hole (Step.block): dimmed as outside it,
+   and it takes the pointer, so the element gets no click (30.6). */
+.tutorial-block {
+  position: absolute;
+  pointer-events: auto;
+  background: rgb(0 0 0 / 85%);
+}
+
 /* It takes every pointer event outside the holes: the table under it
    gets no click, no hover and no drag. */
 .tutorial-catch {

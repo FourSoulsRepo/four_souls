@@ -19,6 +19,9 @@ export interface Step {
   // keys are the hotkeys the step lets through, as KeyboardEvent.key in
   // lower case: ' ' (Throw, Pass), 'e' (End turn), 'b', 'a'.
   keys?: string[];
+  // block are data-tour ids inside a cut-out that stay dimmed and take
+  // no input, e.g. End turn on the board a card is dropped on (30.6).
+  block?: string[];
   // done ends the step when it holds on the store. None: a text step,
   // which "Next" ends; its cut-out only shows, it takes no input.
   done?: Check;

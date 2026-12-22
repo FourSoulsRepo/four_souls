@@ -191,6 +191,15 @@ test("the controls tutorial: the table tour, the start of the game and the playe
   // Script 15: play A Dime!! by a click, then a click on the board.
   await atStep(page, 'play', 18, tr('tutorial.controls.play'));
   expect(await ringOn(page, 'card-a_dime')).toBe(true);
+  // The board is lit as the drop area, but End turn and Pass on it are
+  // not: a blocked spot lies over each (owner, 2026-12-22).
+  for (const id of ['end-turn', 'pass']) {
+    const top = await page.evaluate((tour) => {
+      const r = document.querySelector(`[data-tour="${tour}"]`)?.getBoundingClientRect();
+      return r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className : '';
+    }, id);
+    expect(top).toBe('tutorial-block');
+  }
   await shot(page, 'tutorial-play');
   await playLoot(page, card('a_dime'), async (_, l) => {
     await l.click();
@@ -207,8 +216,11 @@ test("the controls tutorial: the table tour, the start of the game and the playe
   // Script 17: 2 Cents! is refused; the reason shows where it was
   // clicked. One loot play a turn (R-TURN-05): "No loot plays left".
   await card('two_cents').click();
-  await atStep(page, 'why', 21, tr('tutorial.controls.why', { reason: tr('refuse.no_loot_plays') }));
   await expect(page.locator('.aim-why')).toHaveText(tr('refuse.no_loot_plays'));
+  // The step ends only when the zoom closes, so its bubble shows clear.
+  await page.mouse.move(1, 1);
+  await atStep(page, 'why', 21, tr('tutorial.controls.why', { reason: tr('refuse.no_loot_plays') }));
+  await expect(zoom).toBeHidden();
   await shot(page, 'tutorial-why');
   await next(page);
 

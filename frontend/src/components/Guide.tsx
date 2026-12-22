@@ -13,6 +13,8 @@ interface Layout {
   w: number;
   h: number;
   holes: Rect[];
+  // blocks are the step's blocked elements: dimmed again, no input.
+  blocks: { id: string; r: Rect }[];
   target: Rect | null;
   bubble: { x: number; y: number; side: Side };
 }
@@ -35,10 +37,14 @@ function measure(step: Step, bubble: HTMLElement | null): Layout {
     const r = tourRect(id);
     return r ? [grow(r, room)] : [];
   }));
+  const blocks = (step.block ?? []).flatMap((id) => {
+    const r = tourRect(id);
+    return r ? [{ id, r }] : [];
+  });
   const found = step.target ? tourRect(step.target) : null;
   const target = found ? grow(found, room) : null;
   const b = bubble?.getBoundingClientRect();
-  return { ...v, holes, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v, holes) };
+  return { ...v, holes, blocks, target, bubble: bubbleAt(target, { w: b?.width ?? 0, h: b?.height ?? 0 }, v, holes) };
 }
 
 const same = (a: Layout | null, b: Layout) => a !== null && JSON.stringify(a) === JSON.stringify(b);
@@ -116,6 +122,14 @@ export function Guide({ run }: { run: Run }) {
       <div className="tutorial-shade" style={{ clipPath: clip }} />
       {/* The pointer passes only through an action step's cut-outs. */}
       <div className="tutorial-catch" data-testid="tutorial-catch" style={action ? { clipPath: clip } : undefined} />
+      {layout?.blocks.map(({ id, r }) => (
+        <div
+          key={id}
+          className="tutorial-block"
+          data-testid="tutorial-block"
+          style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+        />
+      ))}
       {layout?.target && (
         <div
           className="tutorial-ring"
