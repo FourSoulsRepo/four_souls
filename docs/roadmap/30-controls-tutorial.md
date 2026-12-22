@@ -471,6 +471,10 @@ The design is ADR 043; tables "At the table" and "Where the state is" there.
    4. `docs/ideas.md`: LR-12 done in step 30.
    5. CHANGELOG: one line under Unreleased.
    6. The image is listed in `Screenshots.md`.
+   7. Owner (2026-12-22): the wiki image shows card images, not text cards.
+      1. The fake's test cards drew Isaac and A Dime!! without art.
+      2. New fake flag `?realcards` leaves them out; `controls.spec.ts` uses it.
+      3. The image was taken again: every card shows its art.
 
 ### [ ] 30.9 Check with a table player
 

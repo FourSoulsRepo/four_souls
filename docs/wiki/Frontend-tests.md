@@ -61,6 +61,7 @@ URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HO
 * `?screen=cards` — the card gallery: every card in hand and table size. The fake has a card with an image, one whose image fails, and blank ones.
 * With `?fake`, `window.fourSouls.testGuide` is a three-step tutorial list (`src/tutorial/testGuide.ts`); `tutorial.spec.ts` shows it with `store.getState().startGuide(testGuide)` ([Client](Client#tutorial-guide)).
 * `?noaddress` — the fake `Host` sends its address list as `null`, as Go did with no network before 19.248; `bots.spec.ts` checks that the table shows the no-network line and plays with a bot.
+* `?realcards` — leave out the fake's hand-made test cards (Isaac's placeholder art, an imageless A Dime!!, The D6 with a missing image, …), so every card is the real one at its real image path. `controls.spec.ts` uses it, so its screenshots, and the wiki picture of the tutorial, show the cards' art (30.8).
 
 Every new screen gets a Playwright test. Find elements the way a player does: by role and visible text (`getByRole('button', { name: 'Save' })`), not by CSS classes.
 

@@ -253,10 +253,17 @@ function translated(ref: string, name: string): { names: Record<string, string>;
   return { names: { en: name, ...names }, translators: c?.translators ?? {}, artists: c ? artistNames(c, false) : [] };
 }
 
+// testCards are the hand-made cards above; ?realcards leaves them out,
+// so every card is the real one with its real image path: the tutorial's
+// wiki picture shows its cards' art (30.8, owner).
+function testCards(): typeof cards {
+  return params.has('realcards') ? [] : cards;
+}
+
 function realCards(): unknown[] {
   return [b2Data, requiemData, challengeData, fourSoulsPlusData].flatMap((data) =>
     data.cards
-      .filter((c) => !c.reprint && !cards.some((s) => s.ref === c.id))
+      .filter((c) => !c.reprint && !testCards().some((s) => s.ref === c.id))
       .flatMap((c) => {
         const front = { ...realCard(data.set.code, c), ...(c.back ? { back: c.back.id } : {}) };
         // A back face is a card of its own, as in Go's Assets.Cards.
@@ -561,7 +568,7 @@ w.go = {
   },
   assets: {
     Assets: {
-      Cards: () => Promise.resolve(withTestLanguage([...cards.map((c) => ({ ...c, ...translated(c.ref, c.name) })), ...realCards()])),
+      Cards: () => Promise.resolve(withTestLanguage([...testCards().map((c) => ({ ...c, ...translated(c.ref, c.name) })), ...realCards()])),
       // The dice textures at their real paths; like the mat, the e2e
       // tests serve them only for screenshots, else they fail: plain dice.
       // ?nodice has no textures, as Go without the private images.

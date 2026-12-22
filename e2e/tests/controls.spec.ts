@@ -113,7 +113,9 @@ function connected(page: Page): Promise<boolean> {
 
 test("the controls tutorial from the menu to its last step: the table, the player's turn and an answer on Judas's (30.5 – 30.7)", async ({ page }) => {
   await realAssets(page);
-  await page.goto(appURL());
+  // ?realcards: the real cards only, no hand-made test cards, so its
+  // screenshots show Isaac's and A Dime!!'s art (the wiki picture, 30.8).
+  await page.goto(`${appURL()}&realcards`);
   await play(page);
   await page.getByRole('button', { name: tr('menu.learn'), exact: true }).click();
   await page.getByRole('button', { name: tr('learn.start_label', { name: tr('learn.controls') }) }).click();
