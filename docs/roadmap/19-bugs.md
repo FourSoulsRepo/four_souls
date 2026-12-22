@@ -9735,7 +9735,7 @@ Totals by system (282 items):
    5. The Revenant (Anima Sola's back): loots for the active player; eternal, no soul.
    6. Other `Killer()` readers (Black Bony, Sloth, Conjoined Twin, Soul of Lust, Social Goals): no soul.
 
-### [ ] 19.300 Red Key is refused before the attack's target is chosen
+### [x] 19.300 Red Key is refused before the attack's target is chosen
 
 1. Goal: Red Key may answer an attack declaration (Q-98).
 2. Report (step 31 research, 2026-12-22)
@@ -9755,3 +9755,18 @@ Totals by system (282 items):
 6. Places to check
    1. Red Key (`r`): the only card with this text.
    2. `g.Attack.On` reads in `cards/` (Curved Horn, `cardkit`, rooms): attack-time limits.
+7. Done (2026-12-22)
+   1. `combat.go` `Game.DuringAttack`: an attack with its target, a deck attack's too.
+   2. Red Key's limit reads it; the declaration window is allowed.
+   3. ? Card's copy of Red Key follows, as the same `OnlyIf` (19.243).
+   4. Test: `red_key/after-the-declaration-before-the-target` (allowed, then attacks the new monster).
+   5. Test: `red_key/not-during-an-attack` now has a roll on the stack: refused.
+   6. The two ? Card files moved to a roll on the stack too.
+   7. R-ATK-04 and Q-98 name it; no client change.
+8. Cards and helpers checked (2026-12-22, the code)
+   1. Card data search "during an attack": only Red Key.
+   2. Curved Horn (`b2`), `cardkit` first-roll needs: need a roll, so a target.
+   3. Rooms (`r` `rooms.go`), `cardkit` and `g2` slot checks: compare `Attack.Target`.
+   4. `AttackFor` ("cancel an attack": Lord of the Pit, The Bible): the attack exists.
+   5. It may be cancelled from its declaration (R-ATK-04, 19.237); unchanged.
+   6. `turnSay`, `CancelAttack`, prompts: a declared attack still blocks the turn's end.
