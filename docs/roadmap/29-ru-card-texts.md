@@ -175,7 +175,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    6. **Owner** still checks the texts.
 
 
-### [ ] 29.6 Loot
+### [x] 29.6 Loot
 
 1. Goal: 51 more `b2` cards have Russian text.
 2. Tasks:
@@ -184,6 +184,13 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    3. Butter Bean, Lost Soul.
 3. Done when:
    1. The 29.1 test passes; **Owner** checks the texts.
+4. Result (2026-12-22)
+   1. 51 cards: wildcards, trinkets, pills, runes, coins, bombs, batteries.
+   2. Guppy's Hairball: "-Брелок, Гаппи-" split into two footnotes (rule 13).
+   3. Pills! (5-6), X Wheel of Fortune: "Сбрось 4¢" for "Lose 4¢".
+   4. Soul Heart, Dagaz: odd agreement "следующую 1 урона".
+   5. **Owner** still checks the texts.
+
 
 ### [ ] 29.7 Monsters
 
