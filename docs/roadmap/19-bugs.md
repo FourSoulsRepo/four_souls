@@ -9291,13 +9291,25 @@ Totals by system (282 items):
    1. `marker.go` `MarkNumber`: `min(max(value+delta, 1), 6)`.
    2. `NumbersOf` offers every number above 0.
 4. Tasks:
-   1. Offer only changes whose result is 1 to 6 and differs by 1.
-   2. Whether 10 → 9 is allowed: owner question Q-83.
+   1. [x] Offer only changes whose result is 1 to 6 and differs by 1.
+   2. [ ] Whether 10 → 9 is allowed: owner question Q-83.
 5. Done when:
    1. A test: 10 is not changed to 6; 6 +1 is not offered.
 6. Cards checked (2026-12-22, the code)
    1. Magic Marker is the only user of `MarkNumber`.
    2. The card is left out of games (19.96).
+7. Fix (2026-12-22)
+   1. `marker.go`: `MarkDeltas` lists +1 and −1 when the result is 1 to 6.
+      1. From the number's value now, so a marked 4 → 5 may go on to 6.
+   2. `MarkableNumbers`: the numbers with a change left; a 10 has none.
+   3. `MarkNumber` makes no change `MarkDeltas` does not list; no clamp.
+   4. Magic Marker's three questions use them; a card with none is no target.
+   5. A record index may now name another option; the card is in no game (19.96).
+   6. Q-83 stays open: this follows the card text (result 1 to 6); 7 → 6 is allowed.
+8. Tests (`cards/r/testdata/situations/magic_marker/`)
+   1. `a-dime-10-is-no-option`: A Dime still gives 10¢.
+   2. `a-6-goes-only-down`, `a-1-goes-only-up`: one option each.
+   3. All three fail without the fix.
 
 ### [ ] 19.286 Dry Baby and a prevent shield: no order choice
 
