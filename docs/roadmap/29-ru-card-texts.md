@@ -87,6 +87,18 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 8. **Owner**: text that differs from English in meaning (lists in 29.3–29.9 results).
    1. Kept as printed; the engine follows the English card.
 
+## Owner answers (2026-12-22)
+
+1. Credit: the five names of 16.5, as before; no change.
+2. Printed typos are fixed, not kept.
+   1. Odd but correct wording stays as printed.
+3. "е" everywhere; no "ё" in card text.
+4. Stack and history words in Russian too: 29.11 is planned and done.
+5. Keyword texts are translated: Eternal, Trinket, Guppy, Curse (29.13).
+6. Keep the OCR tool in `FourSoulsRepo/tools` (29.12).
+7. Text that differs from English stays as printed; the game keeps the English rules.
+8. 19.282 gets fixed.
+
 ---
 
 ### [x] 29.1 Characters
@@ -277,3 +289,14 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    3. Only after the **Owner** answers open question 6.
 3. Done when:
    1. It writes the same drafts as the session's script.
+
+### [ ] 29.13 Typos, "е" and keyword texts
+
+1. Goal: the owner's answers 2, 3 and 5 hold in the card data.
+2. Tasks:
+   1. Fix the printed typos listed in 29.4 and 29.8.
+   2. Replace "ё" by "е" in Russian card text and names, every set.
+   3. Translate the keyword boxes' texts; one Russian text per keyword.
+   4. A test: no "ё" in Russian card data; a keyword's text the same on every card.
+3. Done when:
+   1. `TestTranslatedText` and the new checks pass.
