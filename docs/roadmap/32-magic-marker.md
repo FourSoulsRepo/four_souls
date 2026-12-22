@@ -205,7 +205,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 3. Done when:
    1. `mise run test`, `lint`, `frontend` pass; the report lists every key checked.
 
-### [ ] 32.12 Cross-set tests with the real card
+### [x] 32.12 Cross-set tests with the real card
 
 1. Goal: Magic Marker played for real on the cards 32.3 to 32.6 tested by hand.
 2. Tasks:
@@ -216,6 +216,10 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
    5. One for each engine gap of 32.9.
 3. Done when:
    1. `mise run test` and `lint` pass.
+4. Notes:
+   1. IBS has no situation file: a step settles the whole stack.
+   2. So no step can answer the steal after Magic Marker resolves.
+   3. `TestMarkedIBSDiscardCount` (`cards/r`) plays the real card instead.
 
 ### [x] 32.13 Follow-ups from 32.9 to 32.11
 
