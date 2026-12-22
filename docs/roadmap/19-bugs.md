@@ -9371,6 +9371,15 @@ Totals by system (282 items):
    1. Knight is the only card that deals "combat damage" by its own text.
    2. Roundy, Mushroom and the g2/r helpers trigger on combat damage; they deal plain damage, as printed.
    3. Cards that miss it now: Brimstone, Mom's Knife, Soy Milk, The Wiz, Abel, Book of Virtues.
+7. Fix (2026-12-22)
+   1. `knight.go` deals its damage with `DealCombatDamageTo`, from the active player.
+   2. The damage event is "combat", so every combat-damage trigger sees it.
+   3. It is an attack item: it leaves the stack if the attack ends first (R-ATK-15).
+   4. Search: every card text with "deal(s) … combat damage", all sets.
+   5. Only Knight deals combat damage by its own text; the rest trigger on it.
+   6. Others deal "damage" as printed; `DealCombatDamageTo` stays for Q-68 pass-ons (`cardkit`).
+8. Done when met
+   1. Situation `g2/knight/combat-damage-triggers-brimstone`: Cain takes 1.
 
 ### [ ] 19.290 Boss Rush! never reshuffles the monster discard
 
