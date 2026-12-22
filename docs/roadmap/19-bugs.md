@@ -9533,13 +9533,33 @@ Totals by system (282 items):
    1. `stack.go` `push` checks `useDeathWard` only as a death goes on the stack.
    2. A ward made later never sees the death already there.
 4. Tasks:
-   1. A ward also acts when a death on the stack resolves.
-   2. Check every "would die … prevent" card the same way (5.24).
+   1. [x] A ward also acts on a death already on the stack.
+   2. [x] Check every "would die … prevent" card the same way (5.24).
 5. Done when:
    1. A test: Holy Mantle used in response to a death: the player lives.
 6. Cards to check
    1. Holy Mantle, Holy Card (`g2`): the ward.
    2. Broken Ankh, Guppy's Collar (`b2`), 1-Up, Headless Horseman (`fsp2`).
+7. Done (2026-12-22)
+   1. `WardDeath` (`ability.go`) calls the new `wardPendingDeath` (`stack.go`).
+   2. A death of the ward's player on the stack is cancelled at once.
+   3. Then `useDeathWard` runs: 1 HP, "prevented", on their turn the turn ends.
+   4. The topmost such death is "the next time": it resolves first.
+   5. The `push` check stays for deaths that come later.
+   6. Rule R-DEATH-20 appended to `docs/rules/death.md`.
+   7. Tests (`cards/g2/holy_mantle_test.go`); a situation can't stop at a death:
+      1. `TestHolyMantleInResponseToDeath`: the Lost lives, Isaac's turn goes on.
+      2. `TestHolyCardInResponseToOwnDeath`: Isaac lives; his turn ends.
+      3. Both fail without the fix.
+8. Cards and helpers checked (2026-12-22, the code)
+   1. Data search "would die", "prevent death", all sets: seven cards.
+   2. `StatDeathWard` is set only by `WardDeath`: Holy Mantle, Holy Card. Fixed.
+   3. Broken Ankh, Guppy's Collar: "would die" triggers on `EvDeathPending`.
+      1. `PreventYourDeath` cancels the death on the stack; fine.
+   4. 1-Up: the same, with `PreventYourDeathHealFull`; fine.
+   5. Headless Horseman: `PreventThisDeath` cancels its death on the stack; fine.
+   6. The Harbingers: its "would die" trigger cancels the stack item; fine.
+   7. Hornfel prevents damage, not death; not this bug.
 
 ### [ ] 19.298 A second "additional attack on X" duty replaces the first
 
