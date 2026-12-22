@@ -9217,13 +9217,27 @@ Totals by system (282 items):
    2. `combat.go` `refillSlots` skips it while `Turn.Number == 0`.
    3. No rule or ruling exempts setup (R-SETUP-04).
 4. Tasks:
-   1. Setup puts an Indomitable card in a new slot; the slot still fills.
-   2. Check every way a card reaches a monster slot (5.24).
+   1. [x] Setup puts an Indomitable card in a new slot; the slot still fills.
+   2. [x] Check every way a card reaches a monster slot (5.24).
 5. Done when:
    1. A test: Mega Satan! on top at setup gives 3 slots.
 6. Cards checked (2026-12-22, the code)
    1. Mega Satan! is the only Indomitable card in the monster deck.
    2. The Harbingers starts outside the game (R-CARD-40).
+7. Fix (2026-12-22)
+   1. `setup.go` `fillSlots`: both slots made first; an Indomitable card takes a new slot.
+   2. The slot it was revealed for draws again, so 2 normal slots fill.
+   3. `combat.go` `refillSlots`: the `Turn.Number > 0` exception is gone.
+8. Ways into a monster slot checked (2026-12-22, the code)
+   1. `fillSlots` (setup) and `refillSlots`: fixed here.
+   2. `coverMonsterSlot` had the check already.
+      1. Its callers: `PlaceFromOutside`, `placeRevealed`, `PlaceFromDeck`.
+      2. Also `CoverMonsterSlot`, `FromUnder`, a situation stack's slot card.
+   3. `uncover`: a covered card is never Indomitable (it can't be covered).
+   4. Situation `monsters`: the file's own board; final boss and minion slots: not monster slots.
+9. Tests (source: card text, R-ABIL-23, R-SETUP-04)
+   1. `TestMegaSatanAtSetup` (`cards/r/mega_satan_test.go`): 2 and 4 players, 3 slots.
+   2. It fails without the fix: 2 slots.
 
 ### [ ] 19.284 A timed copy over a lasting copy ends as the printed card
 
