@@ -95,6 +95,11 @@ Use option 1.
    9. Unmarked, they ask the same questions as the old fixed target lists.
    10. `RemoveACounter()`: "Remove a counter", with no number.
    11. Magic Marker's own 1 and 6 are lasting exceptions (Q-103).
+14. Prompts (32.11).
+   1. A card question or option names a number as it reads now.
+   2. Its line takes `{n}`; the card passes its `c.Num` value.
+   3. The old line with the digit keeps its key, for match records.
+   4. The new key replaces the digit with `n`.
 
 ## Consequences
 

@@ -187,7 +187,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
    1. A marked "Put 2 on top" asks twice; the first card picked ends on top.
    2. Picks one at a time: `cardkit.PickQuestions`, `LeftAfter`, `Picked`.
 
-### [ ] 32.11 Prompts that print a number
+### [x] 32.11 Prompts that print a number
 
 1. Goal: a prompt shows the number as it is now, marked or not.
 2. Tasks:

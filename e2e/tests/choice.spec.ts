@@ -292,7 +292,7 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   await click(active, item);
   await click(active, active.getByRole('menu').getByRole('menuitem', { name: tr('actions.use') }));
   const deck = active.getByRole('button', { name: tr('ask.deck.monster') });
-  await passUntil(pages, active, 'card.sleight_of_hand.look_at_the_top_5');
+  await passUntil(pages, active, 'card.sleight_of_hand.look_at_the_top_n');
   await shot(active, '20.18-sleight-deck');
   await deck.click();
   const dialog = active.getByRole('dialog', { name: tr('ask.put_back') });

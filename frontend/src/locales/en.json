@@ -906,11 +906,19 @@
   },
   "card.devil_deal.loot": {
     "text": "loot 2, take 1 damage",
-    "note": "Option of Devil Deal (choose one)."
+    "note": "Option of Devil Deal (choose one). Match records from 0.7.0 and older show this line; newer games send card.devil_deal.loot_n."
+  },
+  "card.devil_deal.loot_n": {
+    "text": "loot {loot}, take {damage} damage",
+    "note": "Option of Devil Deal (choose one). loot: the cards to loot; damage: the damage to take; each as it reads now, Magic Marker may change it."
   },
   "card.devil_deal.search": {
     "text": "take 2 damage, search for a guppy item",
-    "note": "Option of Devil Deal (choose one)."
+    "note": "Option of Devil Deal (choose one). Match records from 0.7.0 and older show this line; newer games send card.devil_deal.search_n."
+  },
+  "card.devil_deal.search_n": {
+    "text": "take {n} damage, search for a guppy item",
+    "note": "Option of Devil Deal (choose one). n: the damage to take, as it reads now (Magic Marker may change it)."
   },
   "card.dogma.put_the_harbingers_in_which": {
     "text": "Put The Harbingers in which monster slot?",
@@ -946,15 +954,27 @@
   },
   "card.gimpy.atk": {
     "text": "+2 ATK till end of turn",
-    "note": "Option of Gimpy (choose one)."
+    "note": "Option of Gimpy (choose one). Match records from 0.7.0 and older show this line; newer games send card.gimpy.atk_n."
+  },
+  "card.gimpy.atk_n": {
+    "text": "+{n} ATK till end of turn",
+    "note": "Option of Gimpy (choose one). n: the ATK, as it reads now (Magic Marker may change it)."
   },
   "card.gimpy.cents": {
     "text": "gain 2¢",
-    "note": "Option of Gimpy (choose one)."
+    "note": "Option of Gimpy (choose one). Match records from 0.7.0 and older show this line; newer games send card.gimpy.cents_n."
+  },
+  "card.gimpy.cents_n": {
+    "text": "gain {n}¢",
+    "note": "Option of Gimpy (choose one). n: the ¢, as they read now (Magic Marker may change them)."
   },
   "card.gimpy.loot": {
     "text": "loot 1, then discard a loot card",
-    "note": "Option of Gimpy (choose one)."
+    "note": "Option of Gimpy (choose one). Match records from 0.7.0 and older show this line; newer games send card.gimpy.loot_n."
+  },
+  "card.gimpy.loot_n": {
+    "text": "loot {n}, then discard a loot card",
+    "note": "Option of Gimpy (choose one). n: the cards to loot, as it reads now (Magic Marker may change it)."
   },
   "card.glitch.gain_the_abilities_of_which": {
     "text": "Gain the abilities of which shop item?",
@@ -982,7 +1002,11 @@
   },
   "card.greedling.who_loses_7": {
     "text": "Who loses 7¢?",
-    "note": "Card question while Greedling resolves."
+    "note": "Card question while Greedling resolves. Match records from 0.7.0 and older show this line; newer games send card.greedling.who_loses_n."
+  },
+  "card.greedling.who_loses_n": {
+    "text": "Who loses {n}¢?",
+    "note": "Card question while Greedling resolves. n: the ¢, as they read now (Magic Marker may change them)."
   },
   "card.hagalaz.put_them_back_in_any": {
     "text": "Put them back in any order, top first.",
@@ -990,11 +1014,19 @@
   },
   "card.hand_me_downs.loot_1_if_you_do": {
     "text": "Loot 1? If you do, you give them a loot card.",
-    "note": "Card question while Hand Me Downs resolves."
+    "note": "Card question while Hand Me Downs resolves. Match records from 0.7.0 and older show this line; newer games send card.hand_me_downs.loot_n_if_you_do."
+  },
+  "card.hand_me_downs.loot_n_if_you_do": {
+    "text": "Loot {n}? If you do, you give them a loot card.",
+    "note": "Card question while Hand Me Downs resolves. n: the cards to loot, as it reads now (Magic Marker may change it)."
   },
   "card.holy_greedling.gain_3": {
     "text": "Gain 3¢?",
-    "note": "Card question while Holy Greedling resolves."
+    "note": "Card question while Holy Greedling resolves. Match records from 0.7.0 and older show this line; newer games send card.holy_greedling.gain_n."
+  },
+  "card.holy_greedling.gain_n": {
+    "text": "Gain {n}¢?",
+    "note": "Card question while Holy Greedling resolves. n: the ¢, as they read now (Magic Marker may change them)."
   },
   "card.how_the_krampus_stole_christmas.forgo_cents": {
     "text": {
@@ -1058,7 +1090,11 @@
   },
   "card.isaac_fsp2.this_deals_1_damage_to": {
     "text": "This deals 1 damage to which player?",
-    "note": "Card question while Isaac! resolves."
+    "note": "Card question while Isaac! resolves. Match records from 0.7.0 and older show this line; newer games send card.isaac_fsp2.this_deals_n_damage_to."
+  },
+  "card.isaac_fsp2.this_deals_n_damage_to": {
+    "text": "This deals {n} damage to which player?",
+    "note": "Card question while Isaac! resolves. n: the damage, as it reads now (Magic Marker may change it)."
   },
   "card.isaacs_blessing.reroll_it": {
     "text": "Reroll it?",
@@ -1070,7 +1106,11 @@
   },
   "card.keepers_bargain.gain_1_they_gain_1": {
     "text": "Gain 1¢? They gain 1¢ more.",
-    "note": "Card question while Keeper’s Bargain resolves."
+    "note": "Card question while Keeper’s Bargain resolves. Match records from 0.7.0 and older show this line; newer games send card.keepers_bargain.gain_n_they_gain_n."
+  },
+  "card.keepers_bargain.gain_n_they_gain_n": {
+    "text": "Gain {n}¢? They gain {n}¢ more.",
+    "note": "Card question while Keeper’s Bargain resolves. n: the ¢, as they read now (Magic Marker may change them)."
   },
   "card.lemegeton.destroy_which_non_eternal_item": {
     "text": "Destroy which non-eternal item?",
@@ -1078,7 +1118,11 @@
   },
   "card.lodestone.which_monster_gains_1_dc": {
     "text": "Which monster gains -1 DC?",
-    "note": "Card question while Lodestone resolves."
+    "note": "Card question while Lodestone resolves. Match records from 0.7.0 and older show this line; newer games send card.lodestone.which_monster_gains_n_dc."
+  },
+  "card.lodestone.which_monster_gains_n_dc": {
+    "text": "Which monster gains {n} DC?",
+    "note": "Card question while Lodestone resolves. n: the DC change with its sign, -1 as printed, as it reads now (Magic Marker may change it)."
   },
   "card.lust_for_blood.which_player_must_be_attacked": {
     "text": "Which player must be attacked?",
@@ -1094,7 +1138,11 @@
   },
   "card.moms_box.loot_1_then_discard_a": {
     "text": "Loot 1, then discard a loot card?",
-    "note": "Card question while Mom’s Box resolves."
+    "note": "Card question while Mom’s Box resolves. Match records from 0.7.0 and older show this line; newer games send card.moms_box.loot_n_then_discard_a."
+  },
+  "card.moms_box.loot_n_then_discard_a": {
+    "text": "Loot {n}, then discard a loot card?",
+    "note": "Card question while Mom’s Box resolves. n: the cards to loot, as it reads now (Magic Marker may change it)."
   },
   "card.moms_heart.who_wins": {
     "text": "Who wins?",
@@ -1102,7 +1150,11 @@
   },
   "card.moms_razor.deal_1_damage_to_them": {
     "text": "Deal 1 damage to them?",
-    "note": "Card question while Mom’s Razor resolves."
+    "note": "Card question while Mom’s Razor resolves. Match records from 0.7.0 and older show this line; newer games send card.moms_razor.deal_n_damage_to_them."
+  },
+  "card.moms_razor.deal_n_damage_to_them": {
+    "text": "Deal {n} damage to them?",
+    "note": "Card question while Mom’s Razor resolves. n: the damage, as it reads now (Magic Marker may change it)."
   },
   "card.moms_shovel.steal_which_soul": {
     "text": "Steal which soul?",
@@ -1120,13 +1172,25 @@
     "text": "Change your roll?",
     "note": "Card question while P.H.D. resolves."
   },
+  "card.phd.minus_n": {
+    "text": "-{n}",
+    "note": "Option of P.H.D.: take n from the roll. n: 1 as printed, as it reads now (Magic Marker may change it)."
+  },
+  "card.phd.plus_n": {
+    "text": "+{n}",
+    "note": "Option of P.H.D.: add n to the roll. n: 1 as printed, as it reads now (Magic Marker may change it)."
+  },
   "card.pills_r.put_next": {
     "text": "Put which card on the loot deck next? The last one ends on top.",
     "note": "Question of Pills (Requiem): put hand cards on the loot deck one at a time."
   },
   "card.planetarium.gain_1_treasure": {
     "text": "Gain +1 treasure?",
-    "note": "Card question while Planetarium resolves."
+    "note": "Card question while Planetarium resolves. Match records from 0.7.0 and older show this line; newer games send card.planetarium.gain_n_treasure."
+  },
+  "card.planetarium.gain_n_treasure": {
+    "text": "Gain +{n} treasure?",
+    "note": "Card question while Planetarium resolves. n: the treasure, as it reads now (Magic Marker may change it)."
   },
   "card.red_candle.choose_a_number": {
     "text": "Choose a number",
@@ -1134,7 +1198,11 @@
   },
   "card.red_ghost.which_player_takes_1_damage": {
     "text": "Which player takes 1 damage?",
-    "note": "Card question while Red Ghost resolves."
+    "note": "Card question while Red Ghost resolves. Match records from 0.7.0 and older show this line; newer games send card.red_ghost.which_player_takes_n_damage."
+  },
+  "card.red_ghost.which_player_takes_n_damage": {
+    "text": "Which player takes {n} damage?",
+    "note": "Card question while Red Ghost resolves. n: the damage, as it reads now (Magic Marker may change it)."
   },
   "card.red_key.not_in_attack": {
     "text": "Not during an attack",
@@ -1186,7 +1254,11 @@
   },
   "card.sacred_heart.change_the_1_to_a": {
     "text": "Change the 1 to a 6?",
-    "note": "Card question while Sacred Heart resolves."
+    "note": "Card question while Sacred Heart resolves. Match records from 0.7.0 and older show this line; newer games send card.sacred_heart.change_the_n_to_a."
+  },
+  "card.sacred_heart.change_the_n_to_a": {
+    "text": "Change the {roll} to a {n}?",
+    "note": "Card question while Sacred Heart resolves. roll: the roll it waits for; n: the new result; each as it reads now (Magic Marker may change it)."
   },
   "card.shadow_of_war.destroy_which_item": {
     "text": "Destroy which item?",
@@ -1198,7 +1270,14 @@
   },
   "card.sleight_of_hand.look_at_the_top_5": {
     "text": "Look at the top 5 cards of which deck?",
-    "note": "Card question while Sleight Of Hand resolves."
+    "note": "Card question while Sleight Of Hand resolves. Match records from 0.7.0 and older show this line; newer games send card.sleight_of_hand.look_at_the_top_n."
+  },
+  "card.sleight_of_hand.look_at_the_top_n": {
+    "text": {
+      "one": "Look at the top {n} card of which deck?",
+      "other": "Look at the top {n} cards of which deck?"
+    },
+    "note": "Card question while Sleight Of Hand resolves. n: the cards to look at, as it reads now (Magic Marker may change it)."
   },
   "card.smart_fly.recharge_smart_fly": {
     "text": "Recharge Smart Fly?",
@@ -1210,7 +1289,14 @@
   },
   "card.spelunker_hat.look_at_the_top_3": {
     "text": "Look at the top 3 cards of which deck?",
-    "note": "Card question while Spelunker Hat resolves."
+    "note": "Card question while Spelunker Hat resolves. Match records from 0.7.0 and older show this line; newer games send card.spelunker_hat.look_at_the_top_n."
+  },
+  "card.spelunker_hat.look_at_the_top_n": {
+    "text": {
+      "one": "Look at the top {n} card of which deck?",
+      "other": "Look at the top {n} cards of which deck?"
+    },
+    "note": "Card question while Spelunker Hat resolves. n: the cards to look at, as it reads now (Magic Marker may change it)."
   },
   "card.spider_mod.replace_which_monster": {
     "text": "Replace which monster?",
@@ -1246,11 +1332,19 @@
   },
   "card.the_mirror.pay_hp_down_to_1": {
     "text": "Pay HP down to 1?",
-    "note": "Card question while The Mirror resolves."
+    "note": "Card question while The Mirror resolves. Match records from 0.7.0 and older show this line; newer games send card.the_mirror.pay_hp_down_to_n."
+  },
+  "card.the_mirror.pay_hp_down_to_n": {
+    "text": "Pay HP down to {n}?",
+    "note": "Card question while The Mirror resolves. n: the HP to keep, as it reads now (Magic Marker may change it)."
+  },
+  "card.the_missing_page.force_a_reroll_of_n": {
+    "text": "Force a reroll of the {n}?",
+    "note": "Card question while The Missing Page resolves. n: the roll it waits for, as it reads now (Magic Marker may change it)."
   },
   "card.the_missing_page.force_a_reroll_of_the": {
     "text": "Force a reroll of the 5?",
-    "note": "Card question while The Missing Page resolves."
+    "note": "Card question while The Missing Page resolves. Match records from 0.7.0 and older show this line; newer games send card.the_missing_page.force_a_reroll_of_n."
   },
   "card.the_rainmaker.which_curse": {
     "text": "Which curse?",
