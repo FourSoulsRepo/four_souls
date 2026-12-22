@@ -877,6 +877,10 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    5. About 380 card tests are one action and a plain state check.
    6. A situation file is readable without Go and can show on the website.
    7. Each file names its source: card text, an R-xxx rule, or a ruling.
+14. TS-14. Compare with another engine's tests (owner, 2026-12-22).
+   1. `github.com/TS-Four-Souls/game` has about 1,360 tests.
+   2. Their cases may cover combinations we never tested.
+   3. Read only: their code is AGPL-3.0; step 31.
 
 ## Localization
 

@@ -452,6 +452,13 @@ Step 30 done (owner, 2026-12-22).
 7. Ideas: LR-12; not the rules lessons of 11.6.
 8. Isaac against Judas; ends with Butter Bean! on Judas's turn; no record; app only.
 
+## 31. Compare with the TS-Four-Souls engine
+
+1. Their rules and tests against ours (owner, 2026-12-22).
+2. Read only; their code is AGPL-3.0 and is never copied.
+3. Results: bugs in step 19, rule questions, a list of tests to port.
+4. Ideas: TS-14.
+
 ## Future
 
 Not scheduled; revisit after the MVP.

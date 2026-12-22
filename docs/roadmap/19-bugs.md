@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274 | 51 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291 | 60 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
 
-Totals by system (269 items):
+Totals by system (278 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 75 |
+| Engine    | A, B, T, U, W, AA | 84 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
@@ -9201,6 +9201,208 @@ Totals by system (269 items):
    5. Plus 20 CPU burners, load 27: passed in 87 s; holds up to 84 ms.
    6. Docs: 23-bots 23.8 task 11, wiki `Server.md`.
    7. Commit `c44ea70b`.
+
+### [ ] 19.283 Mega Satan! revealed at setup takes a normal monster slot
+
+1. Goal: an Indomitable card revealed at setup takes a new slot (R-ABIL-23).
+2. Report (step 31.2, 2026-12-22)
+   1. Found comparing setup with the TS-Four-Souls engine.
+   2. 4 players, Mega Satan! on top of the monster deck at setup.
+   3. Result: 2 monster slots; slot 1 holds Mega Satan!, slot 2 Gemini.
+   4. Card text: "If they would be put in a monster slot, expand monster slots by 1".
+   5. So 3 slots: Mega Satan! in a new one, 2 normal slots filled.
+   6. Evidence: `.cache/ts-compare/probe/` (not in git).
+3. Cause (the code)
+   1. `setup.go` `fillSlots` has no Indomitable check.
+   2. `combat.go` `refillSlots` skips it while `Turn.Number == 0`.
+   3. No rule or ruling exempts setup (R-SETUP-04).
+4. Tasks:
+   1. Setup puts an Indomitable card in a new slot; the slot still fills.
+   2. Check every way a card reaches a monster slot (5.24).
+5. Done when:
+   1. A test: Mega Satan! on top at setup gives 3 slots.
+6. Cards checked (2026-12-22, the code)
+   1. Mega Satan! is the only Indomitable card in the monster deck.
+   2. The Harbingers starts outside the game (R-CARD-40).
+
+### [ ] 19.284 A timed copy over a lasting copy ends as the printed card
+
+1. Goal: when a timed copy ends, the item is the lasting copy again (R-MECH-08).
+2. Report (step 31.3, 2026-12-22)
+   1. Modeling Clay copies Diplopia (lasting: "This change is indefinite").
+   2. Its ↷ then copies Breakfast till end of turn.
+   3. Next turn it is Modeling Clay again, not Diplopia.
+   4. Same with Clay → Undefined ("till the start of your next turn").
+   5. Evidence: `.cache/ts-compare/probe31.3/clay-diplo.json`, `clay-undefined.json`.
+3. Cause (the code)
+   1. `Object.CopyOf` is one field.
+   2. `turn.go` clears it at the end of a turn and at the start of your turn.
+   3. So the lasting copy under the timed one is lost.
+4. Tasks:
+   1. Keep the lasting copy; a timed copy ends back to it.
+   2. Check every `CopyOf` writer (5.24).
+5. Done when:
+   1. Tests: Clay → Diplopia → passive; Clay → Undefined → shop item.
+6. Cards checked (2026-12-22, the code)
+   1. `CopyOf` writers: Modeling Clay, Diplopia (`b2`); Undefined, Birthright (`r`).
+   2. Birthright copying an item that is a timed copy then: same fix.
+
+### [ ] 19.285 Magic Marker clamps a number instead of refusing the change
+
+1. Goal: Magic Marker never changes a number by more than 1.
+2. Report (step 31.3, 2026-12-22)
+   1. A Dime's "Gain 10¢" with −1 gives 6¢: a change of 4.
+   2. A 6 with +1 stays 6: no change, and the card is used up.
+   3. Card text: "Change a number … by 1 … can't go below 1 or above 6."
+   4. Evidence: `.cache/ts-compare/probe31.3/mm-dime.json`.
+3. Cause (the code)
+   1. `marker.go` `MarkNumber`: `min(max(value+delta, 1), 6)`.
+   2. `NumbersOf` offers every number above 0.
+4. Tasks:
+   1. Offer only changes whose result is 1 to 6 and differs by 1.
+   2. Whether 10 → 9 is allowed: owner question Q-83.
+5. Done when:
+   1. A test: 10 is not changed to 6; 6 +1 is not offered.
+6. Cards checked (2026-12-22, the code)
+   1. Magic Marker is the only user of `MarkNumber`.
+   2. The card is left out of games (19.96).
+
+### [ ] 19.286 Dry Baby and a prevent shield: no order choice
+
+1. Goal: the affected player picks the order of damage replacements (R-ABIL-33).
+2. Report (step 31.6, 2026-12-22)
+   1. Isaac has Dry Baby and The Poop's shield ("prevent the next 1").
+   2. He takes 3 damage: the shield takes 1, Dry Baby leaves 1; 1 taken.
+   3. Dry Baby first (to 1), then the shield: 0 taken.
+   4. No order question is asked.
+   5. Evidence: `.cache/ts-compare/probe31.7/drybaby-poop.json`.
+3. Cause (the code)
+   1. `combat.go` `resolveDamage`: `shield` first, then each `DamageMod`.
+   2. Both are replacements: "would take" (R-ABIL-29), "prevent" (R-ABIL-30).
+   3. 19.17 asks the order for ¢ replacements, not for damage.
+4. Tasks:
+   1. Ask the order when more than one damage replacement applies.
+   2. Check every shield and every `DamageMod` (5.24).
+5. Done when:
+   1. A test: Dry Baby first, then the shield: 0 taken.
+6. Cards checked (2026-12-22, the code)
+   1. `DamageMod`: Dry Baby, The Dead Cat (`b2`); Callus, Gnawed Leaf (`r`).
+   2. Shields: The Poop, Yum Heart, Soul Heart, Host Hat, Dagaz, The Duke Of Flies (`b2`).
+   3. Shields: Holy Chest (`fsp2`); The Jar, Black Heart (`r`).
+   4. One-instance shields: Guppy's Hairball, Guppy's Paw, V. The Hierophant (`b2`).
+
+### [ ] 19.287 Mom's Eye Shadow moves an attack the player must make
+
+1. Goal: Eye Shadow can't pick a monster the attacker can't attack (S-DCR #110).
+2. Report (step 31.6, 2026-12-22)
+   1. Isaac must attack Krampus; he declares the attack on Krampus.
+   2. Cain's Mom's Eye Shadow picks the Fly; the Fly is attacked and dies.
+   3. Evidence: `.cache/ts-compare/probe31.7/eyeshadow-krampus.json`.
+3. Cause (the code)
+   1. `guards.go` `attackChosen` blocks the redirect only for Monster Manual.
+   2. It does not check `owedTargets` (Q-76 fixed only the Manual).
+4. Tasks:
+   1. The redirect offers only monsters the attack may go to (R-ATK-03, R-ATK-22).
+   2. Check every attack duty (5.24).
+5. Done when:
+   1. A test: Eye Shadow can't move an owed Krampus attack.
+6. Duties checked (2026-12-22, the code)
+   1. `Turn.MustAttack` (`mustAttackThis`): Krampus (`fsp2`), The Harbingers (`r`).
+   2. `MustAttackOneOfCards`: Boss Rush!, Friendly Ball, Lust for Blood!.
+   3. Deck duties: Ambush!, Gaper, I Am Error!, Blind Rage; a redirect needs a monster, so none.
+   4. Monster Manual: fixed in Q-76.
+
+### [ ] 19.288 An extra loot play or attack gained before the action step is lost
+
+1. Goal: "this turn" gains made in the start phase last till the end of the turn.
+2. Report (step 31.6, 2026-12-22)
+   1. The Lost uses her ↷ in her loot step: 1 loot play in the action phase, not 2.
+   2. The same in her start phase: 1.
+   3. The same in the action phase: 2 (right).
+   4. XI. Strength on yourself in your loot step: 1 attack, not 2.
+   5. Card texts: "Play an additional loot card this turn"; "may attack an additional time this turn".
+   6. Evidence: `.cache/ts-compare/probe31.7/lost-*.json`, `strength-start.json`.
+3. Cause (the code)
+   1. `turn.go` `enterStep` `StepAction` sets `LootPlays, Attacks, Purchases = 1, 1, 1`.
+   2. `AddLootPlays`, `AddAttacks` and the duties add to those fields before it.
+   3. R-TURN-05 and R-TURN-07 give the action phase its one each; they don't remove gains.
+4. Tasks:
+   1. The action step adds its one, or gains before it wait for it.
+   2. Check every effect that adds to the turn's counts (5.24).
+5. Done when:
+   1. Tests: The Lost in her loot step has 2 loot plays; XI. Strength gives 2 attacks.
+6. Cards checked (2026-12-22, the code)
+   1. `AddLootPlays`: every character ↷ (`cardkit`), Bag-O-Trash, Succubus, Ceremonial Blade, The Capricious.
+   2. Attacks: XI. Strength, Shop Upgrade!, We Need To Go Deeper!, Key, Tick.
+   3. Duties (`ForceAttacks`, `ForceAttackOn`): Ambush!, Gaper, I Am Error!, Boss Rush!, Friendly Ball, Lust for Blood!, Challenge Room.
+   4. A duty set before the action step keeps `MustAttacks` but loses its attack.
+   5. No card adds to `Turn.Purchases`; the same line resets it.
+
+### [ ] 19.289 Knight's damage on a 1 is not combat damage
+
+1. Goal: Knight's roll-1 damage is combat damage, as the card says.
+2. Report (step 31.6, 2026-12-22)
+   1. Card text: "The attacking player also deals combat damage to this on attack rolls of 1."
+   2. Isaac with Brimstone rolls 1 on Knight; Knight takes 2.
+   3. Brimstone ("each time you deal combat damage to a monster") does not trigger.
+   4. Evidence: `.cache/ts-compare/probe31.7/knight-brimstone.json`.
+3. Cause (the code)
+   1. `cards/g2/knight.go` uses `DealDamageTo`; only `DealCombatDamageTo` marks combat.
+4. Tasks:
+   1. Knight deals combat damage, from the attacking player.
+   2. Check every card that deals combat damage by its text (5.24).
+5. Done when:
+   1. A test: Knight with Brimstone on a 1; Brimstone triggers.
+6. Cards checked (2026-12-22, the code)
+   1. Knight is the only card that deals "combat damage" by its own text.
+   2. Roundy, Mushroom and the g2/r helpers trigger on combat damage; they deal plain damage, as printed.
+   3. Cards that miss it now: Brimstone, Mom's Knife, Soy Milk, The Wiz, Abel, Book of Virtues.
+
+### [ ] 19.290 Boss Rush! never reshuffles the monster discard
+
+1. Goal: Boss Rush! goes on into the shuffled discard when the deck runs out (R-ZONE-05).
+2. Report (step 31.6, 2026-12-22)
+   1. Monster deck: Dip, Monstro; every other monster card in the discard.
+   2. Boss Rush! finds Monstro only and asks for one slot.
+   3. A physical deck is empty after the reveals; it refills, and a second boss comes.
+   4. Evidence: `.cache/ts-compare/probe31.7/bossrush/probe_test.go` (`TestBossRushReshuffle`).
+3. Cause (the code)
+   1. `cards/fsp2/common.go` `revealTwoBosses` sets each found boss at the deck bottom.
+   2. So the deck is never empty; it stops when the top is a found boss.
+4. Tasks:
+   1. Revealed bosses leave the deck; an empty deck refills (R-ZONE-05).
+   2. The stop rule when no second boss exists: owner question Q-81.
+   3. Check every "reveal till" and "top N" deck look (5.24).
+5. Done when:
+   1. A test: one boss in the deck, one in the discard: both are found.
+6. Places checked (2026-12-22, the code)
+   1. "Reveal till": Boss Rush! and Trick or Treat 3-4 (challenge; cards go to the bottom).
+   2. `DeckTop(n)` never refills: Black Candle (6), Hagalaz, `r` top-10 reveal, look-at-top cards.
+   3. Those read fewer cards than printed when the deck is short; check with the fix.
+
+### [ ] 19.291 Crystal Ball and Red Candle count a roll already on the stack
+
+1. Goal: the two cards count only rolls made after they were used.
+2. Report (step 31.6, 2026-12-22)
+   1. Isaac's roll of 4 waits on the stack; he uses Crystal Ball and names 4: he loots 3.
+   2. The same with Red Candle: the 4 deals 1 damage.
+   3. Card texts: "Before a dice is rolled, choose a number. If the next roll is …"; "each time that number is rolled".
+   4. A thrown roll is rolled before it goes on the stack (R-DICE-02).
+   5. Evidence: `.cache/ts-compare/probe31.7/crystal-on-stack.json`, `candle-on-stack.json`.
+3. Cause (the code)
+   1. `cards/b2/crystal_ball.go` triggers on any `EvRollResolved` while a number is set.
+   2. `cards/fsp2/red_candle.go` lingers on `EvRollResolved` too.
+   3. Neither checks that the roll was thrown after the activation.
+4. Tasks:
+   1. Count only rolls thrown after the ability resolved.
+   2. A window before each throw: owner question Q-85.
+   3. Check every "next roll" card (5.24).
+5. Done when:
+   1. Tests: a roll on the stack does not count; the next roll does.
+6. Cards checked (2026-12-22, the code)
+   1. "Before a dice is rolled": Crystal Ball (`b2`), Red Candle (`fsp2`) only.
+   2. Telepathy For Dummies: "your next roll" after a start-of-turn roll; fine.
+   3. Polycephalus, Parabite, Round Worm: next-attack-roll boosts read at resolution (R-ATK-19).
 
 ### [x] 19.292 Card data: X. Wheel of Fortune reads "3." and "4." for "3:" and "4:"
 
