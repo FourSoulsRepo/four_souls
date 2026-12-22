@@ -419,6 +419,9 @@ export interface StatSource {
   when?: Msg; // a condition, e.g. "first attack roll"
   // everyone: a game-wide effect, sent on the player who made it (18.36).
   everyone?: boolean;
+  // numbers: the printed numbers of the line as they read now, in its
+  // order (32.13): roll_to_one's [2, 3, 1]. Older servers send none.
+  numbers?: number[];
 }
 
 export interface SlotView {

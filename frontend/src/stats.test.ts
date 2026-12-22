@@ -285,6 +285,12 @@ describe('hidden effects (18.37)', () => {
       "For every player: Its card's effect lasts",
     ]);
   });
+  // Eternal D6's numbers as they read now (32.13): printed, its line
+  // reads as a server's before 32.13; Magic Marker's 3 made a 4 shows.
+  it('names Eternal D6\'s numbers as they read now', () => {
+    expect(effect({ ...d6, numbers: [2, 3, 1] })).toBe(effect(d6));
+    expect(effect({ ...d6, numbers: [2, 4, 1] })).toBe('For every player: A roll of 2 or 4 becomes 1');
+  });
   it('gives each an icon with no number (item 3.12); this turn\'s say so', () => {
     const icons = effectIcons([famine, haunted, sun, blank, black, penny, d6, compost, spider, lemon], name);
     expect(icons.map((i) => i.number)).toEqual(Array(10).fill(undefined));

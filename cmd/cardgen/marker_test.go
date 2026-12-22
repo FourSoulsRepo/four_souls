@@ -236,3 +236,26 @@ func writeMarkerFile(path string, gaps []markerGap, reasons map[markerKey]string
 	}
 	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
+
+// TestMarkerStatNumbersHaveLabels: Magic Marker names every stat number
+// a card lists by its stat (ADR 046 item 12), so none falls back to
+// ask.number.stat: a flag stat a card lists has its own label too
+// (Curse of Fatigue, Cursed Lil Haunt; 32.13).
+func TestMarkerStatNumbersHaveLabels(t *testing.T) {
+	fallback := engine.NewKey("ask.number.stat")
+	sets := cards.Sets()
+	for _, ch := range cards.Challenges() {
+		if s, ok := cards.ChallengeSet(ch); ok {
+			sets = append(sets, s)
+		}
+	}
+	for _, set := range sets {
+		for _, d := range set.Cards {
+			for _, n := range engine.CardNumbers(d) {
+				if n.Kind == engine.NumStat && n.Label().Key == fallback {
+					t.Errorf("%s: stat %v of %d has no ask.number.stat.<stat> label", d.Ref, n.Stat, n.Value)
+				}
+			}
+		}
+	}
+}

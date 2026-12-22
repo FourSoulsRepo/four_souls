@@ -83,6 +83,7 @@ Use option 1.
    1. A stat number is named by its stat: `ask.number.stat.<stat>`.
    2. So "+1 ATK" and "+1 HP" on one card read apart.
    3. `NumText` reads `ask.number.text`: "the number 2".
+   4. A flag stat a card lists has a label too (`listedStatKeys`, 32.13).
 13. Engine gaps (32.9).
    1. Every fixed static amount reads through markers, flag stats too.
    2. A flag stat's card lists its printed amount as `NumStat`.
@@ -100,6 +101,17 @@ Use option 1.
    2. Its line takes `{n}`; the card passes its `c.Num` value.
    3. The old line with the digit keeps its key, for match records.
    4. The new key replaces the digit with `n`.
+   5. Shared questions do the same: `cardkit.MayArgs`, `DamageAnotherThanEvent` (32.13).
+15. Unprinted blocks (32.13).
+   1. A block inside `Unprinted` or `EqualToRoll` reads no markers.
+   2. So a marked "1" of the text leaves "an additional time" at one.
+   3. Seen on XL Floor, Tick, Magic Skin and six more cards.
+   4. Engine blocks read with `Ctx.num`; it skips markers there.
+   5. Card code's `c.Num` still reads them: its number is printed.
+16. Effect lines on a player (32.13).
+   1. A line that prints numbers sends them: `StatSourceView.Numbers`.
+   2. Eternal D6's `roll_to_one` sends its 2, 3 and 1 as they read now.
+   3. The client shows `stats.effect.roll_to_one_n`; with none, the old line.
 
 ## Consequences
 

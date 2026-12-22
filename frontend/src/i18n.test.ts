@@ -119,13 +119,14 @@ describe('en.json keys', () => {
   });
 });
 
-// A card line names its printed number as it reads now (32.11). With
-// the printed number it reads as the line before it, which match
-// records from 0.7.0 and older still show.
+// A card line names its printed number as it reads now (32.11,
+// 32.13). With the printed number it reads as the line before it,
+// which match records from 0.7.0 and older still show.
 describe('card lines with a number', () => {
   it('read as before with the printed number', () => {
     setLanguage('en');
     const pairs: [string, string][] = [
+      [t('ask.deal_n_damage_to', { n: 1 }), t('ask.deal_1_damage_to')],
       [t('card.devil_deal.loot_n', { loot: 2, damage: 1 }), t('card.devil_deal.loot')],
       [t('card.devil_deal.search_n', { n: 2 }), t('card.devil_deal.search')],
       [t('card.gimpy.atk_n', { n: 2 }), t('card.gimpy.atk')],

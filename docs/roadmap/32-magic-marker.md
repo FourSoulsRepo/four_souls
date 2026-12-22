@@ -217,7 +217,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 3. Done when:
    1. `mise run test` and `lint` pass.
 
-### [ ] 32.13 Follow-ups from 32.9 to 32.11
+### [x] 32.13 Follow-ups from 32.9 to 32.11
 
 1. Goal: the gaps the three parallel agents reported are closed.
 2. Tasks:

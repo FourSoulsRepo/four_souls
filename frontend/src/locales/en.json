@@ -169,11 +169,15 @@
   },
   "ask.deal_1_damage_to": {
     "text": "Deal 1 damage to?",
-    "note": "Card question while a card resolves; several cards ask it."
+    "note": "Card question while a card resolves; several cards ask it. Match records from 0.7.0 and older show this line; newer games send ask.deal_n_damage_to."
   },
   "ask.deal_damage_to": {
     "text": "Deal damage to?",
     "note": "Card question while a card resolves."
+  },
+  "ask.deal_n_damage_to": {
+    "text": "Deal {n} damage to?",
+    "note": "Card question while a card resolves: \"deal 1 damage to another monster or player\" (Abel, The Wiz). n: the damage, as it reads now (Magic Marker may change it)."
   },
   "ask.deck.loot": {
     "text": "loot deck",
@@ -354,6 +358,13 @@
     "text": "{n} DC",
     "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
   },
+  "ask.number.stat.dice": {
+    "text": {
+      "one": "roll {n} die",
+      "other": "roll {n} dice"
+    },
+    "note": "Option of Magic Marker: the number in Cursed Lil Haunt's \"they instead roll 2 dice\". n: the number of dice."
+  },
   "ask.number.stat.hand_cap": {
     "text": "max hand size {n}",
     "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
@@ -390,6 +401,13 @@
       "other": "{n} purchases"
     },
     "note": "Option of Magic Marker: the number in a card's stat change, as \"+1 ATK\" prints it, without its sign. n: the number."
+  },
+  "ask.number.stat.recharge_limit": {
+    "text": {
+      "one": "recharge at most {n} item",
+      "other": "recharge at most {n} items"
+    },
+    "note": "Option of Magic Marker: the number in Curse of Fatigue's \"You can't recharge more than 1 item during your recharge step\". n: the number."
   },
   "ask.number.stat.roll": {
     "text": "{n} to rolls",
@@ -6439,7 +6457,11 @@
   },
   "stats.effect.roll_to_one": {
     "text": "A roll of 2 or 3 becomes 1",
-    "note": "Tooltip of an effect icon on a character, one line each (ADR 037). Eternal D6. Shown inside stats.for_everyone; 'this turn' is added after it."
+    "note": "Tooltip of an effect icon on a character, one line each (ADR 037). Eternal D6. Shown inside stats.for_everyone; 'this turn' is added after it. Shown when the server sends no numbers, as 0.7.0 and older do; with them, stats.effect.roll_to_one_n."
+  },
+  "stats.effect.roll_to_one_n": {
+    "text": "A roll of {from} or {also} becomes {to}",
+    "note": "Tooltip of an effect icon on a character, one line each (ADR 037). Eternal D6: \"if a player would roll a 2 or 3, it becomes a 1 instead\", its numbers as they read now (Magic Marker may change them). from, also: the rolls that change; to: what they become. Shown inside stats.for_everyone; 'this turn' is added after it."
   },
   "stats.effect.shield": {
     "text": "Prevents the next {n} damage",
