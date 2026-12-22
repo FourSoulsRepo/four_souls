@@ -148,6 +148,10 @@ Probes: `.cache/ts-compare/probe*/` (not in git).
 2. Q-80: Holy Mantle in response to a death (31.5 test vs 31.6 bug).
 3. Q-21 got a note: their engine makes only the first purchase free.
 4. Already open, seen again: Q-06 (mini-draft), Q-13, Q-15, Q-27, Q-28.
+5. Researched from our sources (2026-12-22; owner: "research … or keep them for the future").
+   1. Answered: Q-80, Q-82, Q-85, Q-87, Q-88, Q-92, Q-98.
+   2. New bugs: 19.297 (Q-80), 19.298 (Q-82), 19.299 (Q-88), 19.300 (Q-98).
+   3. Parked: Q-81, Q-83 (repeated number), Q-84, Q-86, Q-89 to Q-91, Q-93 to Q-97, Q-99.
 
 ### Missing tests
 

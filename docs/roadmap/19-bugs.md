@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291 | 60 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291, 19.297, 19.298, 19.299, 19.300 | 64 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
@@ -65,11 +65,11 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
 
-Totals by system (278 items):
+Totals by system (282 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 84 |
+| Engine    | A, B, T, U, W, AA | 88 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 61 |
 | Server    | H, N, AD, AE | 9 |
@@ -9483,3 +9483,90 @@ Totals by system (278 items):
 3. Cause: not found yet; perhaps the real font makes the longer `qps` lines overflow.
 4. Tasks:
    1. Run it with a trace and find the step that waits.
+
+### [ ] 19.297 A death ward used in response to a death saves nothing
+
+1. Goal: Holy Mantle and Holy Card stop a death already on the stack (Q-80).
+2. Report (step 31 research, 2026-12-22)
+   1. Q-80 answered from the sources.
+   2. S-OFF Death: a death is stopped if prevented "by the time it resolves".
+   3. S-OFF Prevent: "prevent death" removes that death from the stack.
+   4. S-YUG (Reddit, 2021-07-05): the Lost dies, then uses Holy Mantle to live.
+   5. Our engine: the ward waits for a second death this turn.
+   6. Evidence: `.cache/ts-compare/probe31.7/bossrush/mantle_test.go` (not in git).
+3. Cause (the code)
+   1. `stack.go` `push` checks `useDeathWard` only as a death goes on the stack.
+   2. A ward made later never sees the death already there.
+4. Tasks:
+   1. A ward also acts when a death on the stack resolves.
+   2. Check every "would die … prevent" card the same way (5.24).
+5. Done when:
+   1. A test: Holy Mantle used in response to a death: the player lives.
+6. Cards to check
+   1. Holy Mantle, Holy Card (`g2`): the ward.
+   2. Broken Ankh, Guppy's Collar (`b2`), 1-Up, Headless Horseman (`fsp2`).
+
+### [ ] 19.298 A second "additional attack on X" duty replaces the first
+
+1. Goal: each forced attack stays owed; the attacker picks the order (Q-82).
+2. Report (step 31 research, 2026-12-22)
+   1. Q-82 answered from the sources.
+   2. S-OFF Attacking: several forcing effects may be active at once.
+   3. Then the attacker picks which forced target to attack.
+   4. S-DCR row 119 (Yuggy, 2023-11): with several forced targets, the active player picks.
+   5. Our engine: Friendly Ball then Lust for Blood!: only the second is owed.
+3. Cause (the code)
+   1. `monsters.go` `ForceAttackOn` clears `Turn.MustAttackOneOfCards`.
+   2. Its comment: "A new duty replaces the old one."
+4. Tasks:
+   1. Keep a list of duties; each ends when its attack is made.
+   2. The attacker picks among owed targets (R-ATK-03).
+   3. Check every forced-attack card (5.24).
+5. Done when:
+   1. A test: two duties in one turn: both attacks owed, in either order.
+6. Cards to check
+   1. `ForceAttackOn`: Friendly Ball, Lust For Blood! (`r`), Boss Rush! (`fsp2`).
+   2. Other duties: Monster Manual, Krampus, The Harbingers, Blind Rage.
+
+### [ ] 19.299 Ultra Greed!: the killer gains the soul too
+
+1. Goal: the killer gains the rewards; the active player gains the soul (Q-88).
+2. Report (step 31 research, 2026-12-22)
+   1. Q-88 answered from the sources.
+   2. S-OFF Monster Death: rewards (step 3) and the soul (step 5) are separate.
+   3. Step 5: the active player gains the soul (R-DEATH-08).
+   4. S-DCR row 177 (Yuggy, 2026-04): "rewards, but not souls".
+   5. S-RED (2026-07-29) on this card: killer the 40¢, active player the soul.
+3. Cause (the code)
+   1. `combat.go` `receiver` gives a `RewardsToKiller` card's soul to the killer.
+   2. `soulStep` uses `receiver` for the soul.
+4. Tasks:
+   1. The soul goes to the active player; only rewards follow `RewardsToKiller`.
+   2. Check every "gains its rewards" card (5.24).
+5. Done when:
+   1. A test: another player's roll kills Ultra Greed!: they gain 40¢, the active player the soul.
+6. Cards to check
+   1. Ultra Greed! (`r`): the only `RewardsToKiller` card.
+   2. Sibling Rivalry (`r`): "also gains the rewards"; no soul.
+   3. The Revenant (`r`): "gains its reward"; no soul.
+
+### [ ] 19.300 Red Key is refused before the attack's target is chosen
+
+1. Goal: Red Key may answer an attack declaration (Q-98).
+2. Report (step 31 research, 2026-12-22)
+   1. Q-98 answered from the sources.
+   2. S-YUG (Reddit, 2023-03-27): a response to a declaration may rearrange the decks.
+   3. It "will therefore take place before the attack begins".
+   4. Card: "This can't be activated during an attack."
+   5. Our engine refuses it (`red_key/not-during-an-attack`).
+3. Cause (the code)
+   1. `cards/r/red_key.go` checks `g.Attack.On`.
+   2. `combat.go` `declareAttack` sets it before the declaration window.
+4. Tasks:
+   1. "During an attack" starts when the target is chosen.
+   2. Check every "during an attack" check (5.24).
+5. Done when:
+   1. A test: Red Key in the declaration window is allowed; after the target, refused.
+6. Places to check
+   1. Red Key (`r`): the only card with this text.
+   2. `g.Attack.On` reads in `cards/` (Curved Horn, `cardkit`, rooms): attack-time limits.
