@@ -168,7 +168,7 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
 3. Done when:
    1. No `todo` line names these cards; `mise run test` and `lint` pass.
 
-### [ ] 32.10 cardkit cleanup
+### [x] 32.10 cardkit cleanup
 
 1. Goal: one shared helper per number pattern; no set-local copies (CLAUDE.md 5.24).
 2. Tasks:
@@ -183,6 +183,9 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in
    6. Search every set for the same patterns; the report lists every card checked.
 3. Done when:
    1. The check, `mise run test` and `lint` pass; no `todo` line for the Tarot cards.
+4. Notes:
+   1. A marked "Put 2 on top" asks twice; the first card picked ends on top.
+   2. Picks one at a time: `cardkit.PickQuestions`, `LeftAfter`, `Picked`.
 
 ### [ ] 32.11 Prompts that print a number
 

@@ -9,6 +9,3 @@
 # Any other reason is lasting: the digit is no number of effect text.
 # Each line must still be needed: a line that matches nothing fails.
 # Rewrite the todo lines: MARKER_TODO=1 go test ./cmd/cardgen -run TestMarkerNumbersMatchCardDB
-iv_the_emperor 1 todo
-ix_the_hermit 1 todo
-xviii_the_moon 1 todo
