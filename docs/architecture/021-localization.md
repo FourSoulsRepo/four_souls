@@ -192,6 +192,13 @@ Use options 5, 7, 11, 12 and 14.
    11. `$FOUR_SOULS_IMAGES` points the app at it: `<lang>/<set>/<file>`.
    12. Order: own image, built-in image, then English (item 13.5).
    13. Go also sends each face's artists; the zoom credits them in every language (20.24).
+   14. Go sends effects and footnotes per language: `texts` (29.2).
+       1. Only a language with effects or footnotes; English too.
+       2. `effects` and `footnotes` stay English, as before.
+   15. The client shows the chosen language's text (`inLanguage`).
+       1. The whole text falls back to English, never single lines.
+       2. A footnote with empty text shows its title alone.
+   16. Records keep English text; no record field changes.
 14. Screenshots for translators
     1. `LOCALE=xx mise run screenshots`: one PNG per screen, in that language.
     2. The translator checks the lines on them by eye.

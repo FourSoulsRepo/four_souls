@@ -21,6 +21,9 @@
    2. The zoom credits the card's translators under it.
 8. Cards show their images in that language (16.6).
    1. Only where the private images have that language's file.
+9. Cards show their text in that language (29.2).
+   1. Text cards, the zoom and its keywords, the website's card picker.
+   2. A keyword the card prints alone shows without its text.
 
 ## Alternative scenarios and errors
 
@@ -44,6 +47,9 @@
   * No interface file is needed; the texts stay English.
   * Cards show their names in it; others stay English.
   * It joins the list once the card data has loaded.
+* **9a. A card with no text in the language:** its whole English text shows.
+  * Never English and translated lines mixed on one card.
+  * Records keep the English text they were saved with.
 
 ## Postconditions
 

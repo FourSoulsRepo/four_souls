@@ -112,7 +112,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. `TestTranslatedText`, `TestTextProblems` in `translation_test.go`.
    6. **Owner** still checks the texts.
 
-### [ ] 29.2 Russian card text in the client
+### [x] 29.2 Russian card text in the client
 
 1. Goal: a player with Russian selected sees the Russian text.
 2. Tasks:
@@ -128,6 +128,18 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 3. Done when:
    1. A text-only build shows Isaac's Russian text with Russian selected.
    2. Vitest and e2e cover it; `make frontend e2e site`.
+4. Result:
+   1. `cardinfo.CardInfo.texts`: effects and footnotes per language.
+      1. Only a language with effects or footnotes; English too.
+      2. `effects` and `footnotes` stay English; lists never nil.
+   2. `inLanguage` sets `effects` and `footnotes` from `texts`.
+      1. Whole fallback to English; a record's card keeps its lines.
+   3. The zoom shows a footnote with empty text as its title alone.
+   4. Drawn text: `BlankFace` in `Card.tsx`, `CardZoom`, `CardPicker`.
+      1. All read store or picker cards that went through `inLanguage`.
+   5. Fake bridge: `texts` from `b2.json`; `?textcards` drops test images.
+   6. Tests: `internal/cardinfo`, `cards.test.ts`, `cards.spec.ts`, `site.spec.ts`.
+   7. Docs: ADR 021 13.14–13.16, UC-32 item 9 and 9a, wiki pages.
 
 ### [x] 29.3 Eternal items, soul treasures, bonus souls
 

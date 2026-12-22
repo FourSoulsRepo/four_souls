@@ -314,6 +314,20 @@ test('three characters make a payload the engine accepts; a removed starting ite
   await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'eve', items: ['the_curse'], eternal: ['the_curse'] });
 });
 
+// Russian card text on the site (29.2): a text card in the picker shows
+// Isaac's Russian line, b2.json's isaac text.ru effects (29.1). With
+// card images built in, the picker shows thumbnails, not text.
+test('with Russian in the link, a text card in the picker shows its Russian text', async ({ page }) => {
+  const ru = (key: string, values?: Record<string, string | number>) => trIn('ru', key, values);
+  await page.goto(`${site}#/ru/build/players`);
+  await page.getByRole('radio', { name: ru('site.build.players.option', { n: 2 }) }).check();
+  await page.getByRole('button', { name: ru('site.build.next') }).click();
+  const isaac = page.getByRole('region', { name: ru('site.build.characters.picker', { n: 1 }) }).getByRole('button', { name: 'Исаак', exact: true });
+  await expect(isaac).toBeVisible();
+  test.skip((await page.locator('.site-footer .images').textContent()) === ru('site.footer.images'), 'the site has card images: no text cards');
+  await expect(isaac.locator('.text-card')).toContainText('Разыграй дополнительную карту добычи в этом ходу.');
+});
+
 test('the characters step fits a phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

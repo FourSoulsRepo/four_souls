@@ -171,7 +171,8 @@ export function CardZoom() {
                 {footnotes.map((f) => (
                   <p key={f.title} className="card-zoom-tip">
                     <b>{keyword(f.title)}</b>
-                    <CardText text={f.text} />
+                    {/* A Russian card prints the keyword only (29.2). */}
+                    {f.text !== '' && <CardText text={f.text} />}
                   </p>
                 ))}
               </aside>

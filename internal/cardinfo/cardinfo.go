@@ -23,11 +23,16 @@ type CardInfo struct {
 	Names       map[string]string   `json:"names"`
 	Translators map[string][]string `json:"translators"`
 	// Artists are the names credited for this face's art (CD-14, 20.24).
-	Artists   []string          `json:"artists"`
+	Artists []string `json:"artists"`
+	// Effects and Footnotes are English; the client shows Texts in its
+	// language (29.2).
 	Effects   []string          `json:"effects"`
 	Footnotes []carddb.Footnote `json:"footnotes"`
-	Stats     []carddb.Stat     `json:"stats"`
-	Rewards   []carddb.Reward   `json:"rewards"`
+	// Texts holds the effects and footnotes per language, English too;
+	// only a language with effects or footnotes, not a name alone (29.2).
+	Texts   map[string]Text `json:"texts"`
+	Stats   []carddb.Stat   `json:"stats"`
+	Rewards []carddb.Reward `json:"rewards"`
 	// Image is the English image URL; "" when the file is missing, and
 	// the card shows as a blank card with text (A-11).
 	Image string `json:"image"`
@@ -38,6 +43,13 @@ type CardInfo struct {
 	// face, the ref of its front (ADR 023).
 	Back  string `json:"back,omitempty"`
 	Front string `json:"front,omitempty"`
+}
+
+// Text is a card's printed text in one language (29.2). Its lists are
+// never nil.
+type Text struct {
+	Effects   []string          `json:"effects"`
+	Footnotes []carddb.Footnote `json:"footnotes"`
 }
 
 // List loads the card data in fsys and returns every card and back
@@ -77,11 +89,20 @@ func build(fsys fs.FS, langs []carddb.Lang, c carddb.Card) CardInfo {
 		Stats:     append([]carddb.Stat{}, c.Stats...),
 		Rewards:   append([]carddb.Reward{}, c.Rewards...),
 		Names:     map[string]string{}, Translators: map[string][]string{}, Images: map[string]string{},
+		Texts:   map[string]Text{},
 		Artists: c.ArtistNames(),
 	}
 	for lang, t := range c.Text {
 		if t.Name != "" {
 			info.Names[string(lang)] = t.Name
+		}
+		// Notes are not shown, so a language with only notes keeps the
+		// English text whole (29.2).
+		if len(t.Effects) > 0 || len(t.Footnotes) > 0 {
+			info.Texts[string(lang)] = Text{
+				Effects:   append([]string{}, t.Effects...),
+				Footnotes: append([]carddb.Footnote{}, t.Footnotes...),
+			}
 		}
 	}
 	for lang, names := range c.Translators {

@@ -96,6 +96,24 @@ test('with Russian picked, cards show their Russian names', async ({ page }) => 
   await expect(table.getByRole('img', { name: 'Soul of Greed' })).toBeVisible();
 });
 
+// Russian card text (29.2): with ?textcards every card is a text card,
+// as in a public clone, so the zoom shows Isaac's text. The lines are
+// b2.json's isaac text.ru and text.en effects (29.1); the icon is drawn.
+test('with Russian picked, a text card shows its Russian text', async ({ page }) => {
+  await page.goto('/?fake&nosplash');
+  await page.getByRole('button', { name: tr('menu.settings') }).click();
+  await page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'English' }) }).selectOption('ru');
+  await page.locator('form button[type=submit]').click();
+  await page.goto(`${gallery}&textcards`);
+  const isaac = page.getByLabel('Table size').getByRole('img', { name: 'Исаак' });
+  await expect(isaac).toHaveClass(/blank/);
+  await isaac.hover();
+  const zoom = page.getByTestId('card-zoom');
+  await expect(zoom).toContainText('Разыграй дополнительную карту добычи в этом ходу.');
+  await expect(zoom).not.toContainText('Play an additional loot card this turn.');
+  await shot(page, 'card-zoom-text-ru');
+});
+
 // Card images per language (16.6): the fake Isaac has a Russian test
 // image; with Russian picked it shows that one, with English the other.
 // Each language is picked first: pages start in the tests' LOCALE.

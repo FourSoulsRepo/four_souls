@@ -9,8 +9,11 @@ export interface CardInfo {
   names?: Record<string, string>; // by language, English too (LO-02)
   translators?: Record<string, string[]>; // credited by language (CD-06)
   artists?: string[]; // this face's art, credited in every language (CD-14)
+  // effects and footnotes are in the chosen language; the store sets
+  // them (inLanguage) from texts, English too (29.2).
   effects: string[];
-  footnotes: { title: string; text: string }[];
+  footnotes: Footnote[];
+  texts?: Record<string, CardText>;
   stats: { name: string; value: string }[];
   rewards: { count: string; kind: string }[];
   image: string; // URL in the chosen language; the store sets it (inLanguage)
@@ -24,6 +27,19 @@ export interface CardInfo {
   // record: the text comes from the watched record's header, for a card
   // the app has no data for (RP-10, 10.3).
   record?: boolean;
+}
+
+// Footnote is a keyword box: its title, and its text, "" when the card
+// prints the keyword only (Russian cards, 29.2).
+export interface Footnote {
+  title: string;
+  text: string;
+}
+
+// CardText is a card's printed text in one language (29.2).
+export interface CardText {
+  effects: string[];
+  footnotes: Footnote[];
 }
 
 // Kind is the deck family a card belongs to; it sets the blank card's
@@ -101,14 +117,22 @@ export function iconText(icon: string): string {
   }
 }
 
-// inLanguage gives the card named and pictured in lang, English if it
-// has no name or image there (LO-06, 16.6).
+// inLanguage gives the card named, pictured and worded in lang, English
+// if it has no name, image or text there (LO-06, 16.6, 29.2). The text
+// falls back whole, never line by line; a card with no texts (a
+// record's) keeps its own.
 export function inLanguage<C extends CardInfo>(card: C, lang: string): C {
   const names = new Map(Object.entries(card.names ?? {}));
   const name = names.get(lang) ?? names.get('en') ?? card.name;
   const images = new Map(Object.entries(card.images ?? {}));
   const image = images.get(lang) ?? images.get('en') ?? card.image;
-  return name === card.name && image === card.image ? card : { ...card, name, image };
+  const texts = new Map(Object.entries(card.texts ?? {}));
+  const text = texts.get(lang) ?? texts.get('en') ?? card;
+  const { effects, footnotes } = text;
+  if (name === card.name && image === card.image && effects === card.effects && footnotes === card.footnotes) {
+    return card;
+  }
+  return { ...card, name, image, effects, footnotes };
 }
 
 // translatorsOf credits who translated the card into lang (CD-06): none
