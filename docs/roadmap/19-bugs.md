@@ -9202,7 +9202,7 @@ Totals by system (269 items):
    6. Docs: 23-bots 23.8 task 11, wiki `Server.md`.
    7. Commit `c44ea70b`.
 
-### [ ] 19.292 Card data: X. Wheel of Fortune reads "3." and "4." for "3:" and "4:"
+### [x] 19.292 Card data: X. Wheel of Fortune reads "3." and "4." for "3:" and "4:"
 
 1. Goal: its roll results read as the printed card.
 2. Report (owner, 2026-12-22)
@@ -9217,3 +9217,10 @@ Totals by system (269 items):
    1. Override in `pkg/card_db/overrides/b2.json`; same line in `data/b2.json`.
    2. The engine card's comment, written from the data.
    3. Check every roll line of every card, all sets (5.24): "N." where "N:" is meant.
+5. Done (2026-12-22)
+   1. Override and `data/b2.json`: "3: Loot 3.", "4: Lose 4¢."; the engine comment too.
+   2. Search: every effect line, every set and language, with "N." at a line start.
+   3. Two hits: Wheel of Fortune and Social Goals (`r`).
+   4. Social Goals prints "1." to "5." (`images/en/r/social_goals.webp`); its data is right.
+   5. Test: `words.test.ts`, "3: Loot 3." shows "3: Возьми 3 добычи." (29.11 follow-up commit).
+   6. Display text only: no engine, record or protocol change.
