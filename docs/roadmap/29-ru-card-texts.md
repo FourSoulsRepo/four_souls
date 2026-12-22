@@ -53,7 +53,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 6. Edit `pkg/card_db/data/b2.json` by hand; keep its key order and indent.
 7. A word that cannot be read: ask the **Owner**; never guess.
 8. Keyword boxes: the card prints only the keyword, e.g. "-Вечный-".
-   1. The footnote's `title` is that word; its `text` stays `""`.
+   1. The footnote's `title` is that word; its `text` is the keyword's one Russian text (29.13).
 9. A note the Russian card does not print stays out.
 10. A `\n` stays where the English line has one, e.g. after a cost's colon.
 11. `TestTranslatedText` in `pkg/card_db` checks every translated text.
@@ -290,7 +290,7 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
 3. Done when:
    1. It writes the same drafts as the session's script.
 
-### [ ] 29.13 Typos, "е" and keyword texts
+### [x] 29.13 Typos, "е" and keyword texts
 
 1. Goal: the owner's answers 2, 3 and 5 hold in the card data.
 2. Tasks:
@@ -300,3 +300,14 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    4. A test: no "ё" in Russian card data; a keyword's text the same on every card.
 3. Done when:
    1. `TestTranslatedText` and the new checks pass.
+4. Result (2026-12-22)
+   1. Typos fixed: Placebo "способность", Little Horn "еще", Guppy's Head "благословение".
+   2. Odd agreement stays (Guppy's Paw, Soul Heart, Dagaz): **Owner**, fix too?
+   3. "ё" to "е": 12 `b2` and 4 `fsp2` cards, names too ("Темный", "Черная руна").
+   4. Keyword texts, in the cards' own words:
+      1. -Вечный-: "Это не может быть уничтожено или положено в сброс."
+      2. -Брелок-: "Когда эта добыча разрешается, она становится предметом под твоим контролем."
+      3. -Гаппи-: "Первый игрок, контролирующий 2 или более предметов Гаппи, получает Душу Гаппи."
+      4. -Проклятие-: as printed on the curses (29.9).
+   5. `TestTranslatedWords`: no "ё"; one text per keyword per language.
+   6. `TestTranslatedText`: a footnote's text may no longer be empty.
