@@ -4,7 +4,7 @@ Goal: Magic Marker reaches every number in effect text; then it is unbanned.
 
 Ideas: CD-13; decision: ADR 046; rule: R-ABIL-39; questions: Q-14, Q-83.
 
-Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
+Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; then 32.9 to 32.11 in parallel; 32.12; 32.7 last.
 
 ## Owner request (2026-12-22)
 
@@ -122,6 +122,8 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
    4. R-ABIL-39: every printed number (ADR 046).
    5. `BOT_VALUES=-missing mise run bot-values` if the card has no value.
    6. Roadmap Future item 14 and CD-13: done in step 32.
+   7. `open-questions.md` "Rulings to revisit": the Q-14 row (ADR 046).
+   8. Q-101 to Q-103 stay parked: no rule card, bonus soul or own number.
 3. Done when:
    1. `mise run test`, `lint`, `frontend` and `e2e` pass.
    2. A test: a game may deal Magic Marker.
@@ -132,3 +134,82 @@ Order: 32.1, 32.2; then 32.3 to 32.6 and 32.8 in parallel; 32.7 last.
    1. Its cards: `cards/challenge/`; its file: `testdata/marker/challenge.txt`.
    2. Found by 32.2: the check covers each challenge's set too.
    3. Runs in parallel with 32.3 to 32.6; 32.7 waits for it.
+
+## Owner decisions (2026-12-22, after 32.3 to 32.8)
+
+1. Everything below is done before the unban (32.7).
+2. Rule cards are no target for now (Q-101, parked).
+3. Bonus souls are no target for now (Q-102, parked).
+4. Magic Marker's own "by 1", "1" and "6" stay fixed (Q-103, parked).
+   1. They become lasting exceptions in `r.txt`, with "Q-103".
+
+## Ownership in 32.9 to 32.11
+
+1. They run in parallel worktrees; each owns its files only.
+2. 32.9: the engine package (not `cards/`), and its cards in its tasks.
+3. 32.10: `cards/cardkit/` and set code, except the cards 32.9 and 32.11 own.
+4. 32.11: `frontend/src/locales/`, and the cards named in its tasks.
+5. A change in a file another owns: leave a note in the report instead.
+
+### [ ] 32.9 Engine gaps
+
+1. Goal: the `todo` lines that need the engine are gone.
+2. Tasks:
+   1. Curse of Fatigue (g2): "at most 1 item" reads through markers (`turn.go`).
+   2. Cursed Lil Haunt (r): "roll 2 dice" reads through markers.
+   3. Eternal D6 (r): "a 2 or 3 becomes a 1" reads through markers (R-DICE-12).
+   4. Contract from Below (b2), Ibs (r): a cost count that reads through markers.
+      1. "Destroy 2 items you control"; "Discard 2 loot cards".
+   5. A cost written in words: "Remove a counter" lists no 1.
+      1. E.g. The Poop, Hemoptysis; every card with `RemoveCounters(1)` in words.
+   6. Magic Marker's "1" and "6": lasting exceptions with "Q-103".
+   7. Rerun the `MARKER_TODO=1` rewrite; then the check.
+   8. Tests per card, values from the card text.
+3. Done when:
+   1. No `todo` line names these cards; `mise run test` and `lint` pass.
+
+### [ ] 32.10 cardkit cleanup
+
+1. Goal: one shared helper per number pattern; no set-local copies (CLAUDE.md 5.24).
+2. Tasks:
+   1. One `cardkit` "discard n loot cards"; b2 `discardLoot` and fsp2 `discard` use it.
+   2. `cardkit.DiscardOne` lists its number when printed.
+   3. `cardkit.May` and `cardkit.ForRoller` list the numbers inside them.
+      1. Then drop r's `listing(...)` wrappers and b2's `Numbered` workarounds.
+   4. One helper for an unprinted static ("an additional …").
+      1. b2 `additional`, g2 More Options and r use it.
+   5. `OneOnTop`'s "Put 1 on top" reads through markers.
+      1. b2 IV. The Emperor, IX. The Hermit, XVIII. The Moon.
+   6. Search every set for the same patterns; the report lists every card checked.
+3. Done when:
+   1. The check, `mise run test` and `lint` pass; no `todo` line for the Tarot cards.
+
+### [ ] 32.11 Prompts that print a number
+
+1. Goal: a prompt shows the number as it is now, marked or not.
+2. Tasks:
+   1. A locale line with a fixed digit gets a `{n}` argument.
+   2. The card passes its `c.Num` value.
+   3. Found so far (32.3 to 32.6):
+      1. `card.sacred_heart.change_the_1_to_a`, `card.greedling.who_loses_7`.
+      2. `card.moms_box.loot_1_then_discard_a`, `card.moms_razor.deal_1_damage_to_them`.
+      3. `card.sleight_of_hand.look_at_the_top_5`, `card.hand_me_downs.loot_1_if_you_do`.
+      4. `card.holy_greedling.gain_3`, `card.planetarium.gain_1_treasure`.
+      5. `card.red_ghost.which_player_takes_1_damage`, `card.lodestone.which_monster_gains_1_dc`.
+      6. `card.spelunker_hat.look_at_the_top_3`; Gimpy's and P.H.D.'s options.
+   4. Search every `card.*` key with a digit for the same; fix them all.
+   5. Every locale that has the line; ru lines Russian only.
+3. Done when:
+   1. `mise run test`, `lint`, `frontend` pass; the report lists every key checked.
+
+### [ ] 32.12 Cross-set tests with the real card
+
+1. Goal: Magic Marker played for real on the cards 32.3 to 32.6 tested by hand.
+2. Tasks:
+   1. Situations in `cards/testdata/situations/interactions/`, values from card text.
+   2. b2: Carrion Queen's 5; Curse of Amnesia's 2; Belly Button and Champion Belt options.
+   3. g2: Imp's 3; 9 Volt's 2; Pills! on the stack; Mom's Knife; Wooden Nickel offered nothing.
+   4. fsp2: Bony's +2 ATK; Ansuz being played; Cursed Eye's 6; Gimpy; Telepathy for Dummies.
+   5. One for each engine gap of 32.9.
+3. Done when:
+   1. `mise run test` and `lint` pass.
