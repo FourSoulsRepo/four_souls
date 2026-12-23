@@ -42,7 +42,7 @@ This step never closes; new reports are appended.
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
-| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296 | 41 |
+| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129, 19.309                                  | 3     |
@@ -10087,3 +10087,18 @@ Totals by system (285 items):
    2. Q-87 (The Revenant) settled the same words from it: the active player.
    3. Owner (2026-12-23): follow the official rule; answer 6 is withdrawn.
    4. The engine is unchanged; a branch with the change was dropped.
+
+### [ ] 19.310 e2e: Famine's skip test stays on the Games list after a load (webkit)
+
+1. Goal: find why one page never reached the loaded game's table.
+2. Report (agent, 2026-12-23)
+   1. Full `mise run e2e` on `step-34-engine-review` (b1314302): 1 failed, 785 passed.
+   2. `hidden-effects.spec.ts:74`, webkit only: timeout waiting for Ready in `saveEditContinue`.
+   3. The page snapshot shows the Games list; the loaded table is 2/2 and its Join is off.
+   4. Rerun of the test, 4 times per browser: 8 passed.
+   5. The server log has no load error, no panic, no pacing line.
+3. Evidence: `.cache`-free copy kept outside the repo (scratchpad `e2e-evidence2`).
+4. Cause: not found yet; under the full suite's load only.
+5. Tasks:
+   1. Find what the page did between the save and the load; which seat it held.
+   2. Wait for the exact state in `saveEditContinue`, not a sign of it (5.16.10).
