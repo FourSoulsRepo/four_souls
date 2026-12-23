@@ -6,8 +6,27 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-23
+
 - Magic Marker is back in games: it may change any number printed in a card's effect text ("+1 ATK", "loot 2", a roll result…) by 1 till end of turn, never below 1 or above 6. Prompts show a changed number as it reads now.
 - A controls tutorial for players who know the table game: **Play → Learn to play**, also offered on the first start. A guided turn as Isaac against Judas shows where the app does what you do by hand.
+- Russian: every Base Game V2 card, the challenge cards and every remaining interface line are in Russian; the interface uses the cards' own terms.
+- Rules fixes:
+  - Mega Satan! revealed at setup takes a new monster slot; Ultra Greed!'s soul goes only to the active player.
+  - Boss Rush! refills the monster deck from its discard when it runs out.
+  - Damage with several replacements (Dry Baby and a prevent shield): the player picks the order.
+  - A death ward used in response stops the death on the stack.
+  - Several "additional attack" duties stay owed together; Mom's Eye Shadow can't move an attack you must make.
+  - An extra loot play or attack gained before the action step lasts the turn.
+  - Knight's damage on a 1 is combat damage; Red Key may answer an attack as it is declared.
+  - Crystal Ball and Red Candle count only rolls made after they were used.
+  - A timed copy ends back to the copy it covered; X. Wheel of Fortune reads its "3:" and "4:" as printed.
+- Fixes on the table:
+  - Friendly Sack shows its 3 cards once, in its choice.
+  - The Magician's number dice look like the roller's dice; Krampus's forgo question says what each answer does.
+  - A gained present no longer shows again once its item leaves play; a monster's rewards on the history strip show the monster.
+  - Book of Belial's English text has its ↷ icon.
+- Rules engine 0.5.15. Games saved by an older version can't be continued.
 
 ## 0.7.0 - 2026-12-16
 
