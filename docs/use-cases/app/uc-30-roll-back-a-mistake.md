@@ -49,6 +49,9 @@
   * E.g. a trigger order, or Bum Friend's pick of the card to put back.
   * For the viewer's own move: "Undo: your choice".
   * It never borrows the next move's name.
+* **3m. 2,000 steps back (35.12, owner answer 11):** Undo reaches no further.
+  * Older steps are dropped; Undo greys as "Nothing to undo yet".
+  * The server refuses a rollback to one of them.
 
 ## Postconditions
 

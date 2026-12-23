@@ -254,7 +254,10 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel}
 	hub := NewHub()
-	hub.records, hub.cards, hub.seed, hub.saves = cfg.Records, cardTexts(), cfg.Seed, cfg.Saves
+	hub.records, hub.seed, hub.saves = cfg.Records, cfg.Seed, cfg.Saves
+	if cfg.Records != "" { // only records carry card text; the tutorial server has none
+		hub.cards = cardTexts()
+	}
 	hub.hostOnly, hub.presence, hub.testSeeds, hub.tutorials = cfg.HostOnly, cfg.Presence, cfg.TestSeeds, cfg.Tutorials
 	hub.bots, _ = botLevels(cfg.Bots)
 	hub.botThink, _ = botThink(cfg.BotThink)
@@ -456,10 +459,15 @@ func lanAddresses(ifaces []net.Interface, addrs func(*net.Interface) ([]net.Addr
 	return out
 }
 
-// cardTexts reads the card data for records; without it records carry
-// no card text (RP-10).
-func cardTexts() []record.Card {
-	db, err := carddb.Load(assets.CardsFS())
+// cardTexts is the card data for records, read once per process: the
+// app's hosted and tutorial servers, and every later Start, share it
+// (GR-46). Without it records carry no card text (RP-10). Records only
+// read it.
+var cardTexts = sync.OnceValue(loadCardTexts)
+
+// loadCardTexts reads the card data for cardTexts.
+func loadCardTexts() []record.Card {
+	db, err := carddb.Load(assets.CardDataFS())
 	if err != nil {
 		return nil
 	}

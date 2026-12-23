@@ -281,7 +281,8 @@ func TestRestartRebuildsCheckpoints(t *testing.T) {
 // TestRollbackMemory measures what the rollback keeps per room at 2,000
 // and 4,000 steps (EV-68): the heap freed when it goes. Before 34.18 it
 // was the base and every live step: on the M4 about 400 / 700 KB in
-// either mode. The checks below are on sizes; the heap is logged.
+// either mode. Since 35.12 Godmode keeps about godDepth steps (GR-49).
+// The checks below are on sizes; the heap is logged.
 func TestRollbackMemory(t *testing.T) {
 	if testing.Short() {
 		t.Skip("plays long games")
@@ -311,7 +312,9 @@ func TestRollbackMemory(t *testing.T) {
 					t.Errorf("Soft keeps %d live steps and %d checkpoints", live, checks)
 				}
 			default:
-				if live != n || checks < n/checkpointEvery-1 {
+				// Godmode reaches godDepth steps back, and drops older
+				// ones at a checkpoint (owner answer 11, GR-49).
+				if live < min(n, godDepth) || live > godDepth+checkpointEvery || checks < min(n, godDepth)/checkpointEvery-1 {
 					t.Errorf("Godmode keeps %d live steps and %d checkpoints", live, checks)
 				}
 				if packed > checks*16*1024 {

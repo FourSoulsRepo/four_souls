@@ -107,3 +107,27 @@ func TestCardsFSOwnImages(t *testing.T) {
 		t.Error("an image from a missing folder")
 	}
 }
+
+// TestCardDataFSNoImages: the server's card data has no own-images
+// overlay, so it opens no os.Root that would never close (GR-46). The
+// data loads all the same.
+func TestCardDataFSNoImages(t *testing.T) {
+	if !Embedded {
+		t.Setenv(EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
+	}
+	own := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(own, "de", "b2"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(own, "de", "b2", "the_d6.webp"), []byte("own de"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(EnvImagesDir, own)
+	fsys := CardDataFS()
+	if _, err := fs.ReadFile(fsys, "images/de/b2/the_d6.webp"); err == nil {
+		t.Error("CardDataFS lays the own images over the data")
+	}
+	if _, err := carddb.Load(fsys); err != nil {
+		t.Errorf("card data: %v", err)
+	}
+}

@@ -88,7 +88,7 @@ type Room struct {
 	recInfo recordInfo
 	steps   int // applied steps, for the record of a saved game
 	saves   string
-	loaded  *saveFile // the save this room continues, if any
+	loaded  *saveFile // the save this room continues, until it starts (GR-47)
 	stopped bool      // saved: the room ends, its players go back to the lobby
 	// handedBack: backToLobby ran. A save or an end hands the players
 	// back before they hear of it, so their next message reaches the
@@ -119,7 +119,7 @@ type Room struct {
 	n         int          // the game's number on the server
 	host      string       // the nickname that opened the table
 	born      time.Time    // when the game left the lobby
-	kept      *restartFile // the restart file this room continues, if any
+	kept      *restartFile // the restart file this room continues, until it starts (GR-47)
 	setupWait bool         // kept bans and picks start over once all are back
 	notice    string       // told to each returning player once (N-20)
 	noticed   []bool       // by seat
@@ -143,6 +143,12 @@ type Room struct {
 	rolled   *protocol.Rollback // the rollback the next broadcast tells
 	// cut is the step where a server restart cut the history (item 10.6).
 	cut int
+	// godFrom is Godmode's first target once a game passed godDepth
+	// live steps; it only moves forward (GR-49). 0: the base's next.
+	godFrom int
+	// overFreed: the game is over and freeOver let go of its history;
+	// updates still name the rollback mode (GR-48).
+	overFreed bool
 
 	// checks are the checkpoints after the base, oldest first; sinceCheck
 	// counts the live steps since the latest (EV-47).
@@ -476,9 +482,7 @@ func (r *Room) attach(c *Client, token, dice string) {
 	r.seats[i].client, r.seats[i].dice = c, dice
 	c.seat = i
 	r.clients = append(r.clients, c)
-	if r.kept != nil {
-		r.tellEngine(c)
-	}
+	r.tellEngine(c) // only a game kept over a restart has a notice
 	if r.setupWait && r.everyoneBack() {
 		r.setupWait = false
 		r.beginSetup()
@@ -630,7 +634,7 @@ func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 			u.Pause.Grace = r.grace.UnixMilli()
 		}
 	}
-	if r.base != nil {
+	if r.base != nil || r.overFreed {
 		u.RollbackMode, u.RollbackFrom, u.Rollback, u.RollbackCut = r.opts.Rollback, r.rollbackFrom(), r.rolled, r.cut
 		if !r.game.Over {
 			u.RollbackLast = r.lastTarget()

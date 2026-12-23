@@ -73,8 +73,8 @@ ENV FOUR_SOULS_PORT=4774 \
 # garbage) and the files the kernel caches for the container.
 # GOGC=200 runs the GC about half as often as the default 100; bots make
 # the most garbage. The heap may grow to three times its live part, so
-# GOGC decides up to about 250 MB live (some 60 rooms with rollback at
-# about 3.8 MB each); above that, GOMEMLIMIT does. A higher GOGC hands
+# GOGC decides up to about 250 MB live (some 450 rooms with rollback at
+# up to 0.55 MB each, 35.12); above that, GOMEMLIMIT does. A higher GOGC hands
 # that point to the limit sooner and gained little (7% at 400, 18.16).
 # The CPU needs nothing: Go reads the container's --cpus by itself.
 ENV GOMEMLIMIT=768MiB \

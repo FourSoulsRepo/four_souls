@@ -46,6 +46,13 @@ func withImages(fsys fs.FS, dir string) fs.FS {
 	return carddb.WithImages(fsys, root.FS())
 }
 
+// CardDataFS returns the card data alone, as CardsFS finds it, without
+// the FOUR_SOULS_IMAGES overlay: the server reads only data/*.json, so
+// it opens no os.Root that would stay open (GR-46).
+func CardDataFS() fs.FS {
+	return cardsFS()
+}
+
 func cardsFS() fs.FS {
 	if fsys, ok := carddb.Embedded(); ok {
 		return fsys

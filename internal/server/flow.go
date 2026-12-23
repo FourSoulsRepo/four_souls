@@ -44,6 +44,8 @@ func (r *Room) after(events []engine.Event, applied bool) {
 		r.closeRecord(true)
 		// A finished game is never brought back (GR-27).
 		r.dropCrashKeep()
+		// After the final update: nothing can roll back now (GR-48).
+		r.freeOver()
 		if !r.over.Swap(true) && r.hub != nil { // after the close: a download reads the whole record
 			r.hub.post(hubRequest{run: (*Hub).lobbyChanged}) // the lobby drops it (19.166)
 		}

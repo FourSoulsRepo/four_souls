@@ -421,9 +421,11 @@ func cutRecord(f *restartFile) bool {
 
 // resumeKept starts a room from its restart file; the hub has loaded its
 // game. Bans and picks start over once every player is back; a game
-// waits paused for them.
+// waits paused for them. The room lets go of the file at once: it holds
+// the whole history, and nothing reads it later (GR-47).
 func (r *Room) resumeKept() {
 	f := r.kept
+	r.kept = nil
 	r.noticed = make([]bool, len(r.seats))
 	if f.Kind == keptSetup {
 		r.setupWait = true

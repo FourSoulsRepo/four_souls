@@ -373,9 +373,11 @@ func (h *Hub) botsAllowed(seats []savedSeat) (engine.Key, bool) {
 	return engine.Key{}, true
 }
 
-// resumeLoaded starts a room from a save instead of a new game.
+// resumeLoaded starts a room from a save instead of a new game. The
+// room lets go of the save at once, as of a restart file (GR-47).
 func (r *Room) resumeLoaded() {
 	f := r.loaded
+	r.loaded = nil
 	g, err := engine.Load(f.State, r.setup.Sets...)
 	if err != nil {
 		log.Printf("server: load %s: %v", f.Game, err)

@@ -243,7 +243,7 @@ func TestBackFacesMatchCardData(t *testing.T) {
 		t.Errorf("backs: engine %v, card_db %v", engineBacks, dataBacks)
 	}
 	texts := map[string]bool{}
-	for _, c := range cardTexts() {
+	for _, c := range loadCardTexts() { // the env above, not the process's copy
 		texts[c.Ref] = true
 	}
 	for _, back := range dataBacks {

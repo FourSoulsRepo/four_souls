@@ -48,6 +48,12 @@ func asksFirst(g *engine.Game, p engine.PlayerID) bool {
 // step 4,000 took under 2 ms, where a replay from the start took 16.
 const checkpointEvery = 256
 
+// godDepth is how many live steps back a Godmode rollback reaches
+// (owner answer 11, GR-49): the history of a long game stays bounded.
+// The older steps drop at a checkpoint, as Soft's do (rebase), so the
+// room keeps at most about godDepth + checkpointEvery of them.
+const godDepth = 2000
+
 // checkpoint is the game's state after live step at, kept so a
 // rollback replays from it, not from the base (EV-47). It is taken at a
 // clean state only (no nested ask), so it loads without a replay of
@@ -158,7 +164,7 @@ func nextLive(live []liveStep, n int, st engine.StepRecord, g *engine.Game, barr
 // save, or a game kept over a restart. Nothing before it can be rolled
 // back. A game without a rollback mode keeps no base.
 func (r *Room) setBase() {
-	r.base, r.baseStep, r.live = nil, r.step, nil
+	r.base, r.baseStep, r.live, r.godFrom = nil, r.step, nil, 0
 	r.checks, r.sinceCheck = nil, 0
 	if r.opts.Rollback == "" || r.game == nil {
 		return
@@ -175,29 +181,39 @@ func (r *Room) setBase() {
 // a rollback takes a number too, so the server's step numbers and the
 // record's stay the same.
 //
-// Every checkpointEvery steps it keeps a checkpoint (EV-47); Soft then
-// moves the base up to what it can still reach (EV-68).
+// Every checkpointEvery steps it keeps a checkpoint (EV-47); the base
+// then moves up to what a rollback can still reach: Soft's barriers
+// (EV-68), Godmode's godDepth (GR-49).
 func (r *Room) keepLive(st engine.StepRecord) {
 	if r.base == nil {
 		return
 	}
 	r.live = append(r.live, nextLive(r.live, r.steps, st, r.game, false))
+	r.moveGodFrom()
 	r.sinceCheck++
 	if r.sinceCheck >= checkpointEvery {
 		if c, ok := checkpointAt(r.game, r.steps); ok {
 			r.checks, r.sinceCheck = append(r.checks, c), 0
 		}
 	}
-	if r.opts.Rollback == protocol.RollbackSoft {
-		r.rebase()
+	r.rebase()
+}
+
+// moveGodFrom moves Godmode's first target up to the godDepth-th live
+// step back (GR-49). It only moves forward: undone steps do not bring
+// older ones back within reach.
+func (r *Room) moveGodFrom() {
+	if r.opts.Rollback == protocol.RollbackGod && len(r.live) > godDepth {
+		r.godFrom = max(r.godFrom, r.live[len(r.live)-godDepth].n)
 	}
 }
 
-// rebase moves a Soft game's base up to the latest checkpoint before
-// the first step it may still roll back to (item 3.1). The live steps
-// up to it, and the older checkpoints, can never be reached again: a
-// barrier blocks them (EV-68). Soft so keeps at most about
-// checkpointEvery steps it cannot undo, not the whole game.
+// rebase moves the base up to the latest checkpoint before the first
+// step a rollback may still target (rollbackFrom). The live steps up to
+// it, and the older checkpoints, can never be reached again: in Soft a
+// barrier blocks them (item 3.1, EV-68), in Godmode they are more than
+// godDepth back (GR-49). A game so keeps at most about checkpointEvery
+// steps it cannot undo, not the whole game.
 func (r *Room) rebase() {
 	from := r.rollbackFrom()
 	k := -1
@@ -269,9 +285,8 @@ func (r *Room) restoreHistory(f *restartFile) {
 	}
 	r.base, r.baseStep, r.live, r.checks = f.Base, f.BaseStep, live, checks
 	r.sinceCheck = r.stepsSinceCheck()
-	if r.opts.Rollback == protocol.RollbackSoft {
-		r.rebase()
-	}
+	r.moveGodFrom()
+	r.rebase()
 }
 
 // stepsSinceCheck counts the live steps after the latest checkpoint, or
@@ -347,14 +362,18 @@ type softVote struct {
 }
 
 // rollbackFrom is the first step a rollback may target: the first
-// since the base; in Soft, the first after the last barrier (item 3.1).
+// since the base; in Soft, the first after the last barrier (item 3.1);
+// in Godmode, at most godDepth live steps back (GR-49).
 func (r *Room) rollbackFrom() int {
-	if r.opts.Rollback == protocol.RollbackSoft {
+	switch r.opts.Rollback {
+	case protocol.RollbackSoft:
 		for i := len(r.live) - 1; i >= 0; i-- {
 			if r.live[i].barrier {
 				return r.live[i].n + 1
 			}
 		}
+	case protocol.RollbackGod:
+		return max(r.baseStep+1, r.godFrom)
 	}
 	return r.baseStep + 1
 }
@@ -431,11 +450,14 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 	case r.game == nil:
 		c.fail(env.ID, protocol.ErrBadMessage, errNotStarted.Msg())
 		return
-	case r.base == nil || r.opts.Rollback == "":
+	case r.opts.Rollback == "":
 		c.fail(env.ID, protocol.ErrRollback, errRollbackNone.Msg())
 		return
-	case r.game.Over:
+	case r.game.Over: // before the base: an ended game has none (GR-48)
 		c.fail(env.ID, protocol.ErrRollback, errRollbackOver.Msg())
+		return
+	case r.base == nil:
+		c.fail(env.ID, protocol.ErrRollback, errRollbackNone.Msg())
 		return
 	case r.paused():
 		c.fail(env.ID, protocol.ErrPaused, errPaused.Msg())
@@ -445,7 +467,7 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 		return
 	}
 	i := slices.IndexFunc(r.live, func(s liveStep) bool { return s.n == m.Step })
-	if i < 0 {
+	if i < 0 || r.opts.Rollback == protocol.RollbackGod && m.Step < r.rollbackFrom() { // past godDepth (GR-49)
 		c.fail(env.ID, protocol.ErrRollback, errRollbackStep.Msg(engine.N("n", m.Step)))
 		return
 	}
@@ -689,4 +711,19 @@ func (r *Room) rebuild(i int) (*engine.Game, error) {
 		return nil, fmt.Errorf("replay: %w", err)
 	}
 	return g, nil
+}
+
+// freeOver lets go of what a finished game can no longer use (GR-48):
+// its rollback history and checkpoints, since a rollback is refused
+// once the game is over, and the hard bots' memory. The final update
+// went out first; later ones name the same mode and first step. The
+// game itself, its view and the closed record stay for the end screen
+// and the download.
+func (r *Room) freeOver() {
+	if r.base != nil {
+		r.baseStep = r.rollbackFrom() - 1 // rollbackFrom answers as before
+		r.base, r.live, r.checks, r.sinceCheck = nil, nil, nil, 0
+		r.overFreed = true
+	}
+	r.memory = nil
 }

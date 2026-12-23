@@ -142,6 +142,11 @@ Use option 1.
    7. Limits after a restart still compare wall clocks (GR-31).
       1. A clock that jumps ahead during the downtime can end a game early.
       2. No simple fix: the downtime counts (item 9), and only wall time spans it.
+14. Room memory after a resume (35.12, GR-47)
+   1. A resumed room lets go of its restart file once it runs.
+   2. A loaded room lets go of its save the same way.
+   3. The game, its history and the notice flags stay; nothing reads the file later.
+   4. A Godmode restart file keeps at most about 2,256 live steps (ADR 020, item 14).
 
 ## Consequences
 

@@ -19,8 +19,12 @@ import (
 )
 
 // sendQueue is how many messages wait for a slow client before it is
-// disconnected; it reconnects and resyncs (ADR 006).
-const sendQueue = 256
+// disconnected; it reconnects and resyncs (ADR 006). It holds what a
+// client gets while one write may block (writeWait): in a 4-player game
+// where the three others point all the time and a move comes every
+// 0.3 s, 142 messages in 10 s at most (35.12). Each slot costs 24 bytes
+// up front, so 160, not the old 256 (GR-51).
+const sendQueue = 160
 
 // writeWait bounds one write to a client.
 const writeWait = 10 * time.Second
@@ -87,9 +91,13 @@ var (
 	errIPConns     = engine.NewKey("error.ip_conns")
 )
 
+// upgrader keeps no write buffer per connection (GR-51): the writer
+// puts its frames on the socket itself (appendFrame, flush), and pings
+// and pongs build their own. Only a refused connection's one message
+// takes a buffer, from the pool, and gives it back.
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
-	WriteBufferSize: 4096,
+	WriteBufferPool: &sync.Pool{},
 	CheckOrigin:     allowedOrigin,
 }
 

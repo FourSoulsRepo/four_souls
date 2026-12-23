@@ -525,7 +525,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Benchmarks before and after, back to back.
 
-### [ ] 35.12 Room memory (GR-46, GR-47, GR-48, GR-49, GR-51)
+### [x] 35.12 Room memory (GR-46, GR-47, GR-48, GR-49, GR-51)
 
 1. Goal: a room holds only what it can still use.
 2. Tasks:
@@ -535,6 +535,14 @@ Three stages, cheapest first:
    4. No gorilla write buffer; a smaller send queue.
 3. Done when:
    1. The heap probes show the drop.
+4. Done (2026-12-23).
+   1. Card text read once per process, from the data alone: no `os.Root`; none without records.
+   2. A resumed or loaded room drops its restart file or save.
+   3. A finished game drops its rollback history, checkpoints and bot memory.
+   4. Godmode reaches the last 2,000 live steps; older ones drop at a checkpoint.
+   5. No gorilla write buffer per socket; send queue 160 (142 messages in 10 s measured).
+   6. Heap (M4): God 3,100 steps 699 → 547 KB; finished 667 → 182 KB; idle socket 34.1 → 26.8 KB.
+   7. ADR 020 item 14, ADR 019 item 14; UC-30; wiki Server; Dockerfile room size.
 
 ### [x] 35.13 Settings (GR-52, GR-53, GR-62)
 
