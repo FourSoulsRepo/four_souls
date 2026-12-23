@@ -484,7 +484,7 @@ Three stages, cheapest first:
 3. Done when:
    1. `Load-test.md` lists both runs; ADR 018 matches.
 
-### [ ] 35.10 Record writer CPU (GR-37, GR-38, GR-39, GR-51)
+### [x] 35.10 Record writer CPU (GR-37, GR-38, GR-39, GR-51)
 
 1. Goal: a record costs less than the room it records.
 2. Tasks:
@@ -494,6 +494,15 @@ Three stages, cheapest first:
    4. A benchmark of `Writer.Step` plus flush on real lines.
 3. Done when:
    1. The per-intent probe shows the cost before and after.
+4. Done (2026-12-23).
+   1. Step line by hand (`appendStep`, `canonical`): the encoder's bytes or the encoder itself.
+   2. Tested on every step of a real game, escaping cases and `FuzzStepLine` (9.3M runs).
+   3. Flush every 5 s or at 64 KB waiting; primer 16 KB (files +0.7% busy, +4.5% slow).
+   4. Auto-pass steps keep their view (owner answer 8.1).
+   5. `BenchmarkWriterStep` at 5 steps a second: 22.7 → 10.9 µs a step (M4, `-cpu 1`).
+   6. The 35.1 probe runs at full speed, so old flushed once a game: about even, 46 KB less garbage an intent.
+   7. `Step` still waits on a full queue: 2.4 ms at the 99.9th percentile in a burst.
+   8. ADR 007 items 3.1, 3.4, 3.8, 3.9; wiki Server. Load test not rerun.
 
 ### [ ] 35.11 Broadcast and bot cost (GR-41, GR-42, GR-43, GR-44, GR-45, GR-40)
 

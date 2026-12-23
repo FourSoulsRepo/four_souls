@@ -52,7 +52,7 @@ func writeGame(t *testing.T, w *Writer, steps int) {
 
 // TestWriterHeap: an open record holds far less than a gzip.Writer's
 // compressor, about 1 MB (34.18, EV-69): no compressor between flushes,
-// only the last window of lines.
+// only the last primed bytes of lines.
 func TestWriterHeap(t *testing.T) {
 	const rooms = 40
 	dir := t.TempDir()
@@ -76,7 +76,7 @@ func TestWriterHeap(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// A window of 32 KB, a waiting line and the shared compressors.
+	// The primed 16 KB, a waiting line and the shared compressors.
 	const limit = 128 << 10
 	t.Logf("live heap per open record: %d B", per)
 	if per > limit {

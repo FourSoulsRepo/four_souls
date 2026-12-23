@@ -127,10 +127,11 @@ type End struct {
 }
 
 // Writer appends to a record file. Each line is queued and written by
-// one goroutine. The goroutine flushes the file once a second while lines
-// wait, so a record of a game that never ended is readable up to that
-// second (RP-08, 18.17). Flush waits for a flush; Close and Stop wait for
-// the queue to drain and close the file, which writes every line.
+// one goroutine. The goroutine flushes the file every flushEvery while
+// lines wait, or at once when flushSize bytes wait, so a record of a
+// game that never ended is readable up to that flush (RP-08, 18.17).
+// Flush and Mark wait for a flush; Close and Stop wait for the queue to
+// drain and close the file, which writes every line.
 type Writer struct {
 	f     *os.File
 	gz    *stream // keeps no compressor between flushes (34.18)
@@ -177,8 +178,14 @@ func Create(path string, h Header) (*Writer, error) {
 const queueSize = 256
 
 // flushEvery is how often waiting lines are flushed to the file. A crash
-// loses at most this much; a graceful stop loses nothing (18.17).
-const flushEvery = time.Second
+// loses at most this much; a graceful stop loses nothing (18.17). Each
+// flush compresses the primed bytes again, so a rare flush is cheaper
+// (owner answer 8, GR-39). A var so tests can lower it.
+var flushEvery = 5 * time.Second
+
+// flushSize flushes the waiting lines before flushEvery once this many
+// bytes wait: a burst holds no more than this (GR-51).
+const flushSize = 64 << 10
 
 // start runs the writer goroutine. Header and resume lines are written
 // before it starts, so only it touches the file after this.
@@ -189,7 +196,8 @@ func (w *Writer) start() {
 }
 
 // run writes the queued lines in order until the queue is closed. It
-// flushes the file every flushEvery while lines wait.
+// flushes the file every flushEvery while lines wait, and when
+// flushSize bytes wait.
 func (w *Writer) run() {
 	defer close(w.done)
 	tick := time.NewTicker(flushEvery)
@@ -213,6 +221,9 @@ func (w *Writer) run() {
 				w.fail(err)
 			}
 			dirty = true
+			if w.gz.waiting() >= flushSize {
+				w.flushWaiting(&dirty)
+			}
 		case <-tick.C:
 			w.flushWaiting(&dirty)
 		}
@@ -316,8 +327,15 @@ func (w *Writer) fail(err error) {
 	}
 }
 
-// write encodes one line; flush puts it in the file.
+// write encodes one line; flush puts it in the file. A step line is
+// written by hand, as the encoder writes it (GR-38).
 func (w *Writer) write(v any) error {
+	if s, ok := v.(Step); ok {
+		if line, ok := appendStep(w.gz.buf, s); ok {
+			w.gz.buf = line
+			return nil
+		}
+	}
 	if err := w.enc.Encode(v); err != nil {
 		return fmt.Errorf("record: %w", err)
 	}
@@ -380,7 +398,8 @@ func ReadBrief(r io.Reader) (*Record, error) {
 	return read(r, true)
 }
 
-// stepStart is how the encoder starts every step line: Kind, then N.
+// stepStart is how the encoder starts every step line: Kind, then N;
+// appendStep starts it so too.
 var stepStart = []byte(`{"kind":"step","n":`)
 
 // stepNumber is the N of a step line the encoder wrote, without

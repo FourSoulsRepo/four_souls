@@ -66,14 +66,14 @@ Use options 1 and 5.
        1. It is the game's own: off in a challenge.
        2. An older record has none: off, and no offers.
 3. Writing
-   1. Lines are flushed once a second, and at every stop (18.17).
-      1. A crash leaves a readable record without `end`, up to a second short.
+   1. Lines are flushed every 5 s, at 64 KB waiting, and at every stop (18.17; item 3.9).
+      1. A crash leaves a readable record without `end`, up to 5 s short.
    2. A server that stops writes `end` with finished false (RP-08).
    3. A game kept over a restart gets no `end`; it goes on (ADR 019).
    4. The writer keeps no compressor between flushes (34.18, EV-69).
       1. A `gzip.Writer` held about 0.9 MB per open record.
-      2. A record keeps its waiting lines and the last 32 KB it flushed.
-      3. A flush borrows a pooled compressor, primed with those 32 KB.
+      2. A record keeps its waiting lines and the last 16 KB it flushed (item 3.9).
+      3. A flush borrows a pooled compressor, primed with those 16 KB.
       4. The bytes stay one plain gzip part; readers are unchanged.
       5. The size stays as before; a flush costs about 60 µs more.
    5. A crash checkpoint marks the record (ADR 019, item 11; GR-27, GR-28).
@@ -90,6 +90,22 @@ Use options 1 and 5.
       2. A failed save write appends a `resume` part: the record goes on.
       3. A restart file: `Stop` first, then the file.
       4. A failed close or a failed writer: the file names no record.
+   8. A step line is written by hand (35.10, GR-38).
+      1. `appendStep`: the same bytes `json.Encoder` wrote, with its defaults.
+      2. That encoder compacts each raw field and escapes `<`, `>`, `&`, U+2028, U+2029.
+      3. A field already in that form is copied (`canonical` checks it).
+      4. Any other field goes to the encoder: same bytes or same error as before.
+      5. No new line or field: readers are unchanged.
+      6. Tests: every step of a real game (`testdata/real.fsrec`); `FuzzStepLine`.
+   9. Flush policy (35.10, owner answer 8; GR-39, GR-51).
+      1. Every 5 s while lines wait, or at once when 64 KB wait.
+      2. A burst holds at most 64 KB of lines and the 16 KB primer.
+      3. `Flush`, `Mark`, `Stop` and `Close` still write every queued line.
+      4. A flush primes with 16 KB, not the 32 KB window.
+      5. On real lines: at most 5% larger files, 18% to 30% cheaper flushes.
+      6. 8 KB was 18% larger when each step flushes alone: refused.
+      7. `Step` still waits when 256 lines wait; a stalled disk stalls the room.
+      8. Auto-pass steps keep their view (ADR 031).
 4. Server
    1. Records go to the configured folder; a hosted game uses the user's config folder.
    2. Retention: 30 days on a dedicated server, forever when hosted; 0 keeps them (RP-07).
