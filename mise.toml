@@ -267,7 +267,7 @@ if [ "$gz" -gt "$budget" ]; then
 	echo "site.wasm.gz is above the $budget-byte budget (ADR 026, 038)"
 	exit 1
 fi
-node cmd/website/smoke.mjs "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/site.wasm.gz" $images
+node cmd/website/smoke.mjs "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/site.wasm.gz" ${images:+images}
 # install sets its own mode: the toolchain's copy is read-only (19.201).
 install -m 644 "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/wasm_exec.js"
 cd frontend
