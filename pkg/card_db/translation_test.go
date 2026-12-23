@@ -104,6 +104,19 @@ func TestTranslatedWords(t *testing.T) {
 // Russian text wherever English has some (29.10): effects and keyword
 // boxes. The Russian cards print every one of them (step 29).
 func TestRussianBaseGame(t *testing.T) {
+	russianSet(t, "b2")
+}
+
+// TestRussianChallenges does the same for the challenge cards and
+// their backs (29.14).
+func TestRussianChallenges(t *testing.T) {
+	russianSet(t, "challenge")
+}
+
+// russianSet fails for each card of set, back faces too, that lacks
+// Russian effects or keyword boxes where English has them.
+func russianSet(t *testing.T, set string) {
+	t.Helper()
 	db, err := Load(os.DirFS("."))
 	if err != nil {
 		t.Fatal(err)
@@ -111,22 +124,31 @@ func TestRussianBaseGame(t *testing.T) {
 	cards := 0
 	for _, ref := range db.Refs() {
 		c, _ := db.Get(ref)
-		if c.Set != "b2" {
+		if c.Set != set {
 			continue
 		}
-		cards++
-		en, ru := c.Text[English], c.Text["ru"]
-		if len(en.Effects) > 0 && len(ru.Effects) == 0 {
-			t.Errorf("%s: no Russian effects", ref)
+		faces := []Card{c}
+		if back, ok := c.BackCard(); ok {
+			faces = append(faces, back)
 		}
-		if len(en.Footnotes) > 0 && len(ru.Footnotes) == 0 {
-			t.Errorf("%s: no Russian keyword boxes", ref)
+		for _, f := range faces {
+			cards++
+			en, ru := f.Text[English], f.Text["ru"]
+			if ru.Name == "" {
+				t.Errorf("%s: no Russian name", f.ID)
+			}
+			if len(en.Effects) > 0 && len(ru.Effects) == 0 {
+				t.Errorf("%s: no Russian effects", f.ID)
+			}
+			if len(en.Footnotes) > 0 && len(ru.Footnotes) == 0 {
+				t.Errorf("%s: no Russian keyword boxes", f.ID)
+			}
 		}
 	}
 	if cards == 0 {
-		t.Fatal("no b2 cards loaded")
+		t.Fatalf("no %s cards loaded", set)
 	}
-	t.Logf("%d b2 cards checked", cards)
+	t.Logf("%d %s cards checked", cards, set)
 }
 
 // hasText reports whether t has more than a name.
