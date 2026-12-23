@@ -34,12 +34,12 @@ This step never closes; new reports are appended.
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
 | A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291, 19.297, 19.298, 19.299, 19.300 | 64 |
-| B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244 | 20 |
+| B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
-| G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42                             | 4     |
+| G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296 | 41 |
@@ -65,13 +65,13 @@ This step never closes; new reports are appended.
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
 
-Totals by system (282 items):
+Totals by system (285 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
-| Engine    | A, B, T, U, W, AA | 88 |
+| Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 61 |
+| Client    | D–G, O, P, S, V, Y, AC | 62 |
 | Server    | H, N, AD, AE | 9 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
@@ -9778,3 +9778,72 @@ Totals by system (282 items):
    4. `AttackFor` ("cancel an attack": Lord of the Pit, The Bible): the attack exists.
    5. It may be cancelled from its declaration (R-ATK-04, 19.237); unchanged.
    6. `turnSay`, `CancelAttack`, prompts: a declared attack still blocks the turn's end.
+
+### [ ] 19.301 The Magician's number dice show the chooser's dice, not the roller's
+
+1. Goal: a die-value answer for a roll shows the dice of who rolled it.
+2. Report (owner, 2026-12-22, match record `…190525-g1_…_krampus.fsrec`)
+   1. Seat 0 played I. The Magician on seat 1's attack roll (step 405).
+   2. The 1–6 picker showed seat 0's own dice image.
+3. Cause (the record and the code)
+   1. Step 407: prompt `card.i_the_magician.change_the_roll_to`, options `ask.dice`.
+   2. The prompt never says whose roll the values are for.
+   3. `ChoiceDialog.tsx` `OptionDice` always draws the viewer's dice (V-19).
+4. Tasks:
+   1. The prompt gets `roller`: whose dice its dice options show.
+   2. A question of an ability that targets a dice roll: that roll's controller.
+   3. `ActChooseDie` (several dice, R-DICE-11): the roll's controller.
+   4. No roll yet (Crystal Ball, Red Candle): no `roller`; the chooser's dice.
+   5. `OptionDice` draws the `roller`'s dice; else the viewer's.
+   6. Check every dice-value question (5.24, 5.26).
+5. Done when:
+   1. Go test: the Magician on another player's roll sends that player as `roller`.
+   2. Vitest: the dice options use the roller's dice look.
+6. Places to check
+   1. I. The Magician (`b2`), Godhead (`b2`): change a target roll.
+   2. Crystal Ball (`b2`), Red Candle (`fsp2`): a number before a roll.
+   3. `actions.go` `ActChooseDie`: Mutant Spider's several dice.
+   4. Every `ask.dice` reader in the client.
+
+### [ ] 19.302 A gained present shows again in its slot once the item leaves play
+
+1. Goal: a present a player gained stays marked given.
+2. Report (owner, 2026-12-22, match record `…190525-g1_…_krampus.fsrec`)
+   1. Seat 0 gained Friendly Ball from the treasure present (step 709).
+   2. Seat 0 lost it (step 806, destroyed).
+   3. The card then showed in the treasure present slot and in discard.
+3. Cause (the record and the code)
+   1. `view.go` sets the present's `Player` only while its item is in play.
+   2. After step 806: `flipped`, `player: -1`, `card: friendly_ball`.
+   3. `challenge.ts` reads flipped with no player as face up, not yet given.
+4. Tasks:
+   1. Given means its card left the outside zone (`PresentToGive` agrees).
+   2. `Player` is who gained it, wherever the item went.
+   3. View only: the state and checksums stay.
+5. Done when:
+   1. Go test: a gained present whose item is destroyed stays given.
+6. Places to check
+   1. `PresentView` readers: `challenge.ts`, `Board.tsx`, situations' `checkPresents`.
+
+### [ ] 19.303 Krampus: the forgo question has two red Yes and No buttons
+
+1. Goal: each answer says what it does; keeping the reward looks plain.
+2. Report (owner, 2026-12-22, match record `…190525-g1_…_krampus.fsrec`)
+   1. A monster died; the game asked whether to put the reward on a present.
+   2. Two red buttons; unclear which keeps the reward and which loses it.
+3. Cause (the record and the code)
+   1. Step 66: purpose 20 (`ChooseMayReplace`), options `ask.yes`, `ask.no`.
+   2. `takeReplacement` always sends Yes and No.
+   3. `ChoiceDialog.tsx` draws every text answer as the same red button.
+4. Tasks:
+   1. `Replacement` may name its two answers: take it, decline it.
+   2. Default stays Yes and No.
+   3. Krampus "take": "Put {n} counters on the ¢ present" (per kind).
+   4. Krampus "decline": "Gain {n}¢" (per kind: loot, treasures, the soul).
+   5. The client draws a `ChooseMayReplace` decline answer plain, as "View board".
+   6. New keys in `en.json` and `ru.json`.
+   7. Check every `Replacement.May` card (5.24) and the dialog's other text answers (5.26).
+5. Done when:
+   1. Go test: the forgo question sends the named answers.
+   2. Vitest or e2e: the decline answer has the plain look.
+   3. Before and after screenshots in `.cache/screenshots/19.303/`.
