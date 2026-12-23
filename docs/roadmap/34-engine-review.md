@@ -228,6 +228,10 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    1. A player whose offers were declined 3 times in a turn can't offer ¢ again.
    2. The count resets after each end step; the amount has no limit.
 8. The owner pushes the engine himself.
+9. Format 1 match records go (owner, 2026-12-23).
+   1. Format 1 kept only intents; watching it needed the engine.
+   2. Format 2 keeps a view in every step (ADR 031); it keeps playing.
+   3. `pkg/record` stops reading format 1; the "made before replays" path goes.
 
 ## Open questions
 
@@ -551,4 +555,14 @@ All answered above (2026-12-23); kept for the record.
    1. The load test runs in a 1 CPU, 1 GB container; GC count is recorded.
 4. Task 1 done (2026-12-23): `GOMEMLIMIT`, `GOGC`, limits; ADR 018 item 7.
    1. Not yet: the load test in a 1 CPU, 1 GB container.
+5. Tasks 2 and 3 done (2026-12-23)
+   1. Rollback: a checkpoint every 256 steps; Soft keeps about 256 unreachable steps at most.
+   2. `StepRecord.Full` before each possible target; a replay checks its last one.
+   3. Soft rollback heap at 4k steps 734 to 96 KB; a late rollback 16 to 1.8 ms (ADR 020).
+   4. Record writer: about 83 KB a room instead of 893 KB; same file size (ADR 007).
+6. Follow-ups of 34.6 and 34.14 done (2026-12-23)
+   1. Rollback sets `Full` (34.6); checkpoints (34.14, EV-47).
+   2. Bots and tools copy with `Snapshot()`; `cmd/bot_values` uses `PlaceQuietly`.
+   3. Engine left: delete `enginetest.PlaceFromDeck`; move card tests off `PutOnDeck`.
+
 
