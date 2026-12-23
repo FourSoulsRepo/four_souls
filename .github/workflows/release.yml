@@ -21,16 +21,15 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
-      engine: ${{ steps.version.outputs.engine }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/tools
       - name: Versions
         id: version
         shell: bash
-        run: |
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          echo "engine=$(sed -n 's/^const Version = "\(.*\)"$/\1/p' pkg/rules_engine/version.go)" >> "$GITHUB_OUTPUT"
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      # The notes name the engine version of the submodule (cmd/relnotes).
+      # The engine repo tags that version itself (ADR 047).
       # Fails on a tag that is not a version, or a release without its
       # CHANGELOG.md section, before anything is built.
       - name: Notes
@@ -167,17 +166,3 @@ jobs:
           # A tag with a suffix (v0.1.0-test) is a trial, never the latest release.
           [[ "$TAG" == *-* ]] && flags+=(--prerelease)
           gh release create "$TAG" dist/* --repo "${{ github.repository }}" "${flags[@]}"
-      # The engine version gets its own tag the first time it ships, so the
-      # rules_engine module can be fetched at it (8.2).
-      - name: Tag the rules engine
-        if: ${{ !contains(github.ref_name, '-') }}
-        shell: bash
-        env:
-          ENGINE_TAG: rules_engine/v${{ needs.notes.outputs.engine }}
-        run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$ENGINE_TAG" > /dev/null; then
-            echo "$ENGINE_TAG exists"
-          else
-            git tag "$ENGINE_TAG" "$GITHUB_SHA"
-            git push origin "$ENGINE_TAG"
-          fi

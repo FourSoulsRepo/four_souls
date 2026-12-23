@@ -1,3 +1,6 @@
 [submodule "pkg/card_db/images"]
 	path = pkg/card_db/images
 	url = https://github.com/FourSoulsRepo/card_db.git
+[submodule "pkg/rules_engine"]
+	path = pkg/rules_engine
+	url = https://github.com/FourSoulsRepo/rules_engine.git

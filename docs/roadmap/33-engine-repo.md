@@ -129,7 +129,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
 3. Done when:
    1. Every link inside the moved pages resolves in the engine repo.
 
-### 33.6 Game repo uses the submodule [ ]
+### 33.6 Game repo uses the submodule [x]
 
 1. Goal: the game builds with the engine as a submodule.
 2. Tasks:

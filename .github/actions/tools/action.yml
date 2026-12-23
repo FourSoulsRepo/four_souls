@@ -1,12 +1,19 @@
 name: Tools
 description: >
-  Installs mise and every tool of mise.toml (ADR 045), then restores
-  Go's module and build caches and npm's cache. Shared by every
-  workflow; the jobs then run mise tasks.
+  Checks out the rules engine submodule (ADR 047), installs mise and
+  every tool of mise.toml (ADR 045), then restores Go's module and build
+  caches and npm's cache. Shared by every workflow; the jobs then run
+  mise tasks.
 
 runs:
   using: composite
   steps:
+    # go.work, the Go builds and the frontend's tests read the engine at
+    # pkg/rules_engine. Only this submodule: never the private images
+    # one, which .github/actions/card-images checks out with its key.
+    - name: Check out the rules engine
+      shell: bash
+      run: git submodule update --init pkg/rules_engine
     # A CI checkout is trusted as it is: mise reads its tools and tasks.
     - name: Trust mise.toml
       shell: bash
