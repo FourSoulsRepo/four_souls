@@ -517,7 +517,7 @@ Three stages, cheapest first:
    4. Unknown top-level keys are kept on save; the retired `theme` is still dropped.
    5. Tests: `TestParallelSaves`, `TestWrongTypeKeepsTheRest`, `TestBrokenFileKeptAsBad`, `TestUnknownKeyKept`, `TestParallelSaveSettings`.
 
-### [ ] 35.14 Updater (GR-54, GR-55, GR-56, GR-57, GR-58)
+### [x] 35.14 Updater (GR-54, GR-55, GR-56, GR-57, GR-58)
 
 1. Goal: an update cannot hang, half-install or escape its folder.
 2. Tasks:
@@ -527,6 +527,15 @@ Three stages, cheapest first:
    4. Signatures, or the risk written in ADR 029 (question 12).
 3. Done when:
    1. Tests for a stalled body, a failed second `mv` and the case-insensitive link.
+4. Done (2026-12-23).
+   1. No bytes for 30 s: `ErrStalled`; binding `Cancel`: `ErrCanceled`; `Check` answers during a download.
+   2. Work folder `.FourSouls-update-*` next to the install; temp only when not writable.
+   3. Helper keeps `-old`, restores on a failed second move, removes its work folder.
+   4. The app removes `-old` and day-old work folders at start.
+   5. Links: case-folded walk, then each link resolved on disk.
+   6. No signing (owner answer 12): ADR 029 risk 5, idea B-10.
+   7. No Cancel button yet; the binding only.
+   8. ADR 029 item 13; UC-43; wiki Client (Update).
 
 ### [ ] 35.15 App errors and records (GR-59, GR-60, GR-61)
 

@@ -22,6 +22,9 @@ const maxAssetBytes = 500 << 20
 // sumsName is the checksum file of every release (18.22).
 const sumsName = "SHA256SUMS.txt"
 
+// defaultStall is how long a download may bring no bytes (GR-54).
+const defaultStall = 30 * time.Second
+
 var (
 	// ErrNoAsset is returned when this OS, arch and edition have no archive.
 	ErrNoAsset = errors.New("update: no archive for this system")
@@ -39,6 +42,13 @@ var (
 	ErrNotReady = errors.New("update: no update to download; check first")
 	// ErrNoDownload is returned when Apply runs before a verified download.
 	ErrNoDownload = errors.New("update: download the update first")
+	// ErrStalled is returned when a download brought no bytes for
+	// StallTimeout (GR-54).
+	ErrStalled = errors.New("update: the download stalled")
+	// ErrCanceled is returned by a Download that Cancel stopped.
+	ErrCanceled = errors.New("update: the download was canceled")
+	// ErrBusy is returned by a Download while another one runs.
+	ErrBusy = errors.New("update: a download is already running")
 )
 
 // Reason says why a checked release cannot be installed.
@@ -102,7 +112,8 @@ type Status struct {
 type Progress func(done, total int64)
 
 // Client checks, downloads and applies one update.
-// Its methods are safe to call from several goroutines; they run one at a time.
+// Its methods are safe to call from several goroutines. They run one at
+// a time, except that Check and Cancel answer while a Download runs.
 type Client struct {
 	// HTTP makes the requests.
 	HTTP *http.Client
@@ -110,12 +121,16 @@ type Client struct {
 	API string
 	// Executable is this install; empty uses os.Executable.
 	Executable string
-	// TempDir holds a new folder per download; empty uses the OS's.
+	// TempDir holds a new folder per download; empty uses the install's
+	// folder, or the OS's when that cannot be written (GR-55).
 	TempDir string
 	// Start runs the helper script; tests replace it.
 	Start func(name string, args ...string) error
 	// ProgressEvery is the least time between two Progress calls.
 	ProgressEvery time.Duration
+	// StallTimeout ends a download that brings no bytes this long;
+	// 0 is 30 s (GR-54).
+	StallTimeout time.Duration
 
 	cfg Config
 
@@ -125,6 +140,7 @@ type Client struct {
 	sumsURL  string
 	payload  string
 	workDir  string
+	running  *download
 }
 
 // New makes a client for the public GitHub API.

@@ -2210,6 +2210,14 @@
     "text": "The downloaded archive is broken or holds no app.",
     "note": "Error shown on the Update screen. The downloaded archive could not be unpacked, or the app is missing in it."
   },
+  "error.update_busy": {
+    "text": "The download is already running.",
+    "note": "Error shown on the Update screen. Download was asked for again while one was still running."
+  },
+  "error.update_canceled": {
+    "text": "The download was cancelled.",
+    "note": "Error shown on the Update screen. The player stopped the download; nothing was installed."
+  },
   "error.update_check": {
     "text": "Could not reach GitHub to check for updates. Check your internet connection and try again.",
     "note": "Error shown on the Update screen. Pressing Check for updates failed: no network, or GitHub did not answer."
@@ -2241,6 +2249,10 @@
   "error.update_not_ready": {
     "text": "Check for updates first.",
     "note": "Error shown on the Update screen. Download was pressed before a check found an update."
+  },
+  "error.update_stalled": {
+    "text": "The download stopped: no data came for 30 seconds. Check your internet connection and try again.",
+    "note": "Error shown on the Update screen. The download hung: the server sent nothing for 30 seconds, so the app gave up."
   },
   "error.update_too_large": {
     "text": "The download is too large.",

@@ -38,6 +38,10 @@
 * **6a. A wrong or missing checksum:** the file is dropped; the error says so.
 * **7a. The installer can't start:** the error and the releases button.
 * **8a. Esc (19.249):** the same as **Back**: the menu.
+* **5c. No data comes for 30 s:** the download stops; the error says so (GR-54).
+* **5d. The download is cancelled:** it stops; nothing is kept (`Cancel` binding, no button yet).
+* **7b. Moving the new version in fails:** the old version is put back and starts again (GR-58).
+* **7c. The new version starts:** it removes the old copy the installer kept (GR-58).
 
 ## Postconditions
 

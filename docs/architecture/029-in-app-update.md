@@ -87,13 +87,13 @@ Use options 1, 4, 6 and 8.
    4. Progress: bytes done and total, a few times a second.
    5. Total from `Content-Length`; zero when unknown.
 8. Unpack
-   1. Into a temp folder; paths that leave it are refused.
+   1. Into a work folder; paths that leave it are refused (item 13).
    2. Payload: `FourSouls.app`, `FourSouls.exe` or `FourSouls`.
    3. Only the payload is installed.
 9. Apply
    1. A helper script waits for the app to quit.
    2. It moves the old install aside and the new one in.
-   3. Then it starts the new app and removes the old one.
+   3. Then it starts the new app and keeps the old one (item 13).
    4. Unix: `/bin/sh`; Windows: PowerShell, retries while files are locked.
    5. macOS replaces the whole `.app`.
    6. The app quits right after starting the helper.
@@ -109,6 +109,23 @@ Use options 1, 4, 6 and 8.
    2. Progress goes to the frontend as a Wails event.
    3. Only `frontend/src/bridge/` uses them.
    4. Main menu button **Update** opens the Update screen.
+13. Robust download and install (35.14)
+   1. A download that brings no bytes for 30 s fails: `ErrStalled` (GR-54).
+   2. Binding `Cancel` stops a running download: `ErrCanceled`.
+   3. `Download` holds the lock only to start and end; `Check` answers meanwhile.
+   4. A second `Download` meanwhile gets `ErrBusy`.
+   5. Work folder: `.FourSouls-update-*` next to the install (GR-55).
+   6. So the helper's moves are renames on one file system.
+   7. Not writable there: the OS temp folder; `Check` already says `not_writable`.
+   8. A failed download removes its work folder.
+   9. Link paths are compared case-folded (GR-57).
+   10. Each made link is resolved on disk and must stay inside.
+   11. A failed second move: the helper removes what it left, puts the old one back.
+   12. The helper then starts what is in place and removes its work folder.
+   13. It keeps `<install>.FourSouls-old` (GR-58).
+   14. The app removes `-old` at its next start: that start shows the new one runs.
+   15. Also at start: work folders older than a day, next to the install and in temp.
+   16. A younger work folder may belong to another running copy; it stays.
 
 ## Consequences
 
@@ -125,6 +142,11 @@ Use options 1, 4, 6 and 8.
 3. A read-only install (e.g. `/Applications` without rights) cannot update.
 4. A changed archive name in `release.yml` breaks updates of old builds.
    1. Archive names are now a contract; change them only with a new ADR.
+5. Nothing is signed: the archive is checked only by `SHA256SUMS.txt` (GR-56).
+   1. Both come from the same release.
+   2. A stolen release token could ship any app with a matching hash.
+   3. Accepted for now (owner, 2026-12-23); signing is idea B-10.
+6. No Cancel button on the Update screen yet; only the binding (35.14).
 
 ### Neutral
 

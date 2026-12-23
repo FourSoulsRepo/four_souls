@@ -6,6 +6,10 @@ export function ApplyAndQuit() {
   return window['go']['updater']['Updater']['ApplyAndQuit']();
 }
 
+export function Cancel() {
+  return window['go']['updater']['Updater']['Cancel']();
+}
+
 export function Check() {
   return window['go']['updater']['Updater']['Check']();
 }

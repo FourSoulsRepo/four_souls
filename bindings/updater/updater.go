@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -33,6 +34,9 @@ var (
 	errUpdateNotReady   = engine.NewKey("error.update_not_ready")
 	errUpdateNoDownload = engine.NewKey("error.update_no_download")
 	errUpdateInstall    = engine.NewKey("error.update_install")
+	errUpdateStalled    = engine.NewKey("error.update_stalled")
+	errUpdateCanceled   = engine.NewKey("error.update_canceled")
+	errUpdateBusy       = engine.NewKey("error.update_busy")
 )
 
 // UpdateProgress is the payload of progressEvent: bytes done and the
@@ -63,8 +67,22 @@ type Updater struct {
 	url string // the release page of the last Check
 }
 
-// New makes the bindings for this build's releases.
+// New makes the bindings for this build's releases. It removes, in the
+// background, what an earlier update left (GR-58): this start shows the
+// new version runs, so the old install the helper kept can go.
 func New(a api) *Updater {
+	u := newUpdater(a)
+	go func() {
+		if err := u.client.CleanLeftovers(time.Now()); err != nil {
+			log.Print(err)
+		}
+	}()
+	return u
+}
+
+// newUpdater is New without the cleanup; tests use it, so they never
+// touch the folders of the test binary or the OS temp folder.
+func newUpdater(a api) *Updater {
 	return &Updater{
 		api: a,
 		client: update.New(update.Config{
@@ -101,6 +119,12 @@ func (u *Updater) Download() error {
 		u.emit(ctx, progressEvent, UpdateProgress{Done: done, Total: total})
 	})
 	return updateError(err, errUpdateDownload)
+}
+
+// Cancel stops a running Download, which then fails with
+// error.update_canceled (GR-54). It reports whether one was running.
+func (u *Updater) Cancel() bool {
+	return u.client.Cancel()
 }
 
 // ApplyAndQuit starts the helper that installs the download, then quits
@@ -144,6 +168,9 @@ func updateError(err error, other engine.Key) error {
 		{update.ErrBadArchive, errUpdateBadArchive},
 		{update.ErrNotReady, errUpdateNotReady},
 		{update.ErrNoDownload, errUpdateNoDownload},
+		{update.ErrStalled, errUpdateStalled},
+		{update.ErrCanceled, errUpdateCanceled},
+		{update.ErrBusy, errUpdateBusy},
 	} {
 		if errors.Is(err, k.err) {
 			key = k.key

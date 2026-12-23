@@ -4,6 +4,8 @@ import {update} from '../models';
 
 export function ApplyAndQuit():Promise<void>;
 
+export function Cancel():Promise<boolean>;
+
 export function Check():Promise<update.Status>;
 
 export function Download():Promise<void>;
