@@ -123,8 +123,9 @@ Use options 1, 4, 6 and 8.
    11. A failed second move: the helper removes what it left, puts the old one back.
    12. The helper then starts what is in place and removes its work folder.
    13. It keeps `<install>.FourSouls-old` (GR-58).
-   14. The app removes `-old` at its next start: that start shows the new one runs.
-   15. Also at start: work folders older than a day, next to the install and in temp.
+   14. The app removes `-old` once its next start shows its window (`OnDomReady`).
+       1. A new version that fails before its window keeps `-old` for a rollback.
+   15. Also then: work folders older than a day, next to the install and in temp.
    16. A younger work folder may belong to another running copy; it stays.
 
 ## Consequences

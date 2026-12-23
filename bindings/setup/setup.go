@@ -3,6 +3,8 @@
 package setup
 
 import (
+	"slices"
+
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
@@ -23,8 +25,8 @@ func New() *Setup {
 // CardSets returns the codes of the card sets this app has; the client
 // sends them when it connects (CD-03). The challenge set is not among
 // them: it is never a playable set (ADR 028).
-func (*Setup) CardSets() []string {
-	var codes []string
+func (*Setup) CardSets() (codes []string) {
+	defer msgerr.Recover("Setup.CardSets", nil)
 	for _, s := range cards.Sets() {
 		codes = append(codes, s.Code)
 	}
@@ -41,8 +43,8 @@ type ChallengeInfo struct {
 
 // Challenges lists the challenges this app knows, like CardSets lists
 // its sets.
-func (*Setup) Challenges() []ChallengeInfo {
-	var out []ChallengeInfo
+func (*Setup) Challenges() (out []ChallengeInfo) {
+	defer msgerr.Recover("Setup.Challenges", nil)
 	for _, c := range cards.Challenges() {
 		info := ChallengeInfo{ID: c.ID}
 		for _, l := range c.Levels {
@@ -56,24 +58,42 @@ func (*Setup) Challenges() []ChallengeInfo {
 // DeckRatios says why a game with these sets and players can't use the
 // deck ratios, or "" when it can (GS-07). The host screen shows it as
 // the reason the box is off. The reason is a JSON list of messages
-// (ADR 021): the head, {n} players, then one line per short group.
+// (ADR 021): the head, {n} players, then one line per short group. A
+// bug in the count reads as the app's internal error (GR-60).
 func (*Setup) DeckRatios(sets []string, players int) string {
+	why, err := deckRatios(sets, players)
+	if m, ok := msgerr.MsgOf(err); ok {
+		return msgerr.JSON([]engine.Msg{m})
+	}
+	return why
+}
+
+// deckRatios is DeckRatios; a panic comes back as its error. A set code
+// counts once: the engine refuses a card defined twice, in English
+// (GR-59).
+func deckRatios(sets []string, players int) (why string, err error) {
+	defer msgerr.Recover("Setup.DeckRatios", &err)
 	s := engine.Setup{Players: players}
+	var seen []string
 	for _, code := range sets {
+		if slices.Contains(seen, code) {
+			continue
+		}
+		seen = append(seen, code)
 		if set, ok := cards.Find(code); ok {
 			s.Sets = append(s.Sets, set)
 		}
 	}
 	short, err := engine.RatioShortfall(s)
 	if err != nil {
-		return msgerr.JSON([]engine.Msg{errDeckRatios.Msg(engine.Str("error", err.Error()))})
+		return msgerr.JSON([]engine.Msg{errDeckRatios.Msg(engine.Str("error", err.Error()))}), nil
 	}
 	if len(short) == 0 {
-		return ""
+		return "", nil
 	}
 	out := []engine.Msg{engine.RefuseDeckRatios.Msg(engine.N("n", players))}
 	for _, sh := range short {
 		out = append(out, sh.Msg())
 	}
-	return msgerr.JSON(out)
+	return msgerr.JSON(out), nil
 }

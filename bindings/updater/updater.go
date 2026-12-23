@@ -65,23 +65,34 @@ type Updater struct {
 
 	mu  sync.Mutex
 	url string // the release page of the last Check
+
+	cleanOnce sync.Once // CleanLeftovers runs once, at the first window
 }
 
-// New makes the bindings for this build's releases. It removes, in the
-// background, what an earlier update left (GR-58): this start shows the
-// new version runs, so the old install the helper kept can go.
+// New makes the bindings for this build's releases.
 func New(a api) *Updater {
-	u := newUpdater(a)
-	go func() {
-		if err := u.client.CleanLeftovers(time.Now()); err != nil {
-			log.Print(err)
-		}
-	}()
-	return u
+	return newUpdater(a)
 }
 
-// newUpdater is New without the cleanup; tests use it, so they never
-// touch the folders of the test binary or the OS temp folder.
+// CleanLeftovers removes, in the background and once, what an earlier
+// update left (GR-58). main calls it when the window is up (OnDomReady):
+// only then has the new version shown it runs, so the old install the
+// helper kept can go. A new version that fails before that keeps it.
+// It is a function, not a method: every exported method of Updater
+// reaches the frontend (ADR 030, item 5).
+func CleanLeftovers(u *Updater) {
+	u.cleanOnce.Do(func() {
+		go func() {
+			if err := u.client.CleanLeftovers(time.Now()); err != nil {
+				log.Print(err)
+			}
+		}()
+	})
+}
+
+// newUpdater makes the bindings; tests use it and never call
+// CleanLeftovers, so they never touch the folders of the test binary or
+// the OS temp folder.
 func newUpdater(a api) *Updater {
 	return &Updater{
 		api: a,

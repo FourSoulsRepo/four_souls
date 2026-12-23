@@ -5,7 +5,9 @@ package host
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
@@ -13,9 +15,13 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
-// errHosting is ErrHosting in the player's words (ADR 021); its text
-// is in frontend/src/locales/en.json.
-var errHosting = engine.NewKey("error.hosting")
+// Host errors in the player's words (ADR 021); their text is in
+// frontend/src/locales/en.json. errPortBusy: another program, or
+// another copy of the app, listens on the port (GR-59).
+var (
+	errHosting  = engine.NewKey("error.hosting")
+	errPortBusy = engine.NewKey("error.host_port_busy")
+)
 
 // Host runs the game server inside the app, so a player can host a
 // game for friends (N-01). The host joins it as a normal client.
@@ -48,13 +54,20 @@ var ErrHosting = errors.New("a game is hosted already")
 
 // Start runs the server on the default port; the host then creates a
 // game in the lobby like any player.
-func (h *Host) Start() (Info, error) {
+func (h *Host) Start() (info Info, err error) {
+	defer msgerr.Recover("Host.Start", &err)
+	return h.startOn(server.DefaultConfig().Port)
+}
+
+// startOn is Start on a given port; tests take one that is in use.
+func (h *Host) startOn(port int) (Info, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.srv != nil {
 		return h.info(), msgerr.New(errHosting.Msg(), ErrHosting)
 	}
 	cfg := server.DefaultConfig()
+	cfg.Port = port
 	cfg.Records, cfg.Retention = h.records, 0 // kept until the user deletes them (RP-07)
 	cfg.Saves = h.saves
 	cfg.Discovery = true // friends on the LAN find the game (N-13)
@@ -63,15 +76,41 @@ func (h *Host) Start() (Info, error) {
 	// TestSeeds stays off: no player picks the deal (ADR 032).
 	srv, err := server.Start(context.Background(), cfg)
 	if err != nil {
-		return Info{}, err //nolint:wrapcheck // shown to the player as is
+		return Info{}, startError(err, port)
 	}
 	h.srv, h.cfg = srv, cfg
 	return h.info(), nil
 }
 
+// startError gives a start error the player's words: a busy port its
+// own line, a file error the disk line (GR-59). Anything else stays as
+// it is.
+func startError(err error, port int) error {
+	var pathErr *fs.PathError
+	switch {
+	case addrInUse(err):
+		return msgerr.New(errPortBusy.Msg(engine.N("port", port)), err)
+	case errors.As(err, &pathErr):
+		return msgerr.Disk(err)
+	}
+	return err
+}
+
+// wsaeAddrInUse is Windows' WSAEADDRINUSE; syscall.EADDRINUSE there is
+// a made-up number that the network code never returns. No Unix errno
+// is that large.
+const wsaeAddrInUse = 10048
+
+// addrInUse tells whether err is "address already in use".
+func addrInUse(err error) bool {
+	var errno syscall.Errno
+	return errors.As(err, &errno) && (errno == syscall.EADDRINUSE || errno == wsaeAddrInUse)
+}
+
 // Stop ends the hosted game within stopLimit. The app calls it when it
 // closes too, beside StopTutorial.
-func (h *Host) Stop() error {
+func (h *Host) Stop() (err error) {
+	defer msgerr.Recover("Host.Stop", &err)
 	h.mu.Lock()
 	srv := h.srv
 	h.srv = nil
@@ -105,7 +144,8 @@ type TutorialInfo struct {
 // saves, and only this app creates. Its create option tutorial starts
 // a tutorial game. If it runs already, its info is returned. It may run
 // beside the friends' server.
-func (h *Host) StartTutorial() (TutorialInfo, error) {
+func (h *Host) StartTutorial() (ti TutorialInfo, err error) {
+	defer msgerr.Recover("Host.StartTutorial", &err)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.tut != nil {
@@ -118,7 +158,7 @@ func (h *Host) StartTutorial() (TutorialInfo, error) {
 	cfg.Tutorials = true
 	srv, err := server.Start(context.Background(), cfg)
 	if err != nil {
-		return TutorialInfo{}, err //nolint:wrapcheck // shown to the player as is
+		return TutorialInfo{}, startError(err, 0)
 	}
 	h.tut = srv
 	return TutorialInfo{Running: true, Address: srv.Addr()}, nil
@@ -126,7 +166,8 @@ func (h *Host) StartTutorial() (TutorialInfo, error) {
 
 // StopTutorial ends the tutorial server within stopLimit; the app calls
 // it when the player leaves the tutorial, and when it closes.
-func (h *Host) StopTutorial() error {
+func (h *Host) StopTutorial() (err error) {
+	defer msgerr.Recover("Host.StopTutorial", &err)
 	h.mu.Lock()
 	srv := h.tut
 	h.tut = nil
@@ -136,6 +177,7 @@ func (h *Host) StopTutorial() error {
 
 // Info reports whether a game is hosted and where.
 func (h *Host) Info() Info {
+	defer msgerr.Recover("Host.Info", nil)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.info()
@@ -148,4 +190,25 @@ func (h *Host) info() Info {
 		return Info{Addresses: []string{}}
 	}
 	return Info{Running: true, Port: h.cfg.Port, Addresses: server.LocalAddresses()}
+}
+
+// othersWait is how long OthersPlaying waits for the lobby.
+const othersWait = 2 * time.Second
+
+// OthersPlaying tells whether friends play a game this app hosts:
+// closing the app would end it for them, so it asks first (owner
+// answer 13, 35.15). False when nothing is hosted, and when the lobby
+// does not answer: the app then closes as before.
+func (h *Host) OthersPlaying() (others bool) {
+	defer msgerr.Recover("Host.OthersPlaying", nil)
+	h.mu.Lock()
+	srv := h.srv
+	h.mu.Unlock()
+	if srv == nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), othersWait)
+	defer cancel()
+	others, _ = srv.OthersPlaying(ctx) //nolint:errcheck // no answer: close as before
+	return others
 }

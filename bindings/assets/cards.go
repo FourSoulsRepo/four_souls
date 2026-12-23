@@ -9,6 +9,7 @@ import (
 
 	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 )
 
 // CardInfo is what the frontend shows of one card (7.4).
@@ -29,7 +30,8 @@ func (l *cardList) load(fsys fs.FS) ([]CardInfo, error) {
 }
 
 // Cards returns every card the app knows, for the card component.
-func (a *Assets) Cards() ([]CardInfo, error) {
+func (a *Assets) Cards() (cards []CardInfo, err error) {
+	defer msgerr.Recover("Assets.Cards", &err)
 	return a.cardList.load(a.cardFiles)
 }
 

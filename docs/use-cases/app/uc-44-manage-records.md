@@ -35,6 +35,9 @@
 * **3b. The file can't be watched:** the status line says why.
 * **5a. The player cancels the dialog:** nothing is copied.
 * **6a. The player presses Keep:** the record stays.
+* **6b. A file outside the records folder:** not deleted; the status line says so (GR-61).
+* **5b, 6c. The disk or the dialog fails:** one line in the player's language (GR-59).
+* **2e. A file unchanged since the last list:** not read again (GR-61).
 
 ## Postconditions
 

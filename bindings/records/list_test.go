@@ -233,7 +233,8 @@ func TestOpen(t *testing.T) {
 			t.Errorf("%s: %v, want %s", name, err, c.key)
 		}
 	}
-	if _, err := r.Open(filepath.Join(dir, "gone"+record.Ext)); err == nil || errors.As(err, new(msgerr.Error)) {
+	// The disk's own error reads as the disk line (GR-59).
+	if _, err := r.Open(filepath.Join(dir, "gone"+record.Ext)); !isDisk(err) || !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a missing file: %v", err)
 	}
 }
@@ -260,8 +261,131 @@ func TestDelete(t *testing.T) {
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the record is still there: %v", err)
 	}
-	if err := r.Delete(path); err == nil {
-		t.Error("deleting a missing record gave no error")
+	if err := r.Delete(path); !isDisk(err) {
+		t.Errorf("deleting a missing record: %v", err)
+	}
+}
+
+// isDisk tells whether err is the disk line (GR-59).
+func isDisk(err error) bool {
+	m, ok := msgerr.MsgOf(err)
+	return ok && m.Key.String() == "error.disk"
+}
+
+// TestDeleteOnlyInFolder: Delete removes a record only right in the
+// records folder (owner answer 14, GR-61): not one elsewhere, not
+// through "..", and not through a link out of it.
+func TestDeleteOnlyInFolder(t *testing.T) {
+	base := t.TempDir()
+	dir, away := filepath.Join(base, "records"), filepath.Join(base, "away")
+	for _, d := range []string{dir, filepath.Join(dir, "sub"), away} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	outside := filepath.Join(away, "g1"+record.Ext)
+	writeRecord(t, outside, header("g1", time.Now()), 1, nil)
+	nested := filepath.Join(dir, "sub", "g2"+record.Ext)
+	writeRecord(t, nested, header("g2", time.Now()), 1, nil)
+	if err := os.Symlink(away, filepath.Join(dir, "link")); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+	r := New(background{}, dir)
+	for _, path := range []string{
+		outside,
+		filepath.Join(dir, "..", "away", "g1"+record.Ext),
+		filepath.Join(dir, "link", "g1"+record.Ext),
+		nested,
+	} {
+		err := r.Delete(path)
+		if m, ok := msgerr.MsgOf(err); !ok || m.Key.String() != "error.record_outside" || !errors.Is(err, ErrOutside) {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+	for _, path := range []string{outside, nested} {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("%s is gone: %v", path, err)
+		}
+	}
+	// A link in the folder that is named as a record: only the link goes.
+	if err := os.Symlink(outside, filepath.Join(dir, "alias"+record.Ext)); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Delete(filepath.Join(dir, "alias"+record.Ext)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(outside); err != nil {
+		t.Errorf("the record the link named is gone: %v", err)
+	}
+}
+
+// TestClose: Close forgets the open record, so its steps leave memory
+// (GR-61); a step after it says no record is open.
+func TestClose(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "g1"+record.Ext)
+	writeRecord(t, path, header("g1", time.Now()), 1, nil)
+	r := New(background{}, dir)
+	if _, err := r.Open(path); err != nil {
+		t.Fatal(err)
+	}
+	r.Close()
+	if r.open != nil {
+		t.Error("the record is still kept")
+	}
+	if _, err := r.Step(0); !errors.Is(err, ErrNotOpen) {
+		t.Errorf("a step after Close: %v", err)
+	}
+	r.Close() // twice is fine
+}
+
+// TestListCache: List reads a file again only when its size or time
+// changed, and forgets a deleted one (GR-61; the 35.1 probe: 300
+// records took 120 to 137 ms a list).
+func TestListCache(t *testing.T) {
+	dir := t.TempDir()
+	day := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
+	a, b := filepath.Join(dir, "a"+record.Ext), filepath.Join(dir, "b"+record.Ext)
+	writeRecord(t, a, header("a", day), 1, nil)
+	writeRecord(t, b, header("b", day.Add(time.Hour)), 1, nil)
+	r := New(background{}, dir)
+	if first, lerr := r.List(); lerr != nil || len(first) != 2 {
+		t.Fatalf("list %v, %v", first, lerr)
+	}
+	// The same size and time: the cached entry, though the bytes changed.
+	info, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(a, bytes.Repeat([]byte{'x'}, int(info.Size())), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(a, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	again, lerr := r.List()
+	if lerr != nil || len(again) != 2 || again[1].Why != "" || again[1].Steps != 2 {
+		t.Fatalf("cached list %+v, %v", again, lerr)
+	}
+	// A list the client got is its own: changing it changes no cache.
+	again[0].Players[0].Name = "changed"
+	// A new time: read again, now broken.
+	if err := os.Chtimes(a, day, day); err != nil {
+		t.Fatal(err)
+	}
+	third, lerr := r.List()
+	if lerr != nil || len(third) != 2 || third[1].Why != whyUnreadable {
+		t.Fatalf("after a change %+v, %v", third, lerr)
+	}
+	if third[0].Players[0].Name != "Ann" {
+		t.Errorf("the cache shares its lists: %+v", third[0].Players)
+	}
+	if err := r.Delete(b); err != nil {
+		t.Fatal(err)
+	}
+	last, lerr := r.List()
+	if lerr != nil || len(last) != 1 || len(r.listed) != 1 {
+		t.Errorf("after a delete %+v (cache %d), %v", last, len(r.listed), lerr)
 	}
 }
 

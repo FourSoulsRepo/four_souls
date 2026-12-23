@@ -225,3 +225,44 @@ func TestStopBothSideBySide(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestStartPortBusy: hosting on a port another program holds gives the
+// player's line with the port, not the OS's English (GR-59; the 35.1
+// probe saw "listen tcp :4774: bind: address already in use").
+func TestStartPortBusy(t *testing.T) {
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close() //nolint:errcheck // test
+	tcp, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatalf("address %v", ln.Addr())
+	}
+	port := tcp.Port
+	h := New(t.TempDir(), t.TempDir())
+	_, err = h.startOn(port)
+	if err == nil {
+		_ = h.Stop() //nolint:errcheck // test
+		t.Fatal("hosted on a busy port")
+	}
+	var m struct {
+		Key  string         `json:"key"`
+		Args map[string]int `json:"args"`
+	}
+	if jerr := json.Unmarshal([]byte(err.Error()), &m); jerr != nil || m.Key != "error.host_port_busy" || m.Args["port"] != port {
+		t.Errorf("busy port: %q", err.Error())
+	}
+	if h.Info().Running {
+		t.Error("running after a failed start")
+	}
+}
+
+// TestOthersPlayingIdle: with nothing hosted the app closes at once
+// (owner answer 13).
+func TestOthersPlayingIdle(t *testing.T) {
+	if New(t.TempDir(), t.TempDir()).OthersPlaying() {
+		t.Error("others play, with nothing hosted")
+	}
+}

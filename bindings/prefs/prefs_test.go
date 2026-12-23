@@ -2,6 +2,7 @@ package prefs
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -58,5 +59,18 @@ func TestParallelSaveSettings(t *testing.T) {
 	}
 	if got := p.Settings().Nickname; got != "Ann" {
 		t.Fatalf("nickname %q, want Ann", got)
+	}
+}
+
+// TestSaveSettingsDiskError: a file error reads as the disk line, not
+// the OS's English (GR-59).
+func TestSaveSettingsDiskError(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := New(filepath.Join(file, "settings.json")).SaveSettings(settings.Settings{Nickname: "Ann"})
+	if m, ok := msgerr.MsgOf(err); !ok || m.Key.String() != "error.disk" {
+		t.Errorf("a folder that is a file: %v", err)
 	}
 }

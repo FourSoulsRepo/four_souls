@@ -553,7 +553,7 @@ Three stages, cheapest first:
    7. No Cancel button yet; the binding only.
    8. ADR 029 item 13; UC-43; wiki Client (Update).
 
-### [ ] 35.15 App errors and records (GR-59, GR-60, GR-61)
+### [x] 35.15 App errors and records (GR-59, GR-60, GR-61)
 
 1. Goal: the player sees translated errors and no hung call.
 2. Tasks:
@@ -564,6 +564,15 @@ Three stages, cheapest first:
 3. Done when:
    1. `mise run i18n` passes with the new keys.
    2. `mise run frontend && mise run e2e` pass (a frontend change).
+4. Done (2026-12-23):
+   1. `msgerr.Disk` (`error.disk`) for records, prefs and host file errors; `error.host_port_busy` with the port.
+   2. `DeckRatios` counts a set code once; no engine English.
+   3. `msgerr.Recover` (`error.app_internal`, log with stack) in every `Host` and `Setup` method, `Records` List, Open, Step, Delete, Export, SaveRecord, and `Assets.Cards`.
+   4. `Records.Delete` only right in the records folder, through `os.Root` (`error.record_outside`).
+   5. `Records.Close` from `leaveReplay`; `List` keeps entries by name, size and time.
+   6. Close-confirm: `OnBeforeClose` asks `Host.OthersPlaying`; event `app:close-ask`; `CloseAskOverlay` (layer `close-ask`).
+   7. `updater.CleanLeftovers` moved to `OnDomReady` (coordinator, after 35.14): a version that fails before its window keeps `-old`.
+   8. UC-62; UC-03, UC-43, UC-44, UC-45; ADR 029 item 14, ADR 030 items 5 and 6; wiki Client, Layers.
 
 ### [ ] 35.16 Server packages (GR-63, GR-65, GR-66, GR-32, GR-70, GR-71)
 

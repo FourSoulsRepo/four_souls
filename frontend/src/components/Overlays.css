@@ -16,6 +16,12 @@
   z-index: var(--z-game-menu);
 }
 
+/* The question before closing the app while friends play (35.15): the
+   window is going away, so it covers everything. */
+.overlay.close-ask-overlay {
+  z-index: var(--z-close-ask);
+}
+
 /* It takes focus for its Esc (19.252); the box shows it is open. */
 .overlay.game-menu-overlay:focus {
   outline: none;

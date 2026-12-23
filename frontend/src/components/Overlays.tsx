@@ -84,6 +84,38 @@ export function NoticeOverlay() {
   );
 }
 
+// CloseAskOverlay: the window was closed while friends play the game
+// this app hosts (35.15); closing anyway ends it for them. On any screen.
+export function CloseAskOverlay() {
+  const asking = useApp((s) => s.closeAsk);
+  const stayOpen = useApp((s) => s.stayOpen);
+  const closeAnyway = useApp((s) => s.closeAnyway);
+  if (!asking) {
+    return null;
+  }
+  return (
+    <div className="overlay close-ask-overlay" role="dialog" aria-label={t('app.close_ask.title')}>
+      <div className="overlay-box">
+        <h2>{t('app.close_ask.title')}</h2>
+        <p>{t('app.close_ask.text')}</p>
+        <div className="overlay-buttons">
+          <button type="button" className="primary" onClick={stayOpen}>
+            {t('app.close_ask.stay')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void closeAnyway();
+            }}
+          >
+            {t('app.close_ask.quit')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // useNow is the time, renewed at until so the screen changes then.
 function useNow(until: number): number {
   const [now, setNow] = useState(() => Date.now());

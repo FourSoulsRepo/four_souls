@@ -597,6 +597,10 @@ w.go = {
         return Promise.resolve(`/fake/export/${path.split('/').pop() ?? ''}`);
       },
       PickFile: () => Promise.resolve(w.fakePick ?? ''),
+      Close: () => {
+        opened = null;
+        return Promise.resolve();
+      },
     },
   },
   assets: {
@@ -704,6 +708,8 @@ w.go = {
     Host: {
       Start: () => Promise.resolve(hostInfo),
       Info: () => Promise.resolve(hostInfo),
+      // Nobody else plays here: a fake window closes at once.
+      OthersPlaying: () => Promise.resolve(false),
       Stop: () => Promise.resolve(),
       // The tutorial server is the test server too: it runs with
       // -test_tutorials (ADR 043, 30.4). fakeTutorial tells tests it

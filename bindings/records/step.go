@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 )
 
 // ErrNotOpen means Step was called before Open opened a record.
@@ -23,7 +25,8 @@ type Step struct {
 
 // Step gives live step i of the record Open opened, from 0. It reads
 // the kept record only: no file, no rules engine.
-func (r *Records) Step(i int) (Step, error) {
+func (r *Records) Step(i int) (st Step, err error) {
+	defer msgerr.Recover("Records.Step", &err)
 	r.mu.Lock()
 	rp := r.open
 	r.mu.Unlock()

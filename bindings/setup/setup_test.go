@@ -61,3 +61,18 @@ func TestChallenges(t *testing.T) {
 		}
 	}
 }
+
+// TestDeckRatiosDuplicateSets: a set named twice counts once, so the
+// player never reads the engine's English "card defined twice" (GR-59;
+// the 35.1 probe sent {"b2", "b2", "b2"}). The answer is the Base
+// Game's own, as in TestDeckRatios.
+func TestDeckRatiosDuplicateSets(t *testing.T) {
+	s := New()
+	if got, want := s.DeckRatios([]string{"b2", "b2", "b2"}, 2), s.DeckRatios([]string{"b2"}, 2); got != want {
+		t.Errorf("b2 three times: %q, want %q", got, want)
+	}
+	all := append(s.CardSets(), s.CardSets()...)
+	if why := s.DeckRatios(all, 2); why != "" {
+		t.Errorf("every set twice: %q", why)
+	}
+}

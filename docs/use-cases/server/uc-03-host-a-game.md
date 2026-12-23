@@ -31,6 +31,7 @@
   * Host bans need the card list; they come with the card component.
   * Detailed also has deck ratios, on by default (UC-20).
 * **2a. The port is taken:** the app shows the error and stays on the host screen.
+  * The error names the port, in the player's language (GR-59).
 * **6a. The table screen:** the host sees "Friends join at" and the addresses.
 * **6b. Copy an address:** the addresses can be selected and copied (V-10).
 * **6c. LAN players:** the app answers LAN searches until the game ends (UC-17).
@@ -38,6 +39,7 @@
   * Friends need it to join; the game list shows a lock.
   * It is never shown again, logged, recorded or saved.
 * **7c. The host leaves in the app:** the app stops its server; friends lose the connection.
+  * Closing the app while friends play asks first (UC-62).
 * **1c. Card sets (CD-02):** the host ticks the sets, oldest first.
   * The Base Game is always in; its box can't be unticked.
   * The server adds the Base Game if a client leaves it out.

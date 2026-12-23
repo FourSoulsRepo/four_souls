@@ -66,3 +66,15 @@ func TestWailsContext(t *testing.T) {
 		t.Error("alive after shutdown without startup")
 	}
 }
+
+// TestAskBeforeClose: the app asks only while others play a hosted
+// game; without them it closes at once, as before (owner answer 13).
+func TestAskBeforeClose(t *testing.T) {
+	for _, others := range []bool{false, true} {
+		asked := false
+		keep := askBeforeClose(func() bool { return others }, func() { asked = true })
+		if keep != others || asked != others {
+			t.Errorf("others %v: keep %v, asked %v", others, keep, asked)
+		}
+	}
+}

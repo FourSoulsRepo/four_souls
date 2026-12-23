@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -22,11 +23,16 @@ var (
 	errNewer      = engine.NewKey("error.record_newer")
 	errUnreadable = engine.NewKey("error.record_unreadable")
 	errNotRecord  = engine.NewKey("error.record_not_a_record")
+	errOutside    = engine.NewKey("error.record_outside")
 )
 
 // ErrNotRecord means a file without the record extension: Delete and
 // Export refuse it.
 var ErrNotRecord = errors.New("records: not a record file")
+
+// ErrOutside means a file outside the records folder: Delete refuses
+// it (owner answer 14, GR-61).
+var ErrOutside = errors.New("records: not in the records folder")
 
 // Why a listed record cannot be watched; "" when it can.
 const (
@@ -108,26 +114,55 @@ type Summary struct {
 
 // List gives the records in the records folder, newest first: the
 // hosted games' records and the saved ones (M-01). A file it cannot
-// read is listed with why; a missing folder lists nothing.
-func (r *Records) List() ([]Entry, error) {
+// read is listed with why; a missing folder lists nothing. A file whose
+// size and time are as at the last List is not read again (GR-61).
+func (r *Records) List() (out []Entry, err error) {
+	defer msgerr.Recover("Records.List", &err)
 	files, err := os.ReadDir(r.dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return []Entry{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("records: %w", err)
+		return nil, msgerr.Disk(fmt.Errorf("records: %w", err))
 	}
-	out := []Entry{}
+	r.listMu.Lock()
+	defer r.listMu.Unlock()
+	seen := make(map[string]listed, len(files))
+	out = []Entry{}
 	for _, f := range files {
 		if f.IsDir() || filepath.Ext(f.Name()) != record.Ext {
 			continue
 		}
-		out = append(out, entry(filepath.Join(r.dir, f.Name())))
+		info, err := f.Info()
+		if err != nil {
+			continue // gone since ReadDir
+		}
+		l, ok := r.listed[f.Name()]
+		if !ok || l.size != info.Size() || !l.mod.Equal(info.ModTime()) {
+			l = listed{size: info.Size(), mod: info.ModTime(), entry: entry(filepath.Join(r.dir, f.Name()))}
+		}
+		seen[f.Name()] = l
+		out = append(out, l.entry.clone())
 	}
+	r.listed = seen // a deleted file leaves the cache
 	slices.SortStableFunc(out, func(a, b Entry) int {
 		return cmp.Or(cmp.Compare(b.Started, a.Started), cmp.Compare(a.Name, b.Name))
 	})
 	return out, nil
+}
+
+// listed is a file's entry as List last read it, with the size and time
+// it had then.
+type listed struct {
+	size  int64
+	mod   time.Time
+	entry Entry
+}
+
+// clone is a copy of e that shares no list with it.
+func (e Entry) clone() Entry {
+	e.Players, e.Winners, e.Teams = slices.Clone(e.Players), slices.Clone(e.Winners), slices.Clone(e.Teams)
+	return e
 }
 
 // entry reads one record's header and end, without its steps'
@@ -165,7 +200,8 @@ func entry(path string) Entry {
 // Open opens a record for watching and keeps it for the player, which
 // asks for its steps by number (ADR 031, 3.3). It never runs the rules
 // engine.
-func (r *Records) Open(path string) (Summary, error) {
+func (r *Records) Open(path string) (s Summary, err error) {
+	defer msgerr.Recover("Records.Open", &err)
 	rp, err := replay.Open(path)
 	if err != nil {
 		return Summary{}, playerError(err)
@@ -176,8 +212,16 @@ func (r *Records) Open(path string) (Summary, error) {
 	return summary(path, rp), nil
 }
 
+// Close forgets the record Open opened, so its steps leave memory
+// (GR-61). The player calls it when it leaves a record.
+func (r *Records) Close() {
+	r.mu.Lock()
+	r.open = nil
+	r.mu.Unlock()
+}
+
 // playerError gives a record error the player's words; any other
-// error (the disk) stays as it is.
+// error is the disk's (GR-59).
 func playerError(err error) error {
 	var key engine.Key
 	switch {
@@ -187,8 +231,10 @@ func playerError(err error) error {
 		key = errUnreadable
 	case errors.Is(err, ErrNotRecord):
 		key = errNotRecord
+	case errors.Is(err, ErrOutside):
+		key = errOutside
 	default:
-		return err
+		return msgerr.Disk(err)
 	}
 	return msgerr.New(key.Msg(), err)
 }
@@ -218,32 +264,45 @@ func summary(path string, rp *replay.Replay) Summary {
 }
 
 // Delete deletes a record file; the screen asks the player first. It
-// deletes only files with the record extension.
-func (r *Records) Delete(path string) error {
+// deletes only files with the record extension, and only right in the
+// records folder (owner answer 14, GR-61): the file is removed through
+// an os.Root of the folder, so no link leads it out.
+func (r *Records) Delete(path string) (err error) {
+	defer msgerr.Recover("Records.Delete", &err)
 	if filepath.Ext(path) != record.Ext {
 		return playerError(ErrNotRecord)
 	}
-	if err := os.Remove(path); err != nil {
-		return fmt.Errorf("records: %w", err)
+	name := filepath.Base(path)
+	if filepath.Dir(filepath.Clean(path)) != filepath.Clean(r.dir) || !filepath.IsLocal(name) {
+		return playerError(fmt.Errorf("%w: %s", ErrOutside, path))
+	}
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return playerError(fmt.Errorf("records: %w", err))
+	}
+	defer root.Close() //nolint:errcheck // nothing written through it
+	if err := root.Remove(name); err != nil {
+		return playerError(fmt.Errorf("records: %w", err))
 	}
 	return nil
 }
 
 // Export asks where to save a copy of a record and copies it there.
 // The result is the copy, or "" when the player cancelled.
-func (r *Records) Export(path string) (string, error) {
+func (r *Records) Export(path string) (to string, err error) {
+	defer msgerr.Recover("Records.Export", &err)
 	if filepath.Ext(path) != record.Ext {
 		return "", playerError(ErrNotRecord)
 	}
-	to, err := runtime.SaveFileDialog(r.api.Context(), runtime.SaveDialogOptions{
+	to, err = runtime.SaveFileDialog(r.api.Context(), runtime.SaveDialogOptions{
 		Title:           "Export the match record",
 		DefaultFilename: filepath.Base(path),
 		Filters:         []runtime.FileFilter{{DisplayName: "Four Souls records", Pattern: "*" + record.Ext}},
 	})
 	if err != nil || to == "" {
-		return "", err //nolint:wrapcheck // shown to the player as is
+		return "", msgerr.Disk(err)
 	}
-	return to, copyFile(path, to)
+	return to, msgerr.Disk(copyFile(path, to))
 }
 
 // copyFile copies a record; a copy onto itself does nothing.
@@ -278,5 +337,5 @@ func (r *Records) PickFile() (string, error) {
 		Title:   "Open a match record",
 		Filters: []runtime.FileFilter{{DisplayName: "Four Souls records", Pattern: "*" + record.Ext}},
 	})
-	return path, err //nolint:wrapcheck // shown to the player as is
+	return path, msgerr.Disk(err)
 }

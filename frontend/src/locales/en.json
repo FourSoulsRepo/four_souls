@@ -83,6 +83,22 @@
     "text": "{player} uses {card}",
     "note": "Under the active player's name: they use a card's ability."
   },
+  "app.close_ask.quit": {
+    "text": "Close anyway",
+    "note": "Close question button: stop hosting and close the app."
+  },
+  "app.close_ask.stay": {
+    "text": "Keep playing",
+    "note": "Close question button: keep the app open; nothing changes."
+  },
+  "app.close_ask.text": {
+    "text": "Friends are playing the game you host. Closing the app ends it for them.",
+    "note": "Text of the close question: why closing now matters to others."
+  },
+  "app.close_ask.title": {
+    "text": "Close the app?",
+    "note": "Title of the question when the player closes the app while friends play the game it hosts (35.15)."
+  },
   "app.title": {
     "text": "Four Souls",
     "note": "The game's name: the splash screen and the main menu title (when the banner image is missing), and the banner's alt text. Use the name the print in your language uses."
@@ -1858,6 +1874,10 @@
     "text": "{player} wins!",
     "note": "Effect: banner across the table when someone wins. player: the winner."
   },
+  "error.app_internal": {
+    "text": "The app hit an internal error. Please try again.",
+    "note": "Error shown to the player. A bug in the app or the rules engine stopped what the player asked (GR-60)."
+  },
   "error.at_table": {
     "text": "Leave your table first.",
     "note": "Error from the server, shown in the lobby or on the table. The player sits at a table already."
@@ -1906,6 +1926,10 @@
     "text": "{error}",
     "note": "Host screen: why the deck ratios can't be checked; error: the rules engine's words, in English."
   },
+  "error.disk": {
+    "text": "Could not read or write a file on this computer.",
+    "note": "Error shown to the player. A file, folder or file dialog failed while saving settings, saving, exporting, opening or deleting a record (GR-59)."
+  },
   "error.host_bots": {
     "text": "Only the host can seat bots.",
     "note": "Error from the server, shown in the lobby or on the table. A player who is not the host tries to seat or remove a bot."
@@ -1917,6 +1941,10 @@
   "error.host_loads": {
     "text": "Only the host continues saved games here.",
     "note": "Error from the server, shown in the lobby or on the table. A friend tried to continue a saved game on a game hosted in an app."
+  },
+  "error.host_port_busy": {
+    "text": "Port {port} is in use: another program, or another copy of the app, may hold it. Close it and try again.",
+    "note": "Error shown to the player on the host screen. Hosting failed because something else listens on the port; port: the port number (GR-59)."
   },
   "error.host_saves": {
     "text": "Only the host saves the game.",
@@ -2081,6 +2109,10 @@
   "error.record_not_a_record": {
     "text": "not a record file",
     "note": "Error shown to the player. Records screen: deleting or exporting a file without the .fsrec extension."
+  },
+  "error.record_outside": {
+    "text": "Only records in the records folder can be deleted.",
+    "note": "Error shown to the player on the Records screen. Delete was asked for a file outside the records folder (GR-61)."
   },
   "error.record_unreadable": {
     "text": "not a record, or the file is damaged",
