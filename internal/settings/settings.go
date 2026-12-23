@@ -280,6 +280,7 @@ func Load(path string) Settings {
 	if s.Recent == nil {
 		s.Recent = []RecentServer{}
 	}
+	s.Nickname = loadedNickname(s.Nickname)
 	s.Host = s.Host.clean()
 	s.Rejoin = s.Rejoin.clean()
 	s.LanAddress = cleanAddress(s.LanAddress)
@@ -301,6 +302,23 @@ func Load(path string) Settings {
 		s.Scale = DefaultScale
 	}
 	return s
+}
+
+// loadedNickname keeps a saved nickname that Save would still take. One
+// saved before names refused hiding format characters (GR-13) loses
+// them; one still refused is dropped, so the app asks for a new one
+// instead of failing every later Save.
+func loadedNickname(name string) string {
+	if name == "" {
+		return ""
+	}
+	if clean, ok := protocol.CleanName(name); ok {
+		return clean
+	}
+	if clean, ok := protocol.CleanName(protocol.DropFormat(name)); ok {
+		return clean
+	}
+	return ""
 }
 
 // Save checks and writes the settings, and returns what was stored.

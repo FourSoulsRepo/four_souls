@@ -415,3 +415,21 @@ func TestScale(t *testing.T) {
 		}
 	}
 }
+
+// TestOldNicknameStillSaves: a nickname saved before names refused
+// hiding format characters (GR-13) loads without them, so the next
+// Save of any setting still works.
+func TestOldNicknameStillSaves(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte(`{"nickname":"Ann\u200b"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := Load(path)
+	if s.Nickname != "Ann" {
+		t.Fatalf("loaded nickname %q, want Ann", s.Nickname)
+	}
+	s.Volume = 10
+	if _, err := Save(path, s); err != nil {
+		t.Fatalf("save after load: %v", err)
+	}
+}

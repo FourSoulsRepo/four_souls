@@ -43,7 +43,7 @@
 * **4e. A hello or create lists more than 64 card sets:** it is refused.
 * **4f. A web page of another site tries the server's WebSocket:** it is refused.
 * **4g. An HTTP keep-alive socket stays idle for 60 s:** the server closes it.
-* **2c. A nickname holds an invisible or bidi format character:** it is refused as a bad name.
+* **2c. A nickname holds an invisible or bidi format character:** it is refused as a bad name. Emoji keep theirs; a nickname saved before this rule loses them when the app starts.
 
 ## Postconditions
 

@@ -173,6 +173,37 @@ func TestNamesRefuseFormatChars(t *testing.T) {
 	}
 }
 
+// TestNamesKeepEmoji: emoji use format characters too; a joiner between
+// two pictographs and a flag's tag characters stay (GR-13). A joiner
+// next to a letter, or at an end, only hides, so it is refused.
+func TestNamesKeepEmoji(t *testing.T) {
+	scotland := "\U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f"
+	for _, good := range []string{"\U0001f468\u200d\U0001f4bb", "Ann \U0001f469\U0001f3fd\u200d\U0001f52c", scotland, "\u2764\ufe0f\u200d\U0001f525"} {
+		if _, ok := CleanName(good); !ok {
+			t.Errorf("CleanName(%q) refused an emoji", good)
+		}
+	}
+	for _, bad := range []string{"Ann\u200d", "\u200d\U0001f468", "\U0001f468\u200dA", "A\U000e0067"} {
+		if _, ok := CleanName(bad); ok {
+			t.Errorf("CleanName(%q) accepted a hiding format character", bad)
+		}
+	}
+}
+
+// TestDropFormat: a name saved before GR-13 loses only its hiding
+// format characters.
+func TestDropFormat(t *testing.T) {
+	for in, want := range map[string]string{
+		"Ann\u200b":                  "Ann",
+		"\u202eAnn\ufeff":            "Ann",
+		"\U0001f468\u200d\U0001f4bb": "\U0001f468\u200d\U0001f4bb",
+	} {
+		if got := DropFormat(in); got != want {
+			t.Errorf("DropFormat(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 // TestUniqueNameWithinMaxName: a taken name of MaxName characters gets
 // its number and still fits MaxName, so it passes CleanName (GR-13).
 func TestUniqueNameWithinMaxName(t *testing.T) {

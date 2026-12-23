@@ -756,12 +756,55 @@ func cleanText(name string, most int) (string, bool) {
 	if n == 0 || n > most || !utf8.ValidString(name) {
 		return "", false
 	}
-	for _, r := range name {
-		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+	runes := []rune(name)
+	for i, r := range runes {
+		if unicode.IsControl(r) {
+			return "", false
+		}
+		if unicode.Is(unicode.Cf, r) && !inEmoji(runes, i) {
 			return "", false
 		}
 	}
 	return name, true
+}
+
+// inEmoji reports whether the format character at runes[i] is part of
+// an emoji: a zero-width joiner between two pictographs ("👨‍💻"), or a
+// tag character after a pictograph (the flags of England, Scotland,
+// Wales). Next to a letter it would only hide, so cleanText refuses it.
+func inEmoji(runes []rune, i int) bool {
+	if i == 0 || !emojiPart(runes[i-1]) {
+		return false
+	}
+	switch r := runes[i]; {
+	case r == '\u200d':
+		return i+1 < len(runes) && unicode.Is(unicode.So, runes[i+1])
+	case isTag(r):
+		return true
+	}
+	return false
+}
+
+// emojiPart: a pictograph, the emoji presentation selector, a skin
+// tone or a tag character.
+func emojiPart(r rune) bool {
+	return unicode.Is(unicode.So, r) || r == '\ufe0f' || (r >= 0x1f3fb && r <= 0x1f3ff) || isTag(r)
+}
+
+func isTag(r rune) bool { return r >= 0xe0020 && r <= 0xe007f }
+
+// DropFormat removes the format characters (Cf) that cleanText refuses,
+// for a name saved before the rule (GR-13); emoji keep theirs.
+func DropFormat(name string) string {
+	runes := []rune(name)
+	out := runes[:0:0]
+	for i, r := range runes {
+		if unicode.Is(unicode.Cf, r) && !inEmoji(runes, i) {
+			continue
+		}
+		out = append(out, r)
+	}
+	return string(out)
 }
 
 // MaxDice is the longest dice look ID, in bytes.
