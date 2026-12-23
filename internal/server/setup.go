@@ -434,13 +434,27 @@ func startEvents(events []engine.Event) []engine.Event {
 }
 
 // broadcastSetup sends every client the setup state.
+// Spectators see the same setup: it is encoded once for all (GR-42).
 func (r *Room) broadcastSetup() {
+	var spect []byte
 	for _, c := range r.clients {
-		r.sendSetup(c)
+		if c.seat >= 0 {
+			r.sendSetup(c)
+			continue
+		}
+		if spect == nil {
+			spect = r.setupMsg(c)
+		}
+		c.sendMsg(spect)
 	}
 }
 
 func (r *Room) sendSetup(c *Client) {
+	c.sendMsg(r.setupMsg(c))
+}
+
+// setupMsg is the encoded setup state for c.
+func (r *Room) setupMsg(c *Client) []byte {
 	m := r.match
 	msg := protocol.Setup{
 		Phase: m.phase, Round: m.round, Turn: -1, Pool: slices.Clone(m.pool),
@@ -462,5 +476,5 @@ func (r *Room) sendSetup(c *Client) {
 			msg.Items = startingItems(r.setup.Sets, msg.Offers)
 		}
 	}
-	c.send(protocol.TypeSetup, 0, msg)
+	return encode(protocol.TypeSetup, 0, msg)
 }

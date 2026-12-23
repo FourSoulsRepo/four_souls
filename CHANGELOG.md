@@ -6,6 +6,8 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+- Pilfering Krampus: the random attack it makes you owe now shows as a forced attack.
+
 ## 0.8.0 - 2026-12-23
 
 - Magic Marker is back in games: it may change any number printed in a card's effect text ("+1 ATK", "loot 2", a roll result…) by 1 till end of turn, never below 1 or above 6. Prompts show a changed number as it reads now.

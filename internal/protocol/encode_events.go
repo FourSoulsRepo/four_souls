@@ -38,26 +38,31 @@ func appendEvent(b []byte, e engine.Event) []byte {
 		b = appendString(b, e.Text)
 	}
 	if !e.Label.IsZero() {
-		b = appendMarshaled(b, `,"label":`, e.Label)
+		b = append(b, `,"label":`...)
+		b = appendMsg(b, e.Label)
 	}
 	if e.Private {
 		b = append(b, `,"private":true`...)
 	}
 	if len(e.SeenBy) > 0 {
-		b = appendMarshaled(b, `,"seen_by":`, e.SeenBy)
+		b = append(b, `,"seen_by":`...)
+		b = appendIntList(b, e.SeenBy)
 	}
 	b = appendIntIfSet(b, "prev", int(e.Prev))
 	b = appendIntIfSet(b, "source", int(e.Source))
 	b = appendIntIfSet(b, "stack_id", e.StackID)
 	if len(e.Dice) > 0 {
-		b = appendMarshaled(b, `,"dice":`, e.Dice)
+		b = append(b, `,"dice":`...)
+		b = appendIntList(b, e.Dice)
 	}
 	b = appendIntIfSet(b, "by", e.By)
 	if e.Item != nil {
-		b = appendMarshaled(b, `,"item":`, e.Item)
+		b = append(b, `,"item":`...)
+		b = appendStackItem(b, e.Item)
 	}
 	if len(e.Sources) > 0 {
-		b = appendMarshaled(b, `,"sources":`, e.Sources)
+		b = append(b, `,"sources":`...)
+		b = appendStatSources(b, e.Sources)
 	}
 	if e.Deck != nil {
 		b = append(b, `,"deck":{"deck":`...)

@@ -62,10 +62,12 @@ func appendPlayer(b []byte, p engine.PlayerView) []byte {
 	b = append(b, `,"printed_atk":`...)
 	b = strconv.AppendInt(b, int64(p.PrintedATK), 10)
 	if len(p.Sources) > 0 {
-		b = appendMarshaled(b, `,"sources":`, p.Sources)
+		b = append(b, `,"sources":`...)
+		b = appendStatSources(b, p.Sources)
 	}
 	if len(p.Counters) > 0 {
-		b = appendMarshaled(b, `,"counters":`, p.Counters)
+		b = append(b, `,"counters":`...)
+		b = appendCounters(b, p.Counters)
 	}
 	return append(b, '}')
 }
@@ -109,16 +111,19 @@ func appendTurn(b []byte, t engine.Turn) []byte {
 	b = appendIntIfSet(b, "bonus_purchases_used", t.BonusPurchasesUsed)
 	b = appendIntIfSet(b, "must_attack", int(t.MustAttack))
 	if len(t.MustAttackMore) > 0 {
-		b = appendMarshaled(b, `,"must_attack_more":`, t.MustAttackMore)
+		b = append(b, `,"must_attack_more":`...)
+		b = appendIntList(b, t.MustAttackMore)
 	}
 	b = appendIntIfSet(b, "manual_attack", int(t.ManualAttack))
 	if len(t.ManualMore) > 0 {
-		b = appendMarshaled(b, `,"manual_more":`, t.ManualMore)
+		b = append(b, `,"manual_more":`...)
+		b = appendIntList(b, t.ManualMore)
 	}
 	b = appendIntIfSet(b, "must_attacks", t.MustAttacks)
 	b = appendIntIfSet(b, "must_attack_deck", t.MustAttackDeck)
 	if len(t.MustAttackOneOfCards) > 0 {
-		b = appendMarshaled(b, `,"must_attack_one_of_cards":`, t.MustAttackOneOfCards)
+		b = append(b, `,"must_attack_one_of_cards":`...)
+		b = appendStrings(b, t.MustAttackOneOfCards)
 	}
 	if len(t.MustAttackMoreOf) > 0 {
 		b = appendMarshaled(b, `,"must_attack_more_of":`, t.MustAttackMoreOf)
@@ -142,10 +147,12 @@ func appendTurn(b []byte, t engine.Turn) []byte {
 		b = append(b, `,"death_end":true`...)
 	}
 	if len(t.NextHelpers) > 0 {
-		b = appendMarshaled(b, `,"next_helpers":`, t.NextHelpers)
+		b = append(b, `,"next_helpers":`...)
+		b = appendIntList(b, t.NextHelpers)
 	}
 	if len(t.NextShare) > 0 {
-		b = appendMarshaled(b, `,"next_share":`, t.NextShare)
+		b = append(b, `,"next_share":`...)
+		b = appendIntList(b, t.NextShare)
 	}
 	if t.MonsterDied {
 		b = append(b, `,"monster_died":true`...)
@@ -154,7 +161,8 @@ func appendTurn(b []byte, t engine.Turn) []byte {
 		b = append(b, `,"room_replaced":true`...)
 	}
 	if len(t.LateRooms) > 0 {
-		b = appendMarshaled(b, `,"late_rooms":`, t.LateRooms)
+		b = append(b, `,"late_rooms":`...)
+		b = appendIntList(b, t.LateRooms)
 	}
 	if t.Entered {
 		b = append(b, `,"entered":true`...)
@@ -205,37 +213,36 @@ func appendCardPtrs(b []byte, cs []*engine.CardView) []byte {
 // it. The question is left out when it has no line (omitzero).
 func appendPrompt(b []byte, p engine.Prompt) []byte {
 	b = append(b, `{"kind":`...)
-	b = appendMarshaled(b, "", p.Kind)
+	b = strconv.AppendInt(b, int64(p.Kind), 10)
 	b = append(b, `,"player":`...)
 	b = strconv.AppendInt(b, int64(p.Player), 10)
 	b = appendIntIfSet(b, "count", p.Count)
 	if len(p.Options) > 0 {
-		b = appendMarshaled(b, `,"options":`, p.Options)
+		b = append(b, `,"options":`...)
+		b = appendMsgs(b, p.Options)
 	}
 	if p.Purpose != 0 {
-		b = appendMarshaled(b, `,"purpose":`, p.Purpose)
+		b = append(b, `,"purpose":`...)
+		b = strconv.AppendInt(b, int64(p.Purpose), 10)
 	}
 	if !p.Text.IsZero() {
-		b = appendMarshaled(b, `,"text":`, p.Text)
+		b = append(b, `,"text":`...)
+		b = appendMsg(b, p.Text)
 	}
 	if p.Look != nil {
-		b = appendMarshaled(b, `,"look":`, p.Look)
+		b = append(b, `,"look":`...)
+		mark := len(b)
+		b = appendIntIfSet(b, "deck", int(p.Look.Deck))
+		b = appendIntIfSet(b, "count", p.Look.Count)
+		b = closeOptional(b, mark)
+	}
+	if len(p.Players) > 0 { // 19.311: never sent before
+		b = append(b, `,"players":`...)
+		b = appendIntList(b, p.Players)
 	}
 	if p.Roller != nil {
 		b = append(b, `,"roller":`...)
 		b = strconv.AppendInt(b, int64(*p.Roller), 10)
 	}
 	return append(b, '}')
-}
-
-// appendStack writes the stack. Its items are written by encoding/json;
-// an empty stack needs no call: nil is null, an empty list is [].
-func appendStack(b []byte, st []engine.StackItem) []byte {
-	switch {
-	case st == nil:
-		return append(b, "null"...)
-	case len(st) == 0:
-		return append(b, "[]"...)
-	}
-	return appendMarshaled(b, "", st)
 }

@@ -548,8 +548,19 @@ func (r *Room) broadcast(events []engine.Event) {
 	// The shared part of the view is built once for every client (18.17)
 	// and shared with the record of the same step (EV-41).
 	base := r.viewBase()
+	// Every spectator sees the same view and may do nothing: one update
+	// is built and encoded for all of them (GR-42). A seat's update has
+	// its hand and its intents, so it is never shared.
+	var spect []byte
 	for _, c := range r.clients {
-		r.update(c, events, base)
+		if c.seat >= 0 {
+			r.update(c, events, base)
+			continue
+		}
+		if spect == nil {
+			spect = r.updateMsg(c, events, base)
+		}
+		c.sendMsg(spect)
 	}
 	// Bots think (ADR 033, Decision 12.1); a hard seat's memory saw
 	// each step already (apply).
@@ -602,7 +613,6 @@ func (r *Room) dropView() {
 }
 
 // update sends one client its view, events and allowed intents.
-
 func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 	if r.game == nil {
 		if r.match != nil {
@@ -610,6 +620,11 @@ func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 		}
 		return
 	}
+	c.sendMsg(r.updateMsg(c, events, base))
+}
+
+// updateMsg is the encoded update for c; the game has started.
+func (r *Room) updateMsg(c *Client, events []engine.Event, base engine.ViewBase) []byte {
 	v := engine.Viewer{Kind: engine.ViewSpectator}
 	var allowed []engine.Intent
 	var blocked []engine.Block
@@ -643,7 +658,7 @@ func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 			u.RollbackVote, u.RollbackEnd = r.voteView(), r.voteEnd
 		}
 	}
-	c.send(protocol.TypeUpdate, 0, u)
+	return encode(protocol.TypeUpdate, 0, u)
 }
 
 // drop forgets a connection; its seat stays for its token. During a

@@ -10,7 +10,8 @@ import (
 // The hand-written encoders of the update (18.17). Each writes the bytes
 // encoding/json writes for its type, field by field, so the wire format
 // stays the same (ADR 006). Parts not written here are marshalled by
-// encoding/json and appended; a golden test checks every part against it.
+// encoding/json and appended; golden tests and FuzzAppendUpdate check
+// every part against it.
 
 // appendCard writes a card view as encoding/json writes it.
 func appendCard(b []byte, c engine.CardView) []byte {
@@ -29,13 +30,16 @@ func appendCard(b []byte, c engine.CardView) []byte {
 		b = strconv.AppendInt(b, int64(c.Damage), 10)
 	}
 	if len(c.Counters) > 0 {
-		b = appendMarshaled(b, `,"counters":`, c.Counters)
+		b = append(b, `,"counters":`...)
+		b = appendCounters(b, c.Counters)
 	}
 	if c.Stats != nil {
-		b = appendMarshaled(b, `,"stats":`, c.Stats)
+		b = append(b, `,"stats":`...)
+		b = appendStats(b, *c.Stats)
 	}
 	if len(c.Abilities) > 0 {
-		b = appendMarshaled(b, `,"abilities":`, c.Abilities)
+		b = append(b, `,"abilities":`...)
+		b = appendStrings(b, c.Abilities)
 	}
 	if c.Souls != 0 {
 		b = append(b, `,"souls":`...)
@@ -45,7 +49,8 @@ func appendCard(b []byte, c engine.CardView) []byte {
 		b = append(b, `,"zero_souls":true`...)
 	}
 	if len(c.Dice) > 0 {
-		b = appendMarshaled(b, `,"dice":`, c.Dice)
+		b = append(b, `,"dice":`...)
+		b = appendIntList(b, c.Dice)
 	}
 	if c.Flipped {
 		b = append(b, `,"flipped":true`...)
@@ -55,23 +60,14 @@ func appendCard(b []byte, c engine.CardView) []byte {
 		b = appendString(b, string(c.Copy))
 	}
 	if len(c.MoreCopies) > 0 {
-		b = appendMarshaled(b, `,"more_copies":`, c.MoreCopies)
+		b = append(b, `,"more_copies":`...)
+		b = appendStrings(b, c.MoreCopies)
 	}
 	if len(c.Under) > 0 {
-		b = appendMarshaled(b, `,"under":`, c.Under)
+		b = append(b, `,"under":`...)
+		b = appendStrings(b, c.Under)
 	}
 	return append(b, '}')
-}
-
-// appendMarshaled writes key and then v as encoding/json writes it. An
-// error cannot happen for the types passed here.
-func appendMarshaled(b []byte, key string, v any) []byte {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		panic(err) // our own plain types always marshal
-	}
-	b = append(b, key...)
-	return append(b, raw...)
 }
 
 // appendString writes s as a JSON string. Plain text is written as it is;

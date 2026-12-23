@@ -98,6 +98,9 @@ Use options 1, 3, 5 and 10.
    14. Version 7: bots (ADR 033, 23.7); an older client would take a bot's seat for a free one.
    15. Version 7 also: event `deck_order` and `Event.deck` (ADR 033, 23.15); v7: bot seats, deck_order.
    16. A client skips an event kind it does not know: no history line, no animation.
+   17. The server's hand-written encoder writes the bytes encoding/json writes (18.17, 35.11).
+       1. A reflection test sets every field of an update; a fuzz target compares random ones.
+       2. A field the encoder misses fails them (19.311).
 6. Cards
    1. Messages carry card refs (`the_d6`, `the_d6@2`), never card text.
    2. A client shows an unknown ref as a blank card with the ref (SP-05).

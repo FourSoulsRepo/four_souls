@@ -526,7 +526,7 @@ Three stages, cheapest first:
    7. `Step` still waits on a full queue: 2.4 ms at the 99.9th percentile in a burst.
    8. ADR 007 items 3.1, 3.4, 3.8, 3.9; wiki Server. Load test not rerun.
 
-### [ ] 35.11 Broadcast and bot cost (GR-41, GR-42, GR-43, GR-44, GR-45, GR-40)
+### [x] 35.11 Broadcast and bot cost (GR-41, GR-42, GR-43, GR-44, GR-45, GR-40)
 
 1. Goal: less work and garbage per action.
 2. Tasks:
@@ -536,6 +536,19 @@ Three stages, cheapest first:
    4. A reusable playout game: an engine API, two repos (CLAUDE.md 5.27).
 3. Done when:
    1. Benchmarks before and after, back to back.
+4. Done (2026-12-24).
+   1. Spectators share one encoded update and one setup (`updateMsg`, `setupMsg`); seats never share.
+   2. Hand-written: messages, stack items, counters, stats, stat sources, aims, blocks, id lists.
+   3. Found and fixed 19.311: `random_attack` and `waiting.players` were never sent.
+   4. Tests: `TestFullUpdateSetsEveryField` (reflection), `FuzzAppendUpdate` (1.9M runs), `TestSpectatorsShareOneUpdate`.
+   5. `BenchmarkEncodeRealUpdate` reports `bytes/update` (3,244); 5.9 → 2.8 µs, 7.4 → 6.0 KB, 29 → 10 allocs.
+   6. Intent probe (M4, `-cpu 1`): 73 → 59 µs; with 4 spectators 97.5 → 63 µs, 123 → 85 KB.
+   7. Engine `Game.SnapshotInto(dst)`: engine commit `e69aea3` on local engine `main`, not pushed, no bump.
+   8. Engine copy: 12.5 µs, 91 KB → 6.7 µs, 9.3 KB (`BenchmarkSnapshotInto`).
+   9. Bot probe (scratch overlay, new engine): playout 273 → 188 KB; hard move 51.9 → 40.7 MB; standard 1.10 → 0.64 MB.
+   10. After the owner pushes the engine: bump the submodule, then the plan in wiki Bots (Hard, "Planned").
+   11. GR-45 left: a 3.2 KB frame copy is 29 ns, a bare write 280 ns.
+   12. ADR 006 item 5.17; wiki Server (Broadcast cost), Bots; engine wiki Rules-engine, Fuzzing, Benchmarks.
 
 ### [x] 35.12 Room memory (GR-46, GR-47, GR-48, GR-49, GR-51)
 

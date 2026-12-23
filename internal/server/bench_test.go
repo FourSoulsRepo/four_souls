@@ -71,7 +71,6 @@ func BenchmarkEncodeRealUpdate(b *testing.B) {
 		}
 		total += len(msg)
 	}
-	b.ReportMetric(float64(total)/float64(len(updates)), "bytes/update")
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := range b.N {
@@ -79,4 +78,6 @@ func BenchmarkEncodeRealUpdate(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+	// After the loop: ResetTimer drops the metrics reported before it (GR-44).
+	b.ReportMetric(float64(total)/float64(len(updates)), "bytes/update")
 }

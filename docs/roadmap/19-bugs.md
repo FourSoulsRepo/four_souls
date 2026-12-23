@@ -64,15 +64,16 @@ This step never closes; new reports are appended.
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
+| AG | Wire encoder: a view field never sent    | Server     | 19.311                                                 | 1     |
 
-Totals by system (285 items):
+Totals by system (286 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 62 |
-| Server    | H, N, AD, AE | 9 |
+| Server    | H, N, AD, AE, AG | 10 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -10102,3 +10103,28 @@ Totals by system (285 items):
 5. Tasks:
    1. Find what the page did between the save and the load; which seat it held.
    2. Wait for the exact state in `saveEditContinue`, not a sign of it (5.16.10).
+
+### [x] 19.311 The update encoder never sends `random_attack` and `waiting.players`
+
+1. Goal: the hand-written update encoder sends every field encoding/json sends.
+2. Report (agent, 2026-12-24, 35.11)
+   1. Found while hand-writing more encoders (GR-43).
+   2. `appendView` has no `random_attack` (added in 18.35).
+   3. `appendPrompt` has no `players` (added in 20.22).
+   4. A view with both set: encoding/json writes them; `appendView` drops them.
+3. Cause (the code)
+   1. `internal/protocol/encode_view.go`, `encode_update.go`: fields added to the engine later.
+   2. The golden tests set only the fields known in 18.17; nothing checked new ones.
+   3. Effect: Pilfering Krampus's random attack never showed as a forced attack (`prompt.ts` `forcedAttack`).
+   4. Records lack the two fields too (`ViewJSON`).
+4. Tasks:
+   1. Write both fields.
+   2. A test that fails when any field of any type in an update is unset in the golden sample.
+5. Done when:
+   1. The golden update sets every field, by reflection; it matches encoding/json.
+6. Done (2026-12-24)
+   1. Both fields written; `TestFullUpdateSetsEveryField` walks every struct in an update.
+   2. `FuzzAppendUpdate` fills updates from fuzz bytes and compares with encoding/json.
+7. Places checked (2026-12-24, the code)
+   1. Every `append*` encoder in `internal/protocol` against its engine type's fields.
+   2. Records: `ViewJSON` is the same encoder; old records only lack the fields.
