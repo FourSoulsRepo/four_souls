@@ -93,7 +93,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    3. Then one commit with the merge's tree: what the merge resolved.
    4. Engine repo config: `pull.rebase=true`, `merge.ff=only`.
 
-### 33.3 Engine tasks and repo files [ ]
+### 33.3 Engine tasks and repo files [x]
 
 1. Goal: `mise run check` in the engine repo runs every check.
 2. Tasks:
@@ -108,7 +108,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    1. `mise run check` passes in the engine repo.
    2. `mise run fuzz-engine` with `FUZZTIME=10s` runs.
 
-### 33.4 Engine CI [ ]
+### 33.4 Engine CI [x]
 
 1. Goal: GitHub Actions run `mise run check` on every push and pull request.
 2. Tasks:
@@ -119,7 +119,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    1. `actionlint` (or a careful read) finds no error.
    2. The tag workflow skips an existing tag.
 
-### 33.5 Engine docs [ ]
+### 33.5 Engine docs [x]
 
 1. Goal: the engine's developer pages live in the engine repo.
 2. Tasks:
