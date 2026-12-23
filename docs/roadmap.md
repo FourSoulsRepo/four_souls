@@ -35,6 +35,7 @@ Each step ends in something that runs and is tested.
 | 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | Done |
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | Done |
 | 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
+| 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -77,6 +78,7 @@ Step 29 done (owner, 2026-12-22): on the step 30 branch; it merges with step 30.
 Step 30 done (owner, 2026-12-22).
 Step 32 added (owner, 2026-12-22): Magic Marker changes every printed number (CD-13).
 Step 32 done (owner, 2026-12-23): on the step 32 branch, after steps 29 to 31.
+Step 33 added (owner, 2026-12-23): the rules engine moves to `FourSoulsRepo/rules_engine` (A-01).
 
 ---
 
@@ -468,6 +470,14 @@ Step 32 done (owner, 2026-12-23): on the step 32 branch, after steps 29 to 31.
 2. A check against card_db finds numbers the engine misses.
 3. Then Magic Marker leaves the ban (19.96).
 4. Ideas: CD-13; decision: ADR 046.
+
+## 33. Engine repo
+
+1. `pkg/rules_engine` moves to the public `FourSoulsRepo/rules_engine` (owner, 2026-12-23).
+2. The game repo keeps it as a submodule at the same path.
+3. Engine-only tests, fuzz and sims tasks move with it.
+4. Its own `mise.toml` and GitHub Actions; history linear, rebase only.
+5. Ideas: A-01; decision: ADR 047.
 
 ## Future
 

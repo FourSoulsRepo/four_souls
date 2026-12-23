@@ -77,3 +77,5 @@ Each sub-step is sized for one agent session.
 | 29 | [29-ru-card-texts.md](29-ru-card-texts.md) |
 | 30 | [30-controls-tutorial.md](30-controls-tutorial.md) |
 | 31 | [31-ts-comparison.md](31-ts-comparison.md) |
+| 32 | [32-magic-marker.md](32-magic-marker.md) |
+| 33 | [33-engine-repo.md](33-engine-repo.md) |

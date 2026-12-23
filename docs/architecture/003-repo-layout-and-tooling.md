@@ -40,6 +40,7 @@ Use options 2, 5 and 7.
 2. Modules
    1. `.`: the app, module `github.com/FourSoulsRepo/four_souls`.
    2. `pkg/rules_engine`: package `rulesengine`, imported as `engine`.
+      1. A git submodule of `FourSoulsRepo/rules_engine` (ADR 047).
    3. `pkg/card_db`: package `carddb`.
    4. `pkg/record`: package `record`.
    5. `go.work` joins them; the app also has `replace` lines.
