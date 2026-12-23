@@ -535,8 +535,10 @@ Three stages, cheapest first:
    1. `error.host_port_busy`, a disk-error key, deduped sets in `DeckRatios`.
    2. A recover helper for bindings that call the engine or server.
    3. `Records.Delete` inside the folder (question 14); a `Close` binding; a cached list.
+   4. Closing the app while it hosts other players asks first (owner answer 13, GR-25).
 3. Done when:
    1. `mise run i18n` passes with the new keys.
+   2. `mise run frontend && mise run e2e` pass (a frontend change).
 
 ### [ ] 35.16 Server packages (GR-63, GR-65, GR-66, GR-32, GR-70, GR-71)
 
