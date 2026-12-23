@@ -44,7 +44,7 @@ This step never closes; new reports are appended.
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296 | 41 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
-| K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218             | 6     |
+| K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
 | M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245, 19.282                                  | 3     |
 | N  | A missing control: no way to do it       | Server     | 19.84                                                  | 1     |
@@ -9917,3 +9917,27 @@ Totals by system (285 items):
    8. e2e: only `challenge-table.spec.ts` names the forgo answers.
    9. `games.spec.ts`, `bots.spec.ts`: pick by place or by bots; no key.
    10. `imagine.go`: renames card values in any option; covers "Gain the soul X".
+
+### [ ] 19.304 CI rules website: the smoke test stops at its usage line
+
+1. Goal: `TAGS=cardimages mise run site` runs the smoke test on the thumbnails.
+2. Report (owner, 2026-12-23)
+   1. GitHub CI, the rules website job, on `main`.
+   2. The size check passed: 5071877 bytes gzip, budget 6000000.
+   3. Then `usage: node smoke.mjs <wasm_exec.js> <site.wasm.gz> [images]`, exit 2.
+3. Cause: the make-to-mise port (ADR 045, `1d79d4d4`).
+   1. The Makefile passed the word `images` to `smoke.mjs`.
+   2. The mise task passes `$images`, which holds the build tag `cardimages`.
+   3. `smoke.mjs` accepts only `images`; so it exits 2.
+   4. Without `TAGS=cardimages` no third argument is passed; so only CI saw it.
+4. Tasks:
+   1. `mise.toml` `site`: pass `images` when the build has thumbnails.
+   2. Check the port's other conditional arguments.
+5. Done (2026-12-23)
+   1. `mise.toml` `site`: `${images:+images}`, as the Makefile's `$(if …,images)`.
+   2. `TAGS=cardimages mise run site`: 287 thumbnails checked, exit 0.
+   3. `mise run site`: 0 thumbnails, exit 0, as before.
+6. Places checked (2026-12-23, `1d79d4d4^:Makefile`)
+   1. Every `$(if …)` and `$(filter …)` of the Makefile.
+   2. `bots` `BOT_TEAMS`, `i18n` `LOCALE`, `internal` `PLATFORM`: ported right.
+   3. `site` budget and submodule check: ported right.
