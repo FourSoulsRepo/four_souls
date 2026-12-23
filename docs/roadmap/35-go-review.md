@@ -89,6 +89,10 @@ Paths are repo-relative; `server/` means `internal/server/`.
 | GR-12 | L | LAN discovery answers any source, with no rate limit | `internal/lan/lan.go:67`; `server/server.go:356` | By code: 37 B probe → about 190 B to 8 KB; a reflector on a public IP. Suspected |
 | GR-13 | L | Names may hold invisible and bidi format characters (Cf) | `internal/protocol/protocol.go:746` `cleanText` | U+200B, U+202E pass; "Ann" and "Ann\u200b" look the same. `UniqueName` can pass `MaxName`. Confirmed |
 | GR-14 | L | The record reader has no cap on steps or total bytes (gzip bomb) | `pkg/record/record.go:383` | By code: only 16 MB per line. Matters for shared records opened in the app |
+| GR-89 | L | A cheap message (`wait_turn`) at the 20/s limit pushes 20 updates a second to every client of the room | `server/flow.go` `waitTurn`; `ws.go` bucket | Found in 35.12; predates it. A stalled client fills its send queue and is cut |
+| GR-90 | L | A stranger can tell a saved game id exists by the load error | `server/saves.go` `load`: `not_in_save`, `save_version`, `no_save` | Found in 35.2; ids are guessable `g<n>` |
+| GR-91 | L | With port 4774 opened in compose, Docker's port proxy may make a direct player look private, so its `X-Forwarded-For` is trusted | `server/iplimits.go` `clientIP`; `deploy/docker/docker-compose.yml` | Found in 35.8; noted in compose and wiki, not fixed |
+| GR-92 | L | Saves have no global cap; a new token is free, so the 10-per-token cap does not bound the folder within 30 days | `server/save_index.go` `capSaves` | Found in 35.7 |
 
 ### B. Concurrency
 
@@ -118,6 +122,8 @@ Paths are repo-relative; `server/` means `internal/server/`.
 | GR-31 | L | Limits restored after a restart compare wall clocks; pruning can delete a live or saved game's record | `server/restart.go:251-252`; `record.Prune`; `saves.go:283` | By code: `retention=1` with `game_hours=0`; a load after 30 days runs without a record |
 | GR-32 | L | Unknown keys in the server config file are ignored | `server/server.go:138` | By code: a typo like `max_game` keeps the default |
 | GR-33 | L | Compose sets no log rotation; a failed `Serve` leaves the process up but deaf | `deploy/docker/docker-compose.yml`; `server/server.go:257` | By code |
+| GR-93 | L | A restart file does not keep `godFrom`; after an undo and a restart up to about 256 dropped steps are reachable once | `server/rollback.go`; `restart.go` | Found in 35.12; ADR 020 item 14.11. A fix changes the restart file (step rule 6) |
+| GR-94 | L | A stalled disk stalls the room: `Writer.Step` waits when its 256-line queue is full | `pkg/record/record.go` `Step` | Found in 35.10; a non-blocking Step would drop record lines |
 
 ### D. CPU and lobby cost
 
@@ -171,6 +177,9 @@ One intent, with auto passes and 4 seat updates (`GOMAXPROCS=1`):
 | GR-60 | L | A panic in a bound method leaves the frontend promise waiting forever | all `bindings/*`; Wails `dispatcher.go:36` | Read in Wails v2.17.2: it recovers but sends no callback |
 | GR-61 | L | `Records.Delete` takes any `.fsrec` path; no `Close`; `List` unpacks every file each call | `bindings/records/list.go:115,184,221-232` | 300 records: 120 to 137 ms a list; one open record +5 MB. Hosted records are kept forever |
 | GR-62 | L | An older app drops settings it does not know when it saves | `internal/settings/settings.go` `Save` | By code: a downgrade loses newer settings |
+| GR-95 | L | Some errors still reach the player in English | `bindings/records` `SaveRecord` network errors, `Step` `ErrNotOpen`/`ErrNoStep`; other host start errors; `error.deck_ratios` fallback | Found in 35.15 |
+| GR-96 | L | The Update screen has no Cancel button; only the binding exists | `bindings/updater` `Cancel`; `frontend` Update screen | Found in 35.14; ADR 029 risk 6 |
+| GR-97 | L | The PowerShell update helper is tested only as text | `internal/update/apply.go` | Found in 35.14; no PowerShell on the Mac |
 
 ### G. KISS and module boundaries
 
@@ -186,6 +195,7 @@ One intent, with auto passes and 4 seat updates (`GOMAXPROCS=1`):
 | GR-70 | L | Test seams are package variables, which block `t.Parallel` | `server/ws.go` `pingEvery`, `msgRate`, `msgBurst`; `restart.go:192`; `setup.go:173` | By code |
 | GR-71 | L | `server.Config` mixes dedicated-server settings with app-only knobs | `server/server.go` (`json:"-"` fields) | `Discovery`, `HostOnly`, `Tutorials`, `KeepGames`, `HelpPage`, `TestSeeds` |
 | GR-72 | L | `cardgen -report` ignores `-out` | `cmd/cardgen/main.go:25,59` | Always writes `pkg/rules_engine/docs/card-status.md` |
+| GR-98 | L | The `-X` version stamp is checked for the server only, not the app or the website | `mise.toml` `app`, `site` | Found in 35.19 |
 
 Package candidates inside `internal/server` (small API, own tests):
 
@@ -339,6 +349,8 @@ Three stages, cheapest first:
 17. **Owner:** separate server version numbers, and how many protocol versions back a server supports?
 18. **Owner:** the random-sequence test in `mise run test`, or only in a slow task (GR-75)?
 19. **Owner:** commit fuzz corpora under `testdata/fuzz/`?
+20. **Owner:** should the app's own hosted server also delete saves after 30 days (35.7)? Today only a dedicated server does.
+21. **Owner:** keep `godFrom` in restart files (GR-93)? It adds a field to the restart file.
 
 ## Sub-steps
 
@@ -681,3 +693,17 @@ Three stages, cheapest first:
    3. Server CI; protocol version range and card-data hash (GR-88).
 3. Done when:
    1. Only after the owner chooses stage 3.
+
+### [ ] 35.22 Follow-ups (GR-89 to GR-98)
+
+1. Goal: the small open points the fix agents found.
+2. Tasks:
+   1. GR-89: cheap messages that cause broadcasts pay more, or coalesce per room.
+   2. GR-90: one load error for "not yours" and "no such save" on a dedicated server.
+   3. GR-91: document or detect the direct-port case; maybe refuse `X-Forwarded-For` when 4774 is published.
+   4. GR-92: a global save cap, if the owner wants it.
+   5. GR-93: `godFrom` in restart files, if the owner agrees (question 21).
+   6. GR-95 to GR-97: translated errors; a Cancel button; a PowerShell run in CI on Windows.
+   7. GR-98: the app and website builds check their version stamp.
+3. Done when:
+   1. Each item is fixed or parked with a reason.
