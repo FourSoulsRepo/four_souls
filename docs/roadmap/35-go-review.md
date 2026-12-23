@@ -17,6 +17,11 @@ Order: 35.1 first; the order of the rest is an open question.
 2. Out of scope: `frontend/` (for now) and `pkg/rules_engine` (step 34).
 3. Write every finding into this step.
 4. Research first; fixes come later, sub-step by sub-step.
+5. Fix sub-steps may run in parallel agents in this one session only (owner, 2026-12-23).
+   1. Each agent works in its own game-repo worktree and branch.
+   2. The main agent merges them into `step-35-go-review`, one at a time.
+   3. Later sessions go back to one agent at a time (CLAUDE.md 5.21).
+6. Most serious first (owner, 2026-12-23): 35.2 to 35.5 in parallel.
 
 ## How the review ran (35.1)
 
@@ -279,6 +284,21 @@ Three stages, cheapest first:
 8. One sub-step per agent, one at a time (CLAUDE.md 5.21).
 9. New server behavior a player or admin sees gets a use case (e.g. limits, save listing).
 
+## Owner answers (2026-12-23)
+
+1. Saves on a dedicated server: token only (question 3).
+   1. A seat of a saved game is claimed only by its token.
+   2. A client lists only the saves it holds a seat in.
+   3. The app's own hosted server keeps the nickname fallback (N-11).
+2. Downloaded records keep `Setup.Seed` (question 2).
+   1. Records are served only after a game is over; replay checks need the seed.
+3. Crash checkpoint: yes, about once a minute (question 5).
+   1. Each running room writes its restart file with an atomic write.
+   2. It is deleted only on a clean end.
+4. Per-IP limits (question 6): not answered yet.
+   1. Behind Caddy every client has the proxy's IP; a per-IP cap needs a trusted proxy setting.
+   2. 35.3 does the global cap and the hello deadline now; per-IP limits wait.
+
 ## Open questions
 
 1. **Owner:** order of work: safety first (35.2 to 35.7), or performance first?
@@ -319,7 +339,8 @@ Three stages, cheapest first:
 2. Tasks:
    1. Game seeds from `crypto/rand`; `Config.Seed` and `test_seeds` stay for tests.
    2. Game ids unique across restarts; a save never overwrites another game.
-   3. Save claim and listing as the owner answers (question 3).
+   3. Dedicated server: claim by token only; list only the caller's saves (owner answer 1).
+   4. The app's hosted server keeps the nickname fallback.
 3. Done when:
    1. The probes for seed search, takeover and id clash are regression tests.
 
@@ -329,7 +350,7 @@ Three stages, cheapest first:
 2. Tasks:
    1. Cap `Sets` length before any loop in `create` and `hello`.
    2. Hello deadline; read deadline renewed by pongs; pings pay the bucket.
-   3. Global and per-IP connection caps (question 6).
+   3. A global connection cap; per-IP caps wait for question 6 (owner answer 4).
    4. HTTP `IdleTimeout` and `MaxHeaderBytes`; an Origin allow-list.
    5. Refuse Cf characters in names.
 3. Done when:
@@ -353,16 +374,19 @@ Three stages, cheapest first:
    1. Keep games first; a short sub-deadline for `http.Shutdown`.
    2. `Shutdown` and `Host.Stop` wait within their ctx; stop both hosted servers in parallel.
    3. Wait for bot thinkers; a second signal quits at once.
-   4. Crash checkpoint, if the owner wants it (question 5).
+   4. An `atomicfile` package (temp, fsync, rename, dir fsync) with its own tests (from 35.6).
+   5. Saves and restart files use it (from 35.6).
+   6. Crash checkpoint: each running room writes its restart file about once a minute (owner answer 3).
 3. Done when:
    1. A stalled HTTP request does not delay keeping the games.
+   2. A killed server brings back its games from the last checkpoint.
 
 ### [ ] 35.6 Safe files and records (GR-26, GR-28, GR-29, GR-30, GR-31, GR-14)
 
 1. Goal: no cut file loses a game or a record.
 2. Tasks:
-   1. An `atomicfile` package (temp, fsync, rename, dir fsync) with its own tests.
-   2. Saves, restart files and settings use it.
+   1. Moved to 35.5: the `atomicfile` package.
+   2. Moved to 35.5: saves and restart files use it; settings in 35.13.
    3. Bad restart files become `.lost` and their players get the notice.
    4. Stop the record before the restart write; `Stop` a failed writer.
    5. Keep the steps of a record cut mid-line; cap total steps and bytes on read.
@@ -440,7 +464,7 @@ Three stages, cheapest first:
 
 1. Goal: settings survive parallel saves, bad fields and downgrades.
 2. Tasks:
-   1. A lock in `Prefs`; `atomicfile` from 35.6.
+   1. A lock in `Prefs`; `atomicfile` from 35.5.
    2. Keep fields that decoded; copy a broken file to `.bad`.
    3. Keep unknown keys on save.
 3. Done when:
