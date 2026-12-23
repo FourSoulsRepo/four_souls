@@ -179,6 +179,8 @@ On 2026-12-22 the owner said of Q-80 to Q-99: "I don't know; research from what 
 2. Options: (a) only numbers in common blocks; (b) every card lists its numbers.
 3. Status: **Resolved** (2026-10-19): (a) now (R-ABIL-39); (b) is future work (CD-13).
 4. Basis: **House**: an engine limit, not a rules question.
+5. Owner (2026-12-22): (b) now, in step 32 (ADR 046).
+6. Done in step 32 (32.7): R-ABIL-39 is (b); the card is back in games.
 
 ### Q-15 Lemegeton used more than once
 
@@ -1457,6 +1459,37 @@ On 2026-12-22 the owner said of Q-80 to Q-99: "I don't know; research from what 
 5. Status: **Parked** (2026-12-22, from 19.286): no source searched yet.
 6. Owner (2026-12-22): kept for later.
 
+### Q-101 Magic Marker on a challenge rule card
+
+1. Question: is a challenge's rule card "a card in play"?
+   1. E.g. How the Krampus Stole Christmas, Trick/Treat.
+2. Sources: Magic Marker's text; no ruling found yet.
+3. The engine now: not a target (`markable` in `cards/r/magic_marker.go`).
+   1. Its numbers read through markers already (32.8).
+4. Options: (a) not a target; (b) a target.
+5. Status: **Parked** (2026-12-22, step 32): no source searched yet.
+6. Owner (2026-12-22): (a) for now; kept for later.
+
+### Q-102 Magic Marker on a bonus soul
+
+1. Question: may Magic Marker change a number on an active bonus soul?
+   1. E.g. Soul of Guppy's "2".
+2. Sources: Magic Marker's text; no ruling found yet.
+3. The engine now: not a target; a bonus soul has no object to read through.
+4. Options: (a) not a target; (b) a target.
+5. Status: **Parked** (2026-12-22, step 32): no source searched yet.
+6. Owner (2026-12-22): (a) for now; kept for later.
+
+### Q-103 Magic Marker on Magic Marker's own numbers
+
+1. Question: may a Magic Marker change "by 1", "1" or "6" of one being played?
+2. Sources: Magic Marker's text; no ruling found yet.
+   1. TS-Four-Souls keeps them fixed.
+3. The engine now: fixed in `MarkDeltas`; lasting exceptions in `r.txt`.
+4. Options: (a) fixed; (b) read through markers.
+5. Status: **Parked** (2026-12-22, step 32): no source searched yet.
+6. Owner (2026-12-22): (a) for now; kept for later.
+
 ## Old rulings re-checked (R-07)
 
 | # | Ruling (Ed's Notes, 2018–2019) | Check against current rules and V2 text | Status |
@@ -1798,7 +1831,7 @@ Every row of "Card rulings from Discord (S-DIS)" is Community too.
 | Q-10 | Fruitcake | Each player's own rolls in a row | House (open) |
 | Q-11 | PHD | Changes a roll once | House |
 | Q-12 | Euthanasia | Two attack rolls in a row | House (open) |
-| Q-14 | Magic Marker | Only loot, ¢, damage and roll-table numbers | House |
+| Q-14 | Magic Marker | Every printed number (ADR 046); no rule card, bonus soul or own number (Q-101 to Q-103) | House |
 | Q-15 | Lemegeton | Every trigger may pick the same item | Community |
 | Q-16 | Spindown Dice | Non-eternal items only; steal only if destroyed | House |
 | Q-17 | Rib of Greed | Steals still work | House |

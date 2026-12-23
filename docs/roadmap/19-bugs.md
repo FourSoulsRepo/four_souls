@@ -1887,6 +1887,11 @@ Totals by system (282 items):
    2. Fix the client or the test, whichever is wrong.
 4. Done when:
    1. The test passes ten full runs in a row.
+5. Seen again (32.7 gate, 2026-12-23)
+   1. Chromium; line 245: after the active player's Pass, nobody shows as passed.
+   2. The page snapshot still read "Waiting for Dot, You, Bea, Cal".
+   3. A `b2`-only game, so Magic Marker (set `r`) was not in it.
+   4. Evidence: `.cache/e2e-evidence/32.7-run1/`.
 
 ### [ ] 19.56 e2e: Chromium crashed during a full run
 
@@ -3163,6 +3168,9 @@ Totals by system (282 items):
    1. `make lint` and `make test` pass (exit 0).
 7. Owner notes (2026-10-28)
    1. Owner marks 19.96 solved.
+8. Ban lifted in step 32 (32.7, ADR 046)
+   1. Magic Marker changes every printed number now.
+   2. `alwaysBanned` is empty; `TestMagicMarkerIsDealt` (`cmd/cardgen`) replaces `TestMagicMarkerIsLeftOut`.
 
 ### [ ] 19.97 Forever Alone's activation repeats, and the turn never ends
 

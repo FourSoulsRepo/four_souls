@@ -6,6 +6,7 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+- Magic Marker is back in games: it may change any number printed in a card's effect text ("+1 ATK", "loot 2", a roll result…) by 1 till end of turn, never below 1 or above 6. Prompts show a changed number as it reads now.
 - A controls tutorial for players who know the table game: **Play → Learn to play**, also offered on the first start. A guided turn as Isaac against Judas shows where the app does what you do by hand.
 
 ## 0.7.0 - 2026-12-16

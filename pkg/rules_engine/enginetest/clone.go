@@ -79,14 +79,14 @@ var CloneRules = map[string]string{
 	"Shield":       "Target Amount Cap Pool Source",
 	"Target":       "Object Player IsPlayer",
 	"Lingering":    "Ability Source Controller",
-	"Marker":       "Object Kind From To",
+	"Marker":       "Object Kind Stat From To",
 	"RewardChange": "Object Set Kind Amount",
 	"ManyDice":     "Chooser Dice Values* StackID Source",
 	"StackItem": "ID Kind Controller Source Noted* Chose Card Roll Amount Label* Target Attack " +
 		"Ability Mode Targets* RollFor RollResult EventPlayer EventAmount " +
 		"EventStack EventObject EventSource EventBy Reward Checked Text " +
 		"SourceCard TargetCard Sources* Final",
-	"StatSourceView": "Stat Source Card Amount Lasts When* Everyone",
+	"StatSourceView": "Stat Source Card Amount Lasts When* Everyone Numbers*",
 	"Turn": "Active Number Step LootPlays Attacks Purchases AttackRolls " +
 		"BonusLootUsed BonusAttacksUsed BonusPurchasesUsed MustAttack MustAttackMore* " +
 		"ManualAttack ManualMore* MustAttacks MustAttackDeck MustAttackOneOfCards* MustAttackMoreOf* RandomAttackMade DeckAttacks AttackNow DeckAttacksMade ShopBought " +

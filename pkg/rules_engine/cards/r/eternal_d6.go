@@ -17,7 +17,7 @@ var eternalD6 = engine.CardDef{
 			Kind:    engine.Activated,
 			Text:    "↷: Put a counter on this.",
 			Costs:   []engine.Cost{engine.Tap()},
-			Effects: []engine.Effect{engine.AddCounters(1)},
+			Effects: []engine.Effect{engine.Unprinted(engine.AddCounters(1))},
 		},
 		{
 			Kind:  engine.Activated,
@@ -28,4 +28,7 @@ var eternalD6 = engine.CardDef{
 			})},
 		},
 	},
+	// "a 2 or 3, it becomes a 1": roll results the boost reads through
+	// markers on this (R-DICE-12, ADR 046).
+	Numbers: []engine.Number{{Kind: engine.NumRoll, Value: 2}, {Kind: engine.NumRoll, Value: 3}, {Kind: engine.NumRoll, Value: 1}},
 }

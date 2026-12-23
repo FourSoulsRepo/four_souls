@@ -118,3 +118,47 @@ describe('en.json keys', () => {
     expect(Object.keys(en).filter((k) => !all.has(k))).toEqual([]);
   });
 });
+
+// A card line names its printed number as it reads now (32.11,
+// 32.13). With the printed number it reads as the line before it,
+// which match records from 0.7.0 and older still show.
+describe('card lines with a number', () => {
+  it('read as before with the printed number', () => {
+    setLanguage('en');
+    const pairs: [string, string][] = [
+      [t('ask.deal_n_damage_to', { n: 1 }), t('ask.deal_1_damage_to')],
+      [t('card.devil_deal.loot_n', { loot: 2, damage: 1 }), t('card.devil_deal.loot')],
+      [t('card.devil_deal.search_n', { n: 2 }), t('card.devil_deal.search')],
+      [t('card.gimpy.atk_n', { n: 2 }), t('card.gimpy.atk')],
+      [t('card.gimpy.cents_n', { n: 2 }), t('card.gimpy.cents')],
+      [t('card.gimpy.loot_n', { n: 1 }), t('card.gimpy.loot')],
+      [t('card.greedling.who_loses_n', { n: 7 }), t('card.greedling.who_loses_7')],
+      [t('card.hand_me_downs.loot_n_if_you_do', { n: 1 }), t('card.hand_me_downs.loot_1_if_you_do')],
+      [t('card.holy_greedling.gain_n', { n: 3 }), t('card.holy_greedling.gain_3')],
+      [t('card.isaac_fsp2.this_deals_n_damage_to', { n: 1 }), t('card.isaac_fsp2.this_deals_1_damage_to')],
+      [t('card.keepers_bargain.gain_n_they_gain_n', { n: 1 }), t('card.keepers_bargain.gain_1_they_gain_1')],
+      [t('card.lodestone.which_monster_gains_n_dc', { n: -1 }), t('card.lodestone.which_monster_gains_1_dc')],
+      [t('card.moms_box.loot_n_then_discard_a', { n: 1 }), t('card.moms_box.loot_1_then_discard_a')],
+      [t('card.moms_razor.deal_n_damage_to_them', { n: 1 }), t('card.moms_razor.deal_1_damage_to_them')],
+      [t('card.phd.plus_n', { n: 1 }), t('ask.plus_one')],
+      [t('card.phd.minus_n', { n: 1 }), t('ask.minus_one')],
+      [t('card.planetarium.gain_n_treasure', { n: 1 }), t('card.planetarium.gain_1_treasure')],
+      [t('card.red_ghost.which_player_takes_n_damage', { n: 1 }), t('card.red_ghost.which_player_takes_1_damage')],
+      [t('card.sacred_heart.change_the_n_to_a', { roll: 1, n: 6 }), t('card.sacred_heart.change_the_1_to_a')],
+      [t('card.sleight_of_hand.look_at_the_top_n', { n: 5 }), t('card.sleight_of_hand.look_at_the_top_5')],
+      [t('card.spelunker_hat.look_at_the_top_n', { n: 3 }), t('card.spelunker_hat.look_at_the_top_3')],
+      [t('card.the_mirror.pay_hp_down_to_n', { n: 1 }), t('card.the_mirror.pay_hp_down_to_1')],
+      [t('card.the_missing_page.force_a_reroll_of_n', { n: 5 }), t('card.the_missing_page.force_a_reroll_of_the')],
+    ];
+    for (const [now, before] of pairs) {
+      expect(now).toBe(before);
+    }
+  });
+
+  it('reads a marked number', () => {
+    setLanguage('en');
+    expect(t('card.greedling.who_loses_n', { n: 6 })).toBe('Who loses 6¢?');
+    expect(t('card.spelunker_hat.look_at_the_top_n', { n: 1 })).toBe('Look at the top 1 card of which deck?');
+    expect(t('card.lodestone.which_monster_gains_n_dc', { n: -2 })).toBe('Which monster gains -2 DC?');
+  });
+});

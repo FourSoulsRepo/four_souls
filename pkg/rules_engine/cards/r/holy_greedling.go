@@ -7,7 +7,9 @@ import (
 
 // The card's own lines; their words are in en.json (ADR 021).
 var (
-	holyGreedlingGain3 = engine.NewKey("card.holy_greedling.gain_3")
+	holyGreedlingGainN = engine.NewKey("card.holy_greedling.gain_n")
+	// The line before 32.11, with no {n}: match records still show it.
+	_ = engine.NewKey("card.holy_greedling.gain_3")
 )
 
 // Holy Greedling (Holy/Charmed Monster Card)
@@ -25,6 +27,7 @@ var holyGreedling = engine.CardDef{
 		Kind:    engine.Triggered,
 		Text:    "Each time a monster dies, the active player may gain 3¢.",
 		Trigger: engine.WhenAMonsterDies(),
-		Effects: []engine.Effect{cardkit.May(holyGreedlingGain3, engine.GainCents(3))},
+		// The ¢ as they read now (32.11); May lists the 3.
+		Effects: []engine.Effect{cardkit.MayArgs(holyGreedlingGainN, cardkit.NumArg(engine.NumCents, 3), engine.GainCents(3))},
 	}},
 }

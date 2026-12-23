@@ -7,7 +7,9 @@ import (
 
 // The card's own lines; their words are in en.json (ADR 021).
 var (
-	planetariumGain1Treasure = engine.NewKey("card.planetarium.gain_1_treasure")
+	planetariumGainNTreasure = engine.NewKey("card.planetarium.gain_n_treasure")
+	// The line before 32.11, with no {n}: match records still show it.
+	_ = engine.NewKey("card.planetarium.gain_1_treasure")
 )
 
 // Planetarium (Room Card)
@@ -21,6 +23,7 @@ var planetarium = engine.CardDef{
 		Kind:    engine.Triggered,
 		Text:    "At the start of the turn, the active player may gain +1 treasure.",
 		Trigger: atStartOfTheTurn(),
-		Effects: []engine.Effect{cardkit.May(planetariumGain1Treasure, engine.GainTreasure(1))},
+		// The treasure as it reads now (32.11); May lists the 1.
+		Effects: []engine.Effect{cardkit.MayArgs(planetariumGainNTreasure, cardkit.NumArg(engine.NumText, 1), engine.GainTreasure(1))},
 	}},
 }

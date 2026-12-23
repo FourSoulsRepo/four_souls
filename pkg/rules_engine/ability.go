@@ -226,6 +226,9 @@ type Ctx struct {
 	// direct: the effect applied is the ability's own effect number
 	// effect, not one inside it (19.177).
 	direct bool
+	// unprinted: an Unprinted or EqualToRoll effect is applying, so the
+	// engine's blocks read no markers (num, 32.13).
+	unprinted bool
 }
 
 // Chosen is one chosen target.
@@ -275,12 +278,14 @@ func (c centsCost) pay(g *Game, p PlayerID, self ObjectID) {
 // amount is the price: "$ items you control cost 1¢ less to activate"
 // (Trick Penny) lowers it for items.
 func (c centsCost) amount(g *Game, p PlayerID, self ObjectID) int {
+	n := g.Num(self, NumText, c.n)
 	if g.Object(self).Role != RoleItem {
-		return c.n
+		return n
 	}
-	return max(c.n-g.bonus(StatPaidDiscount, p, 0), 0)
+	return max(n-g.bonus(StatPaidDiscount, p, 0), 0)
 }
-func (c centsCost) label() string { return "pay ¢" }
+func (c centsCost) label() string  { return "pay ¢" }
+func (c centsCost) number() Number { return Number{Kind: NumText, Value: c.n} }
 
 type hpCost struct{ n int }
 
@@ -288,11 +293,12 @@ type hpCost struct{ n int }
 // (R-MECH-44).
 func PayHPCost(n int) Cost { return hpCost{n} }
 
-func (c hpCost) canPay(g *Game, p PlayerID, _ ObjectID) bool {
-	return !g.Players[p].Dead && g.PlayerHP(p) >= c.n
+func (c hpCost) canPay(g *Game, p PlayerID, self ObjectID) bool {
+	return !g.Players[p].Dead && g.PlayerHP(p) >= g.Num(self, NumText, c.n)
 }
-func (c hpCost) pay(g *Game, p PlayerID, _ ObjectID) { g.PayHP(p, c.n) }
-func (c hpCost) label() string                       { return "pay HP" }
+func (c hpCost) pay(g *Game, p PlayerID, self ObjectID) { g.PayHP(p, g.Num(self, NumText, c.n)) }
+func (c hpCost) label() string                          { return "pay HP" }
+func (c hpCost) number() Number                         { return Number{Kind: NumText, Value: c.n} }
 
 type destroySelfCost struct{}
 
@@ -303,24 +309,46 @@ func (destroySelfCost) canPay(g *Game, _ PlayerID, self ObjectID) bool { return 
 func (destroySelfCost) pay(g *Game, p PlayerID, self ObjectID)         { g.destroyItem(p, self) }
 func (destroySelfCost) label() string                                  { return "destroy this" }
 
-type removeCountersCost struct{ n int }
+type removeCountersCost struct {
+	n         int
+	unprinted bool // "Remove a counter": no number of the text
+}
 
 // RemoveCounters removes n counters of any kind from the object:
 // "Remove 2 counters from this:" (R-MECH-12, S-DCR #74). With several
 // kinds the player picks which as they activate (Activation.Counters).
-func RemoveCounters(n int) Cost { return removeCountersCost{n} }
+func RemoveCounters(n int) Cost { return removeCountersCost{n: n} }
+
+// RemoveACounter is "Remove a counter from this:", RemoveCounters(1)
+// with its 1 in words: CardNumbers lists none, and markers leave it 1
+// (ADR 046).
+func RemoveACounter() Cost { return removeCountersCost{n: 1, unprinted: true} }
 
 func (c removeCountersCost) canPay(g *Game, _ PlayerID, self ObjectID) bool {
-	return g.Object(self).AnyCounters() >= c.n
+	return g.Object(self).AnyCounters() >= c.amount(g, self)
+}
+
+// amount is how many counters it removes from self now (ADR 046).
+func (c removeCountersCost) amount(g *Game, self ObjectID) int {
+	if c.unprinted {
+		return c.n
+	}
+	return g.Num(self, NumText, c.n)
 }
 
 func (c removeCountersCost) pay(g *Game, p PlayerID, self ObjectID) { c.payPicked(g, p, self, nil) }
 
 // payPicked removes the picked kinds, then the rest that is forced.
 func (c removeCountersCost) payPicked(g *Game, p PlayerID, self ObjectID, picks []string) {
-	g.removeCounterKinds(self, p, counterTake(g.Object(self).CounterKinds(), c.n, picks))
+	g.removeCounterKinds(self, p, counterTake(g.Object(self).CounterKinds(), c.amount(g, self), picks))
 }
 func (c removeCountersCost) label() string { return "remove counters" }
+func (c removeCountersCost) number() Number {
+	if c.unprinted {
+		return Number{} // CardNumbers skips a 0
+	}
+	return Number{Kind: NumText, Value: c.n}
+}
 
 // --- Targets (R-ABIL-04 to R-ABIL-06, R-ABIL-40) ---
 
@@ -379,8 +407,9 @@ type lootEffect struct{ n int }
 func Loot(n int) Effect { return lootEffect{n} }
 
 func (e lootEffect) apply(c *Ctx) {
-	c.G.enqueue(Action{Kind: ActLoot, Player: c.Controller, Amount: c.G.number(c.Source, NumLoot, e.n)})
+	c.G.enqueue(Action{Kind: ActLoot, Player: c.Controller, Amount: c.num(NumLoot, e.n)})
 }
+func (e lootEffect) numbers() []Number { return []Number{{Kind: NumLoot, Value: e.n}} }
 
 type gainCentsEffect struct{ n int }
 
@@ -388,8 +417,9 @@ type gainCentsEffect struct{ n int }
 func GainCents(n int) Effect { return gainCentsEffect{n} }
 
 func (e gainCentsEffect) apply(c *Ctx) {
-	c.G.enqueue(Action{Kind: ActGainCents, Player: c.Controller, Amount: c.G.number(c.Source, NumCents, e.n)})
+	c.G.enqueue(Action{Kind: ActGainCents, Player: c.Controller, Amount: c.num(NumCents, e.n)})
 }
+func (e gainCentsEffect) numbers() []Number { return []Number{{Kind: NumCents, Value: e.n}} }
 
 type loseCentsEffect struct{ n int }
 
@@ -397,8 +427,9 @@ type loseCentsEffect struct{ n int }
 func LoseCents(n int) Effect { return loseCentsEffect{n} }
 
 func (e loseCentsEffect) apply(c *Ctx) {
-	c.G.enqueue(Action{Kind: ActLoseCents, Player: c.Controller, Amount: e.n})
+	c.G.enqueue(Action{Kind: ActLoseCents, Player: c.Controller, Amount: c.num(NumText, e.n)})
 }
+func (e loseCentsEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type gainTreasureEffect struct{ n int }
 
@@ -406,8 +437,9 @@ type gainTreasureEffect struct{ n int }
 func GainTreasure(n int) Effect { return gainTreasureEffect{n} }
 
 func (e gainTreasureEffect) apply(c *Ctx) {
-	c.G.enqueue(Action{Kind: ActGainTreasure, Player: c.Controller, Amount: e.n})
+	c.G.enqueue(Action{Kind: ActGainTreasure, Player: c.Controller, Amount: c.num(NumText, e.n)})
 }
+func (e gainTreasureEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type damageEffect struct{ n, target int }
 
@@ -424,9 +456,10 @@ func (e damageEffect) apply(c *Ctx) {
 	if t.Kind == TargetPlayer {
 		tgt = Target{Player: t.Player, IsPlayer: true}
 	}
-	n := c.G.number(c.Source, NumDamage, e.n)
+	n := c.num(NumDamage, e.n)
 	c.G.push(StackItem{Kind: StackDamage, Controller: c.Controller, Source: c.Source, Amount: n, Label: eventDamage.Msg(), Target: tgt})
 }
+func (e damageEffect) numbers() []Number { return []Number{{Kind: NumDamage, Value: e.n}} }
 
 type extraLootEffect struct{ n int }
 
@@ -434,12 +467,14 @@ type extraLootEffect struct{ n int }
 func AddLootPlays(n int) Effect { return extraLootEffect{n} }
 
 func (e extraLootEffect) apply(c *Ctx) {
+	n := c.num(NumText, e.n)
 	if c.Controller == c.G.Turn.Active {
-		c.G.Turn.LootPlays += e.n
+		c.G.Turn.LootPlays += n
 	} else {
-		c.G.Players[c.Controller].ExtraLootPlays += e.n
+		c.G.Players[c.Controller].ExtraLootPlays += n
 	}
 }
+func (e extraLootEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type rerollEffect struct{ target int }
 
@@ -516,9 +551,11 @@ func (e addCounterEffect) apply(c *Ctx) {
 	if o.Zone.Kind != ZoneInPlay {
 		return
 	}
-	o.addCounters("", e.n)
-	c.G.emit(Event{Kind: EvCounters, Player: c.Controller, Object: c.Source, Card: o.Card, Amount: e.n})
+	n := c.num(NumText, e.n)
+	o.addCounters("", n)
+	c.G.emit(Event{Kind: EvCounters, Player: c.Controller, Object: c.Source, Card: o.Card, Amount: n})
 }
+func (e addCounterEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type modifyRollEffect struct{ n, target int }
 
@@ -527,14 +564,16 @@ type modifyRollEffect struct{ n, target int }
 func ModifyRoll(n, t int) Effect { return modifyRollEffect{n, t} }
 
 func (e modifyRollEffect) apply(c *Ctx) {
-	id := c.Targets[e.target].StackID
+	id, n := c.Targets[e.target].StackID, c.num(NumText, e.n)
 	for i := range c.G.Stack {
 		if it := &c.G.Stack[i]; it.ID == id {
-			it.setRoll(it.Roll + e.n)
+			it.setRoll(it.Roll + n)
 			c.G.emit(Event{Kind: EvRollChanged, Player: it.Controller, Amount: it.Roll, Source: c.Source, StackID: it.ID})
 		}
 	}
 }
+
+func (e modifyRollEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type becomeSoulEffect struct{}
 
@@ -598,8 +637,9 @@ type stealCentsEffect struct{ n, target int }
 func StealCents(n, t int) Effect { return stealCentsEffect{n, t} }
 
 func (e stealCentsEffect) apply(c *Ctx) {
-	c.G.enqueue(Action{Kind: ActStealCents, Player: c.Controller, From: c.target(e.target).Player, Amount: e.n})
+	c.G.enqueue(Action{Kind: ActStealCents, Player: c.Controller, From: c.target(e.target).Player, Amount: c.num(NumText, e.n)})
 }
+func (e stealCentsEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type boostEffect struct {
 	player, monster Stat // the stat for a player or a monster target
@@ -618,14 +658,19 @@ func GainHPThisTurn(n, t int) Effect { return boostEffect{StatPlayerHP, StatMons
 func GainRollBonusThisTurn(n, t int) Effect { return boostEffect{StatRoll, StatRoll, n, t} }
 
 func (e boostEffect) apply(c *Ctx) {
-	t := c.target(e.target)
-	b := Boost{Stat: e.monster, Player: NoPlayer, Object: t.Object, Amount: e.n, Source: c.Source}
+	t, n := c.target(e.target), c.numberNow(e.number())
+	b := Boost{Stat: e.monster, Player: NoPlayer, Object: t.Object, Amount: n, Source: c.Source}
 	if t.Kind == TargetPlayer {
-		b = Boost{Stat: e.player, Player: t.Player, Amount: e.n, Source: c.Source}
+		b = Boost{Stat: e.player, Player: t.Player, Amount: n, Source: c.Source}
 	}
 	c.G.Boosts = append(c.G.Boosts, b)
-	c.G.emit(Event{Kind: EvBoosted, Player: b.Player, Object: b.Object, Amount: e.n, Text: b.Stat.String()})
+	c.G.emit(Event{Kind: EvBoosted, Player: b.Player, Object: b.Object, Amount: n, Text: b.Stat.String()})
 }
+
+// number is the boost's printed amount, a stat number of its player
+// stat whatever the target (ADR 046).
+func (e boostEffect) number() Number    { return Number{Kind: NumStat, Value: e.n, Stat: e.player} }
+func (e boostEffect) numbers() []Number { return []Number{e.number()} }
 
 // IncreaseDamageTaken makes each instance of damage player p would take
 // this turn n more: "Damage you would take is increased by 1 till end
@@ -654,11 +699,11 @@ func PreventDamage(n, t int) Effect { return shieldEffect{n: n, target: t, pool:
 // damage" trigger: it lowers the damage on the stack the trigger saw.
 // Damage already gone, prevented or cancelled, takes nothing (Q-71).
 func PreventOfThatDamage(n int) Effect {
-	return EffectFunc(func(c *Ctx) {
+	return Numbered(EffectFunc(func(c *Ctx) {
 		g := c.G
 		for i := range g.Stack {
 			if it := &g.Stack[i]; it.ID == c.EventStack && it.Kind == StackDamage {
-				prevented := min(n, it.Amount)
+				prevented := min(c.num(NumText, n), it.Amount)
 				it.Amount -= prevented
 				g.emit(Event{Kind: EvPrevented, Player: it.Target.player(), Object: it.Target.Object, Amount: prevented, Source: c.Source})
 				if it.Amount == 0 {
@@ -667,7 +712,7 @@ func PreventOfThatDamage(n int) Effect {
 				return
 			}
 		}
-	})
+	}), Number{Kind: NumText, Value: n})
 }
 
 // PreventInstance is "prevent the next instance of up to n damage": one
@@ -675,14 +720,15 @@ func PreventOfThatDamage(n int) Effect {
 func PreventInstance(n, t int) Effect { return shieldEffect{n: n, target: t} }
 
 func (e shieldEffect) apply(c *Ctx) {
-	t := c.target(e.target)
-	s := Shield{Target: Target{Object: t.Object}, Amount: e.n, Source: c.Source, Pool: e.pool}
+	t, n := c.target(e.target), c.num(NumText, e.n)
+	s := Shield{Target: Target{Object: t.Object}, Amount: n, Source: c.Source, Pool: e.pool}
 	if t.Kind == TargetPlayer {
 		s.Target = Target{Player: t.Player, IsPlayer: true}
 	}
 	c.G.Shields = append(c.G.Shields, s)
-	c.G.emit(Event{Kind: EvShielded, Player: s.Target.Player, Object: s.Target.Object, Amount: e.n})
+	c.G.emit(Event{Kind: EvShielded, Player: s.Target.Player, Object: s.Target.Object, Amount: n})
 }
+func (e shieldEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type rechargeEffect struct{ target int }
 
@@ -860,13 +906,13 @@ func (e eachPlayerEffect) apply(c *Ctx) {
 func EachMonsterTakesDamage(n int) Effect {
 	monsters := func(c *Ctx, _ []int) []ObjectID { return c.G.MonstersInPlay() }
 	active := func(c *Ctx) PlayerID { return c.G.Turn.Active }
-	return Ask(func(c *Ctx, a []int) {
+	return Numbered(Ask(func(c *Ctx, a []int) {
 		order := Ordered(monsters(c, nil), a)
 		// The first in the order resolves first: it goes on the stack last.
 		for i := len(order) - 1; i >= 0; i-- {
-			c.G.push(StackItem{Kind: StackDamage, Controller: c.Controller, Source: c.Source, Amount: n, Label: eventDamage.Msg(), Target: Target{Object: order[i]}})
+			c.G.push(StackItem{Kind: StackDamage, Controller: c.Controller, Source: c.Source, Amount: c.num(NumDamage, n), Label: eventDamage.Msg(), Target: Target{Object: order[i]}})
 		}
-	}, OrderQuestions(promptDamageOrder, askRestInSlotOrder, 0, 8, active, monsters)...)
+	}, OrderQuestions(promptDamageOrder, askRestInSlotOrder, 0, 8, active, monsters)...), Number{Kind: NumDamage, Value: n})
 }
 
 type addAttacksEffect struct{ n, target int }
@@ -877,9 +923,10 @@ func AddAttacks(n, t int) Effect { return addAttacksEffect{n, t} }
 
 func (e addAttacksEffect) apply(c *Ctx) {
 	if c.target(e.target).Player == c.G.Turn.Active {
-		c.G.Turn.Attacks += e.n
+		c.G.Turn.Attacks += c.num(NumText, e.n)
 	}
 }
+func (e addAttacksEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 type sunEffect struct{}
 
@@ -981,14 +1028,15 @@ func CapNextDamage(n, t int) Effect { return capEffect{n, t} }
 type capEffect struct{ n, target int }
 
 func (e capEffect) apply(c *Ctx) {
-	t := c.target(e.target)
-	s := Shield{Target: Target{Object: t.Object}, Cap: e.n, Source: c.Source}
+	t, n := c.target(e.target), c.num(NumText, e.n)
+	s := Shield{Target: Target{Object: t.Object}, Cap: n, Source: c.Source}
 	if t.Kind == TargetPlayer {
 		s.Target = Target{Player: t.Player, IsPlayer: true}
 	}
 	c.G.Shields = append(c.G.Shields, s)
-	c.G.emit(Event{Kind: EvShielded, Player: s.Target.Player, Object: s.Target.Object, Amount: e.n, Text: "cap"})
+	c.G.emit(Event{Kind: EvShielded, Player: s.Target.Player, Object: s.Target.Object, Amount: n, Text: "cap"})
 }
+func (e capEffect) numbers() []Number { return []Number{{Kind: NumText, Value: e.n}} }
 
 // EachOtherPlayer is EachPlayer without the controller.
 func EachOtherPlayer(effects ...Effect) Effect {
@@ -1067,6 +1115,72 @@ func (c destroyChosenCost) payChosen(g *Game, p PlayerID, chosen []Chosen) {
 	}
 }
 
+// pickCost is a cost paid with n things the player picks as the first
+// targets, before the ability's own: "Destroy 2 items you control:",
+// "Discard 2 loot cards:". n is printed and read through markers as
+// the player activates (ADR 046), so the ability's own targets come
+// after however many picks there are: its effects find the last ones
+// from the end of Ctx.Targets.
+type pickCost struct {
+	n       int
+	first   TargetSpec // the first pick; the rest are NotChosen
+	discard bool       // discard the picks from hand, else destroy them
+}
+
+// DestroyItems is "Destroy n items you control:": the first n targets
+// are the items (Contract From Below).
+func DestroyItems(n int) Cost {
+	return pickCost{n: n, first: ChooseWhere(TargetYourItem, NotChosen)}
+}
+
+// DiscardLoot is "Discard n loot cards:": the first n targets are the
+// cards (IBS).
+func DiscardLoot(n int) Cost {
+	return pickCost{n: n, first: Choose(TargetYourHandCard), discard: true}
+}
+
+// picks are the target specs of the picks, as many as the number reads
+// now on self.
+func (c pickCost) picks(g *Game, self ObjectID) []TargetSpec {
+	n := g.Num(self, NumText, c.n)
+	out := make([]TargetSpec, 0, n)
+	for i := range n {
+		if i == 0 {
+			out = append(out, c.first)
+			continue
+		}
+		out = append(out, ChooseWhere(c.first.Kind, NotChosen))
+	}
+	return out
+}
+
+func (c pickCost) canPay(g *Game, p PlayerID, _ ObjectID) bool {
+	return !c.discard || len(g.Players[p].Hand) > 0
+}
+func (pickCost) pay(*Game, PlayerID, ObjectID) {}
+func (c pickCost) label() string {
+	if c.discard {
+		return "discard loot cards"
+	}
+	return "destroy items"
+}
+func (c pickCost) number() Number { return Number{Kind: NumText, Value: c.n} }
+
+// payPicks pays with the n picks from chosen[at:]; it returns how many
+// it took.
+func (c pickCost) payPicks(g *Game, p PlayerID, self ObjectID, chosen []Chosen, at int) int {
+	n := min(len(c.picks(g, self)), len(chosen)-at)
+	for i := at; i < at+n; i++ {
+		if c.discard {
+			g.discardFromHand(p, chosen[i].Object) // a cost is paid by choice
+		} else {
+			g.DestroyObject(p, chosen[i].Object)
+		}
+		chosen[i].Spent = true
+	}
+	return n
+}
+
 // NotChosen is a target filter: not something already chosen for this
 // activation ("2 items" means two different ones).
 func NotChosen(g *Game, _ ObjectID, c Chosen) bool {
@@ -1140,13 +1254,26 @@ func Linger(i int) Effect {
 // active false) or "the attacking player has -1 to their next attack roll
 // this turn" (active true) (R-ATK-19).
 func NextAttackRoll(n int, active bool) Effect {
-	return EffectFunc(func(c *Ctx) {
+	num := Number{Kind: NumStat, Value: n, Stat: StatNextAttackRoll}
+	return Numbered(EffectFunc(func(c *Ctx) {
 		p := NoPlayer
 		if active {
 			p = c.G.Turn.Active
 		}
-		c.G.Boosts = append(c.G.Boosts, Boost{Source: c.Source, Stat: StatNextAttackRoll, Player: p, Amount: n})
-	})
+		c.G.Boosts = append(c.G.Boosts, Boost{Source: c.Source, Stat: StatNextAttackRoll, Player: p, Amount: c.numberNow(num)})
+	}), num)
+}
+
+// Unprinted is an effect whose number the card writes in words, not as
+// a number: "play an additional loot card" is AddLootPlays(1) with no 1
+// printed. CardNumbers lists none of its numbers, and its blocks read
+// no markers (ADR 046 item 15).
+func Unprinted(e Effect) Effect {
+	if a, ok := e.(askEffect); ok {
+		a.unprinted = true
+		return a
+	}
+	return unprintedEffect{e}
 }
 
 // PushLingering is a replacement's action that puts lingering ability i

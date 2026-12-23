@@ -299,6 +299,15 @@ function effectWith(s: StatSource, active: string): string {
   return text !== '' && s.everyone ? t('stats.for_everyone', { effect: text }) : text;
 }
 
+// rollToOne is Eternal D6's "a 2 or 3 becomes 1" with its numbers as
+// they read now (32.13); a server before 32.13 sends none.
+function rollToOne(s: StatSource): string {
+  const n = s.numbers ?? [];
+  if (n.length < 3) return t('stats.effect.roll_to_one');
+  const [from, also, to] = n;
+  return t('stats.effect.roll_to_one_n', { from, also, to });
+}
+
 function effectText(s: StatSource, active: string): string {
   const n = Math.abs(amountOf(s));
   const amount = signed(amountOf(s));
@@ -376,7 +385,7 @@ function effectText(s: StatSource, active: string): string {
     case 'double_rewards':
       return t('stats.effect.double_rewards');
     case 'roll_to_one':
-      return t('stats.effect.roll_to_one');
+      return rollToOne(s);
     case 'compost':
       return t('stats.effect.compost');
     case 'many_dice':

@@ -45,6 +45,10 @@ type askEffect struct {
 	// nested: made while another effect ran, not as the ability's own
 	// effect; Asking.Effect cannot find it, so a save replays (19.177).
 	nested bool
+	// nums are the printed numbers its code reads (Numbered).
+	nums []Number
+	// unprinted: its numbers are not printed (EqualToRoll).
+	unprinted bool
 }
 
 // Ask asks the controller questions in order while the ability resolves,
@@ -143,6 +147,7 @@ func (g *Game) askEffectOf(a *Asking) askEffect {
 func (g *Game) continueAsk(a *Asking) {
 	e := g.askEffectOf(a)
 	c := a.ctx(g)
+	c.unprinted = e.unprinted // its blocks read no markers (32.13)
 	for len(a.Answers) < len(e.questions) {
 		q := e.questions[len(a.Answers)]
 		if q.Order != nil {
