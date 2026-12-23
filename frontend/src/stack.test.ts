@@ -6,6 +6,7 @@ import {
   declaration,
   findCard,
   helpLine,
+  iconCard,
   playedCard,
   seatNames,
   secondsLeft,
@@ -153,6 +154,35 @@ describe('stackIcon and stackCard', () => {
     // An attack roll has no source: its monster shows (15.22).
     expect(stackCard(item({ kind: StackKind.roll, source: 0, attack: true, target: { player: -1, object: 9 } }), view)).toBe('gaper');
     expect(stackCard(item({ kind: StackKind.roll, source: 0, target_card: 'fly', target: { player: -1, object: 77 } }), view)).toBe('fly');
+  });
+});
+
+describe('iconCard', () => {
+  // Each stack kind as the server sends it, from match records (19.305):
+  // every one has an icon, never an empty frame.
+  const sent: [string, StackItem][] = [
+    ['loot', item({ kind: StackKind.loot, card: 'a_dime' })],
+    ['ability', item({ kind: StackKind.ability, card: 'dead_weight' })],
+    ['trigger', item({ kind: StackKind.trigger, card: 'wrath', source_card: 'wrath' })],
+    ['roll', item({ kind: StackKind.roll, source: 0, roll: 2, attack: true, target_card: 'wrath', target: { player: 0, object: 9 } })],
+    ['damage', item({ kind: StackKind.damage, source_card: 'wrath', amount: 1, target: { player: 1, is_player: true } })],
+    ['death', item({ kind: StackKind.death, source: 0, target_card: 'wrath', target: { player: 0, object: 9 } })],
+    ['penalty', item({ kind: StackKind.penalty, source: 0, target: { player: 0, is_player: true } })],
+    ['rewards', item({ kind: StackKind.deathStep, controller: -1, source: 0, amount: 1, target_card: 'wrath', target: { player: 0, object: 10 } })],
+  ];
+
+  it.each(sent)('%s has an icon', (_, it) => {
+    expect(stackIcon(it) !== 'card' || iconCard(it) !== undefined).toBe(true);
+  });
+
+  it("draws a death step's monster (19.305)", () => {
+    const step = sent.find(([k]) => k === 'rewards')?.[1];
+    expect(step && stackIcon(step)).toBe('card');
+    expect(step && iconCard(step)).toBe('wrath');
+  });
+
+  it('keeps an item its own card first', () => {
+    expect(iconCard(item({ kind: StackKind.trigger, card: 'guppys_head', source_card: 'wrath' }))).toBe('guppys_head');
   });
 });
 

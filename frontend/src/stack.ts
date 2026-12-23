@@ -295,6 +295,13 @@ export function stackIcon(it: StackItem): StackIcon {
   }
 }
 
+// iconCard is the card a 'card' icon draws: the item's own card, or the
+// card it is about. A monster's death step (rewards, soul) has no card
+// of its own: it draws the monster, its target (19.305).
+export function iconCard(it: StackItem): string | undefined {
+  return it.card ?? it.source_card ?? it.target_card;
+}
+
 // stackCard is the card a stack row shows large on hover (S-06): its own
 // card, the card it comes from, or else the card it targets: the monster
 // an attack roll is against (15.22).
