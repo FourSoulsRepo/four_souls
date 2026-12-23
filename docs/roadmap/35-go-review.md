@@ -430,10 +430,10 @@ Three stages, cheapest first:
 2. Tasks:
    1. Password failure backoff per table and per IP.
    2. Per-IP table cap; close an unready table after N minutes.
-   3. `behind_proxy` and per-IP connection caps (owner answer 4).
-   3. Hard-bot limit or think share (question 8).
-   4. Kick minimum away time (question 7).
+   3. Hard-bot think time shared fairly between rooms (owner answer 7).
+   4. Kick vote only after 30 s away (owner answer 6).
    5. LAN answers only private sources, at a rate limit; backoff on read errors.
+   6. `behind_proxy` and per-IP connection caps (owner answer 4).
 3. Done when:
    1. Each limit has a test; new limits get a use case and ADR 018 items.
 
