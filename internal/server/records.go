@@ -24,15 +24,20 @@ type recordInfo struct {
 // apply applies an intent and appends it to the record (RP-01, RP-03),
 // with the judge view after it (ADR 031).
 func (r *Room) apply(in engine.Intent) ([]engine.Event, error) {
+	r.beforeStep(in) // a whole-state sum before a possible rollback target (EV-15)
 	st, err := r.game.Step(in)
 	if err != nil {
+		// A refused step changes nothing, but a panic may leave the
+		// state half changed with the same Applied: build the view anew.
+		r.dropView()
+		r.engineFailed(err)
 		return nil, err //nolint:wrapcheck // the engine's RuleError is checked by the caller
 	}
 	r.steps++
 	r.keepLive(st)
 	r.remember(st.Events) // a hard bot's memory sees every step (ADR 033, Decision 19.17)
 	if r.rec != nil {
-		view := protocol.ViewJSON(r.game.View(engine.Viewer{Kind: engine.ViewJudge}))
+		view := protocol.ViewJSON(r.game.ViewFor(r.viewBase(), engine.Viewer{Kind: engine.ViewJudge})) // the base the broadcast reuses (EV-41)
 		if err := r.rec.Step(st.Intent, st.Events, view, st.Checksum); err != nil {
 			log.Printf("server: record %s: %v; recording stops", r.path, err)
 			r.rec = nil

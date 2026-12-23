@@ -6,7 +6,7 @@
 //
 // It plays arena games of the flat level (standard with every card worth
 // alike), keeps positions of them, and measures each card on a sample of
-// those positions, put into a copy by enginetest.PlaceFromDeck:
+// those positions, put into a copy by enginetest.PlaceQuietly:
 //
 //   - a loot card in the hand of the seat to move: where the seat may
 //     play it, the gain of its best play over doing nothing, both settled
@@ -258,8 +258,6 @@ func positions(ctx context.Context, c config) ([]position, error) {
 	for i := range sizes {
 		seats := i + 2
 		kept[i] = make([][]position, c.games)
-		var mu sync.Mutex
-		var copyErrs []error
 		m := arena.Match{
 			Levels: slices.Repeat([]bot.Level{bot.Flat}, seats),
 			Games:  c.games,
@@ -270,19 +268,13 @@ func positions(ctx context.Context, c config) ([]position, error) {
 				if pr.Kind != engine.PromptPriority || len(kept[i][k]) >= c.perGame || mix(c.seed, uint64(seats), uint64(k), uint64(step))%uint64(c.every) != 0 { //nolint:gosec // small counts
 					return
 				}
-				cp, err := g.Clone()
-				if err != nil {
-					mu.Lock()
-					copyErrs = append(copyErrs, err)
-					mu.Unlock()
-					return
-				}
-				kept[i][k] = append(kept[i][k], position{g: cp, p: pr.Who()[0]})
+				// A position is only played on: no save log (EV-53).
+				kept[i][k] = append(kept[i][k], position{g: g.Snapshot(), p: pr.Who()[0]})
 			},
 		}
 		wg.Go(func() {
 			_, err := arena.Play(ctx, m)
-			errs[i] = errors.Join(err, errors.Join(copyErrs...))
+			errs[i] = err
 		})
 	}
 	wg.Wait()
@@ -379,11 +371,8 @@ func measure(ctx context.Context, x card, pos []position, c config) (xs, uses []
 		if !ok {
 			continue
 		}
-		with, err := ps.g.Clone()
-		if err != nil {
-			return nil, nil, err
-		}
-		nid, err := enginetest.PlaceFromDeck(with, id, ps.p, x.item())
+		with := ps.g.Snapshot()
+		nid, err := enginetest.PlaceQuietly(with, id, ps.p, x.item())
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", x.ref, err)
 		}

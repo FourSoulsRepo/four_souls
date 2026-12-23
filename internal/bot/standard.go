@@ -241,10 +241,7 @@ func try(ctx context.Context, w *engine.Game, p engine.PlayerID, in engine.Inten
 		if err := ctx.Err(); err != nil {
 			return nil, false, err
 		}
-		g, err := fork(w)
-		if err != nil {
-			return nil, false, err
-		}
+		g := fork(w)
 		if d > 0 {
 			g.RNG = engine.NewRNG(seed)
 		}
@@ -267,9 +264,10 @@ func try(ctx context.Context, w *engine.Game, p engine.PlayerID, in engine.Inten
 }
 
 // fork copies a world: the one place the bot copies a game (Decision
-// 4.4, TestBotRules).
-func fork(w *engine.Game) (*engine.Game, error) {
-	return w.Clone()
+// 4.4, TestBotRules). A world never saves, so the copy takes no save
+// log (Game.Snapshot, EV-53).
+func fork(w *engine.Game) *engine.Game {
+	return w.Snapshot()
 }
 
 // settle plays g on until the table is quiet: every seat passes, the

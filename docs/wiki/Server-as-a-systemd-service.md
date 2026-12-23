@@ -67,6 +67,22 @@ systemctl restart four-souls
 
 For the help page on port 80 ([Dedicated server on a VPS](Dedicated-server-on-a-VPS#help-page-in-a-browser)), add `FOUR_SOULS_WEB_PORT=80` there. The `four-souls` user may bind port 80 only with a capability: uncomment `AmbientCapabilities=CAP_NET_BIND_SERVICE` in the unit, then `systemctl daemon-reload` and restart. Open port 80 in the firewall.
 
+## Memory
+
+The unit is sized for a 1 CPU, 1 GB VPS: the server may use 768 MB (`MemoryMax=768M`, no swap), and `GOMEMLIMIT=576MiB` tells Go to stay under about 75% of that. Why: [Memory and CPU](Dedicated-server-on-a-VPS#memory-and-cpu).
+
+On a bigger VPS, raise both. `GOMEMLIMIT` and `GOGC` go into `/etc/four-souls.env`, which wins over the unit; `MemoryMax` goes into an override, so a new unit file keeps it:
+
+```sh
+echo 'GOMEMLIMIT=1152MiB' >> /etc/four-souls.env
+systemctl edit four-souls          # add the two lines below, save
+#   [Service]
+#   MemoryMax=1536M
+systemctl restart four-souls
+```
+
+A server that goes over `MemoryMax` is killed and restarted; its running games end, as after any crash.
+
 ## Updating
 
 Download the newest server over the old one and restart:

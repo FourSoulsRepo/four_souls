@@ -44,6 +44,11 @@ export function noticeText(n: Notice): { title: string; text: string } {
         title: t('notice.game_idle.title'),
         text: t('notice.game_ended.text'),
       };
+    case 'game_broken':
+      return {
+        title: t('notice.game_lost.title'),
+        text: t('notice.game_broken.text'),
+      };
     default:
       return { title: t('notice.title'), text: n.kind };
   }
@@ -52,5 +57,5 @@ export function noticeText(n: Notice): { title: string; text: string } {
 // endsGame: after this notice the game is gone; the app shows the
 // server's game list.
 export function endsGame(n: Notice): boolean {
-  return n.kind === 'game_lost' || n.kind === 'game_idle' || n.kind === 'game_ended';
+  return n.kind === 'game_lost' || n.kind === 'game_idle' || n.kind === 'game_ended' || n.kind === 'game_broken';
 }

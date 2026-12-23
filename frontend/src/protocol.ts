@@ -235,7 +235,8 @@ export interface Saved {
 }
 
 // Notice tells the player something the game screen does not show
-// (N-20): engine_updated, game_lost, game_idle; game_ended (19.84).
+// (N-20): engine_updated, game_lost, game_idle; game_ended (19.84);
+// game_broken (ADR 048, Decision 4).
 export interface Notice {
   kind: string;
   game?: string;

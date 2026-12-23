@@ -128,6 +128,16 @@ Use options 1, 4, 8, 10, 12 and 15.
    5. The steps from k on leave the live list.
    6. Engine: `engine.ReplayFrom(state, steps, sets...)`.
    7. A loaded save is a new base too.
+   8. Checkpoints (34.18, EV-47): every 256 live steps, the state after one.
+   9. Only at a clean state; else the next clean step.
+   10. A rollback replays from the latest checkpoint before its target.
+   11. So it replays at most about 256 steps, not the whole game.
+   12. Kept deflated, about 10 KB each; the undone ones go with their steps.
+   13. Soft moves the base up to the latest checkpoint before `rollback_from` (EV-68).
+   14. Steps behind the last barrier are never kept for long.
+   15. Before a step that may be a target, the last live step gets `Full` (EV-15).
+   16. `Full`: the whole state's checksum; the replay checks it at its end.
+   17. A restart file keeps no checkpoints; the restart's replay takes them again.
 8. Steps and history
    1. Step numbers never repeat; new steps go on after the highest.
    2. A target is named by its step number.
@@ -211,7 +221,7 @@ Use options 1, 4, 8, 10, 12 and 15.
 ### Positive
 
 1. A misclick can be undone where the table allows it.
-2. No state copies per step; memory stays one base per game.
+2. No state copies per step; one base and a deflated checkpoint per 256 steps.
 3. Every undone step stays in the record as evidence.
 4. Disabled by default: nothing changes for a game that does not opt in.
 5. A save at any question loads to the same game, every card included (item 13).
@@ -221,8 +231,8 @@ Use options 1, 4, 8, 10, 12 and 15.
 1. After a rollback the players know the next rolls and draws.
    1. Soft stops at dice and hidden info, so only Godmode shows them.
    2. Godmode is for trusting tables; that is accepted.
-2. A long Godmode game replays many steps on a rollback.
-   1. Still milliseconds; the fuzz tests play whole games faster.
+2. A long Godmode game keeps every step since its base.
+   1. A rollback still replays at most about 256 steps (item 7.11).
 3. A restart with a rules change ends the Godmode history there.
 4. A new event kind must be sorted into the barrier list.
 5. A save at a nested ask replays the game from its last clean state.

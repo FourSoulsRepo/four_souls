@@ -51,6 +51,20 @@ Use option 3.
    2. Caddy starts once the server is healthy.
 6. Base images are pinned: `alpine:3.24.2`, `caddy:2.11.7-alpine`.
    1. Bumped by hand in `deploy/docker/`.
+7. Every setup is sized for 1 CPU and 1 GB (34.18, EV-67).
+   1. `GOMEMLIMIT` about 75% of the memory limit; `GOGC=200`.
+   2. Dockerfile: `GOMEMLIMIT=768MiB`.
+   3. Compose: 1 CPU, 1 GB, no swap; `.env` overrides all four.
+   4. systemd: `MemoryMax=768M`, `GOMEMLIMIT=576MiB`.
+   5. Reasons and how to resize: wiki "Dedicated server on a VPS".
+8. The server caps its tables and games at once (34.18, EV-70).
+   1. `-max_games`, `FOUR_SOULS_MAX_GAMES`; 100 by default; 0 no cap.
+   2. 100 rooms take about 450 MB; that fits a 576 MiB `GOMEMLIMIT`.
+   3. Over it a create or load is refused with `server_full`.
+9. Each connection is read at most 20 messages a second (EV-71).
+   1. A burst of 50 first; then a message over it waits.
+   2. Nothing is dropped but a resync while one waits.
+   3. The first wait logs one line for the connection.
 
 ## Consequences
 

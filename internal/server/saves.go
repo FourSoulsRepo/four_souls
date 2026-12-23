@@ -172,6 +172,9 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrNotHost, errHostLoads.Msg())
 		return
 	}
+	if h.full(c, env) {
+		return
+	}
 	f, err := readSave(h.saves, m.Save)
 	if err != nil {
 		c.fail(env.ID, protocol.ErrNoSave, errBadMessage.Msg(engine.Str("error", err.Error())))

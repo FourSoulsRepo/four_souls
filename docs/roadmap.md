@@ -36,6 +36,7 @@ Each step ends in something that runs and is tested.
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | Done |
 | 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
 | 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
+| 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -79,6 +80,8 @@ Step 30 done (owner, 2026-12-22).
 Step 32 added (owner, 2026-12-22): Magic Marker changes every printed number (CD-13).
 Step 32 done (owner, 2026-12-23): on the step 32 branch, after steps 29 to 31.
 Step 33 added (owner, 2026-12-23): the rules engine moves to `FourSoulsRepo/rules_engine` (A-01).
+Step 34 added (owner, 2026-12-23): engine review; findings first, fixes later.
+Step 34 done (owner, 2026-12-23): merged into `main`.
 
 ---
 
@@ -478,6 +481,13 @@ Step 33 added (owner, 2026-12-23): the rules engine moves to `FourSoulsRepo/rule
 3. Engine-only tests, fuzz and sims tasks move with it.
 4. Its own `mise.toml` and GitHub Actions; history linear, rebase only.
 5. Ideas: A-01; decision: ADR 047.
+
+## 34. Engine review
+
+1. Eight agents review the engine, each from one angle (owner, 2026-12-23).
+2. Angles: stability, KISS, tests, fuzzing, CPU, memory, hostile input, determinism.
+3. Target server: 1 CPU, 1 GB RAM in Docker.
+4. Findings first (`EV-NN` in the step file); fixes later, one sub-step at a time.
 
 ## Future
 

@@ -19,10 +19,9 @@ import (
 // Record errors the player reads in their own language (ADR 021);
 // their words are in frontend/src/locales/en.json.
 var (
-	errBeforeReplays = engine.NewKey("error.record_before_replays")
-	errNewer         = engine.NewKey("error.record_newer")
-	errUnreadable    = engine.NewKey("error.record_unreadable")
-	errNotRecord     = engine.NewKey("error.record_not_a_record")
+	errNewer      = engine.NewKey("error.record_newer")
+	errUnreadable = engine.NewKey("error.record_unreadable")
+	errNotRecord  = engine.NewKey("error.record_not_a_record")
 )
 
 // ErrNotRecord means a file without the record extension: Delete and
@@ -31,9 +30,8 @@ var ErrNotRecord = errors.New("records: not a record file")
 
 // Why a listed record cannot be watched; "" when it can.
 const (
-	whyBeforeReplays = "before_replays" // format 1 (ADR 031, 1.5)
-	whyNewer         = "newer"          // a newer app made it (ADR 031, 1.6)
-	whyUnreadable    = "unreadable"     // not a record, or broken
+	whyNewer      = "newer"      // a newer app made it (ADR 031, 1.6)
+	whyUnreadable = "unreadable" // not a record, broken, or format 1
 )
 
 // Entry is one record of the list.
@@ -49,8 +47,8 @@ type Entry struct {
 	// Teams is the team, 0 or 1, of each seat of a 2 vs 2 game (ADR
 	// 040, item 8.4); none in a free-for-all.
 	Teams []int `json:"teams,omitempty"`
-	// Why is "" when the record can be watched, else before_replays,
-	// newer or unreadable.
+	// Why is "" when the record can be watched, else newer or
+	// unreadable.
 	Why string `json:"why"`
 }
 
@@ -150,8 +148,6 @@ func entry(path string) Entry {
 	case err != nil || rec == nil:
 		e.Why = whyUnreadable
 		return e
-	case rec.Header.Format < record.Format:
-		e.Why = whyBeforeReplays
 	}
 	h := rec.Header
 	e.Started, e.Challenge, e.Steps = h.Started.UnixMilli(), h.Setup.Challenge, len(rec.Live())
@@ -185,8 +181,6 @@ func (r *Records) Open(path string) (Summary, error) {
 func playerError(err error) error {
 	var key engine.Key
 	switch {
-	case errors.Is(err, replay.ErrBeforeReplays):
-		key = errBeforeReplays
 	case errors.Is(err, replay.ErrNewer):
 		key = errNewer
 	case errors.Is(err, record.ErrFormat), errors.Is(err, replay.ErrNoView):

@@ -26,9 +26,9 @@ import (
 // in every step (ADR 031).
 const Format = 2
 
-// oldestFormat is the oldest format Read reads: format 1 has no views,
-// but tests still replay it through the engine.
-const oldestFormat = 1
+// oldestFormat is the oldest format Read reads. Format 1 kept no views
+// and is refused like any other unknown file (step 34, owner answer 9).
+const oldestFormat = 2
 
 // Ext is the file extension of records (RP-09).
 const Ext = ".fsrec"
@@ -104,7 +104,7 @@ type Step struct {
 	Intent   json.RawMessage `json:"intent"`
 	Events   json.RawMessage `json:"events"`
 	Checksum uint64          `json:"checksum"`
-	View     json.RawMessage `json:"view,omitempty"` // none in format 1
+	View     json.RawMessage `json:"view,omitempty"`
 }
 
 // Rollback undid the live steps from step To on (ADR 020, item 9).
@@ -133,7 +133,7 @@ type End struct {
 // the queue to drain and close the file, which writes every line.
 type Writer struct {
 	f     *os.File
-	gz    *gzip.Writer
+	gz    *stream // keeps no compressor between flushes (34.18)
 	enc   *json.Encoder
 	steps int
 
@@ -157,7 +157,7 @@ func Create(path string, h Header) (*Writer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("record: %w", err)
 	}
-	w := &Writer{f: f, gz: gzip.NewWriter(f)}
+	w := &Writer{f: f, gz: newStream(f)}
 	w.enc = json.NewEncoder(w.gz)
 	h.Kind, h.Format = "header", Format
 	if err := w.write(h); err != nil {
@@ -292,7 +292,7 @@ func (w *Writer) finish() error {
 	<-w.done
 	err := w.failure()
 	if cerr := w.gz.Close(); err == nil && cerr != nil {
-		err = fmt.Errorf("record: %w", cerr)
+		err = cerr
 	}
 	if cerr := w.f.Close(); err == nil && cerr != nil {
 		err = fmt.Errorf("record: %w", cerr)
@@ -326,10 +326,7 @@ func (w *Writer) write(v any) error {
 
 // flush writes the lines the compressor holds to the file.
 func (w *Writer) flush() error {
-	if err := w.gz.Flush(); err != nil {
-		return fmt.Errorf("record: %w", err)
-	}
-	return nil
+	return w.gz.Flush()
 }
 
 // Record is a read record. End is nil when the game never ended or the
@@ -526,7 +523,7 @@ func Append(path string, steps int, at time.Time) (*Writer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("record: %w", err)
 	}
-	w := &Writer{f: f, gz: gzip.NewWriter(f), steps: steps}
+	w := &Writer{f: f, gz: newStream(f), steps: steps}
 	w.enc = json.NewEncoder(w.gz)
 	if err := w.write(Resume{Kind: "resume", Resumed: at}); err != nil {
 		_ = f.Close() //nolint:errcheck // the write error matters

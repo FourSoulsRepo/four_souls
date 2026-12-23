@@ -43,10 +43,10 @@ test('the menu opens the list; records that cannot play say why', async ({ page 
   await expect(won).toContainText(tr('records.won', { players: 'Bo' }));
   await expect(won.getByRole('button', { name: trRe('records.watch_label') })).toBeVisible();
 
-  const old = row(page, tr('error.record_before_replays'));
-  await expect(old).toHaveCount(1);
-  await expect(old.getByRole('button', { name: trRe('records.watch_label') })).toHaveCount(0);
-  await expect(old.getByRole('button', { name: trRe('records.export_label') })).toBeVisible();
+  const broken = row(page, tr('error.record_unreadable'));
+  await expect(broken).toHaveCount(1);
+  await expect(broken.getByRole('button', { name: trRe('records.watch_label') })).toHaveCount(0);
+  await expect(broken.getByRole('button', { name: trRe('records.export_label') })).toBeVisible();
 
   const newer = row(page, 'from-the-future.fsrec');
   await expect(newer).toContainText(tr('error.record_newer'));
@@ -73,19 +73,19 @@ test('Watch puts a record on the table; Back to records returns to the list', as
 
 test('Delete asks first; Keep keeps the record', async ({ page }) => {
   await openRecords(page);
-  const old = row(page, tr('error.record_before_replays'));
-  await old.getByRole('button', { name: trRe('records.delete_label') }).click();
-  const ask = old.getByRole('group', { name: tr('records.delete_ask') });
+  const broken = row(page, tr('error.record_unreadable'));
+  await broken.getByRole('button', { name: trRe('records.delete_label') }).click();
+  const ask = broken.getByRole('group', { name: tr('records.delete_ask') });
   await expect(ask).toBeVisible();
   await shot(page, 'records-delete');
   await ask.getByRole('button', { name: tr('records.delete_no') }).click();
   await expect(ask).toHaveCount(0);
-  await expect(old).toHaveCount(1);
+  await expect(broken).toHaveCount(1);
 
-  await old.getByRole('button', { name: trRe('records.delete_label') }).click();
-  await old.getByRole('button', { name: tr('records.delete_yes'), exact: true }).click();
+  await broken.getByRole('button', { name: trRe('records.delete_label') }).click();
+  await broken.getByRole('button', { name: tr('records.delete_yes'), exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(tr('records.deleted'));
-  await expect(row(page, tr('error.record_before_replays'))).toHaveCount(0);
+  await expect(row(page, tr('error.record_unreadable'))).toHaveCount(0);
   await expect(page.getByRole('list', { name: tr('records.list_label') }).getByRole('listitem')).toHaveCount(3);
   expect(await page.evaluate(() => (window as unknown as FakeWindow).fakeRecords.length)).toBe(3);
 });

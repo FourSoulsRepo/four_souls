@@ -79,17 +79,39 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-game_hours` | `FOUR_SOULS_GAME_HOURS` | 24 | end a game this many hours after it started, even while played; 0 never (N-20) |
 | `-bots` | `FOUR_SOULS_BOTS` | `all` | bot levels a host may seat: `off`, `standard` (no hard bots: they think longer and cost CPU) or `all`; the app hides the others |
 | `-bot_think` | `FOUR_SOULS_BOT_THINK` | `1.5s` | a hard bot's time to think a move, `100ms` to `10s`; less saves CPU and plays weaker. At most half the CPU cores think for hard bots at once (at least one); a hard bot that waits longer than this plays that move as a standard bot |
+| `-max_games` | `FOUR_SOULS_MAX_GAMES` | 100 | most tables and games at once; a new game over it is refused ("This server already runs as many games as it can"); 0 no cap. 100 fits 1 GB of memory (see [below](#memory-and-cpu)) |
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
 
 ```json
-{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s"}
+{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100}
 ```
 
 `-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
 
 `GET /healthz` answers `ok` while the server runs; the Docker setups use it as their healthcheck.
+
+## Memory and CPU
+
+Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A game takes about 1 MB, a room with its rollback history about 4 MB; with bots, CPU runs out long before memory (see [Load test](Load-test)).
+
+The server is written in Go, and Go does not see a container's or a service's memory limit by itself. Two variables tell it:
+
+* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks (a hard bot's move makes about 94 MB of garbage) and files the system caches.
+* `GOGC`: how often Go collects garbage. The setups use `200`, half as often as Go's default `100`, since bots make a lot of garbage. A higher value saves a little CPU but uses more memory; past a few hundred, `GOMEMLIMIT` decides anyway.
+
+The CPU needs no variable: Go reads a container's CPU limit by itself. The server's first lines show the cores it uses (`GOMAXPROCS 1` with one CPU).
+
+| Setup | Memory the server may use | `GOMEMLIMIT` | `GOGC` | Change it in |
+|---|---|---|---|---|
+| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `200` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
+| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `200` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
+| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `200` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
+
+`-max_games` caps the tables and games at once: 100 by default, about 450 MB of rooms, which fits the smallest setup's `GOMEMLIMIT` with room for a hard bot's garbage. A new game over the cap is refused; the games already there play on. On a bigger box raise it with the memory, about 20 games for each 100 MB more.
+
+For a bigger box, raise the limit and `GOMEMLIMIT` together; e.g. 2 GB and `1536MiB`. Keep `GOMEMLIMIT` under the limit: above it, the system kills the server before Go tries to free memory, and a kill ends the running games (see [Updating](#updating)).
 
 ## Updating
 
@@ -108,6 +130,7 @@ Games nobody plays do not live forever: one with no player connected for `empty_
 ## Safety
 
 * The game has no accounts. Anyone who knows the address can connect; share it only with your friends.
+* A client that sends more than 20 messages a second (50 at once) is read more slowly; the app never sends that many. The log names its address once. `-max_games` keeps one person from opening games until the memory runs out.
 * The plain setups do not encrypt traffic (ADR 006). The HTTPS setup does: Caddy serves `wss://` (ADR 017).
 * Keep the VPS updated (`apt update && apt upgrade` on Debian or Ubuntu), log in with SSH keys, and do not run the server as root. Every setup here runs it as its own user.
 * Without a domain, for encryption put the VPS into the same Tailscale or ZeroTier network as the players, and do not open port 4774 to the internet at all.

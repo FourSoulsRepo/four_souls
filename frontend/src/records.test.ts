@@ -21,7 +21,7 @@ const entry: RecordEntry = {
 describe('records', () => {
   it('says why a record cannot be watched', () => {
     expect(whyText('')).toBe('');
-    for (const why of ['before_replays', 'newer', 'unreadable'] as const) {
+    for (const why of ['newer', 'unreadable'] as const) {
       expect(whyText(why)).not.toBe('');
     }
     expect(entryLine({ ...entry, why: 'newer' })).toBe(whyText('newer'));

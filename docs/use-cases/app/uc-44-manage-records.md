@@ -28,7 +28,7 @@
 ## Alternative scenarios and errors
 
 * **2a. No records yet:** the screen says so.
-* **2b. A format 1 record:** "made before replays"; no Watch button.
+* **2b. A format 1 record:** read as a broken file, as 2d.
 * **2c. A record from a newer app:** "update the app"; no Watch button.
 * **2d. A broken file:** its file name and "damaged"; no Watch button.
 * **3a. Open a file:** a file dialog picks a record anywhere; then as 3.

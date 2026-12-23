@@ -64,8 +64,9 @@ export default defineConfig({
       // A fresh folder per run: saved games from earlier runs would show.
       // The name shows instead of the address (N-18). -test_seeds lets
       // startGame fix each test's deal (ADR 032); -test_tutorials lets the
-      // app's tutorial entry start its game there (30.4).
-      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -test_tutorials -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
+      // app's tutorial entry start its game there (30.4). -max_games 0:
+      // a run leaves hundreds of empty games for 30 minutes (EV-70).
+      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -test_tutorials -max_games 0 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
       cwd: '..',
       port: p,
       reuseExistingServer: false,

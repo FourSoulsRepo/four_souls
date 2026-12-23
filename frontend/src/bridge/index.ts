@@ -353,7 +353,7 @@ export function saveRecord(link: string): Promise<string> {
 }
 
 // RecordWhy says why a record can't be watched; '' when it can (ADR 031).
-export type RecordWhy = '' | 'before_replays' | 'newer' | 'unreadable';
+export type RecordWhy = '' | 'newer' | 'unreadable';
 
 // RecordEntry is one record in the records folder (M-01).
 export interface RecordEntry {
@@ -416,7 +416,7 @@ export async function listRecords(): Promise<RecordEntry[]> {
 
 // recordWhy reads Go's reason; one this app doesn't know is unreadable.
 function recordWhy(why: string): RecordWhy {
-  return why === '' || why === 'before_replays' || why === 'newer' ? why : 'unreadable';
+  return why === '' || why === 'newer' ? why : 'unreadable';
 }
 
 // openRecord opens a record for watching; Go keeps it for its steps.

@@ -338,3 +338,21 @@ func TestRun(t *testing.T) {
 		}
 	}
 }
+
+// TestParseMaxGames: the room cap (EV-70) is 100 by default; a flag or
+// ENV sets it, 0 turns it off, a negative one is refused.
+func TestParseMaxGames(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.MaxGames != 100 {
+		t.Fatalf("default %+v, %v", cfg.MaxGames, err)
+	}
+	if cfg, err := parse([]string{"-max_games", "0"}); err != nil || cfg.MaxGames != 0 {
+		t.Errorf("-max_games 0: %d, %v", cfg.MaxGames, err)
+	}
+	if _, err := parse([]string{"-max_games", "-1"}); err == nil {
+		t.Error("-max_games -1 accepted")
+	}
+	t.Setenv("FOUR_SOULS_MAX_GAMES", "12")
+	if cfg, err := parse(nil); err != nil || cfg.MaxGames != 12 {
+		t.Errorf("FOUR_SOULS_MAX_GAMES=12: %d, %v", cfg.MaxGames, err)
+	}
+}

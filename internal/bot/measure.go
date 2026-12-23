@@ -89,10 +89,7 @@ func ItemPlayout(world World, p engine.PlayerID, seed uint64) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("bot: world: %w", err)
 	}
-	g, err := fork(w)
-	if err != nil {
-		return 0, err
-	}
+	g := fork(w)
 	g.RNG = engine.NewRNG(seed)
 	var src rand.PCG
 	src.Seed(seed, valueStream)

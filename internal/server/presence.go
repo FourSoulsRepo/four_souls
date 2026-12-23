@@ -112,7 +112,7 @@ func (r *Room) public() *publicTable {
 	if r.pub != nil && r.pubGame == r.game && r.pubStep == r.step {
 		return r.pub
 	}
-	v := r.game.View(engine.Viewer{Kind: engine.ViewSpectator})
+	v := r.game.ViewFor(r.viewBase(), engine.Viewer{Kind: engine.ViewSpectator})
 	pub := &publicTable{objects: map[engine.ObjectID]bool{}, stack: map[int]bool{}}
 	add := func(cards ...engine.CardView) {
 		for _, cv := range cards {

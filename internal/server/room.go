@@ -98,6 +98,11 @@ type Room struct {
 	pub     *publicTable
 	pubGame *engine.Game
 	pubStep int
+	// view is the shared part of the game's view, built once per game
+	// state for the record, the bots' memory and every client (EV-41).
+	view viewCache
+	// viewBuilds counts the view bases built, for tests.
+	viewBuilds int
 	// presenceOn relays presence; the server's operator may turn it off.
 	presenceOn bool
 
@@ -126,6 +131,12 @@ type Room struct {
 	rolled   *protocol.Rollback // the rollback the next broadcast tells
 	// cut is the step where a server restart cut the history (item 10.6).
 	cut int
+
+	// checks are the checkpoints after the base, oldest first; sinceCheck
+	// counts the live steps since the latest (EV-47).
+	checks     []checkpoint
+	sinceCheck int
+
 	// The open Soft vote (item 5), its timer's number, and the end of
 	// a vote the next broadcast tells.
 	rbVote  *softVote
@@ -155,6 +166,11 @@ type Room struct {
 	// panicLogged: a bot panic of this room already logged its stack;
 	// later ones log one line (19.211). Any goroutine.
 	panicLogged atomic.Bool
+	// stackLogged: a panic on the room's goroutine, or one the engine
+	// recovered, already logged its stack (logPanic). broken: an engine
+	// bug broke the game; it ends after the request (endBroken).
+	stackLogged bool
+	broken      bool
 	// thinkSlots is the hub's limit on hard thinkers; nil: none.
 	thinkSlots chan struct{}
 	botWork    atomic.Int64
@@ -226,33 +242,40 @@ func (r *Room) Run(ctx context.Context) {
 			c.conn.Close()
 		}
 	}()
-	switch {
-	case r.kept != nil:
-		r.resumeKept()
-	case r.loaded != nil:
-		r.resumeLoaded()
-	default:
-		r.beginSetup()
-	}
+	// Each piece of work runs safely: a panic costs it, not the room or
+	// the server (ADR 048, Decision 4).
+	r.safely(nil, "the start", func() {
+		switch {
+		case r.kept != nil:
+			r.resumeKept()
+		case r.loaded != nil:
+			r.resumeLoaded()
+		default:
+			r.beginSetup()
+		}
+	})
+	r.endBroken()
 	tick := time.NewTicker(r.limitTick)
 	defer tick.Stop()
 	for !r.stopped {
-		r.startThinkers(ctx)
+		r.safely(nil, "the bots' start", func() { r.startThinkers(ctx) })
 		select {
 		case <-ctx.Done():
-			r.keep()
+			r.safely(nil, "the keep", r.keep)
 			return
 		case req := <-r.in:
 			start := time.Now()
-			r.handle(req)
 			what := "a request"
 			if req.bot != nil || req.botBan > 0 {
 				what = "a bot's move"
 			}
+			r.safely(req.client, what, func() { r.handle(req) })
+			r.endBroken()
 			r.logStall(what, start)
 		case <-tick.C:
 			start := time.Now()
-			r.checkLimits()
+			r.safely(nil, "the limit check", r.checkLimits)
+			r.endBroken()
 			r.logStall("the limit check", start)
 		}
 	}
@@ -306,6 +329,7 @@ func (r *Room) handle(req request) {
 	case protocol.TypeIntent:
 		r.intent(c, env)
 	case protocol.TypeResync:
+		c.resyncAt.CompareAndSwap(r, nil) // a new one may wait again
 		r.update(c, nil, r.viewBase())
 	case protocol.TypeBan:
 		r.ban(c, env)
@@ -397,7 +421,9 @@ func (r *Room) intent(c *Client, env protocol.Envelope) {
 		c.send(protocol.TypeError, env.ID, protocol.Error{Code: protocol.ErrRefused, Message: re.Reason, Rule: re.Rule, Text: &say})
 		return
 	case err != nil:
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		// An engine bug, logged by apply; the player reads no panic and
+		// no stack (ADR 048, Decision 4.3).
+		c.fail(env.ID, protocol.ErrInternal, errInternal.Msg())
 		return
 	}
 	r.after(events, true)
@@ -412,8 +438,9 @@ func (r *Room) broadcast(events []engine.Event) {
 		}
 		return
 	}
-	// The shared part of the view is built once for every client (18.17).
-	base := r.game.ViewBase()
+	// The shared part of the view is built once for every client (18.17)
+	// and shared with the record of the same step (EV-41).
+	base := r.viewBase()
 	for _, c := range r.clients {
 		r.update(c, events, base)
 	}
@@ -433,14 +460,41 @@ func (r *Room) seatViews() []protocol.Seat {
 	return seats
 }
 
-// update sends one client its view, events and allowed intents.
-// viewBase is the shared view of the game now, or nothing before it starts.
+// viewCache holds a ViewBase with the game state it was built from.
+// A step moves Applied and Chain on; a rollback, a load or a new game
+// brings another *Game. The cache keeps the old game alive, so a new
+// game never takes its address.
+type viewCache struct {
+	game    *engine.Game
+	applied int
+	chain   uint64
+	base    engine.ViewBase
+	ok      bool
+}
+
+// viewBase is the shared view of the game now, or nothing before it
+// starts. It is built once per game state (EV-41); the engine forbids
+// reusing a ViewBase after the game changed, and the key says when.
 func (r *Room) viewBase() engine.ViewBase {
 	if r.game == nil {
 		return engine.ViewBase{}
 	}
-	return r.game.ViewBase()
+	c := &r.view
+	if c.ok && c.game == r.game && c.applied == r.game.Applied && c.chain == r.game.Chain {
+		return c.base
+	}
+	r.viewBuilds++
+	*c = viewCache{game: r.game, applied: r.game.Applied, chain: r.game.Chain, base: r.game.ViewBase(), ok: true}
+	return c.base
 }
+
+// dropView forgets the cached view base: the game changed without a
+// step, so its key did not move.
+func (r *Room) dropView() {
+	r.view = viewCache{}
+}
+
+// update sends one client its view, events and allowed intents.
 
 func (r *Room) update(c *Client, events []engine.Event, base engine.ViewBase) {
 	if r.game == nil {

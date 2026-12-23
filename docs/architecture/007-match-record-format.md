@@ -59,6 +59,7 @@ Use options 1 and 5.
    18. Its card set is not among `sets`; the challenge brings it.
    19. A lost challenge ends finished with no `winners`.
    20. Format 2: each `step` also holds the judge view after it (ADR 031).
+       1. Format 1 is no longer read; such a file is unreadable (34, owner 2026-12-23).
    21. A bot's seat says `bot` (its level) and `bot_n` (its number); a human's leaves both out (ADR 033).
        1. The format stays 2: a reader that does not know them skips them; an older record has none.
    22. The setup says `give_cents` when players could give ¢ (ADR 041).
@@ -69,6 +70,12 @@ Use options 1 and 5.
       1. A crash leaves a readable record without `end`, up to a second short.
    2. A server that stops writes `end` with finished false (RP-08).
    3. A game kept over a restart gets no `end`; it goes on (ADR 019).
+   4. The writer keeps no compressor between flushes (34.18, EV-69).
+      1. A `gzip.Writer` held about 0.9 MB per open record.
+      2. A record keeps its waiting lines and the last 32 KB it flushed.
+      3. A flush borrows a pooled compressor, primed with those 32 KB.
+      4. The bytes stay one plain gzip part; readers are unchanged.
+      5. The size stays as before; a flush costs about 60 µs more.
 4. Server
    1. Records go to the configured folder; a hosted game uses the user's config folder.
    2. Retention: 30 days on a dedicated server, forever when hosted; 0 keeps them (RP-07).

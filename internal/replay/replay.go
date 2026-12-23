@@ -14,13 +14,6 @@ import (
 	"github.com/FourSoulsRepo/record"
 )
 
-// viewsFrom is the first record format with a view in every step.
-const viewsFrom = 2
-
-// ErrBeforeReplays means a format 1 record: it has no views, so it
-// cannot play (ADR 031, 1.5).
-var ErrBeforeReplays = errors.New("replay: the record was made before replays")
-
 // ErrNewer means a record of a newer format than this app's: update the
 // app to watch it (ADR 031, 1.6).
 var ErrNewer = errors.New("replay: the record is newer than the app; update the app")
@@ -64,8 +57,6 @@ func Read(r io.Reader) (*Replay, error) {
 		return nil, ErrNewer
 	case err != nil:
 		return nil, err //nolint:wrapcheck // record's errors say what is wrong
-	case rec.Header.Format < viewsFrom:
-		return nil, ErrBeforeReplays
 	}
 	live := rec.Live()
 	out := &Replay{Header: rec.Header, End: rec.End, Steps: make([]Step, len(live))}

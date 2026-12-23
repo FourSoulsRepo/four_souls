@@ -75,7 +75,18 @@ type Config struct {
 	// dedicated server never does, but for the e2e tests'
 	// -test_tutorials flag (30.4).
 	Tutorials bool `json:"-"`
+	// MaxGames caps the tables and games at once; a create or load over
+	// it is refused (EV-70). 0: no cap. The default fits the smallest
+	// setup, 1 CPU and 1 GB (defaultMaxGames).
+	MaxGames int `json:"max_games"`
 }
+
+// defaultMaxGames is Config.MaxGames by default. A room with rollback
+// holds about 3.8 MB and its record writer about 0.73 MB (34.1, EV-69):
+// 100 rooms take about 450 MB. That fits the smallest setup's
+// GOMEMLIMIT, 576 MiB under systemd (ADR 018, item 7), with room left
+// for a hard bot's garbage (about 50 MB a move) and the lobby.
+const defaultMaxGames = 100
 
 // The bounds of Config.BotThink: below a tenth of a second hard is
 // hardly more than standard; above ten seconds the table waits long.
@@ -114,7 +125,7 @@ func botLevels(mode string) ([]string, bool) {
 
 // DefaultConfig is used for settings the flags and file leave out.
 func DefaultConfig() Config {
-	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String()}
+	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames}
 }
 
 // LoadConfig reads a JSON config file over the defaults.
@@ -145,6 +156,8 @@ func (c Config) Check() error {
 		return errors.New("server: retention is days, 0 or more")
 	case c.EmptyMinutes < 0 || c.GameHours < 0:
 		return errors.New("server: empty_minutes and game_hours are 0 or more")
+	case c.MaxGames < 0:
+		return errors.New("server: max_games is 0 (no cap) or more")
 	case c.Name != "" && !validName(c.Name):
 		return fmt.Errorf("server: name must be 1–%d characters, without control characters", protocol.MaxServerName)
 	}
@@ -203,6 +216,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	hub.name, _ = protocol.CleanServerName(cfg.Name)
 	hub.emptyLimit = time.Duration(cfg.EmptyMinutes) * time.Minute
 	hub.gameLimit = time.Duration(cfg.GameHours) * time.Hour
+	hub.maxGames = cfg.MaxGames
 	if cfg.KeepGames && cfg.Saves != "" {
 		hub.restart = filepath.Join(cfg.Saves, restartFolder)
 	}

@@ -194,6 +194,7 @@ func TestChallengeLossFinishes(t *testing.T) {
 		t.Fatal("no challenge game")
 	}
 	room.game.LoseChallenge(engine.ReasonTimer.Msg())
+	room.dropView() // a change without a step (EV-41)
 	room.after(nil, false)
 	if !room.over.Load() {
 		t.Fatal("the lost game is not over")
@@ -362,6 +363,7 @@ func TestFinishedGameLeavesLobby(t *testing.T) {
 	}})
 	<-done
 	room.game.LoseChallenge(engine.ReasonTimer.Msg())
+	room.dropView() // a change without a step (EV-41)
 	room.after(nil, false)
 	var g protocol.Games
 	watcher.next(protocol.TypeGames, &g)

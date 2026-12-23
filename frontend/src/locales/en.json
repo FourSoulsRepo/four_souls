@@ -1930,6 +1930,10 @@
     "text": "a game is hosted already",
     "note": "Error shown to the player. Hosting again while this app hosts a game."
   },
+  "error.internal": {
+    "text": "The server hit an internal error. Please try again.",
+    "note": "Error from the server, shown on the table. A bug in the server or the rules engine stopped what the player asked; nothing changed."
+  },
   "error.lan_no_network": {
     "text": "no network to search",
     "note": "Error shown to the player. LAN screen: no network to look for games on."
@@ -2054,10 +2058,6 @@
     "text": "This app speaks protocol {app}; the server speaks {server}.",
     "note": "Error from the server, shown in the lobby or on the table. Versions differ; the app shows its own line for it. app, server: protocol numbers."
   },
-  "error.record_before_replays": {
-    "text": "made before replays; it can't be watched",
-    "note": "Error shown to the player, and the reason on the Records screen: a record from an app version older than replays."
-  },
   "error.record_newer": {
     "text": "made by a newer app; update the app to watch it",
     "note": "Error shown to the player, and the reason on the Records screen: a record a newer version of the app made."
@@ -2141,6 +2141,10 @@
   "error.server": {
     "text": "The server says: {error}",
     "note": "Error from the server, shown in the lobby or on the table. A problem without words of its own; error is the server's own words, in English."
+  },
+  "error.server_full": {
+    "text": "This server already runs as many games as it can ({n}). Try again later.",
+    "note": "Error from the server, shown in the lobby. Creating or loading a game on a server at its cap of tables and games. n: the cap, a number."
   },
   "error.server_outdated": {
     "text": "The server is older than this app. Ask the host to update.",
@@ -3825,6 +3829,10 @@
     "text": "The server was updated",
     "note": "Server notice dialog title: the server restarted with a new rules engine; the game goes on."
   },
+  "notice.game_broken.text": {
+    "text": "An error in the rules engine broke this game, so it cannot go on. Please start a new one.",
+    "note": "Server notice dialog text under 'Sorry, the game ended': a bug in the rules engine ended the game."
+  },
   "notice.game_ended.text": {
     "text": "The host ended the game.",
     "note": "Server notice dialog text under 'The game ended': the host pressed End game."
@@ -4187,6 +4195,10 @@
   "refuse.give.amount": {
     "text": "Give from 1 to {n}¢",
     "note": "Why an offer of ¢ is refused: the amount is below 1 or above the player's ¢ (R-BARTER-05). n: the player's ¢."
+  },
+  "refuse.give.declined": {
+    "text": "Your offers of ¢ were declined {n} times this turn; offer again next turn",
+    "note": "Why an offer of ¢ is refused: the player's offers were declined {n} times this turn; the count resets when the end step is over (R-BARTER-12). n: the declines a turn allows."
   },
   "refuse.give.no_cents": {
     "text": "You have no ¢ to give",

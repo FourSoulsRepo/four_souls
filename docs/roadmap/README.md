@@ -79,3 +79,4 @@ Each sub-step is sized for one agent session.
 | 31 | [31-ts-comparison.md](31-ts-comparison.md) |
 | 32 | [32-magic-marker.md](32-magic-marker.md) |
 | 33 | [33-engine-repo.md](33-engine-repo.md) |
+| 34 | [34-engine-review.md](34-engine-review.md) |

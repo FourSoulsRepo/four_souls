@@ -62,10 +62,10 @@ Use option 1.
    2. The fuzz harness throws through `Allowed`.
 7. Records
    1. Engine version 0.2.0 is the first with throws.
-   2. `engine.CanReplay(version)` refuses records of older engines.
+   2. The engine refuses records of other versions (ADR 049; `CanReplay` removed).
    3. The record format stays 1: old records stay readable.
    4. Engine 0.3.0 adds the first-player throws (15.43).
-   5. `CanReplay` refuses records older than 0.3.0.
+   5. No engine replay of older records (ADR 049).
 
 ## Consequences
 
