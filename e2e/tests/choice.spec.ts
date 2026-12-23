@@ -640,16 +640,20 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
     });
   const attacker = await you(first);
   // Every slot gets a plain monster: none has a trigger that asks first.
-  // The other player's first hand card becomes I. The Magician.
+  // The other player's first hand card becomes I. The Magician, with an
+  // extra loot play: off their turn they have none (R-CARD-08), as Cain's
+  // ↷ gives in the report's game.
   await saveEditContinue(pages, who.join(', '), (game) => {
     editSave(game, (save) => {
-      const state = (save as { state: { players: { hand: number[] }[]; objects: { card: string }[] } }).state;
-      const id = state.players[1 - attacker]?.hand[0];
+      const state = (save as { state: { players: { hand: number[]; extra_loot_plays?: number }[]; objects: { card: string }[] } }).state;
+      const pl = state.players[1 - attacker];
+      const id = pl?.hand[0];
       const obj = id === undefined ? undefined : state.objects[id];
-      if (!obj) {
+      if (!pl || !obj) {
         throw new Error('the other player has no hand card');
       }
       obj.card = 'i_the_magician';
+      pl.extra_loot_plays = 1;
     });
     giveCard(game, 'bomb', undefined, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   });
@@ -666,8 +670,8 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   await until(other, may(Intent.playLoot));
   // The other player plays The Magician on the attack roll.
   const magician = other.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('i_the_magician') });
+  // The attack roll is the only roll: the engine aims at it by itself.
   await playLoot(other, magician.first(), click);
-  await click(other, other.locator('.stack-row.hl-aim').first());
   const text = 'card.i_the_magician.change_the_roll_to';
   await passUntil(pages, other, text);
   const dialog = other.getByRole('dialog', { name: tr(text) });
