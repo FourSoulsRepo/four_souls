@@ -224,7 +224,9 @@
   * Without the private images: plain backs with the deck's word.
 * **5s. Pick a dice value (18.27):** e.g. God Head, Crystal Ball.
   * Each value shows as a die with that face; no button.
-  * The die has the chooser's own dice look (V-19).
+  * The die has the roller's dice look (V-19, 19.301).
+  * E.g. The Magician on another player's roll: that player's dice.
+  * Before a roll (Crystal Ball, Red Candle): the chooser's own look.
   * Hover lifts it; a click picks it.
   * Mutant Spider's pick of one of its dice looks the same.
   * An amount (Jar of Flies, Mini Mush) stays a button.

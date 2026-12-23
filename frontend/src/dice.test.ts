@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cubeFaces, diceChoices, diceDelays, diceImage, faceOf, faceStyle, firstRollRows, lastRollAfter, lastRollText } from './dice';
+import { cubeFaces, diceChoices, diceDelays, diceImage, faceOf, faceStyle, firstRollRows, lastRollAfter, lastRollText, optionDiceSeat } from './dice';
 
 describe('faceOf', () => {
   it('finds each face of a d6 in the texture', () => {
@@ -89,6 +89,21 @@ describe('diceImage', () => {
     expect(diceImage(looks, seats, 2)).toBe('');
     expect(diceImage(looks, seats, 3)).toBe('');
     expect(diceImage([], seats, 1)).toBe('');
+  });
+
+  // V-19: everyone sees the roller's own dice look. Ann (seat 0) plays
+  // The Magician on Cy's (seat 2) roll: the options are Cy's dice.
+  it("shows a roll's dice options in the roller's look (19.301)", () => {
+    const you = 0;
+    expect(optionDiceSeat({ roller: 2 }, you)).toBe(2);
+    expect(diceImage(looks, seats, optionDiceSeat({ roller: 1 }, you))).toBe('/tear.webp');
+    expect(optionDiceSeat({ roller: 0 }, 3)).toBe(0);
+  });
+
+  // No roll yet (Crystal Ball, Red Candle): the chooser's own dice.
+  it("shows the chooser's own look with no roller (19.301)", () => {
+    expect(diceImage(looks, seats, optionDiceSeat({}, 0))).toBe('/gold.webp');
+    expect(optionDiceSeat(undefined, 1)).toBe(1);
   });
 });
 

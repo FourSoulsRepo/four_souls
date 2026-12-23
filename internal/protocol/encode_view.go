@@ -221,6 +221,10 @@ func appendPrompt(b []byte, p engine.Prompt) []byte {
 	if p.Look != nil {
 		b = appendMarshaled(b, `,"look":`, p.Look)
 	}
+	if p.Roller != nil {
+		b = append(b, `,"roller":`...)
+		b = strconv.AppendInt(b, int64(*p.Roller), 10)
+	}
 	return append(b, '}')
 }
 

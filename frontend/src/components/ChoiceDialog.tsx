@@ -2,7 +2,7 @@ import { createContext, use, useLayoutEffect, useMemo, useRef, useState, type CS
 import { discardIntent, modeLines, orderIntent, outcomeLines, type Actions, type Pile } from '../actions';
 import { claimDeal, dealKey } from '../animations';
 import { deckKinds, type Kind } from '../cards';
-import { diceImage } from '../dice';
+import { diceImage, optionDiceSeat } from '../dice';
 import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle } from '../choice';
 import { feel } from '../feel';
 import { lookGroups, type Looked } from '../history';
@@ -363,11 +363,12 @@ function OptionCard({
 }
 
 // OptionDice is a dice value option, as God Head asks (18.27): a die
-// showing the value, in the chooser's own dice look (V-19). Without a
+// showing the value, in the roller's dice look, or the chooser's own
+// before a roll (V-19, 19.301, optionDiceSeat). Without a
 // texture it is the plain die with the number. name is the value, for
 // keys, tests and screen readers.
 function OptionDice({ value, name, pick }: { value: number; name: string; pick: () => void }) {
-  const image = useApp((s) => diceImage(s.dice, s.game?.seats, seatOf(s)));
+  const image = useApp((s) => diceImage(s.dice, s.game?.seats, optionDiceSeat(s.game?.view.waiting, seatOf(s))));
   return (
     <button type="button" className="choice-dice" aria-label={name} onClick={pick}>
       <Die value={value} image={image} label={name} />

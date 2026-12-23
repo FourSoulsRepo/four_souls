@@ -325,7 +325,7 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    1. E.g. God Head: "change the result of a dice roll to a 1 or 6".
    2. Today the dialog shows one text button per number.
    3. Instead each option is a die showing that value.
-   4. The die has the chooser's own dice look (V-19).
+   4. The die has the roller's dice look; before a roll, the chooser's (V-19, 19.301).
    5. Planned in 18.27.
 58. V-58. Every effect on a player shows on the table (owner, 2026-11-19).
    1. E.g. Ghostly Trickery's +1 damage taken adds up; no total shows.

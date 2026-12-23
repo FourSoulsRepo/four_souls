@@ -9804,6 +9804,33 @@ Totals by system (285 items):
    2. Crystal Ball (`b2`), Red Candle (`fsp2`): a number before a roll.
    3. `actions.go` `ActChooseDie`: Mutant Spider's several dice.
    4. Every `ask.dice` reader in the client.
+7. Done (2026-12-23)
+   1. `Prompt.Roller` (`roller`): whose dice the dice options show.
+   2. View only: `view.go` `promptRoller` sets it; state and checksums stay.
+   3. A `ChooseAnswer` whose ability targets a dice roll: that roll's controller.
+   4. `ChooseDie` (R-DICE-11): the controller of the roll in `Indexes[0]`.
+   5. No roll target: no roller (Crystal Ball, Red Candle).
+   6. `encode_view.go` `appendPrompt` writes it; protocol version stays (added field).
+   7. Client: `optionDiceSeat` in `dice.ts`; `OptionDice` draws that seat's look.
+   8. Go tests: `cards/dice_roller_view_test.go`.
+      1. The Magician and Godhead on Cain's roll: roller Cain, chooser Isaac.
+      2. Crystal Ball: no roller.
+      3. Cursed Lil Haunt: Cain chooses Isaac's dice; roller Isaac.
+      4. Sources: the card texts, V-19 (roadmap.md).
+   9. Vitest: `dice.test.ts`, roller's look; none: the chooser's.
+   10. e2e: `choice.spec.ts` "The Magician on another player's roll …" (not run here).
+       1. Screenshot `19.301-magician-dice`.
+   11. Docs: UC-13 5s, wiki Client (dice value choices), ideas V-57.
+8. Places checked (2026-12-23, the code)
+   1. `ask.dice` options: `DiceOption` in `msg.go`, `cardkit.DieFaces`, `ActChooseDie`.
+   2. `DieFaces` users: The Magician, Crystal Ball (`b2`), Red Candle (`fsp2`).
+   3. Godhead (`b2`): `DiceOption` on a target roll; covered.
+   4. ManyDice: Mutant Spider (`fsp2`), Cursed Lil Haunt, Classic Roller (`r`).
+   5. All reach `ActChooseDie`; covered.
+   6. A copy (? Card) asks through the same `Ask` with its targets; same rule.
+   7. Client `diceImage` callers: Card, Throw, Effects, StackPanel use the roller or owner.
+   8. Only `ChoiceDialog` `OptionDice` used the viewer's seat; fixed.
+   9. `ask.dice` reader: `optionDice` in `actions.ts` only.
 
 ### [ ] 19.302 A gained present shows again in its slot once the item leaves play
 
