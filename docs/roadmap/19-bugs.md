@@ -9824,6 +9824,19 @@ Totals by system (285 items):
    1. Go test: a gained present whose item is destroyed stays given.
 6. Places to check
    1. `PresentView` readers: `challenge.ts`, `Board.tsx`, situations' `checkPresents`.
+7. Done (2026-12-23)
+   1. `view.go`: a flipped present whose card left the outside zone is given.
+   2. `Player` is that card's last controller; a moved-away object keeps it.
+   3. Test: `present_view_test.go`: a gained present destroyed stays given by Isaac.
+   4. It fails on the old view (`Player: -1`, face up).
+   5. UC-42 7a: the place keeps ✓; ADR 028 10 already says so.
+   6. No screenshot: no e2e reaches a destroyed gained present.
+8. Places checked (2026-12-23, the code)
+   1. `challenge.ts` `present`: flipped with a player is given; no change.
+   2. `Board.tsx` `PresentCard`: draws ✓ for given; no change.
+   3. `PresentToGive`: outside zone means not given yet; the view now agrees.
+   4. `checkPresents` `to`: asks for an item in play on purpose; unchanged.
+   5. `imagine.go`: only face-down presents; unchanged.
 
 ### [ ] 19.303 Krampus: the forgo question has two red Yes and No buttons
 

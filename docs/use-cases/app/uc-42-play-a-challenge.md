@@ -84,6 +84,7 @@
 * **16a. Trick or Treat is lost only by the timer:** "Challenge lost", "The timer ran out".
 * **Card images missing:** the Haunt, Trick and Treat are landscape text cards.
 * **Card images missing:** the text character card shows the "+N" badge too.
+* **7a. A gained present's item leaves play:** its place still shows ✓ (19.302).
 
 ## Postconditions
 
