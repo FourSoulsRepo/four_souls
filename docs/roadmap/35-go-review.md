@@ -298,6 +298,22 @@ Three stages, cheapest first:
 4. Per-IP limits (question 6): not answered yet.
    1. Behind Caddy every client has the proxy's IP; a per-IP cap needs a trusted proxy setting.
    2. 35.3 does the global cap and the hello deadline now; per-IP limits wait.
+5. Saves: deleted after 30 days (own flag); at most 10 saves per player token, oldest first (question 4).
+6. A kick vote opens only after the seat has been away 30 s (question 7).
+7. Hard bots: think time is shared fairly between rooms (question 8).
+8. Records: flush every 5 s or 64 KB; the step line is written by hand, same bytes (questions 9, 10).
+   1. Auto-pass steps keep their view (ADR 031 unchanged).
+9. Container: pick `GOMAXPROCS` and `GOGC` from a back-to-back 1 CPU, 1 GB container test (question 11).
+10. Engine API for bot playouts: engine branch, `mise run check`, `--ff-only` into local engine `main`; no bump until the owner pushes.
+11. God rollback goes back at most 2,000 steps; older steps drop at a checkpoint.
+12. Update signing: not now; kept as an idea in `docs/ideas.md` (question 12).
+13. Closing the app while it hosts other players asks first (question 13).
+14. `Records.Delete` works only inside the records folder (question 14).
+15. The arena's fallback move matches the server's (question 15).
+16. Server: stage 1 (release artifact) and stage 2 (module `pkg/server`, new ADR); stage 3 stays parked (question 16).
+17. App and server keep one version number (question 17).
+18. The random hub and room sequence test runs only in `mise run sims` (question 18).
+19. Fuzz: commit hand-picked seeds and crashers under `testdata/fuzz/`; no generated cache (question 19).
 
 ## Open questions
 
