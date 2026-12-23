@@ -4,7 +4,7 @@ Both linters are strict and include security rules. CI fails on any finding.
 
 ## Go: golangci-lint
 
-Config: `.golangci.yml` (golangci-lint config v2), shared by every module.
+Config: `.golangci.yml` (golangci-lint config v2), shared by every game module. The rules engine (`pkg/rules_engine`, a submodule) is linted in its own repo with a copy of this file (ADR 047); `mise run lint` here skips it.
 
 ```sh
 mise run lint
@@ -16,7 +16,7 @@ Enabled groups:
 * Correctness: `errcheck` (with type assertions and blank checks), all of `govet`, `staticcheck`, `nilerr`, `exhaustive`, `forcetypeassert`, `contextcheck`, `containedctx` and others.
 * Style: `revive`, `misspell`, `godot`, `whitespace`; formatters `gofumpt` and `goimports`.
 
-`depguard` encodes architecture rules: `pkg/` modules never import the app or Wails, and the rules engine never imports `os`, `net`, `time` or `math/rand`.
+`depguard` encodes architecture rules: `pkg/` modules never import the app or Wails, and the rules engine never imports `os`, `net`, `time` or `math/rand`. The engine's rule lives in the engine repo's `.golangci.yml`.
 
 golangci-lint must be built with a Go version at least as new as your local toolchain. An older binary fails with errors like "export data version 4 is greater than maximum supported version". So `mise.toml` names it as a Go package, `go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint`, and mise builds it from source with the repo's Go ([Developer setup](Developer-setup)); `mise run doctor` checks its Go. Its version there is the one source for the script, `mise run doctor` and CI. mise keeps that build when Go is raised later; then rebuild it:
 

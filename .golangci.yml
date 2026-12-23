@@ -80,22 +80,8 @@ linters:
               desc: pkg/ modules must not import the app module
             - pkg: github.com/wailsapp/wails
               desc: pkg/ modules must not depend on Wails
-        # The rules engine runs in the browser too (A-09).
-        engine-pure:
-          files:
-            - "**/pkg/rules_engine/**"
-            - "!$test" # tests may read env vars, e.g. the fuzz focus list
-          deny:
-            - pkg: os
-              desc: the engine has no file system access
-            - pkg: net
-              desc: the engine has no network access
-            - pkg: math/rand
-              desc: use the engine's seeded RNG (A-08)
-            - pkg: math/rand/v2
-              desc: use the engine's seeded RNG (A-08)
-            - pkg: time
-              desc: the engine must not depend on wall-clock time (A-08)
+        # The engine's own rule (engine-pure, A-09) lives in the engine
+        # repo's .golangci.yml; this repo no longer lints it (ADR 047).
         # A bot never sees the real game, nor a card's name (ADR 033,
         # Decision 4; TestBotRules checks the rest).
         bot-honest:

@@ -32,11 +32,14 @@ task.quiet = true
 task.run_auto_install = false
 
 [vars]
-# Every Go module in the workspace (see go.work).
-modules = ". ./pkg/rules_engine ./pkg/card_db ./pkg/record"
+# The game's Go modules in the workspace (see go.work). The rules engine
+# (pkg/rules_engine, a submodule) is not one of them: its build, vet,
+# test, lint, fuzz and sims run in its own repo (ADR 047). The game's
+# builds still compile it.
+modules = ". ./pkg/card_db ./pkg/record"
 # Their packages, for one go test or go vet call: then the packages of
 # all modules share the CPUs, not one module at a time.
-packages = "./... ./pkg/rules_engine/... ./pkg/card_db/... ./pkg/record/..."
+packages = "./... ./pkg/card_db/... ./pkg/record/..."
 
 # --- Setup -----------------------------------------------------------
 
@@ -111,13 +114,11 @@ if [ -n "$pkgs" ]; then go vet -tags "$TAGS embed" $pkgs; fi
 description = "Build every Go module (TAGS)"
 run = 'for m in {{vars.modules}}; do (cd "$m" && go build -tags "$TAGS" ./...) || exit 1; done'
 
-# The engine and the website must always build for the browser (A-09).
+# The website must always build for the browser (A-09); the engine's
+# own js/wasm build runs in its repo (ADR 047).
 [tasks.wasm]
-description = "Build the engine and the website for js/wasm"
-run = '''
-(cd pkg/rules_engine && GOOS=js GOARCH=wasm go build ./...)
-GOOS=js GOARCH=wasm go build -o /dev/null ./cmd/website
-'''
+description = "Build the website for js/wasm"
+run = "GOOS=js GOARCH=wasm go build -o /dev/null ./cmd/website"
 
 # Card data with the card images embedded (8.29): needs the private
 # images submodule; CI runs it when it has the deploy key.
@@ -153,43 +154,15 @@ else
 fi
 '''
 
-# Go fuzzes one target at a time, so fuzz runs them one after another.
-# FUZZTIME and MINIMIZE: scripts/fuzz.sh; docs/wiki/Fuzzing.md.
-[tasks.fuzz]
-description = "Run fuzz-engine, fuzz-sets, then fuzz-challenge (FUZZTIME each)"
-run = [{ task = "fuzz-engine" }, { task = "fuzz-sets" }, { task = "fuzz-challenge" }]
-
-[tasks.fuzz-engine]
-description = "Fuzz the engine with its test cards (FuzzAllCards)"
-run = "scripts/fuzz.sh FuzzAllCards ."
-
-# FOCUS: the cards kept in play, comma-separated; empty: the test's own list.
-[tasks.fuzz-focused]
-description = "Fuzz with FOCUS cards in every play area (FuzzFocused)"
-run = 'FOUR_SOULS_FOCUS="$FOCUS" scripts/fuzz.sh FuzzFocused .'
-
-[tasks.fuzz-sets]
-description = "Fuzz with every real card set (FuzzSets)"
-run = "scripts/fuzz.sh FuzzSets ./cards/"
-
-# SETS: the set codes, comma-separated; empty: all.
-[tasks.fuzz-new]
-description = "Fuzz with only the SETS card sets, rooms mostly on (FuzzFocusedSets)"
-run = 'FOUR_SOULS_SETS="$SETS" scripts/fuzz.sh FuzzFocusedSets ./cards/'
-
-[tasks.fuzz-challenge]
-description = "Fuzz a test challenge with a final boss and minions, Krampus and Trick or Treat (FuzzChallengeSets)"
-run = "scripts/fuzz.sh FuzzChallengeSets ./cards/"
-
+# The engine's fuzz tasks and its random-game sims run in its own repo
+# (ADR 047); sims here is the game's bot memory stress.
 [tasks.sims]
-description = "Play SIMS whole random games with the real sets, then the challenges; then the bot memory's long run"
-env = { SIMS = "{{ get_env(name='SIMS', default='3000') }}" }
+description = "Run the bot memory's long stress test (TestMemoryStress)"
 run = "scripts/timed.sh sims mise run _sims"
 
 [tasks._sims]
 hide = true
 run = '''
-(cd pkg/rules_engine && FOUR_SOULS_SIMS="$SIMS" go test -count=1 -timeout 60m -run '^TestSimulations$' -v ./cards/)
 FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run '^TestMemoryStress$' -v ./internal/world
 '''
 

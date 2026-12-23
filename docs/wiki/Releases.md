@@ -19,9 +19,9 @@ The version shown in the app's main menu is the tag without the `v`.
 ## Versions
 
 * **App:** semantic versions, from the tag (`v1.2.3` → `1.2.3`). Minor for new features, patch for fixes; 1.0.0 is for the owner to call.
-* **Rules engine:** `rulesengine.Version` in `pkg/rules_engine/version.go`, bumped with every change to rules behavior. Saved games only load on the same engine version (N-11).
+* **Rules engine:** `rulesengine.Version` in `pkg/rules_engine/version.go` (the engine submodule), bumped with every change to rules behavior. Saved games only load on the same engine version (N-11).
 * The release notes start with both: **App 1.2.3 · Rules engine 0.4.1**, then the changelog section (`cmd/relnotes`). A tag that is not a version, or a release without its changelog section, fails before anything is built.
-* The first release of an engine version also tags it `rules_engine/vX.Y.Z`.
+* The engine tags itself: its repo ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)) tags `vX.Y.Z` on its own `main` when a new `Version` reaches it (ADR 047). A game release no longer tags `rules_engine/vX.Y.Z`; it reads the version from the submodule.
 
 ## What it builds
 

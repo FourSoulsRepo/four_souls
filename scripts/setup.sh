@@ -3,9 +3,10 @@
 #
 #   scripts/setup.sh [--profile translator|developer] [--check] [--yes]
 #
-# translator: git, mise with Go (the e2e test server) and Node, the npm
-#   deps of frontend/ and e2e/, Playwright's Chromium and WebKit with
-#   their system libraries. Enough for the i18n, frontend, screenshots tasks.
+# translator: git, the rules engine submodule, mise with Go (the e2e
+#   test server) and Node, the npm deps of frontend/ and e2e/,
+#   Playwright's Chromium and WebKit with their system libraries.
+#   Enough for the i18n, frontend, screenshots tasks.
 # developer (default): all of that, plus every other mise tool (Wails
 #   CLI, golangci-lint, shellcheck), and the C toolchain with GTK and
 #   WebKitGTK (Linux) or the Xcode Command Line Tools (macOS).
@@ -16,14 +17,15 @@
 # (Playwright). mise installs the tools into its own folder, without
 # sudo. macOS gets mise from Homebrew; Linux from its installer into
 # ~/.local/bin, and system packages from apt or dnf. Every command is
-# printed before it runs; sudo only after a yes.
+# printed before it runs; sudo only after a yes. Of the submodules only
+# the public rules engine is fetched; the private card images never.
 # Bash 3.2 compatible: macOS ships that one.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 
 usage() {
-	sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
@@ -147,6 +149,17 @@ check_git() {
 	else
 		row git - any missing
 		need "$(base_step)"
+	fi
+}
+
+# The rules engine is a submodule (ADR 047); every Go build needs it.
+check_engine() {
+	if [ -f "$root/pkg/rules_engine/go.mod" ]; then
+		row "rules engine" "$(git -C "$root/pkg/rules_engine" rev-parse --short HEAD 2> /dev/null || echo present)" submodule OK
+	else
+		row "rules engine" - submodule "missing: pkg/rules_engine/go.mod"
+		hint "the rules engine submodule: git submodule update --init pkg/rules_engine"
+		need engine
 	fi
 }
 
@@ -346,6 +359,7 @@ check_all() {
 	echo "Profile: $profile; $distro ($machine), package manager: ${pm:-none}"
 	printf '  %-18s %-14s %-14s %s\n' Tool Found Wanted Status
 	check_git
+	check_engine
 	check_mise
 	check_tools
 	check_go_floor
@@ -457,6 +471,7 @@ describe() {
 		*) echo "mise from its installer (https://mise.run) into $mise_dir" ;;
 		esac
 		;;
+	engine) echo "git submodule update --init pkg/rules_engine: the rules engine (never the private card images)" ;;
 	trust) echo "mise trust mise.toml: let mise read this repo's tools and tasks" ;;
 	tools) echo "mise install $(profile_tools): the tools of mise.toml, into mise's own folder" ;;
 	frontend-deps) echo "npm ci in frontend/" ;;
@@ -501,6 +516,7 @@ install_step() {
 		*) install_mise ;;
 		esac
 		;;
+	engine) run git -C "$root" submodule update --init pkg/rules_engine ;;
 	trust) run mise trust "$root/mise.toml" ;;
 	tools)
 		# shellcheck disable=SC2046
@@ -550,7 +566,7 @@ fi
 
 # The order matters: mise before its tools, Node before npm.
 plan=
-for step in xcode packages mise trust tools frontend-deps e2e-deps browsers browser-libs; do
+for step in xcode packages engine mise trust tools frontend-deps e2e-deps browsers browser-libs; do
 	case " $todo " in *" $step "*) plan="$plan $step" ;; esac
 done
 # Linux: curl fetches the mise installer.

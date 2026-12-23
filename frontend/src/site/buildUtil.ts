@@ -69,7 +69,7 @@ export function cardLookup(cards: readonly SiteCard[]): { byRef: Map<string, Sit
 }
 
 // playerLabel is a seat's option label: "player 2 (maggy)" (wiki
-// Situation-payload, action.choices).
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, action.choices).
 export function playerLabel(d: Draft, seat: number): string {
   return `player ${String(seat + 1)} (${seatOf(d, seat).character ?? ''})`;
 }

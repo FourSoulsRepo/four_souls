@@ -10,7 +10,7 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, lineRe, tr } from './locale';
 import { appURL } from './server';
-import { shot } from './shot';
+import { shot, shotOf } from './shot';
 import { activePage, click } from './turn';
 
 const off = () => `${appURL()}&anim=off`;
@@ -222,6 +222,39 @@ test('rolls and damage are half height; a thin frame has the owner color (20.21)
   await roll.hover();
   const owner = await active.getByTestId('card-zoom').locator('.card-zoom-owner').evaluate((el) => getComputedStyle(el).color);
   expect(frame).toBe(owner);
+});
+
+// rewards sends, as the engine does after a kill, the monster's rewards
+// step: a stack item of kind 7 with no card of its own; the monster is
+// its target_card (R-DEATH-05, 19.305).
+async function rewards(page: Page, monster: string): Promise<void> {
+  await page.evaluate((monster) => {
+    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const game = store.getState().game;
+    if (!game) {
+      throw new Error('no game');
+    }
+    const none = { card: '', index: 0 };
+    const step: Item = { id: 985, kind: 7, controller: -1, source: 0, amount: 1, label: { key: 'event.rewards' }, target: { player: 0, object: 984 }, target_card: monster, ability: none, roll_for: none };
+    const events = [{ kind: 'stack_resolved', player: -1, label: { key: 'event.rewards' }, stack_id: 985, item: step }];
+    store.getState().receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+  }, monster);
+}
+
+test("a monster's rewards tile shows the monster's card (19.305)", async ({ browser }) => {
+  const pages = await startGame(browser, names(['Gil', 'Hal']), { url: off() });
+  const active = await activePage(pages, click);
+  const scene = await attackKill(active);
+  await rewards(active, scene.monster);
+  const tiles = strip(active).locator('.strip-item');
+  await expect(tiles).toHaveCount(5);
+  await shotOf(strip(active), 'history-strip-rewards');
+  // Every tile shows something: a card, a die, a damage mark or a skull.
+  const top = tiles.nth(0);
+  await expect(top.locator('.stack-icon .card')).toHaveAttribute('aria-label', new RegExp(`^${lineRe(cardName(scene.monster)).source}`));
+  for (const tile of await tiles.all()) {
+    await expect(tile.locator('.stack-icon > *').first()).toBeVisible();
+  }
 });
 
 test("an attack's popout: the attacker large, swords, the monster with its marks (20.21)", async ({ browser }) => {

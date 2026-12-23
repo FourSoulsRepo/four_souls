@@ -4,7 +4,7 @@ import { diceImage, firstRollRows, lastRollText } from '../dice';
 import { abilityWords, t } from '../i18n';
 import { useKey } from '../keys';
 import type { FirstRoll, GameView, Intent, StackItem } from '../protocol';
-import { partsOf, playedCard, stackCard, stackIcon, stackParts, stackRows, stackWait, type LinePart, type Names } from '../stack';
+import { iconCard, partsOf, playedCard, stackCard, stackIcon, stackParts, stackRows, stackWait, type LinePart, type Names } from '../stack';
 import { useApp, type Zoom } from '../store';
 import { playerColor } from '../table';
 import { boxOf } from '../zoom';
@@ -265,15 +265,16 @@ export function itemZoom(it: StackItem, card: string, view: GameView, names: Nam
   };
 }
 
-// ItemIcon is a stack item's square icon (S-04): card art, a die in the
+// ItemIcon is a stack item's square icon (S-04): card art (iconCard), a die in the
 // roller's dice look (15.6), a blood drop with the damage, or a skull.
 export function ItemIcon({ it }: { it: StackItem }) {
   const image = useApp((s) => diceImage(s.dice, s.game?.seats, it.controller));
   const icon = stackIcon(it);
+  const card = iconCard(it);
   return (
     <span className="stack-icon" aria-hidden="true">
       {icon === 'card' ? (
-        it.card && <Card cardRef={it.card} size="small" noZoom />
+        card && <Card cardRef={card} size="small" noZoom />
       ) : icon === 'roll' ? (
         it.roll === undefined ? (
           <span className="stack-die">?</span>

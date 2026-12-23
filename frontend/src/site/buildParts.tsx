@@ -117,7 +117,7 @@ interface ChoicesProps {
 }
 
 // ChoicesEditor edits a list of option labels, in the order the prompts
-// ask them (wiki Situation-payload, action.choices). It never guesses
+// ask them (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, action.choices). It never guesses
 // the prompts; a datalist offers the labels of the draft's players and
 // cards.
 export function ChoicesEditor({ label, choices, suggest, set }: ChoicesProps) {

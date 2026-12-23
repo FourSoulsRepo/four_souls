@@ -1,8 +1,8 @@
 # Adding a card
 
-This guide takes you from nothing to a working, tested card. You need Go (see `go.mod` for the version) and a clone of this repository. Card images are not needed.
+This guide takes you from nothing to a working, tested card. You need Go (see `go.mod` for the version) and a clone of this repository with the engine submodule (`git submodule update --init pkg/rules_engine`, [Developer setup](Developer-setup)). Card images are not needed.
 
-Cards are Go values. Each card is one short file built from the blocks listed on [Effect blocks](Effect-blocks); a card the blocks cannot express gets a small Go function.
+Cards are Go values. Each card is one short file built from the blocks listed on [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md); a card the blocks cannot express gets a small Go function.
 
 ## 1. Find or make the stub
 
@@ -104,7 +104,7 @@ Effects: []engine.Effect{engine.EffectFunc(func(c *engine.Ctx) {
 })},
 ```
 
-Things decided while the card resolves ("choose a deck", "a card from your hand") are questions: see "Questions on resolution" on [Effect blocks](Effect-blocks). Targets and "choose one-" are chosen when the card is played, never on resolution (R-ABIL-04).
+Things decided while the card resolves ("choose a deck", "a card from your hand") are questions: see "Questions on resolution" on [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md). Targets and "choose one-" are chosen when the card is played, never on resolution (R-ABIL-04).
 
 A question and its options are never English in Go: each is a key, and its words live in `frontend/src/locales/en.json` (ADR 021). Declare a card's own keys at the top of its file and add each one to `en.json`, in its sorted place, with the words and a note that says where it shows and what each value is:
 
@@ -133,13 +133,13 @@ A condition for using an ability that is not before its colon is no cost (R-ABIL
 
 "Counter" in a card text means a counter of any kind; a named kind ("a gold counter", "levels") means only that kind (R-MECH-12, S-DCR #74, 19.270). Putting "a counter" on a card puts a general one: `engine.AddCounters(n)`, `c.G.AddCountersTo`. Counting "counters on this" reads `o.AnyCounters()`, never `o.CountersOf("")`; a named kind reads `o.CountersOf(name)`, levels `engine.LevelCounter`. Removing them: the cost `engine.RemoveCounters(n)` and the effect `engine.RemoveCountersFromThis(n)` ask the player which kind each counter is, only while the choice matters; "remove all counters" is `c.G.RemoveAllCounters`. A number the card keeps for itself among the counters, which its text names no counter (Lemegeton's owed items, a bonus soul's "the first time"), is registered with `engine.Mark(name)`: no counter, so "any counter" leaves it out.
 
-Every number in the effect text is one Magic Marker may change (ADR 046, [Effect blocks](Effect-blocks)). The shared blocks and statics list and read theirs. A number the card's own code uses is read with `c.Num(engine.NumText, 3)` (or `NumLoot`, `NumCents`, `NumDamage`, `NumRoll` when it is one of those) every time, never a plain `3`, and listed in `CardDef.Numbers: []engine.Number{{Kind: engine.NumText, Value: 3}}`. A block that prints no number ("an additional loot card") is `engine.Unprinted(…)`, a roll table "equal to the result" `engine.EqualToRoll(…)`, and the cost "Remove a counter" `engine.RemoveACounter()`. A cost "Destroy 2 items you control" or "Discard 2 loot cards" is `engine.DestroyItems(2)` or `engine.DiscardLoot(2)`: its picks come before the ability's own targets, so the effect reads those from the end of `c.Targets`. `TestMarkerNumbersMatchCardDB` (`go test ./cmd/cardgen`) fails until the listed numbers match the printed ones; a digit that is no number of the text gets a line with its reason in `cmd/cardgen/testdata/marker/<set>.txt`. Shared helpers in `cardkit` list and read their numbers for you: `cardkit.May` and `cardkit.ForRoller` list the numbers of the blocks they run, `cardkit.MayArgs(key, cardkit.NumArg(kind, n), blocks…)` is `May` whose question names a number as it reads now, `cardkit.DamageAnotherThanEvent(n)` is "deal n damage to another monster or player", `cardkit.Listing(e, blocks…)` does the same for a card's own closure, `cardkit.DiscardLoot(n)` is a printed "discard n loot cards" (`DiscardOne` is "a loot card", `DiscardX(x)` an unprinted count), `cardkit.PickQuestions` asks for n cards one at a time as n reads now, and `cardkit.Additional(stat)` or `cardkit.UnprintedStatic(s)` is a static written in words ("an additional time"). A question or option that prints such a number never holds the digit: its line takes `{n}` and the card passes the same `c.Num` value (`Question.Args`, or `key.Msg(engine.N("n", …))` for an option), so a marked number shows in the prompt too (32.11). A line that once held the digit keeps its key, declared with `_ = engine.NewKey(…)`, so match records still show it; the new key ends in `_n` instead of the digit.
+Every number in the effect text is one Magic Marker may change (ADR 046, [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md)). The shared blocks and statics list and read theirs. A number the card's own code uses is read with `c.Num(engine.NumText, 3)` (or `NumLoot`, `NumCents`, `NumDamage`, `NumRoll` when it is one of those) every time, never a plain `3`, and listed in `CardDef.Numbers: []engine.Number{{Kind: engine.NumText, Value: 3}}`. A block that prints no number ("an additional loot card") is `engine.Unprinted(…)`, a roll table "equal to the result" `engine.EqualToRoll(…)`, and the cost "Remove a counter" `engine.RemoveACounter()`. A cost "Destroy 2 items you control" or "Discard 2 loot cards" is `engine.DestroyItems(2)` or `engine.DiscardLoot(2)`: its picks come before the ability's own targets, so the effect reads those from the end of `c.Targets`. `TestMarkerNumbersMatchCardDB` (`go test ./cmd/cardgen`) fails until the listed numbers match the printed ones; a digit that is no number of the text gets a line with its reason in `cmd/cardgen/testdata/marker/<set>.txt`. Shared helpers in `cardkit` list and read their numbers for you: `cardkit.May` and `cardkit.ForRoller` list the numbers of the blocks they run, `cardkit.MayArgs(key, cardkit.NumArg(kind, n), blocks…)` is `May` whose question names a number as it reads now, `cardkit.DamageAnotherThanEvent(n)` is "deal n damage to another monster or player", `cardkit.Listing(e, blocks…)` does the same for a card's own closure, `cardkit.DiscardLoot(n)` is a printed "discard n loot cards" (`DiscardOne` is "a loot card", `DiscardX(x)` an unprinted count), `cardkit.PickQuestions` asks for n cards one at a time as n reads now, and `cardkit.Additional(stat)` or `cardkit.UnprintedStatic(s)` is a static written in words ("an additional time"). A question or option that prints such a number never holds the digit: its line takes `{n}` and the card passes the same `c.Num` value (`Question.Args`, or `key.Msg(engine.N("n", …))` for an option), so a marked number shows in the prompt too (32.11). A line that once held the digit keeps its key, declared with `_ = engine.NewKey(…)`, so match records still show it; the new key ends in `_n` instead of the digit.
 
 Rules follow our rules text in `pkg/rules_engine/docs/rules/`; each rule has an ID such as `R-DEATH-14`. When the card text and a rule seem to disagree, add the case to `open-questions.md` instead of guessing.
 
 ## 3. Test it
 
-A card's tests start as situation files: small JSON files that build a table, play, and say what must be true afterwards (ADR 034). The format is on [Situation payload](Situation-payload). A test the format can't say is Go. One card may have both: files for its simple cases, a `<card>_test.go` for the rest.
+A card's tests start as situation files: small JSON files that build a table, play, and say what must be true afterwards (ADR 034). The format is on [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md). A test the format can't say is Go. One card may have both: files for its simple cases, a `<card>_test.go` for the rest.
 
 ### Simple or complicated
 
@@ -153,7 +153,7 @@ A test is **complicated**, so Go, when it needs:
 * helpers and engine APIs that are no game action (`cardkit.DieFaces`, `CheckInvariants`);
 * random runs: whole games, fuzz, sims; or a real game start (a starting item, the first player).
 
-A setup field or check the format lacks is added to the format first, with its line on [Situation payload](Situation-payload). A test stays Go only when that field would serve no other test, as an event's `Amount` or a question's text key.
+A setup field or check the format lacks is added to the format first, with its line on [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md). A test stays Go only when that field would serve no other test, as an event's `Amount` or a question's text key.
 
 ### Where the file goes
 
@@ -168,7 +168,7 @@ Paths are relative to `pkg/rules_engine/`:
 
 `<card>` is the card's ref (`bomb`). `<case>` says what is checked, in kebab case (`kills-the-fly.json`); an interaction is named after its cards (`lucky-foot-bomb.json`). A card the test only needs as a prop (the Fly a Bomb! kills) makes no interaction: the file goes in the tested card's folder. A folder holds only `.json` files, with no deeper levels, and the runner fails a file outside this layout. The status report counts a card as tested by its own folder or its `<card>_test.go`; an `interactions/` file does not count.
 
-A set's first file also needs the set's runner, `situations_test.go` (`cards/b2/situations_test.go` is the model; see [Situation payload](Situation-payload), "The runner"). Base Game, Gold Box, Four Souls+, Requiem and the challenges have one.
+A set's first file also needs the set's runner, `situations_test.go` (`cards/b2/situations_test.go` is the model; see [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md), "The runner"). Base Game, Gold Box, Four Souls+, Requiem and the challenges have one.
 
 ### `source` and the expected values
 
@@ -226,7 +226,7 @@ A mismatch names the file, the step and the value: `bomb/kills-the-fly.json, ste
 
 ### Start from the dump
 
-For a long setup it can be quicker to build the table with the `enginetest` helpers below and let the dump write the draft. Write a short Go test that only sets up and plays, run it with `SITUATION_DUMP`, and finish the draft as [Situation payload](Situation-payload) says ("Dump a Go test"): a `title` as a question, `source`, `expect` from the card text, `todo` removed. Then delete the Go sketch. The dump never writes `expect`.
+For a long setup it can be quicker to build the table with the `enginetest` helpers below and let the dump write the draft. Write a short Go test that only sets up and plays, run it with `SITUATION_DUMP`, and finish the draft as [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) says ("Dump a Go test"): a `title` as a question, `source`, `expect` from the card text, `todo` removed. Then delete the Go sketch. The dump never writes `expect`.
 
 ```sh
 cd pkg/rules_engine
@@ -277,11 +277,13 @@ cd pkg/rules_engine && go test ./cards/...
 cd ../.. && go run ./cmd/cardgen -report
 ```
 
-A test fails while the report is out of date, so commit the regenerated `card-status.md` with the card. Then let the fuzzer try your card with everything else (see [Fuzzing](Fuzzing)):
+The engine's whole check is its own task: `cd pkg/rules_engine && mise run check` (build, vet, test, lint, wasm). This repo's `mise run test` and `mise run lint` no longer cover the engine.
+
+A test fails while the report is out of date, so commit the regenerated `card-status.md` with the card. Then let the fuzzer try your card with everything else (see [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)):
 
 ```sh
 cd pkg/rules_engine
-go test -run '^$' -fuzz=FuzzSets -fuzztime=2m -fuzzminimizetime=5s ./cards/
+FUZZTIME=2m mise run fuzz-sets
 ```
 
 Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
@@ -320,6 +322,15 @@ If the set also has display data (names, text, images), add `pkg/card_db/data/my
 
 After the set's cards are in: `mise run bot-values`, then `mise run bots`, as for one card.
 
+## Where the commits go
+
+`pkg/rules_engine` is a submodule of [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). `cmd/cardgen` stays in this repo but writes into the submodule: the stubs in `cards/<set>/` and `docs/card-status.md`. So a card is two commits, in this order (ADR 047, Decision 6):
+
+1. In `pkg/rules_engine`: a branch, the card and its tests, `mise run check`, then a rebase onto the engine's `main`, a fast-forward merge (`git merge --ff-only`) and a push. The engine's history stays linear; its `CLAUDE.md` has the rules.
+2. In this repo: the submodule bump (`git add pkg/rules_engine`), with what changed here too (`internal/bot/values.json`, `server-keys.json`, card_db).
+
+Never commit a bump to an engine commit that is not pushed: a fresh clone and CI cannot fetch it.
+
 ## Checklist
 
 * The file has no `TODO(card):` line.
@@ -327,7 +338,8 @@ After the set's cards are in: `mise run bot-values`, then `mise run bots`, as fo
 * Each file names its `source` and fails with one expected value changed.
 * The status report is regenerated.
 * A loot card or item has its bot value: `mise run bot-values`, then `mise run bots`; `values.json` is committed with it.
-* `mise run lint` passes (see [Linters](Linters)).
+* `mise run check` passes in `pkg/rules_engine`; `mise run lint` passes here (see [Linters](Linters)).
+* The engine commit is pushed before the submodule bump here.
 * A card that takes from a player no target names sets `Takes`.
 * A card that cancels an attack sets `Attack`.
 * A card's own condition is in `Needs`, never in `Costs`.

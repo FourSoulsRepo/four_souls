@@ -14,7 +14,7 @@ Bots fill free seats of a network game (ADR 033, step 23). This page is for deve
 
 ### A bot never holds the real game
 
-`bot.Input` holds the seat, the level, the bot's own random source, a budget and `World`. It holds no game. `World(i)` returns a new game as the seat may imagine it: `Game.Imagine` redeals every card the seat cannot see (see "Imagined game" in [Rules engine](Rules-engine)). So a bot cannot read another hand or a deck order, even by mistake.
+`bot.Input` holds the seat, the level, the bot's own random source, a budget and `World`. It holds no game. `World(i)` returns a new game as the seat may imagine it: `Game.Imagine` redeals every card the seat cannot see (see "Imagined game" in [Rules engine](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Rules-engine.md)). So a bot cannot read another hand or a deck order, even by mistake.
 
 `world.For` is the one place that makes worlds. It copies the game once (`Game.Clone`), at once, and returns a function: world `i` is that copy imagined by the seat with the seed `world.Seed(seed, i)` and the cards the seat remembers (`known`: a hard seat's `world.Memory`, below, which lives in `internal/world` because it names cards; empty for the other levels). The arena and the server's bot driver (step 23.8) both call it, so a bot gets the same thing in both. The copy is made on the caller's goroutine; the game may change after `For` returns. One world function is for one goroutine at a time.
 
@@ -143,7 +143,7 @@ It remembers the cards of other hands and one place per card of each deck, botto
 
 When unsure, it forgets (Decision 19.15): a whole hand when a card leaves it unseen or its size does not add up with the step's events; every remembered copy of a card that leaves in sight; a whole deck on `shuffled` (a shuffle, a refill from the discard), on `deck_order` (a reorder, a card moved within it), on `deck_bottom`, on a card taken from it unseen, on a look or draw that shows another card than remembered, or when its size does not add up. Draws it does not follow (slots, gains, attacks on the deck) leave the size off, so the deck is forgotten.
 
-A new engine move of a deck card out of sight that keeps the deck's size needs a `deck_order` event (`emitDeckOrder`), or `ShuffleDeck` with its `shuffled`, or the memory goes wrong. `TestMemoryIsTrue` (`internal/world`) catches it: 100 simulated games of every set and challenge, every seat's memory checked against the real game at every step; `mise run sims` runs it long, on 800 games of 2000 steps (`TestMemoryStress`, see [Fuzzing](Fuzzing)). `TestMemoryNamesOnlyShownCards` checks that a memory names only cards its seat's views and events showed.
+A new engine move of a deck card out of sight that keeps the deck's size needs a `deck_order` event (`emitDeckOrder`), or `ShuffleDeck` with its `shuffled`, or the memory goes wrong. `TestMemoryIsTrue` (`internal/world`) catches it: 100 simulated games of every set and challenge, every seat's memory checked against the real game at every step; `mise run sims` runs it long, on 800 games of 2000 steps (`TestMemoryStress`, see [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)). `TestMemoryNamesOnlyShownCards` checks that a memory names only cards its seat's views and events showed.
 
 ## Arena
 

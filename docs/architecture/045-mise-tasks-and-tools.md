@@ -49,7 +49,7 @@ Use option 1.
    1. `TAGS=webkit2_41 mise run test`, as `make test TAGS=…` was.
    2. A default sits in the task's `env`, through `get_env`.
    3. The shell's value wins; mise's `[env]` would override it.
-   4. Fuzz defaults live in `scripts/fuzz.sh`.
+   4. Fuzz defaults live in the engine repo's `scripts/fuzz.sh` (ADR 047).
 4. Timed tasks keep `scripts/timed.sh`.
    1. Task `X` runs `scripts/timed.sh X mise run _X`.
    2. `_X` is the hidden body.

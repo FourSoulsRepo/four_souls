@@ -48,3 +48,4 @@
 | [044](044-e2e-on-a-production-build.md) | e2e on a production build | Accepted |
 | [045](045-mise-tasks-and-tools.md) | mise for tasks and tool versions | Accepted |
 | [046](046-magic-marker-numbers.md) | Magic Marker changes every printed number | Accepted |
+| [047](047-engine-repo.md) | The rules engine in its own repo | Accepted |

@@ -34,7 +34,7 @@ internal/tutorial/     tutorial games: fixed start and scripted seats (ADR 043)
 internal/version/      app version stamped at link time
 internal/website/      what the website's .wasm answers, testable in plain Go
 internal/world/        a seat's imagined games, for the arena and the server
-pkg/rules_engine/      Go module: the rules engine (package rulesengine)
+pkg/rules_engine/      submodule of FourSoulsRepo/rules_engine: the rules engine (package rulesengine, ADR 047)
 pkg/rules_engine/cards/  card sets: one package per set, one file per card
 pkg/card_db/           Go module: card display data; images/ is a private submodule
 pkg/record/            Go module: match record format
@@ -46,12 +46,14 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; fuzz.sh runs one fuzz target
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes
 ```
 
 ## Go modules
 
 Every folder under `pkg/` is its own Go module with its own `go.mod`, so it can later move to a separate repository unchanged. `go.work` at the root joins all modules for local work, and the app's `go.mod` also has `replace` lines so builds work with `GOWORK=off`.
+
+The rules engine has moved: `pkg/rules_engine` is a git submodule of the public [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). Init it with `git submodule update --init pkg/rules_engine` ([Developer setup](Developer-setup)). The engine's own `CLAUDE.md` and rules apply inside it: a linear history, rebase only. Its tests, lint, fuzz targets and random-game sims run there, with its own mise tasks and CI; this repo's tasks only build it.
 
 The module path prefix is `github.com/FourSoulsRepo`. The rules engine is imported under the alias `engine`:
 
@@ -62,7 +64,7 @@ import engine "github.com/FourSoulsRepo/rules_engine"
 Rules enforced by the linter (see [Linters](Linters)):
 
 * `pkg/` modules never import the app module or Wails.
-* The rules engine never imports `os`, `net`, `time` or `math/rand`, so it stays deterministic and builds for the browser.
+* The rules engine never imports `os`, `net`, `time` or `math/rand`, so it stays deterministic and builds for the browser. The engine repo's own `.golangci.yml` enforces it.
 
 ## Frontend bridge
 
@@ -75,20 +77,18 @@ The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the
 | Task | What it does |
 |--------|--------------|
 | `mise run build` | `go build` in every module |
-| `mise run vet` | `go vet` in every module, plus embed mode |
-| `mise run test` | one `go test` over every module, plus embed mode on the packages it changes; logs its time |
-| `mise run lint` | golangci-lint in every module, plus embed mode |
-| `mise run wasm` | builds the engine and the website for `js/wasm` |
+| `mise run vet` | `go vet` in every game module, plus embed mode |
+| `mise run test` | one `go test` over every game module, plus embed mode on the packages it changes; logs its time |
+| `mise run lint` | golangci-lint in every game module, plus embed mode |
+| `mise run wasm` | builds the website for `js/wasm` (the engine repo builds the engine itself) |
 | `mise run site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |
 | `mise run frontend` | typecheck, lint and Vitest for the frontend |
 | `mise run e2e` | `mise run site`, then Playwright UI tests (the app and the rules website) |
 | `mise run internal` | play-test app with card images; `PLATFORM=windows/amd64` |
 | `mise run screenshots` | `mise run e2e`, saving UI screenshots into `.cache/screenshots/` |
 | `mise run doctor` | checks the tools each task needs ([Developer setup](Developer-setup)) |
-| `mise run fuzz-engine`, `fuzz-focused`, `fuzz-sets` | one fuzz target for `FUZZTIME` (default 10m) |
-| `mise run fuzz` | `fuzz-engine`, then `fuzz-sets` |
-| `mise run sims` | `SIMS` (default 3000) whole random games |
+| `mise run sims` | the bot memory's long stress test (`TestMemoryStress`) |
 
-`mise tasks` prints every task; the variables are in [Developer setup](Developer-setup#tasks).
+`mise tasks` prints every task; the variables are in [Developer setup](Developer-setup#tasks). The engine's fuzz and sims tasks are in its repo ([Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)).
 
 On Ubuntu 24.04 pass `TAGS=webkit2_41`.

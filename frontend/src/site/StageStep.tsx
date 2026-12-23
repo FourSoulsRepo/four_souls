@@ -25,7 +25,7 @@ import type { Loaded } from './engine';
 import { thumbnailURL } from './images';
 
 // phaseName and phaseHint name a window and say what it is (wiki
-// Situation-payload, Windows).
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Windows).
 function phaseName(p: Phase): string {
   switch (p) {
     case 'start':
@@ -89,7 +89,7 @@ const declaredOptions = [undefined, ...declarations];
 
 // StageStep sets the active player and the turn's window (ADR 038, 8.3):
 // the phase, a declaration and the counts left. Only the combinations
-// the payload allows are offered (wiki Situation-payload, Windows); the
+// the payload allows are offered (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Windows); the
 // draft keeps an answer the window makes void, and the payload leaves
 // it out.
 export function StageStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded | undefined }) {

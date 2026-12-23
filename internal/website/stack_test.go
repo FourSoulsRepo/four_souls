@@ -36,7 +36,7 @@ func stackOf(t *testing.T, moves string) StackAnswer {
 func TestStack(t *testing.T) {
 	a := stackOf(t, `[]`)
 	// Top first: Lucky Foot went on the stack last (R-STACK-02); its
-	// owner, Isaac, holds priority (wiki Situation-payload, Priority).
+	// owner, Isaac, holds priority (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Priority).
 	kinds := func(s StackState) []string {
 		var out []string
 		for _, it := range s.Stack {
@@ -99,7 +99,7 @@ func TestStack(t *testing.T) {
 func TestStackRefusal(t *testing.T) {
 	// Lucky Foot is deactivated (its ability is on the stack): its ↷
 	// cost can't be paid, and "the cost must be paid" (R-ABIL-07, as
-	// the wiki Situation-payload's used Razor Blade).
+	// the wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md's used Razor Blade).
 	a := stackOf(t, `[{"kind":"activate","card":"lucky_foot"}]`)
 	m := a.Moves[0]
 	if m.Allowed || m.Rule != "R-ABIL-07" || m.Say.IsZero() {

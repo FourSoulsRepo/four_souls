@@ -202,7 +202,7 @@ describe('characters and their starting items (26.5)', () => {
 });
 
 // The Stage step (26.6). Defaults and limits from the wiki
-// Situation-payload: setup.active (the open action phase with one loot
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md: setup.active (the open action phase with one loot
 // play, attack and purchase), its Windows table and its notes.
 describe('stage: the active player and the window (26.6)', () => {
   it('an old link without stage fields decodes as before, and the payload has the defaults', async () => {
@@ -282,7 +282,7 @@ describe('stage: the active player and the window (26.6)', () => {
 });
 
 // The Players' cards step (26.7). Field names and shapes from the wiki
-// Situation-payload: Fields (setup.players[]) and Counters.
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md: Fields (setup.players[]) and Counters.
 describe("players' cards (26.7)", () => {
   const two: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] }, { character: 'maggy' }] };
 
@@ -443,7 +443,7 @@ describe("players' cards (26.7)", () => {
 });
 
 // The Table step (26.8): the cards no player controls. Field names and
-// forms from the wiki Situation-payload Fields; slot counts from the
+// forms from the wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md Fields; slot counts from the
 // rules: 2 monster slots (R-SETUP-04), 2 shop slots (R-SETUP-03), 3
 // active bonus souls (R-SETUP-06).
 describe('table (26.8)', () => {
@@ -538,7 +538,7 @@ describe('table (26.8)', () => {
     expect(removeSlotCard(d, 'monsters', 0).monsters).toBeUndefined();
   });
 
-  it('a shop item holds no counters (wiki Situation-payload, setup.counters)', () => {
+  it('a shop item holds no counters (engine wiki Situation payload, setup.counters)', () => {
     const d = addTableCounter(addSlotCard(two, 'shop', 'boomerang'), { card: 'boomerang', count: 1 });
     expect(buildPayload(d).setup.counters).toBeUndefined();
   });
@@ -550,7 +550,7 @@ describe('table (26.8)', () => {
     expect(removeTableCounter(d, 0).tableCounters).toBeUndefined();
   });
 
-  it('monster damage leaves at least 1 HP (wiki Situation-payload, monster_damage)', () => {
+  it('monster damage leaves at least 1 HP (engine wiki Situation payload, monster_damage)', () => {
     expect(maxMonsterDamage(3)).toBe(2);
     expect(maxMonsterDamage(1)).toBe(0);
     expect(setMonsterDamage({ monsterDamage: { fly: 1 } }, 'fly', 0)).toEqual({});

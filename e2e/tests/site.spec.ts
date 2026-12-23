@@ -360,7 +360,7 @@ async function checkIn(page: Page, payload: unknown): Promise<CheckAnswer> {
 }
 
 // The Stage step (26.6, ADR 038 item 8.3): the active player and the
-// turn's window. Each window's payload is the wiki Situation-payload
+// turn's window. Each window's payload is the wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md
 // Windows table's row, and the engine accepts it. The expected answers
 // come from that table and the rules it names.
 test('each window of the Stage step makes its Windows table payload; the engine accepts it', async ({ page }) => {
@@ -488,7 +488,7 @@ test('the stage step fits a phone', async ({ browser }) => {
 // The Players' cards step (26.7, ADR 038 item 8.4): items, hand and
 // souls from the picker, cents, damage, dead, deactivated cards and
 // counters, one seat at a time. Each field's payload is as the wiki
-// Situation-payload Fields name it, and the engine accepts it.
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md Fields name it, and the engine accepts it.
 test("each of the players' cards goes into the payload; the engine accepts it", async ({ page }) => {
   const seats = [
     { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
@@ -553,7 +553,7 @@ test("each of the players' cards goes into the payload; the engine accepts it", 
   await counter2.getByLabel(en('site.build.cards.counter_card')).selectOption('player');
   await counter2.getByLabel(en('site.build.cards.counter_name')).fill('fear');
 
-  // The wiki Situation-payload Fields: lists of refs, numbers, dead,
+  // The wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md Fields: lists of refs, numbers, dead,
   // deactivated refs or "character", counters {card, name, count}.
   const want = [
     {
@@ -687,7 +687,7 @@ test("the players' cards step fits a phone", async ({ browser }) => {
 // The Table step (26.8, ADR 038 item 8.5): the cards no player controls.
 // Monster and shop slots, bonus souls, damage and counters on them, deck
 // tops and dice rolls; each field's payload is as the wiki
-// Situation-payload Fields name it, and the engine accepts it.
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md Fields name it, and the engine accepts it.
 test('each table field goes into the payload; the engine accepts it', async ({ page }) => {
   const seats = [
     { character: 'isaac', items: ['the_d6'], eternal: ['the_d6'] },
@@ -719,7 +719,7 @@ test('each table field goes into the payload; the engine accepts it', async ({ p
   await done();
   await expect(button('site.build.table.monsters_add')).toBeDisabled();
 
-  // Damage leaves a monster at least 1 HP (wiki Situation-payload,
+  // Damage leaves a monster at least 1 HP (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md,
   // monster_damage): Fly's HP is 1 and Big Spider's 3 (b2.json).
   await expect(page.getByLabel(en('site.build.table.damage_of', { card: 'Fly' })).locator('option')).toHaveText(['0']);
   const spider = page.getByLabel(en('site.build.table.damage_of', { card: 'Big Spider' }));
@@ -775,7 +775,7 @@ test('each table field goes into the payload; the engine accepts it', async ({ p
   });
   await shot(page, 'site-build-table');
 
-  // The wiki Situation-payload Fields: slot lists of refs, damage by
+  // The wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md Fields: slot lists of refs, damage by
   // ref, counters {card, count}, deck tops by deck name, rolls.
   const want = {
     monsters: ['fly', 'big_spider'],
@@ -1040,7 +1040,7 @@ test('review: a copied link opens the same situation; the constructor link the s
 
 // An engine error links to the step its field belongs to (ADR 038 item
 // 12.2). An attack roll on the stack with a declared attack is an error
-// that names the stack item (wiki Situation-payload, Windows: the
+// that names the stack item (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Windows: the
 // target is chosen only after the declaration's window, R-ATK-02).
 test('review: an engine error links to the step its field belongs to', async ({ page }) => {
   const draft: Draft = {
@@ -1257,7 +1257,7 @@ test('a three-item stack resolves step by step and back; a reload keeps it', asy
   await expect.poll(async () => typeof (await stackDataOfPage(page)).payload.seed).toBe('number');
   const seed = (await stackDataOfPage(page)).payload.seed;
   // Top first: Lucky Foot went on last (R-STACK-02); its owner holds
-  // priority (wiki Situation-payload, Priority).
+  // priority (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Priority).
   await expect(s.items.first()).toContainText('Lucky Foot');
   await expect(s.items.nth(1)).toContainText('Bomb!');
   await expect(s.items.nth(2)).toContainText(en('site.stack.rolled', { n: 2 }));

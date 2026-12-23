@@ -1,7 +1,7 @@
 // The Stack step (ADR 038, 8.6; 26.9): the items already on the stack,
 // bottom first, and the seat that holds priority. Each item offers only
 // what the draft has: an ability of a card its owner has in play, an
-// attack roll on a monster in a slot (wiki Situation-payload, Stacked
+// attack roll on a monster in a slot (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Stacked
 // items and Priority).
 import { useMemo, useState } from 'react';
 import { abilityWords, t } from '../i18n';

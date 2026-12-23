@@ -36,7 +36,7 @@ This step never closes; new reports are appended.
 | A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291, 19.297, 19.298, 19.299, 19.300 | 64 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
-| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269 | 16 |
+| D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
@@ -9941,3 +9941,40 @@ Totals by system (285 items):
    1. Every `$(if …)` and `$(filter …)` of the Makefile.
    2. `bots` `BOT_TEAMS`, `i18n` `LOCALE`, `internal` `PLATFORM`: ported right.
    3. `site` budget and submodule check: ported right.
+
+### [ ] 19.305 The history strip: a monster's rewards tile has no image
+
+1. Goal: every strip tile shows an image: a card, a die, a mark or a skull.
+2. Report (owner, 2026-12-23)
+   1. After a monster dies, the strip shows tiles with no image.
+   2. Any match record shows it.
+3. Cause (the record `…190525-g1_…`, step of Wrath's death, and the code)
+   1. A monster's death steps are stack items of kind 7 (`StackDeathStep`).
+   2. Labels `event.rewards` and `event.soul`; the strip headlines them.
+   3. They carry no `card`; the monster is in `target_card`.
+   4. `stackIcon` gives kind 7 the `card` icon.
+   5. `ItemIcon` draws only `it.card`, so the frame stays empty.
+   6. All 19 records: every other headline has a card, a die, a mark or a skull.
+4. Tasks:
+   1. `ItemIcon` draws the card a death step is about: `target_card`.
+   2. The stack panel uses `ItemIcon` too; it gets the same fix.
+   3. Check every stack kind and every strip tile kind (5.26).
+5. Done when:
+   1. Vitest: every stack kind, as the server sends it, has an icon.
+   2. e2e: a rewards tile on the strip shows the monster's card.
+   3. Before and after screenshots in `.cache/screenshots/19.305/`.
+6. Done (2026-12-23)
+   1. `stack.ts` `iconCard`: the item's card, else `source_card`, else `target_card`.
+   2. `ItemIcon` (`StackPanel.tsx`) draws it; the strip and the stack panel share it.
+   3. A rewards or soul step now shows the dead monster.
+   4. Vitest `iconCard`: each kind as the records send it has an icon.
+   5. e2e `strip.spec.ts`: a rewards tile shows the monster; every tile has an icon.
+   6. It fails on the old code (no `.card` in the top tile).
+   7. Wiki `Client.md` (history strip) and UC-12 3e say so.
+7. Places checked (2026-12-23, 19 match records and the code)
+   1. Strip tiles: kinds 0–2 have `card`; roll a die; damage a mark.
+   2. Death, penalty: a skull; a death with a `died` event becomes the kill, with its card.
+   3. Kill and buy tiles: every `died`, `object_died`, `purchased` has `card`.
+   4. Kind 7 (rewards, soul): the only empty one; fixed.
+   5. `StackPanel` played card: loot items only, always with a card.
+   6. Rules website `StackView`: text with an optional thumbnail; no empty frame.

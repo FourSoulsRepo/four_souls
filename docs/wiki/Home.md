@@ -46,12 +46,12 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Internal builds](Internal-builds) — the app for play tests with friends.
 * [Releases](Releases) — version tags, draft releases, archives.
 * [Card data tools](Card-data-tools) — where card data and images come from.
-* [Rules engine](Rules-engine) — map of the engine code and its main rules.
-* [Effect blocks](Effect-blocks) — the blocks cards are built from.
+* [Rules engine](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Rules-engine.md) — map of the engine code and its main rules.
+* [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md) — the blocks cards are built from.
 * [Adding a card](Adding-a-card) — write and test a card, or a whole fan set.
-* [Situation payload](Situation-payload) — sandbox situations and rules tests.
+* [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) — sandbox situations and rules tests.
 * [Website wasm](Website-wasm) — the rules website: the engine in the browser, the page, its routes and links, build, size, deploy.
-* [Fuzzing](Fuzzing) — random games that check the engine state.
+* [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md) — random games that check the engine state.
 * [Bots](Bots) — bot levels, their worlds, card values, server options, a new set's rule, and the arena that measures them.
 * [Server](Server) — how the lobby, game rooms and transport fit together.
 * [Banned cards](Banned-cards) — cards no game deals, and how to lift a ban.

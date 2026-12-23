@@ -28,7 +28,7 @@ export const zones = ['items', 'hand', 'souls'] as const;
 export type Zone = (typeof zones)[number];
 
 // characterCard names a seat's character in deactivated and counters;
-// playerCard the player itself in counters (wiki Situation-payload).
+// playerCard the player itself in counters (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md).
 export const characterCard = 'character';
 export const playerCard = 'player';
 
@@ -37,7 +37,7 @@ export const playerCard = 'player';
 export const maxAmount = 99;
 
 // CounterDraft is counters on one of a seat's cards, as an entry of the
-// payload's counters (wiki Situation-payload, Counters): card is an item
+// payload's counters (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Counters): card is an item
 // or soul ref, characterCard or playerCard; name is empty for plain
 // counters; count is 1 or more.
 export interface CounterDraft {
@@ -47,7 +47,7 @@ export interface CounterDraft {
 }
 
 // SeatDraft holds what the user entered for one seat. items and eternal
-// are as in the payload (wiki Situation-payload): a character's starting
+// are as in the payload (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md): a character's starting
 // item comes in both (26.5), and the user may remove it. The Players'
 // cards step (26.7) adds the rest of the payload's fields.
 export interface SeatDraft {
@@ -64,7 +64,7 @@ export interface SeatDraft {
 }
 
 // phases are the turn's windows setup.phase names (wiki
-// Situation-payload, Windows); action is the default.
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Windows); action is the default.
 export const phases = ['start', 'loot', 'action', 'end'] as const;
 export type Phase = (typeof phases)[number];
 
@@ -73,7 +73,7 @@ export const declarations = ['attack', 'purchase'] as const;
 export type Declared = (typeof declarations)[number];
 
 // counts are the Stage step's counts left, by their draft names; each
-// is 1 a turn unless set (wiki Situation-payload, setup.active).
+// is 1 a turn unless set (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, setup.active).
 export const counts = ['lootPlays', 'attacks', 'purchases'] as const;
 export type CountId = (typeof counts)[number];
 export const defaultCount = 1;
@@ -99,7 +99,7 @@ export function maxSlots(slot: SlotId): number {
   }
 }
 
-// deckNames are the decks setup.decks may top (wiki Situation-payload):
+// deckNames are the decks setup.decks may top (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md):
 // the constructor's sets have no room deck (b2 has no rooms).
 export const deckNames = ['treasure', 'loot', 'monster'] as const;
 export type DeckName = (typeof deckNames)[number];
@@ -111,7 +111,7 @@ export type Decks = Partial<Record<DeckName, string[]>>;
 export const minRoll = 1;
 export const maxRoll = 6;
 
-// stackKinds are the kinds of a stack item (wiki Situation-payload,
+// stackKinds are the kinds of a stack item (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md,
 // Stacked items): a dice roll (the payload's item with no kind), a loot
 // card, an activated ability, a triggered ability, an attack roll.
 export const stackKinds = ['roll', 'play', 'activate', 'trigger', 'attack_roll'] as const;
@@ -132,12 +132,12 @@ export interface StackDraft {
 }
 
 // actionKinds are what the goal's action may be (wiki
-// Situation-payload, action.kind).
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, action.kind).
 export const actionKinds = ['play', 'activate', 'attack', 'purchase', 'end_turn', 'pass'] as const;
 export type ActionKind = (typeof actionKinds)[number];
 
 // afterFields are the expect.after checks the Goal step offers: a few
-// common ones (wiki Situation-payload, Checks); dead is a yes or no.
+// common ones (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Checks); dead is a yes or no.
 export const afterFields = ['cents', 'damage', 'hand', 'souls', 'dead'] as const;
 export type AfterField = (typeof afterFields)[number];
 
@@ -210,7 +210,7 @@ export interface PayloadPlayer {
   eternal?: string[];
 }
 
-// PayloadStackItem is a setup.stack item (wiki Situation-payload,
+// PayloadStackItem is a setup.stack item (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md,
 // Stacked items).
 export interface PayloadStackItem {
   kind?: Exclude<StackKind, 'roll'>;
@@ -248,7 +248,7 @@ export interface PayloadExpect {
   after?: PayloadAfter[];
 }
 
-// Payload is the situation payload (wiki Situation-payload) the draft
+// Payload is the situation payload (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) the draft
 // makes so far.
 export interface Payload {
   title?: string;
@@ -739,7 +739,7 @@ function tablePayload(d: Draft, setup: Payload['setup']) {
 
 // onTable says whether a card ref names a card that can hold counters
 // no player controls: a monster in a slot or an active bonus soul (wiki
-// Situation-payload, setup.counters). A shop item holds none there.
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, setup.counters). A shop item holds none there.
 export function onTable(d: Draft, card: string): boolean {
   return (d.monsters ?? []).includes(card) || (d.bonusSouls ?? []).includes(card);
 }
@@ -811,7 +811,7 @@ export function removeSlotCard(d: Draft, slot: SlotId, at: number): Draft {
 
 // maxMonsterDamage is the most damage a card in a monster slot may have:
 // setup.monster_damage must leave it at least 1 HP (wiki
-// Situation-payload). hp is its max HP as the engine counts it
+// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md). hp is its max HP as the engine counts it
 // (fourSouls.monsterHP), or its printed HP when the engine gives none.
 export function maxMonsterDamage(hp: number): number {
   return Math.max(hp - 1, 0);
@@ -1355,7 +1355,7 @@ export function moveStackItem(d: Draft, at: number, by: -1 | 1): Draft {
 }
 
 // stackOwner is the seat that owns an item: an attack roll's is the
-// active player (wiki Situation-payload, Stacked items).
+// active player (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Stacked items).
 export function stackOwner(d: Draft, item: StackDraft): number {
   return item.kind === 'attack_roll' ? activeSeat(d) : (item.owner ?? activeSeat(d));
 }
@@ -1450,7 +1450,7 @@ export function stackCards(d: Draft): string[] {
 }
 
 // prioritySeats are the seats that may hold priority as the situation
-// starts (wiki Situation-payload, Priority): in the open action phase
+// starts (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Priority): in the open action phase
 // with an empty stack only the active player, who can't pass there
 // (R-TURN-09); in any other window every seat.
 export function prioritySeats(d: Draft): number[] {
@@ -1473,7 +1473,7 @@ export function priorityOf(d: Draft): number | undefined {
 
 // priorityHolder is the seat that holds priority as the situation
 // starts: setup.priority, else the top stacked item's owner, else the
-// active player (wiki Situation-payload, Priority).
+// active player (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, Priority).
 export function priorityHolder(d: Draft): number {
   return priorityOf(d) ?? stackPayload(d).at(-1)?.owner ?? activeSeat(d);
 }
@@ -1507,7 +1507,7 @@ export function needsCard(kind: ActionKind | undefined): boolean {
 }
 
 // actionCards lists the cards an action may name for a seat: a card in
-// hand for play; a card in play for activate (wiki Situation-payload,
+// hand for play; a card in play for activate (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md,
 // action.kind).
 export function actionCards(d: Draft, kind: ActionKind | undefined, seat: number): string[] {
   switch (kind) {
