@@ -115,6 +115,8 @@ Use options 1, 4 and 5.
    5. Engine calls: `WinChallenge()`, `LoseChallenge(reason)`.
    6. Hooks from 14.22: `Guarded`, `MustAttackRandom`, `NoSpoils`.
    7. Also `Replacement.May`: an optional replacement, asked yes or no.
+      1. `Replacement.Answers` may name its two answers: take, decline (19.303).
+      2. Krampus names them: put counters on the present, or gain the reward.
    8. R-KRAMPUS-14 is the boss card's: the boss card prints it.
    9. The goal (R-KRAMPUS-01) is a rule card ability.
    10. A rule card's triggered abilities are the active player's.

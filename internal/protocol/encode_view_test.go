@@ -74,9 +74,13 @@ func BenchmarkMarshalPlayer(b *testing.B) {
 }
 
 // TestAppendPromptMatchesJSON: a prompt encodes to the bytes
-// encoding/json writes for it, with and without a deck look (20.18).
+// encoding/json writes for it, with and without a deck look (20.18)
+// and a roller (19.301).
 func TestAppendPromptMatchesJSON(t *testing.T) {
+	seat0, seat2 := engine.PlayerID(0), engine.PlayerID(2)
 	for _, p := range []engine.Prompt{
+		{Kind: engine.PromptChoose, Player: 1, Roller: &seat0},
+		{Kind: engine.PromptChoose, Player: 0, Roller: &seat2},
 		{Kind: engine.PromptPriority, Player: 1},
 		{Kind: engine.PromptOrder, Player: 0, Count: 5, Purpose: engine.ChooseOrder, Look: &engine.DeckLook{Deck: engine.MonsterDeck, Count: 5}},
 		{Kind: engine.PromptChoose, Player: 2, Look: &engine.DeckLook{Deck: engine.TreasureDeck, Count: 1}},

@@ -18,6 +18,14 @@
             "If a present is reduced to 0 counters, destroy it. Put the top 3 cards of the monster deck in the present slots controlled by the active player.",
             "When a player reaches 3 or more souls, each present they control is flipped, becomes an item, and is gained by them."
           ]
+        },
+        "ru": {
+          "name": "Как Крампус украл Рождество",
+          "effects": [
+            "Если ты должен получить награду монстра или душу, ты можешь вместо этого отказаться от награды или души и положить равное ей количество жетонов на соответствующий тип подарка (¢, добычу, сокровища или души).",
+            "Если жетоны на подарке уменьшаются до 0, уничтожь его. Положи верхние 3 карты колоды монстров в слоты подарков активного игрока.",
+            "Когда игрок достигает 3 или более душ, каждый его подарок переворачивается, становится предметом, и игрок получает его."
+          ]
         }
       },
       "artists": [
@@ -34,6 +42,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/how_the_krampus_stole_christmas_comp.webp"
       ]
@@ -50,6 +67,14 @@
             "If a present is reduced to 0 counters, destroy it. Put the top 4 cards of the monster deck in minion slots.",
             "The first time there are 6 or more souls controlled by all players, each present is flipped, becomes an item, and is gained by a player of the active player's choice."
           ]
+        },
+        "ru": {
+          "name": "Как Крампус украл Рождество",
+          "effects": [
+            "Если ты должен получить награду монстра или душу, ты можешь вместо этого отказаться от награды или души и положить равное ей количество жетонов на соответствующий тип подарка (¢, добычу, сокровища или души).",
+            "Если жетоны на подарке уменьшаются до 0, уничтожь его. Положи верхние 4 карты колоды монстров в слоты миньонов.",
+            "Первый раз, когда под контролем всех игроков суммарно 6 или более душ, каждый подарок переворачивается, становится предметом, и выбранный активным игроком игрок получает его."
+          ]
         }
       },
       "artists": [
@@ -66,6 +91,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/how_the_krampus_stole_christmas_hard.webp"
       ]
@@ -82,37 +116,13 @@
             "If a present is reduced to 0 counters, destroy it. Put the top 3 cards of the monster deck in minion slots.",
             "The first time there are 5 or more souls controlled by all players, each present is flipped, becomes an item, and is gained by a player of the active player's choice."
           ]
-        }
-      },
-      "artists": [
-        {
-          "role": "Front character artist",
-          "name": "OrisGhost"
         },
-        {
-          "role": "Front background artist",
-          "name": "Private"
-        },
-        {
-          "role": "Card back artist",
-          "name": "KrystalFlamingo"
-        }
-      ],
-      "images": [
-        "challenge/how_the_krampus_stole_christmas_norm.webp"
-      ]
-    },
-    {
-      "id": "how_the_krampus_stole_christmas_ultra",
-      "type": "Challenge Card",
-      "copies": 1,
-      "text": {
-        "en": {
-          "name": "How the Krampus Stole Christmas",
+        "ru": {
+          "name": "Как Крампус украл Рождество",
           "effects": [
-            "If you would gain rewards from a monster or gain a soul, you may instead forego the reward or soul and put counters on the present of the respective type (¢, loot, treasure, or soul) equal to the amount of that resource foregone.",
-            "If a present is reduced to 0 counters, destroy it. Put the top 4 cards of the monster deck in minion slots.",
-            "The first time there are 7 or more souls controlled by all players, each present is flipped, becomes an item, and is gained by a player of the active player's choice."
+            "Если ты должен получить награду монстра или душу, ты можешь вместо этого отказаться от награды или души и положить равное ей количество жетонов на соответствующий тип подарка (¢, добычу, сокровища или души).",
+            "Если жетоны на подарке уменьшаются до 0, уничтожь его. Положи верхние 3 карты колоды монстров в слоты миньонов.",
+            "Первый раз, когда под контролем всех игроков суммарно 5 или более душ, каждый подарок переворачивается, становится предметом, и выбранный активным игроком игрок получает его."
           ]
         }
       },
@@ -130,6 +140,64 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
+      "images": [
+        "challenge/how_the_krampus_stole_christmas_norm.webp"
+      ]
+    },
+    {
+      "id": "how_the_krampus_stole_christmas_ultra",
+      "type": "Challenge Card",
+      "copies": 1,
+      "text": {
+        "en": {
+          "name": "How the Krampus Stole Christmas",
+          "effects": [
+            "If you would gain rewards from a monster or gain a soul, you may instead forego the reward or soul and put counters on the present of the respective type (¢, loot, treasure, or soul) equal to the amount of that resource foregone.",
+            "If a present is reduced to 0 counters, destroy it. Put the top 4 cards of the monster deck in minion slots.",
+            "The first time there are 7 or more souls controlled by all players, each present is flipped, becomes an item, and is gained by a player of the active player's choice."
+          ]
+        },
+        "ru": {
+          "name": "Как Крампус украл Рождество",
+          "effects": [
+            "Если ты должен получить награду монстра или душу, ты можешь вместо этого отказаться от награды или души и положить равное ей количество жетонов на соответствующий тип подарка (¢, добычу, сокровища или души).",
+            "Если жетоны на подарке уменьшаются до 0, уничтожь его. Положи верхние 4 карты колоды монстров в слоты миньонов.",
+            "Первый раз, когда под контролем всех игроков суммарно 7 или более душ, каждый подарок переворачивается, становится предметом, и выбранный активным игроком игрок получает его."
+          ]
+        }
+      },
+      "artists": [
+        {
+          "role": "Front character artist",
+          "name": "OrisGhost"
+        },
+        {
+          "role": "Front background artist",
+          "name": "Private"
+        },
+        {
+          "role": "Card back artist",
+          "name": "KrystalFlamingo"
+        }
+      ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/how_the_krampus_stole_christmas_ultra.webp"
       ]
@@ -149,6 +217,18 @@
           ],
           "notes": [
             "\"They were terrified and affrighted, and supposed that they had seen a spirit.\"\nLuke 24:37"
+          ]
+        },
+        "ru": {
+          "name": "Озорное привидение",
+          "effects": [
+            "Пока активный игрок контролирует меньше 3 душ, это не может быть целью атаки или получать урон.",
+            "Когда игрок умирает, положи на него жетон страха.",
+            "За каждые 2 жетона страха на активном игроке монстры имеют +1{DC}.",
+            "Когда монстр умирает, активный игрок выбирает игрока, сбрось жетон страха с него."
+          ],
+          "notes": [
+            "\"Они, смутившись и испугавшись, подумали, что видят духа.\"\nОт Луки 24:37"
           ]
         }
       },
@@ -182,6 +262,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/mischievous_the_haunt_comp.webp"
       ]
@@ -203,6 +292,19 @@
           "notes": [
             "\"They were terrified and affrighted, and supposed that they had seen a spirit.\"\nLuke 24:37"
           ]
+        },
+        "ru": {
+          "name": "Озорное привидение",
+          "effects": [
+            "Это начинает с 14 жетонами страха.",
+            "Пока на этом жетонов страха больше, чем суммарное количество душ под контролем всех игроков, это не может быть целью атаки или получать урон.",
+            "Когда игрок получает урон, положи жетон страха на него.",
+            "За каждые 2 жетона страха на активном игроке монстры имеют +1{DC}.",
+            "Когда монстр умирает, активный игрок бросает кубик-\n4-6: сбрось жетон страха с игрока."
+          ],
+          "notes": [
+            "\"Они, смутившись и испугавшись, подумали, что видят духа.\"\nОт Луки 24:37"
+          ]
         }
       },
       "stats": [
@@ -243,6 +345,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/mischievous_the_haunt_hard.webp"
       ]
@@ -264,6 +375,19 @@
           "notes": [
             "\"They were terrified and affrighted, and supposed that they had seen a spirit.\"\nLuke 24:37"
           ]
+        },
+        "ru": {
+          "name": "Озорное привидение",
+          "effects": [
+            "Это начинает с 12 жетонами страха.",
+            "Пока на этом жетонов страха больше, чем суммарное количество душ под контролем всех игроков, это не может быть целью атаки или получать урон.",
+            "Когда игрок получает урон, положи жетон страха на него.",
+            "За каждые 2 жетона страха на активном игроке монстры имеют +1{DC}.",
+            "Когда монстр умирает, активный игрок бросает кубик-\n4-6: сбрось жетон страха с игрока."
+          ],
+          "notes": [
+            "\"Они, смутившись и испугавшись, подумали, что видят духа.\"\nОт Луки 24:37"
+          ]
         }
       },
       "stats": [
@@ -304,6 +428,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/mischievous_the_haunt_norm.webp"
       ]
@@ -325,6 +458,19 @@
           "notes": [
             "\"They were terrified and affrighted, and supposed that they had seen a spirit.\"\nLuke 24:37"
           ]
+        },
+        "ru": {
+          "name": "Озорное привидение",
+          "effects": [
+            "Это начинает с 14 жетонами страха.",
+            "Пока на этом жетонов страха больше, чем суммарное количество душ под контролем всех игроков, это не может быть целью атаки или получать урон.",
+            "Когда игрок получает урон, положи жетон страха на каждого игрока.",
+            "За каждые 2 жетона страха на активном игроке монстры имеют +1{DC}.",
+            "Когда монстр умирает, активный игрок бросает кубик-\n4-6: сбрось жетон страха с игрока."
+          ],
+          "notes": [
+            "\"Они, смутившись и испугавшись, подумали, что видят духа.\"\nОт Луки 24:37"
+          ]
         }
       },
       "stats": [
@@ -365,6 +511,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/mischievous_the_haunt_ultra.webp"
       ]
@@ -385,6 +540,18 @@
           "notes": [
             "\"Lay not up for yourselves treasures upon the earth, where moth and rust doth corrupt, and where thieves break through and steal\"\nMatthew 6:19"
           ]
+        },
+        "ru": {
+          "name": "Крадущий Крампус",
+          "effects": [
+            "Пока количество душ под контролем активного игрока меньше 3 или в слоте подарка под его контролем есть миньон, это не может быть атаковано или получать урон.",
+            "С началом хода активный игрок бросает кубик-\n1-2: сбрось 3 жетона с подарка с ¢.\n3-4: сбрось 1 жетон с подарка с добычей.\n5: сбрось 1 жетон с подарка с сокровищами.\n6: сбрось 1 жетон с подарка с душами.",
+            "Пока в слоте подарка под контролем активного игрока есть миньон, активный игрок должен атаковать случайного миньона один раз за ход, если может.",
+            "Игроки не получают награды или души, когда умирают миньоны."
+          ],
+          "notes": [
+            "\"Не собирайте себе сокровищ на земле, где моль и ржа истребляют и где воры подкапывают и крадут\"\nОт Матфея 6:19"
+          ]
         }
       },
       "stats": [
@@ -425,6 +592,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/pilfering_krampus_comp.webp"
       ]
@@ -443,6 +619,17 @@
           ],
           "notes": [
             "\"Lay not up for yourselves treasures upon the earth, where moth and rust doth corrupt, and where thieves break through and steal\"\nMatthew 6:19"
+          ]
+        },
+        "ru": {
+          "name": "Крадущий Крампус",
+          "effects": [
+            "Пока суммарное количество душ под контролем всех игроков меньше 6 или в игре есть миньон, это не может быть атаковано или получать урон.",
+            "С началом хода активный игрок бросает кубик, затем бросает еще раз за каждые 2 миньона в игре-\n1-2: сбрось 5 жетонов с подарка с ¢.\n3-4: сбрось 2 жетона с подарка с добычей.\n5: сбрось 1 жетон с подарка с сокровищами.\n6: сбрось 1 жетон с подарка с душами.",
+            "Игроки не получают награды или души, когда умирают миньоны."
+          ],
+          "notes": [
+            "\"Не собирайте себе сокровищ на земле, где моль и ржа истребляют и где воры подкапывают и крадут\"\nОт Матфея 6:19"
           ]
         }
       },
@@ -484,6 +671,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/pilfering_krampus_hard.webp"
       ]
@@ -504,6 +700,18 @@
           "notes": [
             "\"Lay not up for yourselves treasures upon the earth, where moth and rust doth corrupt, and where thieves break through and steal\"\nMatthew 6:19"
           ]
+        },
+        "ru": {
+          "name": "Крадущий Крампус",
+          "effects": [
+            "Пока суммарное количество душ под контролем всех игроков меньше 5 или в игре есть миньон, это не может быть атаковано или получать урон.",
+            "С началом хода активный игрок бросает кубик-\n1-2: сбрось 4 жетона с подарка с ¢.\n3-4: сбрось 1 жетон с подарка с добычей.\n5: сбрось 1 жетон с подарка с сокровищами.\n6: сбрось 1 жетон с подарка с душами.",
+            "Пока в игре есть миньон, активный игрок должен атаковать случайного миньона один раз за ход, если может.",
+            "Игроки не получают награды или души, когда умирают миньоны."
+          ],
+          "notes": [
+            "\"Не собирайте себе сокровищ на земле, где моль и ржа истребляют и где воры подкапывают и крадут\"\nОт Матфея 6:19"
+          ]
         }
       },
       "stats": [
@@ -544,6 +752,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/pilfering_krampus_norm.webp"
       ]
@@ -562,6 +779,17 @@
           ],
           "notes": [
             "\"Lay not up for yourselves treasures upon the earth, where moth and rust doth corrupt, and where thieves break through and steal\"\nMatthew 6:19"
+          ]
+        },
+        "ru": {
+          "name": "Крадущий Крампус",
+          "effects": [
+            "Пока суммарное количество душ под контролем всех игроков меньше 7 или в игре есть миньон, это не может быть атаковано или получать урон.",
+            "С началом хода активный игрок бросает кубик, затем бросает еще раз за каждого миньона в игре-\n1: сбрось 8 жетонов с подарка с ¢.\n2-3: сбрось 2 жетона с подарка с добычей.\n4-5: сбрось 1 жетон с подарка с сокровищами.\n6: сбрось 1 жетон с подарка с душами.",
+            "Игроки не получают награды или души, когда умирают миньоны."
+          ],
+          "notes": [
+            "\"Не собирайте себе сокровищ на земле, где моль и ржа истребляют и где воры подкапывают и крадут\"\nОт Матфея 6:19"
           ]
         }
       },
@@ -603,6 +831,15 @@
           "name": "KrystalFlamingo"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/pilfering_krampus_ultra.webp"
       ]
@@ -617,6 +854,13 @@
           "effects": [
             "At the start of each turn, each player votes trick or treat. If treat wins, flip this. Each non-active player that votes treat loots x, where x is equal to the number of souls the active player controls.",
             "At the start of each attack against a monster, the active player rolls-\n1-2: Damage you would take is increased by 1 till end of turn.\n3-4: Reveal cards from the top of the monster deck until you reveal a non-event monster card. The monster being attacked gains its abilities till end of turn. Put any revealed cards on the bottom of the deck.\n5-6: The rewards of that monster become 1¢ till end of turn."
+          ]
+        },
+        "ru": {
+          "name": "Гадость",
+          "effects": [
+            "В начале хода каждый игрок голосует \"сладость\" или \"гадость\". Если \"сладость\" побеждает, переверни это. Каждый не-активный игрок, проголосовавший \"сладость\", берет x добычи, где x - это количество душ под контролем активного игрока.",
+            "В начале атаки против монстра активный игрок бросает кубик-\n1-2: урон, который ты должен получить, увеличен на 1 до конца хода.\n3-4: открывай карты сверху колоды монстров, пока не откроешь карту монстра не-событие. Атакованный монстр получает его способности до конца хода. Положи открытые карты под низ колоды.\n5-6: награда этого монстра становится 1¢ до конца хода."
           ]
         }
       },
@@ -642,6 +886,15 @@
           "name": "Private"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/trick_treat_comp.webp"
       ],
@@ -653,6 +906,13 @@
             "effects": [
               "At the start of each turn, each player votes trick or treat. If trick wins, flip this. Each non-active player that votes treat loots x, where x is equal to the number of souls the active player controls.",
               "At the start of each attack against a monster, the active player rolls-\n1-2: Add 3¢ to the rewards of that monster till end of turn.\n3-4: Add loot 1 to the rewards of that monster till end of turn.\n5-6: Add +1 treasure to the rewards of that monster till end of turn."
+            ]
+          },
+          "ru": {
+            "name": "Сладость",
+            "effects": [
+              "В начале хода каждый игрок голосует \"сладость\" или \"гадость\". Если \"гадость\" побеждает, переверни это. Каждый не-активный игрок, проголосовавший \"сладость\", берет x добычи, где x - это количество душ под контролем активного игрока.",
+              "В начале атаки против монстра активный игрок бросает кубик-\n1-2: прибавь 3¢ к награде этого монстра до конца хода.\n3-4: прибавь 1 добычу к награде этого монстра до конца хода.\n5-6: прибавь +1 сокровище к награде этого монстра до конца хода."
             ]
           }
         },
@@ -673,6 +933,14 @@
             "Each time you kill a monster, remove a trick counter from the final boss.",
             "At the start of each attack against a monster, the active player rolls. If you are playing on hard, roll 2x instead. If you are playing on ultra hard, roll 3x instead-\n1-2: Damage you would take is increased by 1 till end of turn.\n3-4: Reveal cards from the top of the monster deck until you reveal a non-event monster card. The monster being attacked gains its abilities till end of turn. Put any revealed cards on the bottom of the deck.\n5-6: The rewards of that monster become 1¢ till end of turn."
           ]
+        },
+        "ru": {
+          "name": "Гадость",
+          "effects": [
+            "С началом хода ты можешь перевернуть это.",
+            "Когда ты убиваешь монстра, сбрось жетон страха с финального босса.",
+            "В начале атаки против монстра активный игрок бросает кубик. Если сложность сложная, вместо этого бросает 2 кубика. Если сложность ультрасложная, вместо этого бросает 3 кубика-\n1-2: урон, который ты должен получить, увеличен на 1 до конца хода.\n3-4: открывай карты сверху колоды монстров, пока не откроешь карту монстра не-событие. Атакованный монстр получает его способности до конца хода. Положи открытые карты под низ колоды.\n5-6: награда этого монстра становится 1¢ до конца хода."
+          ]
         }
       },
       "artists": [
@@ -697,6 +965,15 @@
           "name": "Private"
         }
       ],
+      "translators": {
+        "ru": [
+          "Alchba",
+          "Mitboy",
+          "d0m1n1c132",
+          "Blacknenko",
+          "N-Chance"
+        ]
+      },
       "images": [
         "challenge/trick_treat_normhardultra.webp"
       ],
@@ -709,6 +986,14 @@
               "As each turn starts, you may flip this.",
               "Each time you gain rewards, remove a fear counter from a player.",
               "At the start of each attack against a monster, the active player rolls-\n1-2: Add 3¢ to the rewards of that monster till end of turn.\n3-4: Add loot 1 to the rewards of that monster till end of turn.\n5-6: Add +1 treasure to the rewards of that monster till end of turn."
+            ]
+          },
+          "ru": {
+            "name": "Сладость",
+            "effects": [
+              "В начале хода ты можешь перевернуть это.",
+              "Когда ты получаешь награду, сбрось жетон страха с игрока.",
+              "В начале атаки против монстра активный игрок бросает кубик-\n1-2: прибавь 3¢ к награде этого монстра до конца хода.\n3-4: прибавь 1 добычу к награде этого монстра до конца хода.\n5-6: прибавь +1 сокровище к награде этого монстра до конца хода."
             ]
           }
         },

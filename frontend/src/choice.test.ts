@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { PromptKind, Purpose } from './actions';
-import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, startChoice, startWaits } from './choice';
+import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer, startChoice, startWaits } from './choice';
 import { feel } from './feel';
 import { t } from './i18n';
 import type { GameView } from './protocol';
+
+describe('plainAnswer', () => {
+  // 19.303: an optional replacement's answers are take (0), then
+  // decline (1), as the engine's ChooseMayReplace sends them; the
+  // decline keeps the reward and looks plain, the take stays red.
+  it('draws only the decline of an optional replacement plain', () => {
+    expect(plainAnswer(Purpose.mayReplace, 0)).toBe(false);
+    expect(plainAnswer(Purpose.mayReplace, 1)).toBe(true);
+    expect(plainAnswer(Purpose.target, 1)).toBe(false);
+    expect(plainAnswer(Purpose.gift, 1)).toBe(false);
+  });
+});
 
 describe('choiceRow', () => {
   it('keeps one row up to six, smaller from five on (20.18)', () => {

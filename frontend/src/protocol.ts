@@ -581,6 +581,10 @@ export interface Prompt {
   // seat order: they choose at the same time (20.22). Each sees their
   // own choice as player; the rest see the first.
   players?: number[];
+  // roller is whose dice roll the dice options are for: they show in
+  // that player's dice look (19.301). None before a roll: the
+  // viewer's own look.
+  roller?: number;
 }
 
 export interface GameView {

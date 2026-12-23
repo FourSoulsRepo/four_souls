@@ -6,10 +6,10 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { giveLooks } from './looks';
 import { cardName, tr, trRe } from './locale';
-import { editSave, saveAndContinue, saveEditContinue } from './saves';
+import { editSave, giveCard, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, click, endTurn, holds, Intent, may, passButton, playLoot, question, throwButton, turnAction, untilAttackRoll, untilStackWaits } from './turn';
+import { activePage, click, endTurn, holds, Intent, may, passButton, playLoot, question, throwButton, turnAction, until, untilAttackRoll, untilStackWaits } from './turn';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -625,4 +625,77 @@ test('God Head asks for a 1 or 6 with dice in the chooser\'s look (18.27)', asyn
   // The roll is now a 6 (card text); the stack row's die shows it.
   const stack = active.getByRole('complementary', { name: tr('stack.title') });
   await expect(stack.locator(`.stack-icon .die[aria-label="${tr('dice.rolled', { n: '6' })}"]`)).toHaveCount(1);
+});
+
+test("The Magician on another player's roll shows the roller's dice (19.301)", async ({ browser }) => {
+  const who = names(['Yva', 'Bram']);
+  const pages = await startGame(browser, who, { url: fast() });
+  const first = await activePage(pages, click);
+  const you = (page: Page) =>
+    page.evaluate(() => {
+      interface S {
+        lobby: { table: { you: number } | null };
+      }
+      return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().lobby.table?.you ?? -1;
+    });
+  const attacker = await you(first);
+  // Every slot gets a plain monster: none has a trigger that asks first.
+  // The other player's first hand card becomes I. The Magician, with an
+  // extra loot play: off their turn they have none (R-CARD-08), as Cain's
+  // ↷ gives in the report's game.
+  await saveEditContinue(pages, who.join(', '), (game) => {
+    editSave(game, (save) => {
+      const state = (save as { state: { players: { hand: number[]; extra_loot_plays?: number }[]; objects: { card: string }[] } }).state;
+      const pl = state.players[1 - attacker];
+      const id = pl?.hand[0];
+      const obj = id === undefined ? undefined : state.objects[id];
+      if (!pl || !obj) {
+        throw new Error('the other player has no hand card');
+      }
+      obj.card = 'i_the_magician';
+      pl.extra_loot_plays = 1;
+    });
+    giveCard(game, 'bomb', undefined, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
+  });
+  const active = await activePage(pages, click);
+  const other = pages.find((p) => p !== active);
+  if (!other) {
+    throw new Error('no other page');
+  }
+  await click(active, turnAction(active, 'Attack'));
+  await untilAttackRoll(pages, click, active);
+  await throwButton(active).click();
+  await untilStackWaits(pages);
+  await passButton(active).click();
+  await until(other, may(Intent.playLoot));
+  // The other player plays The Magician on the attack roll.
+  const magician = other.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('i_the_magician') });
+  // The attack roll is the only roll: the engine aims at it by itself.
+  await playLoot(other, magician.first(), click);
+  const text = 'card.i_the_magician.change_the_roll_to';
+  await passUntil(pages, other, text);
+  const dialog = other.getByRole('dialog', { name: tr(text) });
+  await expect(dialog).toBeVisible();
+  // Card text: "a number of your choosing": the six dice values.
+  await expect(dialog.locator('.choice-dice .die')).toHaveCount(6);
+  // The roller has gold dice, the chooser tear: plain colours tell them
+  // apart without the private textures. Everyone sees the roller's own
+  // dice look (V-19).
+  const images = await giveLooks(other, 'tear');
+  await other.evaluate((roller) => {
+    interface S {
+      game: { seats: { seat: number; dice?: string }[] | null } | null;
+    }
+    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (p: object) => void } } }).fourSouls.store;
+    const game = store.getState().game;
+    if (game?.seats) {
+      store.setState({ game: { ...game, seats: game.seats.map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' })) } });
+    }
+  }, attacker);
+  for (let n = 1; n <= 6; n++) {
+    await expect(dialog.getByRole('button', { name: String(n), exact: true }).locator('.die img')).toHaveAttribute('src', images.gold ?? '');
+  }
+  await shot(other, '19.301-magician-dice');
+  await dialog.getByRole('button', { name: '6', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 });

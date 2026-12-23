@@ -29,8 +29,9 @@
 5. While souls are too few or a minion is left, Krampus is guarded.
    1. Attacking, it is no target: it dims while the targets glow.
 6. A monster's reward or a soul could be forgone (All I Want for Christmas).
-   1. The gainer gets a yes/no question.
-   2. Yes puts that many counters on the present; "+N" rises from it.
+   1. The gainer gets a question with two named answers (19.303).
+   2. "Put N counters on the ¢ present" puts them there; "+N" rises from it.
+   3. The other answer keeps the reward, e.g. "Gain N¢"; it is plain, not red.
 7. The players hold enough souls (Happy Holidays!, R-KRAMPUS-10).
    1. The presents turn face up.
    2. The active player picks who gains each.
@@ -73,7 +74,7 @@
 * **3a. The fourth present is destroyed:** "Challenge lost", and why under it.
 * **3b. A minion is an event:** it resolves and goes to discard; no slot stays.
 * **4a. Hard and Ultra Hard:** no forced attack; extra rolls per minion.
-* **6a. The player answers No:** they gain the reward as usual.
+* **6a. The player picks the plain answer ("Gain N¢"):** they gain the reward as usual.
 * **10a. The timer reaches 0:** "Challenge lost", and "The timer ran out" under it.
 * **Card images missing:** text cards; the boss and rule card are landscape.
 * **Card images missing:** the presents show the plain treasure back.
@@ -84,6 +85,7 @@
 * **16a. Trick or Treat is lost only by the timer:** "Challenge lost", "The timer ran out".
 * **Card images missing:** the Haunt, Trick and Treat are landscape text cards.
 * **Card images missing:** the text character card shows the "+N" badge too.
+* **7a. A gained present's item leaves play:** its place still shows ✓ (19.302).
 
 ## Postconditions
 

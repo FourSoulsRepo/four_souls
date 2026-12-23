@@ -1,7 +1,7 @@
 // Dice looks (V-19). A dice texture is a 3×3 grid of faces, as in
 // Tabletop Simulator: the top row is unused, then 2 4 5 and 1 3 6.
 import { say, t } from './i18n';
-import type { FirstRoll, GameEvent, Msg, Seat } from './protocol';
+import type { FirstRoll, GameEvent, Msg, Prompt, Seat } from './protocol';
 
 const faces = new Map([
   [2, { col: 0, row: 1 }],
@@ -25,6 +25,14 @@ export function diceImage(looks: readonly { id: string; image: string }[], seats
   const id = seats?.find((s) => s.seat === player)?.dice;
   const look = id ? looks.find((d) => d.id === id) : looks[0];
   return look?.image ?? '';
+}
+
+// optionDiceSeat is whose dice look a prompt's dice options show
+// (19.301, V-19): the roller of the roll they change (The Magician,
+// Godhead, several dice), else the viewer's own (a number before a
+// roll: Crystal Ball, Red Candle).
+export function optionDiceSeat(waiting: Pick<Prompt, 'roller'> | undefined, you: number): number {
+  return waiting?.roller ?? you;
 }
 
 // faceStyle places the texture, three dice wide, so one face fills the

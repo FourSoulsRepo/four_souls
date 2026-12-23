@@ -53,7 +53,7 @@ At the start of every turn the active player rolls for Krampus, and the roll tak
 **The three global rules** (on the challenge card):
 
 * **What's in the Box?** A present at 0 counters is destroyed. Then minions come: the top 3 cards of the monster deck on Normal, 4 on Hard and Ultra Hard, each into a new minion slot under the monster slots. A minion is a monster, but killing it gives no reward and no soul. A minion slot is never refilled; it goes away with its card. An event that comes up as a minion just happens and is gone.
-* **All I Want for Christmas.** When you would gain a monster's reward or a soul, you may give it up and put that many counters on the matching present instead: cents on the ¢ present, loot on the loot present, treasures on the treasure present, a soul's value on the soul present. The app asks you each time.
+* **All I Want for Christmas.** When you would gain a monster's reward or a soul, you may give it up and put that many counters on the matching present instead: cents on the ¢ present, loot on the loot present, treasures on the treasure present, a soul's value on the soul present. The app asks you each time, with two answers: put the counters on the present (red), or keep the reward, for example "Gain 1¢" (plain, like "View board").
 * **Happy Holidays!** The first time you hold enough souls between you (5, 6 or 7, as above), every present still there turns face up and becomes an item. The active player picks who gets each one.
 
 **Normal only**: while a minion is on the table, the active player must attack a random minion once each turn, if they can. When you attack, the game picks the minion for you.

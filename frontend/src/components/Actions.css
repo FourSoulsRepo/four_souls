@@ -406,14 +406,17 @@
   gap: 1.125rem;
 }
 
-/* "View board" stands apart from the answers: plain, not red. */
+/* "View board" stands apart from the answers: plain, not red. An
+   answer that keeps the reward looks the same (19.303). */
 .choice button.choice-view,
+.choice button.choice-plain,
 .choice-peek button {
   border: 1px solid rgb(255 255 255 / 35%);
   background: rgb(20 28 40 / 85%);
 }
 
 .choice button.choice-view:hover,
+.choice button.choice-plain:hover,
 .choice-peek button:hover {
   border-color: #ffd27a;
 }

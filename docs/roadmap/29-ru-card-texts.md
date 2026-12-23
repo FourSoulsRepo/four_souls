@@ -390,3 +390,38 @@ Order: 29.1 to 29.11; one batch of cards per sub-step.
    5. `TestTranslatedWords`: no "ё"; one text per keyword per language.
    6. `TestTranslatedText`: a footnote's text may no longer be empty.
    7. Owner (2026-12-22): the odd agreement stays as printed (item 2).
+
+### [x] 29.14 Challenge cards in Russian
+
+1. Owner request (2026-12-23)
+   1. Russian challenge card images into the images repo.
+   2. Their text into the game; compare the terms with the interface.
+   3. Work on the current branch, `fix-19-301-krampus-magician`.
+2. Tasks:
+   1. Source: the owner's Russian TTS images, 16 JPG files.
+   2. Same format as English: short side 600 px, WebP quality 85.
+   3. Images go to `ru/challenge/`, the same names as `en/challenge/`.
+   4. Read every card by the rules above; write `text.ru` and the backs'.
+   5. Compare the cards' terms with `ru.json`; the **Owner** picks.
+3. Done when:
+   1. Every `en/challenge/` file has a `ru/challenge/` twin.
+   2. Every challenge card and back has Russian name and effects.
+4. Result (2026-12-23)
+   1. 16 images in `ru/challenge/`, 839 × 600, like English.
+   2. 14 cards and 2 backs in `text.ru`; credit the five names of 16.5.
+   3. `TestRussianChallenges`: every challenge face has its Russian text.
+   4. Texts match their OCR drafts; lower scores are OCR misses only.
+   5. Fixed on the print: missing commas.
+      1. Before "когда", "чем", after "умирает", "проголосовавший".
+      2. "сокровища, или души" without the comma.
+   6. Kept as printed, meaning differs from English:
+      1. Haunt and Trick: trick counters are "жетоны страха" (owner).
+      2. Pilfering Krampus Normal: "активный игрок должен атаковать" for "players must".
+      3. Pilfering Krampus comp: "подарка с ¢" without "their".
+      4. Haunt comp: "выбирает игрока, сбрось жетон" in one sentence.
+   7. Names as printed: "Озорное привидение", unlike b2 "Преследователь".
+   8. Interface terms changed to the cards' (owner):
+      1. "приспешник" becomes "миньон" (4 lines).
+      2. Ultra Hard: "Очень сложная" becomes "Ультрасложная".
+   9. Same on cards and interface: подарок, жетон, жетон страха, финальный босс.
+   10. Interface keeps "жетон гадости" for trick counters.

@@ -134,8 +134,9 @@ export interface Choice {
 }
 
 // Purpose.purchase: a "deck" option means the treasure deck, otherwise
-// the monster deck.
-export const Purpose = { attackTarget: 1, monsterSlot: 2, penaltyItem: 3, penaltyLoot: 4, purchase: 5, target: 6, triggerOrder: 7, mode: 8, answer: 9, startingItem: 10, gift: 21 } as const;
+// the monster deck. Purpose.mayReplace: an optional replacement, option
+// 0 takes it, option 1 declines it (19.303).
+export const Purpose = { attackTarget: 1, monsterSlot: 2, penaltyItem: 3, penaltyLoot: 4, purchase: 5, target: 6, triggerOrder: 7, mode: 8, answer: 9, startingItem: 10, mayReplace: 20, gift: 21 } as const;
 
 export interface Actions {
   // buttons are the actions that need no card: pass.
