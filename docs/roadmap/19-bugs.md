@@ -37,7 +37,7 @@ This step never closes; new reports are appended.
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
-| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191 | 16 |
+| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306 | 17 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
@@ -9978,3 +9978,40 @@ Totals by system (285 items):
    4. Kind 7 (rewards, soul): the only empty one; fixed.
    5. `StackPanel` played card: loot items only, always with a card.
    6. Rules website `StackView`: text with an optional thumbnail; no empty frame.
+
+### [ ] 19.306 Friendly Sack shows its 3 cards twice
+
+1. Goal: Friendly Sack's cards show once, in its choice.
+2. Report (owner, 2026-12-23)
+   1. In one game Friendly Sack showed the list of cards twice.
+3. Cause (the code)
+   1. Friendly Sack's first effect calls `LookAt` on the top 3 loot cards.
+   2. Its second effect asks which card to keep; the options are those cards.
+   3. Both run in one resolution: one update brings the look and the choice.
+   4. The look opens the "You look at" window (`lookedAt`, V-07).
+   5. The choice dialog shows the same 3 cards as its options.
+   6. 19.130's filter checks only the previous update's choice (`s.game`).
+   7. A choice that comes in the same update as the look is missed.
+4. Tasks:
+   1. The look window also skips cards the update's own choice shows.
+   2. Keep the event and its history line.
+   3. Check every card that looks, then asks (5.26).
+5. Done when:
+   1. Vitest: a look that comes with a choice about the cards opens no window.
+   2. e2e: Friendly Sack shows its cards in the choice only; fails without the fix.
+   3. Before and after screenshots in `.cache/screenshots/19.306/`.
+6. Done (2026-12-23)
+   1. `shownByChoices` (`actions.ts`): the last choice's cards and the new one's.
+   2. The store passes it to `lookedAt`; the look window skips those cards.
+   3. The engine is unchanged; the history still tells each look.
+   4. Vitest `shownByChoices`: the new choice's cards; the last choice's stay.
+   5. e2e `choice.spec.ts` (19.306): fails on the old code ("You look at" open).
+   6. UC-18 2f; wiki `Client.md` (Choosing cards).
+7. Places checked (2026-12-23, the code)
+   1. Every `LookAt` caller in the engine's cards.
+   2. Friendly Sack: the only look in its own effect before a question on the cards.
+   3. Inside the answer (19.130's case): The Moon, OneOnTop, Sack Head, Forever Alone.
+   4. Also Dead Bird, Mom's Eye, Incubus, Joker, Hanged Man, Ouija, lookAtADeck.
+   5. Looks with no question: More Options, XXI The World.
+   6. X-Ray Vision: a hand, then a deck question; other cards, so its window stays.
+   7. The client: `lookedAt` has one caller, the store; the fix covers any card.

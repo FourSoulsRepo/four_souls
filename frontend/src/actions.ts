@@ -354,6 +354,14 @@ export function shownByChoice(u: Update | null | undefined, you: number): Set<st
   return new Set(subject ? [...cards, subject] : cards);
 }
 
+// shownByChoices is the cards a look in update u need not show again:
+// those the viewer's last choice showed (19.130), and those the choice
+// u itself asks about (19.306). Friendly Sack looks at its cards, then
+// asks which to keep, in one update: the choice shows them already.
+export function shownByChoices(last: Update | null | undefined, u: Update, you: number): Set<string> {
+  return new Set([...shownByChoice(last, you), ...shownByChoice(u, you)]);
+}
+
 // optionCard is the card an option is, if it is one ("ask.card").
 function optionCard(m?: Msg): string | undefined {
   const v = m?.key === 'ask.card' ? m.args?.card : undefined;

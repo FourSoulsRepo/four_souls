@@ -1,7 +1,7 @@
 // The app's one store (ADR 008). Screens read it; only bridge results
 // and server messages write it.
 import { create } from 'zustand';
-import { shownByChoice, type Choice } from './actions';
+import { shownByChoices, type Choice } from './actions';
 import {
   findGames,
   setFullscreen,
@@ -564,7 +564,7 @@ export const useApp = create<AppState>()((set, get) => {
       const moves = u.rollback_mode
         ? [...s.moves.filter((m) => !r || m.from < r.to), moveOf(u.events ?? [], entries, first, u.step, viewerOf(s), names(u))]
         : [];
-      const looked = lookedAt(u.events ?? [], viewerOf(s), shownByChoice(s.game, viewerOf(s)));
+      const looked = lookedAt(u.events ?? [], viewerOf(s), shownByChoices(s.game, u, viewerOf(s)));
       // A rollback jumps to the restored table: no animation, and what
       // the undone steps left on screen goes (item 8.5).
       const jump = u.rollback
