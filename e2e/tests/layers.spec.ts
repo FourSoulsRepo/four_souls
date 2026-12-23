@@ -395,3 +395,54 @@ test('a zoomed card and the End turn question show above the tutorial (30.3)', a
   expect(await onTop(question, dim)).toBe(true);
   await shot(odo, 'layers-tutorial-question');
 });
+
+// The close question (35.15, UC-62) covers everything: the table, the
+// game menu and a held zoom. Friends play the hosted game here as the
+// fake says (fakeOthers); the window closes as Go's OnBeforeClose does.
+test('the close question covers the table, the game menu and a zoom (35.15)', async ({ browser }) => {
+  const [kai] = await startGame(browser, ['Kai', 'Lux'], { url: fast() });
+  if (!kai) {
+    throw new Error('no pages');
+  }
+  await kai.getByRole('button', { name: tr('game_menu.button') }).click();
+  const menu = kai.getByRole('dialog', { name: tr('game_menu.label') });
+  await expect(menu).toBeVisible();
+  // A held zoom in the middle of the window, as a touch leaves it.
+  const v = kai.viewportSize() ?? { width: 1024, height: 768 };
+  await kai.evaluate((at) => {
+    interface S {
+      setZoom: (z: unknown) => void;
+    }
+    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    store.getState().setZoom({ ref: 'isaac', touch: true, rise: false, at });
+  }, { left: v.width / 2 - 30, right: v.width / 2 + 30, top: v.height / 2 - 40, bottom: v.height / 2 + 40 });
+  const zoom = kai.getByTestId('card-zoom').locator('.card-zoom-body');
+  await expect(zoom).toBeAttached();
+  interface Fake {
+    fakeOthers?: boolean;
+    fakeQuit: boolean;
+    fakeCloseWindow: () => void;
+  }
+  await kai.evaluate(() => {
+    const w = window as unknown as Fake;
+    w.fakeOthers = true;
+    w.fakeCloseWindow();
+  });
+  const ask = kai.getByRole('dialog', { name: tr('app.close_ask.title') });
+  const question = ask.locator('.overlay-box');
+  await expect(question).toBeVisible();
+  await shot(kai, 'layers-close-ask');
+  expect(await onTop(question, kai.getByRole('main'))).toBe(true);
+  expect(await onTop(question, menu.locator('.overlay-box').first())).toBe(true);
+  expect(await onTop(question, zoom)).toBe(true);
+  // Keep playing: the question goes, the app stays.
+  await ask.getByRole('button', { name: tr('app.close_ask.stay') }).click();
+  await expect(ask).toBeHidden();
+  expect(await kai.evaluate(() => (window as unknown as Fake).fakeQuit)).toBe(false);
+  // Close anyway: hosting stops, then the app quits.
+  await kai.evaluate(() => {
+    (window as unknown as Fake).fakeCloseWindow();
+  });
+  await ask.getByRole('button', { name: tr('app.close_ask.quit') }).click();
+  await expect.poll(() => kai.evaluate(() => (window as unknown as Fake).fakeQuit)).toBe(true);
+});

@@ -667,6 +667,7 @@ export namespace records {
 	    steps: number;
 	    turns: Turn[];
 	    end?: End;
+	    handle: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Summary(source);
@@ -687,6 +688,7 @@ export namespace records {
 	        this.steps = source["steps"];
 	        this.turns = this.convertValues(source["turns"], Turn);
 	        this.end = this.convertValues(source["end"], End);
+	        this.handle = source["handle"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

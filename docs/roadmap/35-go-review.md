@@ -569,10 +569,11 @@ Three stages, cheapest first:
    2. `DeckRatios` counts a set code once; no engine English.
    3. `msgerr.Recover` (`error.app_internal`, log with stack) in every `Host` and `Setup` method, `Records` List, Open, Step, Delete, Export, SaveRecord, and `Assets.Cards`.
    4. `Records.Delete` only right in the records folder, through `os.Root` (`error.record_outside`).
-   5. `Records.Close` from `leaveReplay`; `List` keeps entries by name, size and time.
+   5. `Records.Close(handle)` from `leaveReplay`; `List` keeps entries by name, size and time.
    6. Close-confirm: `OnBeforeClose` asks `Host.OthersPlaying`; event `app:close-ask`; `CloseAskOverlay` (layer `close-ask`).
    7. `updater.CleanLeftovers` moved to `OnDomReady` (coordinator, after 35.14): a version that fails before its window keeps `-old`.
    8. UC-62; UC-03, UC-43, UC-44, UC-45; ADR 029 item 14, ADR 030 items 5 and 6; wiki Client, Layers.
+   9. A late `Close` leaves a newer opening open (handle from `Open`); e2e layers case for `close-ask`.
 
 ### [ ] 35.16 Server packages (GR-63, GR-65, GR-66, GR-32, GR-70, GR-71)
 

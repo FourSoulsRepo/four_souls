@@ -483,6 +483,7 @@ describe('replay (10.2, ADR 031)', () => {
     view: view(1 + Math.floor(i / 3)),
   }));
   const summary: RecordSummary = {
+    handle: 3,
     path: '/r/g.fsrec',
     game: 'g',
     server: '',
@@ -617,8 +618,8 @@ describe('replay (10.2, ADR 031)', () => {
     await useApp.getState().watch(summary);
     useApp.getState().leaveReplay();
     expect(useApp.getState()).toMatchObject({ screen: 'records', replay: null, game: null });
-    // Go lets the record go (GR-61).
-    expect(closeRecord).toHaveBeenCalledOnce();
+    // Go lets this opening of the record go (GR-61).
+    expect(closeRecord).toHaveBeenCalledExactlyOnceWith(3);
   });
 
   it('hides and shows hands on the step shown; hands show first (10.3)', async () => {

@@ -110,6 +110,9 @@ type Summary struct {
 	Steps      int      `json:"steps"` // live steps
 	Turns      []Turn   `json:"turns"`
 	End        *End     `json:"end"` // nil when the game never ended
+	// Handle names this opening of the record; Close takes it, so a
+	// late Close never forgets a record opened after it (GR-61).
+	Handle int `json:"handle"`
 }
 
 // List gives the records in the records folder, newest first: the
@@ -207,16 +210,24 @@ func (r *Records) Open(path string) (s Summary, err error) {
 		return Summary{}, playerError(err)
 	}
 	r.mu.Lock()
+	r.opened++
 	r.open = rp
+	handle := r.opened
 	r.mu.Unlock()
-	return summary(path, rp), nil
+	s = summary(path, rp)
+	s.Handle = handle
+	return s, nil
 }
 
-// Close forgets the record Open opened, so its steps leave memory
-// (GR-61). The player calls it when it leaves a record.
-func (r *Records) Close() {
+// Close forgets the record Open opened with this handle, so its steps
+// leave memory (GR-61). The player calls it when it leaves a record.
+// Wails runs each call on its own goroutine: a Close may come after
+// the next Open, which it then leaves open.
+func (r *Records) Close(handle int) {
 	r.mu.Lock()
-	r.open = nil
+	if handle == r.opened {
+		r.open = nil
+	}
 	r.mu.Unlock()
 }
 

@@ -1459,13 +1459,16 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
     leaveReplay: () => {
+      const handle = get().replay?.summary.handle;
       played++;
       moved++;
       playback.cancel();
       stopPlayback();
       set({ replay: null, cards: withoutRecordCards(get().cards), game: null, jumped: false, screen: 'records', error: '', zoom: null });
       // Go lets the record's steps go (GR-61).
-      void closeRecord().catch(() => undefined);
+      if (handle !== undefined) {
+        void closeRecord(handle).catch(() => undefined);
+      }
     },
     leaveTable: async () => {
       if (get().hosting || get().tutorial) {

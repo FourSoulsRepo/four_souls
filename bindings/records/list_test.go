@@ -320,23 +320,37 @@ func TestDeleteOnlyInFolder(t *testing.T) {
 }
 
 // TestClose: Close forgets the open record, so its steps leave memory
-// (GR-61); a step after it says no record is open.
+// (GR-61); a step after it says no record is open. A late Close of an
+// earlier opening leaves the newer one open: Wails may run it after the
+// next Open.
 func TestClose(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "g1"+record.Ext)
 	writeRecord(t, path, header("g1", time.Now()), 1, nil)
 	r := New(background{}, dir)
-	if _, err := r.Open(path); err != nil {
+	first, err := r.Open(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	r.Close()
+	second, err := r.Open(path) // the same record again
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Handle == second.Handle {
+		t.Fatalf("two openings share handle %d", first.Handle)
+	}
+	r.Close(first.Handle)
+	if _, serr := r.Step(0); serr != nil {
+		t.Errorf("a late Close forgot the newer opening: %v", serr)
+	}
+	r.Close(second.Handle)
 	if r.open != nil {
 		t.Error("the record is still kept")
 	}
-	if _, err := r.Step(0); !errors.Is(err, ErrNotOpen) {
-		t.Errorf("a step after Close: %v", err)
+	if _, serr := r.Step(0); !errors.Is(serr, ErrNotOpen) {
+		t.Errorf("a step after Close: %v", serr)
 	}
-	r.Close() // twice is fine
+	r.Close(second.Handle) // twice is fine
 }
 
 // TestListCache: List reads a file again only when its size or time

@@ -44,8 +44,9 @@ type Records struct {
 	api api
 	dir string // the records folder: hosted games' records, and saves by default
 
-	mu   sync.Mutex
-	open *replay.Replay // the record Open opened, for the player (10.2)
+	mu     sync.Mutex
+	open   *replay.Replay // the record Open opened, for the player (10.2)
+	opened int            // Open's calls: the open record's handle
 
 	listMu sync.Mutex
 	listed map[string]listed // by file name: List's last read (GR-61)

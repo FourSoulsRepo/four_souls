@@ -371,6 +371,12 @@ const w = window as unknown as {
   fakeFullscreen: boolean;
   // fakeQuit lets tests see that the app was asked to close.
   fakeQuit: boolean;
+  // fakeOthers: friends play the hosted game; Host.OthersPlaying says
+  // so until Host.Stop (35.15).
+  fakeOthers?: boolean;
+  // fakeCloseWindow closes the window as Go's OnBeforeClose does: with
+  // fakeOthers it asks (app:close-ask), else it quits (35.15).
+  fakeCloseWindow: () => void;
   // fakeTutorial is set while the tutorial server runs (ADR 043).
   fakeTutorial?: boolean;
   // fakeLan is what the LAN search finds, when a test sets it.
@@ -438,8 +444,10 @@ function goError(key: string): Error {
   return new Error(JSON.stringify({ key }));
 }
 
-// opened is the record Open opened, for Step (10.2).
+// opened is the record Open opened, for Step (10.2); handle names
+// that opening, as Go's does (GR-61).
 let opened: FakeRecording | FakeFile | null = null;
+let handle = 0;
 
 // fakeSummary is what Open gives for a record: a turn every ten steps,
 // as its steps have them (fakeReplay.ts).
@@ -576,10 +584,12 @@ w.go = {
     Records: {
       SaveRecord: (link: string) => Promise.resolve(`/fake/${new URL(link).searchParams.get('game') ?? ''}.fsrec`),
       List: () => Promise.resolve(w.fakeRecords.map((r) => ({ ...r }))),
-      Open: (path: string) => {
+      Open: async (path: string) => {
         const file = Object.entries(w.fakeFiles ?? {}).find(([p]) => p === path)?.[1];
         opened = file ?? null;
-        return file ? Promise.resolve(file.summary) : fakeSummary(path);
+        const summary = file ? file.summary : await fakeSummary(path);
+        handle++;
+        return { ...(summary as object), handle };
       },
       Step: (index: number) => {
         const s = opened && 'summary' in opened ? opened.steps.at(index) : opened ? fakeStep(opened, index) : undefined;
@@ -597,8 +607,10 @@ w.go = {
         return Promise.resolve(`/fake/export/${path.split('/').pop() ?? ''}`);
       },
       PickFile: () => Promise.resolve(w.fakePick ?? ''),
-      Close: () => {
-        opened = null;
+      Close: (of: number) => {
+        if (of === handle) {
+          opened = null;
+        }
         return Promise.resolve();
       },
     },
@@ -708,9 +720,11 @@ w.go = {
     Host: {
       Start: () => Promise.resolve(hostInfo),
       Info: () => Promise.resolve(hostInfo),
-      // Nobody else plays here: a fake window closes at once.
-      OthersPlaying: () => Promise.resolve(false),
-      Stop: () => Promise.resolve(),
+      OthersPlaying: () => Promise.resolve(w.fakeOthers === true),
+      Stop: () => {
+        w.fakeOthers = false;
+        return Promise.resolve();
+      },
       // The tutorial server is the test server too: it runs with
       // -test_tutorials (ADR 043, 30.4). fakeTutorial tells tests it
       // was stopped.
@@ -769,6 +783,13 @@ w.fakeEmit = (name, ...data) => {
     callback(...data);
   }
 };
+w.fakeCloseWindow = () => {
+  if (w.fakeOthers) {
+    w.fakeEmit('app:close-ask');
+  } else {
+    w.fakeQuit = true;
+  }
+};
 w.runtime = {
   BrowserOpenURL: (url: string) => {
     w.fakeBrowsed.push(url);
@@ -782,8 +803,9 @@ w.runtime = {
       set.delete(callback);
     };
   },
+  // Wails' Quit goes through OnBeforeClose too.
   Quit: () => {
-    w.fakeQuit = true;
+    w.fakeCloseWindow();
   },
   WindowFullscreen: () => {
     w.fakeFullscreen = true;

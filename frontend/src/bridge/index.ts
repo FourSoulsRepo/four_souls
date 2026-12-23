@@ -411,6 +411,8 @@ export interface RecordSummary {
   // turns: where each turn starts, as an index into the steps.
   turns: { number: number; active: number; step: number }[];
   end?: { ended: number; finished: boolean; winners: number[] };
+  // handle names this opening; closeRecord takes it (GR-61).
+  handle: number;
 }
 
 // listRecords lists the records folder, newest first.
@@ -454,10 +456,11 @@ export async function recordStep(index: number): Promise<RecordStep> {
   return { index: s.index, n: s.n, events: s.events as GameEvent[] | null, view: s.view as GameView };
 }
 
-// closeRecord lets Go forget the record openRecord opened (GR-61);
-// the player calls it when it leaves the record.
-export function closeRecord(): Promise<void> {
-  return wailsCloseRecord();
+// closeRecord lets Go forget the record openRecord opened with this
+// handle (GR-61); the player calls it when it leaves the record. A late
+// one leaves a record opened after it open.
+export function closeRecord(handle: number): Promise<void> {
+  return wailsCloseRecord(handle);
 }
 
 // deleteRecord deletes a record file; the screen asks first.
