@@ -11,7 +11,7 @@ import (
 // fixedWorld is a World that is always a copy of g: the measure's
 // positions are built tables, nothing hidden is dealt.
 func fixedWorld(g *engine.Game) World {
-	return func(int) (*engine.Game, error) { return g.Clone() }
+	return func(int) (*engine.Game, error) { return g.Snapshot(), nil }
 }
 
 // TestPlayGainKnown: a card that gives 5¢ and nothing else is worth,

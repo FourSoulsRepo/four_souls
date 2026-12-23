@@ -245,11 +245,7 @@ func moveStates(b *testing.B) []*engine.Game {
 	var out []*engine.Game
 	for step := 0; step < 3000 && !g.Over; step++ {
 		if step%5 == 0 {
-			c, err := g.Clone()
-			if err != nil {
-				b.Fatal(err)
-			}
-			out = append(out, c)
+			out = append(out, g.Snapshot())
 		}
 		p := g.Prompt().Who()[0]
 		in := policyPick(g, p, g.Allowed(p), rng)
@@ -605,10 +601,7 @@ func TestTeamScore(t *testing.T) {
 	if got := Score(g, 0); math.Abs(got-base-wBossHP) > 1e-9 {
 		t.Errorf("a boss HP less: %v, want %v", got-base, wBossHP)
 	}
-	w, err := g.Clone()
-	if err != nil {
-		t.Fatal(err)
-	}
+	w := g.Snapshot()
 	w.WinChallenge()
 	g.LoseChallenge(engine.ReasonTimer.Msg())
 	for p := range engine.PlayerID(2) {

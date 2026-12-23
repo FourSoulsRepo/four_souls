@@ -128,7 +128,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       1. But a discard of part of the hand: standard and hard weigh its sets as any move, so a forced discard drops a cheap card (23.16).
    7. The bot's random source is its own; never the game's RNG.
    8. The match record needs no bot data: it keeps intents (ADR 007).
-   9. `internal/world` makes `World` for the arena and the server alike: one `Clone` at once, then `Imagine` per world.
+   9. `internal/world` makes `World` for the arena and the server alike: one `Snapshot` at once, then `Imagine` per world.
       1. The bot never imports it; a lint rule and `TestBotRules` check the bot's imports and code.
 5. Candidates
    1. Every intent of `Allowed(p)`.
@@ -275,7 +275,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    1. Runs after every broadcast, when the game is not over, paused or voting.
    2. First the old rule: a seat that can only pass is passed at once (N-05).
    3. For each bot seat the prompt waits for, one thinker starts.
-   4. The room makes one `Clone` and gives it to the thinker: `world.For` (Decision 4.9).
+   4. The room makes one `Snapshot` and gives it to the thinker: `world.For` (Decision 4.9).
    5. The thinker's `World(i)` is `Imagine` of that copy.
    6. The answer returns as a room request with the room's step number.
    7. The room applies it like a client's intent: record, rollback history, auto passes.
@@ -434,7 +434,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
          1. The policy plays answers badly: in a playout it uses an item at random, rarely when it counts, so the playouts miss what an answer is worth (Godhead measured −1.2 by them). Hence the larger of the two.
    5. A card is put into a clone by an existing test path, or by one `enginetest` helper; `CheckInvariants` after it.
       1. Not in the `Game` API; `internal/server` and `internal/bot` never import it (depguard rule `no-enginetest`).
-      2. No test path put a card into a hand of a running game; the engine's `TakeFromDeck` gains an item, but with events and triggers outside `Apply`. So the helper is `enginetest.PlaceFromDeck`: it moves the card from its deck by the exported state fields, as a draw or a gain moves it, as a new object, with no event and no trigger. An item's "when this enters play" is not measured.
+      2. No test path put a card into a hand of a running game; the engine's `TakeFromDeck` gains an item, but with events and triggers outside `Apply`. So the helper is `enginetest.PlaceQuietly`, over the engine's `Game.PlaceQuietly` (34.17): it moves the card from its deck as a draw or a gain moves it, as a new object, with no event and no trigger. An item's "when this enters play" is not measured.
    6. One pass, with the table off (the flat values); no iterations, so the measure does not feed on itself.
       1. The flat values are constants of their own: `wLootFlat` 0.75 and `wItemFlat` 12, as before 23.16 (lead, 2026-11-17).
       2. The `flat` level and the measure use them; a tuning of `wItem` or `wLoot` moves neither, so `flat` stays the level before the card values and the gate of 20.11 compares against it.

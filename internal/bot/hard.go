@@ -307,10 +307,7 @@ func rank(d float64) int {
 // most playoutSteps, and scored by settledScore (Decision 9.2 – 9.4).
 // seed seeds the policy's choices; the dice are the world's own.
 func playout(w *engine.Game, p engine.PlayerID, in engine.Intent, seed uint64, sc scoring) (float64, error) {
-	g, err := fork(w)
-	if err != nil {
-		return 0, err
-	}
+	g := fork(w)
 	ev, err := g.Apply(in)
 	if err != nil {
 		return 0, errors.Join(errRefused, err)

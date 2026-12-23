@@ -20,8 +20,8 @@ import (
 // standard library.
 const enginePath = "github.com/FourSoulsRepo/rules_engine"
 
-// cloneFuncs are the functions that may copy a game (Game.Clone, a call
-// with no arguments). Each copies only a world from Input.World (ADR
+// cloneFuncs are the functions that may copy a game (Game.Clone or
+// Game.Snapshot, a call with no arguments). Each copies only a world from Input.World (ADR
 // 030, Decision 4.4); the search of step 23.5 copies in fork.
 var cloneFuncs = map[string]bool{"fork": true}
 
@@ -55,7 +55,7 @@ var banned = map[string]string{
 //     keyFuncs, to look a card up in the generated table of values), no
 //     string that is a card's ref, and strings only in constants and
 //     error messages;
-//   - it makes no game: Clone only in cloneFuncs, no NewGame, Load or
+//   - it makes no game: Clone and Snapshot only in cloneFuncs, no NewGame, Load or
 //     Imagine; no package variable holds a game;
 //   - Input holds no game, only World.
 func TestBotRules(t *testing.T) {
@@ -151,8 +151,8 @@ func checkNames(errorf reporter, fset *token.FileSet, f *ast.File, refs map[stri
 					visit(x.Fun, allowStrings)
 					return false
 				}
-				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Clone" && len(x.Args) == 0 && !cloneFuncs[fn] {
-					errorf("%s: Clone in %s; only %v copy a game, and only a world", fset.Position(x.Pos()), fn, cloneFuncs)
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Clone" || sel.Sel.Name == "Snapshot") && len(x.Args) == 0 && !cloneFuncs[fn] {
+					errorf("%s: %s in %s; only %v copy a game, and only a world", fset.Position(x.Pos()), sel.Sel.Name, fn, cloneFuncs)
 				}
 			case *ast.SelectorExpr:
 				if why, ok := banned[x.Sel.Name]; ok && (x.Sel.Name != "Card" || !keyFuncs[fn]) {
@@ -243,7 +243,7 @@ import (
 )
 var real *engine.Game
 func peek(g *engine.Game) bool {
-	c, _ := g.Clone()
+	c, _ := g.Clone(); _ = g.Snapshot()
 	return c.Objects[0].Card == engine.CardRef("isaac") || g.Def(0).Ref == "x"
 }
 func tableKey(g *engine.Game) string {
@@ -263,6 +263,7 @@ func tableKey(g *engine.Game) string {
 	for _, want := range []string{
 		"imports github.com/FourSoulsRepo/four_souls/internal/server",
 		"Clone in peek",
+		"Snapshot in peek",
 		"uses Card:",
 		"uses CardRef:",
 		"uses Ref:",

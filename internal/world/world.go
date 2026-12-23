@@ -30,10 +30,7 @@ func For(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (Fu
 	if p < 0 || int(p) >= len(g.Players) {
 		return nil, fmt.Errorf("world: no seat %d", p)
 	}
-	snap, err := g.Clone()
-	if err != nil {
-		return nil, fmt.Errorf("world: copy: %w", err)
-	}
+	snap := g.Snapshot() // a world never saves: no copy of the save log (EV-53)
 	return func(i int) (*engine.Game, error) {
 		return snap.Imagine(p, Seed(seed, i), known)
 	}, nil
