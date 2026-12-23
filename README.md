@@ -55,6 +55,14 @@ mise run dev
 
 ## Build
 
+The rules engine is a public submodule ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)); after cloning:
+
+```sh
+git submodule update --init pkg/rules_engine
+```
+
+Never `--recurse-submodules`: that also tries the private card images.
+
 ```sh
 go generate ./pkg/card_db/images
 wails build -m -tags "embed cardimages"
@@ -72,7 +80,7 @@ see [Developer setup](docs/wiki/Developer-setup.md).
 
 ```sh
 mise tasks          # every task
-mise run test       # Go tests, all modules; also build, vet, lint, wasm
+mise run test       # Go tests, the game's modules; also build, vet, lint, wasm
 mise run frontend   # typecheck, lint, Vitest
 ```
 

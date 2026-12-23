@@ -85,7 +85,7 @@ export function slotFits(slot: SlotId): Fits {
 }
 
 // deckFits says which cards a deck's top takes: the cards of that deck
-// (wiki Situation-payload, setup.decks; R-ZONE-04).
+// (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, setup.decks; R-ZONE-04).
 export function deckFits(deck: DeckName): Fits {
   return (c) => c.deck === deck;
 }

@@ -65,18 +65,19 @@ Use options 2, 5 and 7.
    1. Only `frontend/src/bridge` imports Wails bindings.
    2. ESLint enforces it.
 8. Go linter
-   1. golangci-lint v2 config `.golangci.yml`, one for all modules.
+   1. golangci-lint v2 config `.golangci.yml`, one for all game modules.
    2. `gosec` and other security linters; strict correctness linters.
    3. `depguard`: `pkg/` never imports the app or Wails.
    4. `depguard`: the engine never imports `os`, `net`, `time`, `math/rand`.
+      1. The engine repo's own `.golangci.yml` enforces it (ADR 047).
 9. Frontend linter
    1. ESLint 10, typescript-eslint strict type-checked.
    2. `@eslint-react` strict type-checked, React Hooks.
    3. `eslint-plugin-security`, `eslint-plugin-no-unsanitized`.
    4. Warnings fail the run.
 10. CI (GitHub Actions)
-   1. Go build, vet, test, lint for every module.
-   2. Engine and website built for `js/wasm`.
+   1. Go build, vet, test, lint for every game module.
+   2. Website built for `js/wasm`; the engine repo builds the engine (ADR 047).
    3. Frontend typecheck, lint, build.
    4. App and server for Linux and Windows (x64, ARM), macOS universal.
    5. Each app build runs text-only and with card images (deploy key).

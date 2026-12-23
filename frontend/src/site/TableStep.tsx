@@ -149,7 +149,7 @@ export function TableStep({ draft, change: changeDraft, loaded }: { draft: Draft
     return counted.hp?.at(at) ?? (card && printedHP(card)) ?? 1;
   };
   // targets are what counters can sit on: each monster in a slot and
-  // each bonus soul once (wiki Situation-payload, setup.counters).
+  // each bonus soul once (wiki https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, setup.counters).
   const targets = [...new Set([...monsters, ...slotOf(draft, 'bonusSouls')])];
   const counters = draft.tableCounters ?? [];
   const rolls = draft.rolls ?? [];

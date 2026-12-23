@@ -59,10 +59,10 @@ awk -F'\t' -v r="$last" '$1 == r {split($3, a, ":"); s[a[1]] += $5} END {for (k 
 
 `mise run test` runs one `go test` over the packages of every module (`packages` in `mise.toml`), so packages of different modules share the CPUs.
 
-The second, `embed` pass runs only the packages whose test binary changes with `-tags embed`: those that build other files with the tag, and those that import one (`scripts/tag-packages.sh`). Go's test cache keys on the tags, so without that list it would run every changed package twice, the engine included, on the same code. `mise run vet` does the same. To see the list:
+The second, `embed` pass runs only the packages whose test binary changes with `-tags embed`: those that build other files with the tag, and those that import one (`scripts/tag-packages.sh`). Go's test cache keys on the tags, so without that list it would run every changed package twice on the same code. The engine's tests run in its own repo (ADR 047). `mise run vet` does the same. To see the list:
 
 ```sh
-scripts/tag-packages.sh embed "" ./... ./pkg/rules_engine/... ./pkg/card_db/... ./pkg/record/...
+scripts/tag-packages.sh embed "" ./... ./pkg/card_db/... ./pkg/record/...
 ```
 
 A new `//go:build embed` file joins the list by itself; nothing to edit.

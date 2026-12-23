@@ -144,7 +144,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    1. `mise run build vet test lint` pass; `mise run frontend && mise run e2e` pass.
    2. A fresh clone without the images submodule builds (CLAUDE.md 6.10).
 
-### 33.7 Game repo docs [ ]
+### 33.7 Game repo docs [x]
 
 1. Goal: game docs point to the engine repo.
 2. Tasks:

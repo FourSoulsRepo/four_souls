@@ -84,7 +84,7 @@ type Card struct {
 	Deck string `json:"deck,omitempty"`
 	// Abilities are the card's abilities, in the engine's order: a
 	// payload's "ability" is an index into this list (wiki
-	// Situation-payload, setup.stack and action). The constructor's
+	// https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, setup.stack and action). The constructor's
 	// Stack and Goal steps offer them (26.9).
 	Abilities []Ability `json:"abilities,omitempty"`
 }

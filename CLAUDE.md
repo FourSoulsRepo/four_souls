@@ -29,20 +29,29 @@
    17. `scripts/`: `setup.sh` installs mise and the system packages.
    18. `cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
+   20. `pkg/rules_engine`: submodule of `FourSoulsRepo/rules_engine` (ADR 047).
+       1. Its own `CLAUDE.md` and rules apply inside it.
+       2. Its history is linear: rebase, then `--ff-only`.
+       3. Init: `git submodule update --init pkg/rules_engine`.
+       4. Never `--recurse-submodules`: it tries the private images.
 4. Commands
    1. `mise run dev` (`wails dev -m`): run with hot reload.
    2. `wails build -m`: release binary to `build/bin/`.
    3. `go build ./...`: quick backend check.
-   4. `mise run build`, `vet`, `test`, `lint`, `wasm`: all Go modules.
+   4. `mise run build`, `vet`, `test`, `lint`, `wasm`: the game's Go modules.
    5. `cd frontend && npm run typecheck && npm run lint`.
    6. Release-style build: `wails build -m -tags "embed cardimages"`.
    7. Linter setup and versions: `docs/wiki/Linters.md`.
    8. `mise run screenshots`: UI PNGs in `.cache/screenshots/` (not tracked).
    9. Use it to check UI changes; a real-window screenshot shows nothing.
    10. `go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
+       1. It writes into the submodule; that is an engine commit (5.27).
    11. `go run ./cmd/cardgen -report`: card status report; rerun after card work.
    12. `mise tasks` lists every task; variables are env vars: `TAGS=… mise run test`.
-   13. `mise run fuzz`, `fuzz-sets`, `sims`: long local checks; see `docs/wiki/Fuzzing.md`.
+   13. `mise run fuzz`, `fuzz-sets`, `sims`: long engine checks, run in `pkg/rules_engine`.
+       1. Details: https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md.
+       2. The game's own `mise run sims`: only the bot memory stress.
+       3. Engine checks: `mise run check` in `pkg/rules_engine`.
    14. `mise run frontend`: typecheck, lint, Vitest.
    15. `mise run e2e`: Playwright UI tests in `e2e/`.
    16. Frontend testing rules: `docs/wiki/Frontend-tests.md`.
@@ -82,7 +91,8 @@
        4. One file: `-run 'TestSituations/^ibs$/^<case>$'`.
        5. Cross-set: `./cards`; rule topics: `.`; same test name.
        6. Draft from a Go test: `SITUATION_DUMP=.cache/situations go test …`.
-       7. Details: `docs/wiki/Situation-payload.md`, `docs/wiki/Adding-a-card.md`.
+       7. Details: `docs/wiki/Adding-a-card.md`; the payload format:
+          https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md.
    30. Test and check tasks log their wall time (`scripts/timed.sh`).
        1. Totals: `.cache/timings/runs.tsv`; each e2e test: `e2e-tests.tsv`.
        2. A new long task runs `scripts/timed.sh`; its body is the hidden `_<task>`.
@@ -184,6 +194,12 @@
        4. E.g. a copy mark drawn for players but not monsters (19.157).
        5. Fix them all in the same change.
        6. The bug entry lists every component checked.
+   27. An engine change takes two repos, in order (ADR 047, Decision 6).
+       1. Commit it in `pkg/rules_engine` on a branch; `mise run check` there.
+       2. Rebase onto engine `main`, merge `--ff-only`, push.
+       3. Then commit the submodule bump in the game repo.
+       4. Never bump to an engine commit that is not pushed.
+       5. Push only with the owner's go-ahead.
 6. Licenses
    1. Code is MIT (`LICENSE`).
    2. `NOTICE` lists every third-party item and its license.
