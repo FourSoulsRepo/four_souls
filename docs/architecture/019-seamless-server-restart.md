@@ -124,6 +124,24 @@ Use option 1.
    6. A room's end waits for its bots' thinkers.
    7. `cmd/server`: a second Ctrl-C or SIGTERM quits at once.
    8. The app's quit stops its two servers side by side, 10 s each.
+13. Lost and cut files (35.6, GR-26, GR-28, GR-31)
+   1. A restart file the start cannot read becomes `.lost` at once.
+      1. Cut, another format, no game or seats.
+      2. Logged once; never tried again.
+      3. Its players get the "lost" notice when its seats read.
+      4. Its record is left as it is: the file cannot say where it stood.
+   2. `NewRoom` refusing a file, or an unknown kind, loses the game too (item 5).
+   3. A save that is not JSON becomes `.bad` at the first list; it is listed nowhere.
+      1. A save of another format stays as it is, for that server.
+   4. `.lost` and `.bad` names keep their game ids taken (item 10).
+   5. A stop stops the record before it writes the restart file (GR-28).
+      1. A file with no mark must never name a record whose part is open.
+      2. A kill between the two leaves the last checkpoint; its mark cuts the record.
+      3. A failed `Stop` or a failed writer: the file names no record.
+   6. Pruning never deletes the record of a running, saved or kept game (GR-31).
+   7. Limits after a restart still compare wall clocks (GR-31).
+      1. A clock that jumps ahead during the downtime can end a game early.
+      2. No simple fix: the downtime counts (item 9), and only wall time spans it.
 
 ## Consequences
 

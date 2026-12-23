@@ -35,7 +35,8 @@ func crashHub(t *testing.T, dir string, every time.Duration) (*Hub, func()) {
 
 // restartFiles reads dir's restart files; none is nil.
 func restartFiles(dir string) []*restartFile {
-	return readRestarts(filepath.Join(dir, restartFolder))
+	files, _ := readRestarts(filepath.Join(dir, restartFolder))
+	return files
 }
 
 // untilCheckpoint waits until dir holds one checkpoint of a game at step.

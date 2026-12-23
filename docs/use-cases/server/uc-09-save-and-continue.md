@@ -46,6 +46,11 @@
   * So a save never overwrites another game's save.
 * **4g. A saved password table:** the save keeps no password.
   * On a dedicated server only its players' tokens claim its seats.
+* **2b. The save cannot be written (GR-28):** the host gets an error; the game goes on.
+  * Its record goes on in the same file, after a `resume` line.
+* **3b. A save file is cut or broken (GR-26):** it is listed nowhere.
+  * It becomes `.bad` and is logged once; the operator keeps it.
+* **3c. A save's record is older than the retention (GR-31):** it is kept while the save is there.
 
 ## Postconditions
 

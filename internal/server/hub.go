@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/binary"
 	"log"
+	"path/filepath"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -157,6 +158,9 @@ func (s tableSeat) taken() bool { return s.token != "" || s.bot != "" }
 type started struct {
 	info protocol.GameInfo
 	room *Room
+	// record is the file name of the game's record: pruning keeps it
+	// while the game is listed (GR-31).
+	record string
 }
 
 type hubRequest struct {
@@ -874,7 +878,11 @@ func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
 
 // run lists a room's game and runs the room.
 func (h *Hub) run(room *Room, info protocol.GameInfo) {
-	h.games = append(h.games, started{info: info, room: room})
+	rec := room.path // read before the room runs: a loaded game takes its save's
+	if room.loaded != nil {
+		rec = room.loaded.Record
+	}
+	h.games = append(h.games, started{info: info, room: room, record: filepath.Base(rec)})
 	h.rooms.Add(1)
 	h.running.Store(room, info.ID)
 	go func() {

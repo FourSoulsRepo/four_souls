@@ -239,7 +239,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	s.hub.Add(2)
 	go func() {
 		defer s.hub.Done()
-		pruneLoop(ctx.Done(), cfg.Records, cfg.Retention)
+		pruneLoop(ctx, hub, cfg.Records, cfg.Retention)
 	}()
 	go func() {
 		defer s.hub.Done()

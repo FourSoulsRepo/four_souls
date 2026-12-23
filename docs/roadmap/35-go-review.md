@@ -421,7 +421,7 @@ Three stages, cheapest first:
    6. One checkpoint at 1,335 steps: 0.33 ms CPU, about 8 ms with fsyncs (M4).
    7. ADR 019 items 11 and 12; ADR 007 item 3.5; UC-28; wiki.
 
-### [ ] 35.6 Safe files and records (GR-26, GR-28, GR-29, GR-30, GR-31, GR-14)
+### [x] 35.6 Safe files and records (GR-26, GR-28, GR-29, GR-30, GR-31, GR-14)
 
 1. Goal: no cut file loses a game or a record.
 2. Tasks:
@@ -433,6 +433,15 @@ Three stages, cheapest first:
    6. Pruning skips records of live and saved games.
 3. Done when:
    1. Tests cover cut saves, cut restart files, an unwritable folder and Append after a kill.
+4. Done (2026-12-23).
+   1. Unreadable, unknown-kind and refused restart files become `.lost` once; tokens get the notice.
+   2. A save that is not JSON becomes `.bad`; listed nowhere.
+   3. Saves and restart files name a record only once its part is closed; `keep` stops it first.
+   4. A write error stops the writer (`dropRecord`); a failed save write appends a `resume` part.
+   5. Reader: a cut mid-line keeps the steps before; caps 2,000,000 lines and 1 GiB.
+   6. Pruning keeps records of listed games, saves and restart files.
+   7. A clock jump in the downtime may still end a game early: no simple fix (ADR 019, item 13.7).
+   8. ADR 007 items 3.6, 3.7, 4.5, 6; ADR 019 item 13; UC-09, UC-28; wiki Server.
 
 ### [ ] 35.7 Lobby cost (GR-34, GR-35)
 

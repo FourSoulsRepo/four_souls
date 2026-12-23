@@ -151,7 +151,7 @@ func TestRestartKeepsGame(t *testing.T) {
 	}
 	// The resumed room keeps its restart file as its crash checkpoint,
 	// rewritten at once with a mark in its record (GR-27).
-	if f := readRestarts(filepath.Join(dir, "saves", restartFolder)); len(f) != 1 || f[0].RecordMark == nil {
+	if f, _ := readRestarts(filepath.Join(dir, "saves", restartFolder)); len(f) != 1 || f[0].RecordMark == nil {
 		t.Errorf("restart files after the resume %+v; want one checkpoint with a record mark", f)
 	}
 

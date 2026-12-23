@@ -623,8 +623,7 @@ func (r *Room) rollBackTo(seat, i int) error {
 	r.step++
 	if r.rec != nil {
 		if err := r.rec.Rollback(target, seat, undid); err != nil {
-			log.Printf("server: record %s: %v; recording stops", r.path, err)
-			r.rec = nil
+			r.dropRecord(err)
 		}
 	}
 	// "Wait for my turn" would pass the restored prompt away at once.

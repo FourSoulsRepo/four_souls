@@ -1,9 +1,12 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"log"
 	"mime"
 	"net/http"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -39,8 +42,7 @@ func (r *Room) apply(in engine.Intent) ([]engine.Event, error) {
 	if r.rec != nil {
 		view := protocol.ViewJSON(r.game.ViewFor(r.viewBase(), engine.Viewer{Kind: engine.ViewJudge})) // the base the broadcast reuses (EV-41)
 		if err := r.rec.Step(st.Intent, st.Events, view, st.Checksum); err != nil {
-			log.Printf("server: record %s: %v; recording stops", r.path, err)
-			r.rec = nil
+			r.dropRecord(err)
 		}
 	}
 	return st.Events, nil
@@ -80,12 +82,33 @@ func (r *Room) openRecord(s engine.Setup) {
 	r.rec = w
 }
 
+// dropRecord stops recording after a write error: the writer is
+// stopped, so its goroutine ends and its file closes (GR-29). Nothing
+// appends to that record again: a restart file or a save names only a
+// record that was stopped cleanly (GR-28).
+func (r *Room) dropRecord(err error) {
+	log.Printf("server: record %s: %v; recording stops", r.path, err)
+	_ = r.rec.Stop() //nolint:errcheck // the write error is the one logged
+	r.rec = nil
+}
+
+// appendRecord goes on with the record at path: a resume line, then the
+// next steps (N-11, N-20). Without it the game goes on unrecorded.
+func (r *Room) appendRecord(path string) {
+	if w, err := record.Append(path, r.steps, time.Now().UTC()); err == nil {
+		r.rec = w
+	} else {
+		log.Printf("server: record %s: %v", path, err)
+	}
+}
+
 // closeRecord ends the record: finished when the game is over, with its
 // winners; a lost challenge has none (ADR 028). Unfinished when the
-// server stops first (RP-08).
-func (r *Room) closeRecord(finished bool) {
+// server stops first (RP-08). It reports whether the record has its
+// end: only then may a save name it, for a load to append to (GR-28).
+func (r *Room) closeRecord(finished bool) bool {
 	if r.rec == nil {
-		return
+		return false
 	}
 	end := record.End{Ended: time.Now().UTC(), Finished: finished}
 	if finished {
@@ -93,10 +116,12 @@ func (r *Room) closeRecord(finished bool) {
 			end.Winners = append(end.Winners, int(w))
 		}
 	}
-	if err := r.rec.Close(end); err != nil {
+	err := r.rec.Close(end)
+	if err != nil {
 		log.Printf("server: record %s: %v", r.path, err)
 	}
 	r.rec = nil
+	return err == nil
 }
 
 // recordPath names a game's record: started time, game ID and the
@@ -137,6 +162,10 @@ func (h *Hub) downloadRecord(w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "only the game's players get its record", http.StatusForbidden)
 	case !room.over.Load():
 		http.Error(w, "the record is ready when the game is over (RP-05)", http.StatusConflict)
+	case room.path == "":
+		// A game that went on without a record (GR-28, a tutorial): no
+		// file, and ServeFile of "" would list the working folder.
+		http.Error(w, "the game has no record", http.StatusNotFound)
 	default:
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(room.path)}))
@@ -144,10 +173,20 @@ func (h *Hub) downloadRecord(w http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// pruneLoop deletes old records now and every hour (RP-07).
-func pruneLoop(done <-chan struct{}, dir string, days int) {
+// pruneLoop deletes old records now and every hour (RP-07). It never
+// deletes the record of a listed game or of a save or restart file:
+// that game goes on in it (GR-31).
+func pruneLoop(ctx context.Context, h *Hub, dir string, days int) {
 	prune := func() {
-		if n, err := record.Prune(dir, days, time.Now()); err != nil {
+		if days <= 0 {
+			return
+		}
+		keep, err := recordsInUse(ctx, h)
+		if err != nil {
+			log.Printf("server: pruning records waits: %v", err) // the next hour tries again
+			return
+		}
+		if n, err := record.Prune(dir, days, time.Now(), keep); err != nil {
 			log.Printf("server: pruning records: %v", err)
 		} else if n > 0 {
 			log.Printf("server: deleted %d records older than %d days", n, days)
@@ -158,10 +197,52 @@ func pruneLoop(done <-chan struct{}, dir string, days int) {
 	defer t.Stop()
 	for {
 		select {
-		case <-done:
+		case <-ctx.Done():
 			return
 		case <-t.C:
 			prune()
 		}
 	}
+}
+
+// recordsInUse are the file names of the records a game still writes
+// or will append to: the hub's games, the saves and the restart files
+// (GR-31). The files are read here, off the hub's goroutine.
+func recordsInUse(ctx context.Context, h *Hub) (map[string]bool, error) {
+	keep, err := ask(ctx, h, recordWait, func(h *Hub) map[string]bool {
+		m := make(map[string]bool, len(h.games))
+		for _, g := range h.games {
+			m[g.record] = true
+		}
+		return m
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, dir := range []struct{ path, ext string }{{h.saves, saveExt}, {h.restart, restartExt}} {
+		if dir.path == "" {
+			continue
+		}
+		files, _ := filepath.Glob(filepath.Join(dir.path, "*"+dir.ext)) //nolint:errcheck // only a bad pattern fails
+		for _, file := range files {
+			if rec := recordOf(file); rec != "" {
+				keep[filepath.Base(rec)] = true
+			}
+		}
+	}
+	return keep, nil
+}
+
+// recordOf is the record a save or restart file names; "" when none or
+// when the file cannot be read.
+func recordOf(path string) string {
+	data, err := os.ReadFile(path) //nolint:gosec // a file of the server's own folder
+	if err != nil {
+		return ""
+	}
+	var f struct {
+		Record string `json:"record"`
+	}
+	_ = json.Unmarshal(data, &f) //nolint:errcheck // a cut file names nothing
+	return f.Record
 }

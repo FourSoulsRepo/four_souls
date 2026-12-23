@@ -45,6 +45,11 @@
   * Open HTTP requests get 2 seconds, then they are cut.
 * **1d. The stop hangs:** a second Ctrl+C or SIGTERM quits at once (GR-20).
   * The games keep their last checkpoint.
+* **4g. A restart file is cut or unreadable (GR-26):** as 4b, at once.
+  * It becomes `.lost`; it is logged once and never tried again.
+  * Its players get the apology when the file still names their seats.
+  * The same for a file of an unknown kind, or one the server refuses to seat.
+* **1e. The record could not be closed at the stop (GR-28):** the game goes on without a record.
 
 ## Postconditions
 

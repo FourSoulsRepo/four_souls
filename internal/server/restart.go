@@ -128,13 +128,22 @@ func writeRestart(dir string, f *restartFile) error {
 	return nil
 }
 
-// readRestarts reads every restart file of dir, oldest game first.
-func readRestarts(dir string) []*restartFile {
+// badRestart is a restart file this server cannot read: cut, of
+// another format, or with no game. f holds what it still tells; its
+// seats only when its JSON reads.
+type badRestart struct {
+	path string
+	f    restartFile
+	err  error
+}
+
+// readRestarts reads every restart file of dir, oldest game first; bad
+// are the files it cannot read. It changes no file.
+func readRestarts(dir string) (out []*restartFile, bad []badRestart) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
-	var out []*restartFile
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), restartExt) {
 			continue
@@ -149,13 +158,13 @@ func readRestarts(dir string) []*restartFile {
 			err = errors.New("not a restart file this server can read")
 		}
 		if err != nil {
-			log.Printf("server: restart file %s: %v", e.Name(), err)
+			bad = append(bad, badRestart{path: path, f: f, err: err})
 			continue
 		}
 		out = append(out, &f)
 	}
 	slices.SortFunc(out, func(a, b *restartFile) int { return a.N - b.N })
-	return out
+	return out, bad
 }
 
 // warnRestart tells every client the server restarts; the app then
@@ -193,8 +202,21 @@ func (h *Hub) keepTables() {
 //
 // A file whose restore panics, as an engine bug in Resume, is lost like
 // one the engine refuses; the others still come back (34.3).
+//
+// A file it cannot read is lost at once: it becomes .lost, so it is
+// logged once, not at every start, and its players hear of it when its
+// seats can be read (GR-26). Its record is left as it is: the file
+// cannot say where it stood.
 func (h *Hub) restore() {
-	for _, f := range readRestarts(h.restart) {
+	files, bad := readRestarts(h.restart)
+	for _, b := range bad {
+		log.Printf("server: restart file %s: %v", filepath.Base(b.path), b.err)
+		if b.f.Game == "" {
+			b.f.Game = strings.TrimSuffix(filepath.Base(b.path), restartExt)
+		}
+		h.dropLost(b.path, &b.f)
+	}
+	for _, f := range files {
 		h.seq = max(h.seq, f.N)
 		if h.safely(nil, "the restore of "+f.Game, func() { h.restoreFile(f) }) {
 			h.safely(nil, "the loss of "+f.Game, func() { h.lose(f, errRestorePanic) })
@@ -216,7 +238,7 @@ func (h *Hub) restoreFile(f *restartFile) {
 	case keptSetup, keptGame:
 		h.restoreRoom(f)
 	default:
-		log.Printf("server: restart file %s: kind %q", f.Game, f.Kind)
+		h.lose(f, fmt.Errorf("a kind this server does not know: %q", f.Kind)) // GR-26
 	}
 }
 
@@ -262,7 +284,7 @@ func (h *Hub) restoreRoom(f *restartFile) {
 	setup := engineSetup(f.Seed, len(seats), f.Sets, f.Options)
 	room, err := NewRoom(setup, f.Options, seats)
 	if err != nil {
-		log.Printf("server: restart file %s: %v", f.Game, err)
+		h.lose(f, err) // e.g. a set this server lacks now (GR-26)
 		return
 	}
 	h.setUpRoom(room, f.N, f.Game, f.Host, f.Sets)
@@ -275,33 +297,47 @@ func (h *Hub) restoreRoom(f *restartFile) {
 }
 
 // keep writes the room to a restart file instead of ending its record;
-// a finished game is not kept. The record is stopped cleanly, so the
-// file needs no record mark.
+// a finished game is not kept.
+//
+// The record is stopped first, and the file names it only when that
+// worked (GR-28). A file with no record mark says its record's last
+// part is closed, and the next start appends to it as it is; so that
+// file must never exist while the part is still open. In this order a
+// failed Stop leaves a file with no record: the game goes on without
+// one, and the record reads up to where it stopped. A kill between the
+// two writes leaves the last crash checkpoint, whose mark cuts the
+// record where that checkpoint's game stood (GR-27).
 func (r *Room) keep() {
 	if r.hub == nil || r.hub.restart == "" || r.over.Load() {
 		return
+	}
+	recorded := false
+	if r.rec != nil {
+		err := r.rec.Stop()
+		if err != nil {
+			log.Printf("server: record %s: %v; the game goes on without it", r.path, err)
+		}
+		r.rec, recorded = nil, err == nil // no end line: the game goes on
 	}
 	f, err := r.restartFile()
 	if err != nil {
 		log.Printf("server: keep %s: %v", r.recInfo.game, err)
 		return
 	}
+	if recorded {
+		f.Record = r.path
+	}
 	if err := writeRestart(r.hub.restart, f); err != nil {
 		log.Printf("server: keep %s: %v", f.Game, err)
-		return
-	}
-	if r.rec != nil {
-		if err := r.rec.Stop(); err != nil {
-			log.Printf("server: record %s: %v", r.path, err)
-		}
-		r.rec = nil // no end line: the game goes on
 	}
 }
 
-// restartFile is what a restart file keeps of the room now.
+// restartFile is what a restart file keeps of the room now. It names no
+// record: the caller names one only when the file may append to it
+// (GR-28).
 func (r *Room) restartFile() (*restartFile, error) {
 	f := &restartFile{
-		saveFile: saveFile{Game: r.recInfo.game, Sets: r.recInfo.sets, Options: r.opts, Record: r.path},
+		saveFile: saveFile{Game: r.recInfo.game, Sets: r.recInfo.sets, Options: r.opts},
 		N:        r.n, Host: r.host, Started: r.born, Seed: r.setup.Seed,
 	}
 	for _, s := range r.seats {
@@ -341,12 +377,11 @@ func (r *Room) crashKeep(now bool) {
 		log.Printf("server: checkpoint %s: %v", r.recInfo.game, err)
 		return
 	}
-	f.Record = "" // a game with no working record goes on without one
-	if r.rec != nil {
+	if r.rec != nil { // a game with no working record goes on without one
 		if mark, err := r.rec.Mark(); err == nil {
 			f.Record, f.RecordMark = r.path, &mark
 		} else {
-			log.Printf("server: record %s: %v", r.path, err)
+			r.dropRecord(err) // GR-29
 		}
 	}
 	if err := writeRestart(r.hub.restart, f); err != nil {
@@ -399,11 +434,7 @@ func (r *Room) resumeKept() {
 	r.resetMemory() // no memory is kept over a restart (ADR 033, Decision 19.12)
 	r.grace = time.Now().Add(voteGrace * r.second)
 	if r.recDir != "" && f.Record != "" && cutRecord(f) {
-		if w, err := record.Append(f.Record, f.Steps, time.Now().UTC()); err == nil {
-			r.rec = w
-		} else {
-			log.Printf("server: record %s: %v", f.Record, err)
-		}
+		r.appendRecord(f.Record)
 	}
 	r.forgetKept()
 	r.after(nil, false)
@@ -414,7 +445,8 @@ func (r *Room) resumeKept() {
 // players get an apology when they come back.
 func (h *Hub) lose(f *restartFile, why error) {
 	log.Printf("server: game %s cannot go on after the restart: %v", f.Game, why)
-	if h.records != "" && f.Record != "" && cutRecord(f) {
+	// Only a running game has a record; a table or bans and picks none.
+	if h.records != "" && f.Kind == keptGame && f.Record != "" && cutRecord(f) {
 		now := time.Now().UTC()
 		w, err := record.Append(f.Record, f.Steps, now)
 		if err == nil {
@@ -424,13 +456,18 @@ func (h *Hub) lose(f *restartFile, why error) {
 			log.Printf("server: record %s: %v", f.Record, err)
 		}
 	}
-	path := restartPath(h.restart, f.Game)
+	h.dropLost(restartPath(h.restart, f.Game), f)
+}
+
+// dropLost renames a lost game's restart file at path to .lost, for the
+// operator, and keeps the apology for its players (N-20, GR-26).
+func (h *Hub) dropLost(path string, f *restartFile) {
 	if err := os.Rename(path, path+lostExt); err != nil {
 		log.Printf("server: restart file %s: %v", f.Game, err)
 	}
 	var tokens []string
 	for _, s := range f.Seats {
-		if s.Bot == "" { // a bot has no token and nobody to tell
+		if s.Bot == "" && s.Token != "" { // a bot has no token and nobody to tell
 			tokens = append(tokens, s.Token)
 		}
 	}

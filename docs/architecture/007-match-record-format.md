@@ -82,11 +82,23 @@ Use options 1 and 5.
       3. The cut part is a whole gzip part; the next `resume` part reads after it.
       4. Without it, a part with no end, then a new part, reads as corrupt.
       5. No new line or field: readers are unchanged.
+   6. A write error stops the writer at once (35.6, GR-29).
+      1. `Room.dropRecord`: `Stop`, then the game goes on unrecorded.
+      2. Its goroutine ends and its file closes.
+   7. A save or a restart file names a record only once its part is closed (35.6, GR-28).
+      1. A save: the record gets its `end` first, then the save is written.
+      2. A failed save write appends a `resume` part: the record goes on.
+      3. A restart file: `Stop` first, then the file.
+      4. A failed close or a failed writer: the file names no record.
 4. Server
    1. Records go to the configured folder; a hosted game uses the user's config folder.
    2. Retention: 30 days on a dedicated server, forever when hosted; 0 keeps them (RP-07).
    3. Old records are deleted at start and every hour.
    4. `GET /record?game=…&token=…` gives a finished game's record to its players only (RP-05).
+   5. Pruning keeps every record a game still uses, whatever its age (35.6, GR-31).
+      1. The hub's listed games, the saves, the restart files.
+      2. `record.Prune` takes the file names to keep.
+      3. A lobby that does not answer: no pruning until the next hour.
 5. Replay
    1. Rebuild the engine setup from the header and the set codes.
    2. Apply the steps' intents; every checksum must match (`engine.Replay`).
@@ -97,6 +109,16 @@ Use options 1 and 5.
    7. A challenge record: the challenge's own set goes after the header's sets.
    8. The app's replay player uses the steps' views, never the engine (ADR 031).
    9. Engine replay stays for tests.
+6. Reading (35.6)
+   1. A file cut inside a line reads up to the line before (GR-30).
+      1. Every written line ends with a newline; a last piece without one is dropped.
+      2. Read and ReadBrief agree on it.
+   2. Caps against a gzip bomb (GR-14): 2,000,000 step and rollback lines, 1 GiB unpacked.
+      1. Over a cap: `ErrTooLarge`, an `ErrFormat`; the app shows it as unreadable.
+      2. Derived from a day: `game_hours` is 24 by default.
+      3. The fastest real games, e2e games, make about 4 steps a second, 400 B each.
+      4. A day of that is about 350,000 steps and 140 MB; the caps allow five times that.
+      5. Records play forever: the caps are only ever raised.
 
 ## Consequences
 

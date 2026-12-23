@@ -15,7 +15,6 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
-	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -79,25 +78,27 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	f := saveFile{
 		Format: saveFormat, App: v.App, Engine: v.Engine, Protocol: protocol.Version,
 		Game: r.recInfo.game, Saved: time.Now().UTC(), Sets: r.recInfo.sets, Options: r.opts,
-		Step: r.step, Steps: r.steps, Record: r.path, State: state,
+		Step: r.step, Steps: r.steps, State: state,
 	}
 	for _, s := range r.seats {
 		f.Seats = append(f.Seats, savedSeat{Name: s.name, Token: s.token, Bot: s.bot, BotN: s.botN})
 	}
-	data, err := json.Marshal(f)
-	if err != nil {
+	// The record ends before the save names it: a load appends a part to
+	// it, which needs its last part closed. Saved first, a kill or a
+	// failed close between would leave a save that cuts its record off
+	// at the load (GR-28). A record that did not close is not named: the
+	// loaded game goes on without one.
+	recorded := r.closeRecord(false)
+	if recorded {
+		f.Record = r.path
+	}
+	if err := r.writeSave(f); err != nil {
+		if recorded {
+			r.appendRecord(r.path) // the game goes on, and so does its record
+		}
 		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
-	if err := os.MkdirAll(r.saves, 0o750); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
-		return
-	}
-	if err := atomicfile.Write(savePath(r.saves, f.Game), data, 0o600); err != nil { // never a cut save (GR-26)
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
-		return
-	}
-	r.closeRecord(false)
 	r.backToLobby() // before saved: a load sent at once reaches the lobby (19.198)
 	for _, x := range r.clients {
 		x.send(protocol.TypeSaved, 0, protocol.Saved{Save: f.Game})
@@ -105,7 +106,23 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	r.stopped = true // Run ends; everyone goes back to the lobby
 }
 
+// writeSave writes f to the saves folder, never as a cut file (GR-26).
+func (r *Room) writeSave(f saveFile) error {
+	data, err := json.Marshal(f)
+	if err != nil {
+		return fmt.Errorf("save: %w", err)
+	}
+	if err := os.MkdirAll(r.saves, 0o750); err != nil {
+		return fmt.Errorf("save: %w", err)
+	}
+	return atomicfile.Write(savePath(r.saves, f.Game), data, 0o600) //nolint:wrapcheck // atomicfile names itself
+}
+
 func savePath(dir, game string) string { return filepath.Join(dir, game+saveExt) }
+
+// badExt is added to a save that is not JSON: cut or broken. Renamed,
+// it is logged once and listed nowhere; the operator keeps it (GR-26).
+const badExt = ".bad"
 
 // lastGameN is the highest game number n of the files "g<n>.…" in dir:
 // saves, restart files and lost restart files. 0: none (GR-23).
@@ -147,7 +164,16 @@ func readSave(dir, id string) (*saveFile, error) {
 		return nil, fmt.Errorf("no such save: %w", err)
 	}
 	var f saveFile
-	if err := json.Unmarshal(data, &f); err != nil || f.Format != saveFormat {
+	if err := json.Unmarshal(data, &f); err != nil {
+		path := savePath(dir, id)
+		log.Printf("server: save %s: %v; it becomes %s", id, err, filepath.Base(path)+badExt)
+		if rerr := os.Rename(path, path+badExt); rerr != nil {
+			log.Printf("server: save %s: %v", id, rerr)
+		}
+		return nil, errors.New("not a save this server can read")
+	}
+	if f.Format != saveFormat {
+		// Another server's format: left as it is, for that server.
 		return nil, errors.New("not a save this server can read")
 	}
 	return &f, nil
@@ -333,11 +359,7 @@ func (r *Room) resumeLoaded() {
 	r.setBase() // a loaded game is a new base: no rollback behind it
 	r.resetMemory()
 	if r.recDir != "" && f.Record != "" {
-		if w, err := record.Append(f.Record, f.Steps, time.Now().UTC()); err == nil {
-			r.rec = w
-		} else {
-			log.Printf("server: record %s: %v", f.Record, err)
-		}
+		r.appendRecord(f.Record)
 	}
 	r.crashKeep(true) // the save goes; a crash from now on keeps the game (GR-27)
 	if err := os.Remove(savePath(r.saves, f.Game)); err != nil {
