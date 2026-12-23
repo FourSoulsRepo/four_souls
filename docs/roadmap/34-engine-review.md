@@ -15,6 +15,10 @@ Order: 34.1 first; then 34.2 to 34.4; then the rest in the order listed.
    4. Performance on a small server: 1 CPU, 1 GB RAM in Docker.
 2. Write every finding into this step.
 3. Research first; fixes come later, sub-step by sub-step.
+4. Fix sub-steps may run in parallel agents in this one session only (owner, 2026-12-23).
+   1. Each agent works in its own engine worktree and branch.
+   2. The main agent merges them, one at a time.
+   3. Later sessions go back to one agent at a time (CLAUDE.md 5.21).
 
 ## How the review ran (34.1)
 
