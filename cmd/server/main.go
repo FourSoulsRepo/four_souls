@@ -108,6 +108,7 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	bots := fs.String("bots", def.Bots, "bot levels a host may seat: off, standard (no hard bots) or all")
 	botThink := fs.String("bot_think", def.BotThink, "a hard bot's time to think a move, 100ms to 10s")
 	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
+	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
 	trace := tracing.Flags(fs)
 	// ENV is set like a flag before the flags, so a flag wins. An empty
 	// value counts as unset, as compose passes one for a blank setting.
@@ -161,6 +162,8 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 			cfg.BotThink = *botThink
 		case "test_seeds":
 			cfg.TestSeeds = *testSeeds
+		case "test_tutorials":
+			cfg.Tutorials = *testTutorials
 		}
 	})
 	return cfg, *trace, cfg.Check()

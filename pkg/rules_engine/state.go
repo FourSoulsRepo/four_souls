@@ -105,6 +105,11 @@ type Object struct {
 	// CopyTillYourTurn ends the copy at the start of its controller's next
 	// turn (Undefined).
 	CopyTillYourTurn bool `json:"copy_till_your_turn,omitempty"`
+	// CopiesUnder are the older copies CopyOf covers, oldest first, each
+	// with how long it lasts (Till: CopyForGood, CopyEndOfTurn or
+	// CopyTillYourTurn). When CopyOf ends, the newest left shows (19.284:
+	// Modeling Clay as Diplopia). Use BecomeCopy; see copies.
+	CopiesUnder []Gain `json:"copies_under,omitempty"`
 	// Gained is a card whose abilities this object has too (R-ABIL-38:
 	// Glitch); GainedTill ends it: GainEndOfTurn or GainTillYourTurn.
 	// MoreGained are the gains after the first, in the order made
@@ -137,6 +142,8 @@ type Object struct {
 	// Chosen is a number the card's ability chose and keeps, not a
 	// counter (Crystal Ball's guess); 0 if none.
 	Chosen int `json:"chosen,omitempty"`
+	// ChosenAt is Game.Throws when Chosen was chosen (ThrowMark).
+	ChosenAt int `json:"chosen_at,omitempty"`
 	// DoubleRewards doubles a dying monster's rewards (Dinga).
 	DoubleRewards bool `json:"double_rewards,omitempty"`
 	// ShareRewards also gain a dead card's rewards (Sibling Rivalry).
@@ -215,6 +222,9 @@ type Boost struct {
 	// Source is the object whose ability gave the boost, so a client can
 	// show why a stat changed (V-41); 0 in states from before 15.54.
 	Source ObjectID `json:"source,omitempty"`
+	// Since is Game.Throws when the boost was given, for a chosen number
+	// that counts only later throws (ThrowMark, 19.291).
+	Since int `json:"since,omitempty"`
 }
 
 // Counter is a counter on an object; Name is "" for a generic counter
@@ -362,6 +372,12 @@ type Game struct {
 	// Stack: the last item is on top (R-STACK-02).
 	Stack    []StackItem `json:"stack"`
 	StackSeq int         `json:"stack_seq"`
+	// Throws counts the dice thrown, rerolls too (R-DICE-01, R-DICE-13).
+	// A "before a dice is rolled" choice counts only later throws (19.291).
+	Throws int `json:"throws,omitempty"`
+	// RollThrows are the rolls on the stack that were thrown, each with
+	// Throws at its last throw, till it resolves (ThrownAfter).
+	RollThrows []RollThrow `json:"roll_throws,omitempty"`
 
 	Turn     Turn       `json:"turn"`
 	Priority Priority   `json:"priority"`
@@ -398,7 +414,8 @@ type Game struct {
 
 	cards  cardIndex
 	events []Event
-	// forcedRolls lets tests decide dice results; never set in games.
+	// forcedRolls lets tests and tutorials decide dice results (Setup.Rolls);
+	// never set in regular games.
 	forcedRolls []int
 	// forcedPicks name the next random picks by option label (24.30):
 	// only a situation's setup.random sets them, never a game. pickErr
@@ -590,4 +607,11 @@ func (o *Object) endGains(till int) {
 		return
 	}
 	o.setGains(slices.DeleteFunc(o.gains(), func(gn Gain) bool { return gn.Till == till }))
+}
+
+// RollThrow is a roll on the stack (StackID) and Game.Throws at its last
+// throw (19.291).
+type RollThrow struct {
+	StackID int `json:"stack_id,omitempty"`
+	Throw   int `json:"throw,omitempty"`
 }

@@ -14,6 +14,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Playing with bots](Playing-with-bots) — seat standard or hard bots on free seats; how they show at the table; 2 vs 2 in teams.
 * [Diagnostics](Diagnostics) — the game is slow: run `--diagnose` and send the report.
 * [Giving cents](Giving-cents) — offer some of your ¢ to another player; they accept or decline.
+* [Controls tutorial](Controls-tutorial) — a guided game that shows a table player the app's controls.
 
 ## Server admins
 
@@ -33,7 +34,7 @@ Pick your group: players, people who run a game server, translators, or develope
 ## Developers
 
 * [Repo layout](Repo-layout) — where everything lives and why.
-* [Developer setup](Developer-setup) — one script installs the tools; `make doctor` checks them.
+* [Developer setup](Developer-setup) — one script installs the tools; `mise run doctor` checks them.
 * [Build modes](Build-modes) — embedded vs. external files, versions, platforms.
 * [Profiling](Profiling) — runtime traces and profiles behind the `trace` build tag.
 * [Linters](Linters) — strict Go and frontend linting, and how to run it.
@@ -54,3 +55,4 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Bots](Bots) — bot levels, their worlds, card values, server options, a new set's rule, and the arena that measures them.
 * [Server](Server) — how the lobby, game rooms and transport fit together.
 * [Banned cards](Banned-cards) — cards no game deals, and how to lift a ban.
+* [Test timings](Test-timings) — how long each test run took, kept for every run.

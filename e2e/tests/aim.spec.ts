@@ -10,7 +10,7 @@ import { appURL } from './server';
 import { saveAndContinue } from './saves';
 import { shot } from './shot';
 import { activePage, click, settle } from './turn';
-import { cardName, tr, trRe } from './locale';
+import { abilityWords, cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -307,7 +307,8 @@ test('a card placed first aims after its mode; a cancelled aim leaves it in hand
   const dagaz = hand.getByRole('button', { name: cardName('dagaz') });
   const lifted = active.locator('.hand-card.aiming');
   const opponent = active.locator('.player.opponent .opp-character .card');
-  const mode = 'Choose a player. Prevent the next 1 damage they would take this turn.';
+  // Dagaz's second mode (dagaz.go), as the client shows it (29.11).
+  const mode = abilityWords('Choose a player. Prevent the next 1 damage they would take this turn.', 'dagaz');
   // place drags Dagaz onto the board and picks the mode that aims.
   const place = async () => {
     await dragToBoard(active, cardName('dagaz'));
@@ -370,10 +371,11 @@ test('a "choose one-" card asks its mode with the card large (15.58)', async ({ 
   await expect(ask.getByRole('heading', { name: cardName('dagaz') })).toBeVisible();
   await expect(ask.locator('.card.size-zoom')).toBeVisible();
   // No curse is in play at the start: that mode stays, greyed.
-  const curse = ask.getByRole('button', { name: 'Destroy a curse.' });
+  // Dagaz's modes (dagaz.go), as the client shows them (29.11).
+  const curse = ask.getByRole('button', { name: abilityWords('Destroy a curse.', 'dagaz') });
   await expect(curse).toBeDisabled();
   await expect(curse).toHaveAttribute('title', tr('choice.no_target'));
-  const protect = ask.getByRole('button', { name: /^Choose a player/ });
+  const protect = ask.getByRole('button', { name: abilityWords('Choose a player. Prevent the next 1 damage they would take this turn.', 'dagaz') });
   await expect(protect).toBeEnabled();
   await shot(active, 'mode-dialog');
 

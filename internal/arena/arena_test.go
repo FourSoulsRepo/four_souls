@@ -116,7 +116,7 @@ func TestGuards(t *testing.T) {
 // Decision 8.6). Each game is played to its end or the cap.
 //
 // It runs only with FOUR_SOULS_ARENA_GAMES set, never with -short:
-// make bots runs it after the arena. Its games are whole standard games
+// mise run bots runs it after the arena. Its games are whole standard games
 // as long as the bots make them: 3-player seed 28 lasts 129 turns and
 // took 15 minutes alone (2026-11-17), past go test's 10-minute timeout.
 // Plain go test checks the rule on built tables in internal/bot:
@@ -125,7 +125,7 @@ func TestGuards(t *testing.T) {
 // TestGuards here checks the loop guards themselves.
 func TestStandardNoLoop(t *testing.T) {
 	if testing.Short() || os.Getenv("FOUR_SOULS_ARENA_GAMES") == "" {
-		t.Skip("whole standard games: FOUR_SOULS_ARENA_GAMES=1, or make bots")
+		t.Skip("whole standard games: FOUR_SOULS_ARENA_GAMES=1, or mise run bots")
 	}
 	s, r := bot.Standard, bot.Random
 	for _, m := range []Match{

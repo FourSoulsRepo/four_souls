@@ -12,7 +12,9 @@ import (
 // no slice, map or pointer with the game, so a change to one never shows
 // in the other. Only the card definitions are shared: they never change.
 // Like a save and a load, it leaves out the events of the last step and
-// the test dice and picks (forcedRolls, forcedPicks).
+// the forced dice and picks (forcedRolls, forcedPicks): a copy is a
+// bot's world or a preview, and a bot never knows a tutorial's dice
+// (Setup.Rolls, ADR 043); the real game keeps them.
 //
 // A new field of Game, or of a type inside it, needs a line here and in
 // CloneRules (enginetest/clone.go); TestCloneCoversEveryField fails until both
@@ -52,6 +54,7 @@ func (g *Game) clone(keepSaved bool) *Game {
 		return t2
 	})
 	c.Boosts = slices.Clone(g.Boosts)
+	c.RollThrows = slices.Clone(g.RollThrows)
 	c.Shields = slices.Clone(g.Shields)
 	c.Lingering = slices.Clone(g.Lingering)
 	c.Markers = slices.Clone(g.Markers)
@@ -122,9 +125,10 @@ func cloneObjects(objs []Object) []Object {
 	out := slices.Clone(objs)
 	for i := range out {
 		o := &out[i]
-		if o.Counters != nil || o.MoreGained != nil || o.Under != nil || o.ShareRewards != nil {
+		if o.Counters != nil || o.MoreGained != nil || o.CopiesUnder != nil || o.Under != nil || o.ShareRewards != nil {
 			o.Counters = slices.Clone(o.Counters)
 			o.MoreGained = slices.Clone(o.MoreGained)
+			o.CopiesUnder = slices.Clone(o.CopiesUnder)
 			o.Under = slices.Clone(o.Under)
 			o.ShareRewards = slices.Clone(o.ShareRewards)
 		}
@@ -170,8 +174,15 @@ func (ch *Choice) clone() Choice {
 	c.Replacements = slices.Clone(ch.Replacements)
 	c.Objects = slices.Clone(ch.Objects)
 	c.Previews = cloneEach(ch.Previews, func(p *ReplacementPreview) ReplacementPreview {
-		return ReplacementPreview{Actions: cloneActions(p.Actions), Unused: slices.Clone(p.Unused), Again: p.Again}
+		return ReplacementPreview{
+			Actions: cloneActions(p.Actions), Unused: slices.Clone(p.Unused), Again: p.Again,
+			Damage: clonePtr(p.Damage, func(n *int) int { return *n }),
+		}
 	})
+	c.Damage = clonePtr(ch.Damage, func(d *PendingDamage) PendingDamage {
+		return PendingDamage{Item: d.Item.clone(), Done: slices.Clone(d.Done), Increased: d.Increased}
+	})
+	c.Steps = slices.Clone(ch.Steps)
 	c.Slots = slices.Clone(ch.Slots)
 	c.Targets = slices.Clone(ch.Targets)
 	c.Indexes = slices.Clone(ch.Indexes)
@@ -219,6 +230,9 @@ func (s *StackItem) clone() StackItem {
 func (t Turn) clone() Turn {
 	t.NextHelpers = slices.Clone(t.NextHelpers)
 	t.MustAttackOneOfCards = slices.Clone(t.MustAttackOneOfCards)
+	t.MustAttackMore = slices.Clone(t.MustAttackMore)
+	t.ManualMore = slices.Clone(t.ManualMore)
+	t.MustAttackMoreOf = cloneEach(t.MustAttackMoreOf, func(d *[]CardRef) []CardRef { return slices.Clone(*d) })
 	t.NextShare = slices.Clone(t.NextShare)
 	t.LateRooms = slices.Clone(t.LateRooms)
 	return t

@@ -37,7 +37,7 @@ A refusal in `check` carries `rule`, the English `reason` for developers, and `s
 A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 200 px on the short side, WebP, made by the tools repo and kept in the private images submodule under `thumbs/en/<set>/` ([Card data tools](Card-data-tools)). Only `b2` has them for now. Without the tag the site builds as before and every card shows as text, so public clones and forks need no submodule.
 
 * `cmd/website/images.go` (`cardimages`) imports only the submodule's `thumbs` package; `noimages.go` (`!cardimages`) gives no thumbnails.
-* The full 600 px images never reach the `.wasm`: card_db's `embed_images.go` has `!js`, so a `js/wasm` build has no full images whatever its tags. `make site` also fails if `go list -deps` of `cmd/website` names the full-image package.
+* The full 600 px images never reach the `.wasm`: card_db's `embed_images.go` has `!js`, so a `js/wasm` build has no full images whatever its tags. `mise run site` also fails if `go list -deps` of `cmd/website` names the full-image package.
 * `internal/website.Cards` looks a card's thumbnail up where the app looks up its image, with the thumbnails standing in for `images/`. A card with one gets `image: "<set>/<file>"`; `images` stays `{}`.
 * `internal/website.Image` reads `en/<path>` from the thumbnails; a path that is not a valid `fs` path, or a missing file, gives nothing.
 * The page's `images.ts`: `thumbnailURL(engine, path)` asks `image()` once per path and keeps the object URL for the page's life; `hasImages(cards)` says whether any card has a path.
@@ -45,7 +45,7 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 
 ## The page
 
-`frontend/src/site/` is a small React page. It shares `t()`, `say()`, the locale files and the plain card helpers with the app, never the bridge or the store: ESLint's `no-restricted-imports` rejects them in `src/site/**`. Its texts are keys of the area `site` in `frontend/src/locales/en.json`; the unused-key check of `make i18n` reads `src/site/` like the rest of `src/`.
+`frontend/src/site/` is a small React page. It shares `t()`, `say()`, the locale files and the plain card helpers with the app, never the bridge or the store: ESLint's `no-restricted-imports` rejects them in `src/site/**`. Its texts are keys of the area `site` in `frontend/src/locales/en.json`; the unused-key check of `mise run i18n` reads `src/site/` like the rest of `src/`.
 
 | File | What it does |
 |------|--------------|
@@ -143,14 +143,14 @@ Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and 
 
 ### Tests
 
-* Vitest: `src/site/*.test.ts` in `make frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs, the characters' starting items, the Stage windows, the players' cards and the table; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `stack.test.ts` the stack, priority and goal, the payload of the `b2` file `interactions/lucky-foot-bomb.json`, and the damage mark; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
-* Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `make e2e` runs `make site` first, so it tests the current build. Run without a build, the spec skips and says to run `make site`.
-* `make screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9), `screen-site-stack` (the stacked example resolved down to its roll), `screen-site-stack-response` (a response and a refusal) and `screen-site-stack-phone` (26.10); `make screenshots TAGS=cardimages` also `screen-site-thumbs`, an event list with thumbnails.
+* Vitest: `src/site/*.test.ts` in `mise run frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs, the characters' starting items, the Stage windows, the players' cards and the table; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `stack.test.ts` the stack, priority and goal, the payload of the `b2` file `interactions/lucky-foot-bomb.json`, and the damage mark; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
+* Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `mise run e2e` runs `mise run site` first, so it tests the current build. Run without a build, the spec skips and says to run `mise run site`.
+* `mise run screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9), `screen-site-stack` (the stacked example resolved down to its roll), `screen-site-stack-response` (a response and a refusal) and `screen-site-stack-phone` (26.10); `TAGS=cardimages mise run screenshots` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build
 
 ```sh
-make site
+mise run site
 ```
 
 1. Builds `cmd/website` for `js/wasm` with `-tags embed` (card data inside, no images) and `-ldflags "-s -w"`.
@@ -163,16 +163,16 @@ make site
 With images:
 
 ```sh
-make site TAGS=cardimages
+TAGS=cardimages mise run site
 ```
 
-It needs the private images submodule and fails at once without it. It runs `go generate ./pkg/card_db/images`, builds with `-tags "embed cardimages"`, and the budget is 6,000,000 bytes of gzip (ADR 038 item 4). The smoke test then wants a `b2` card with a thumbnail and reads it: the bytes must be WebP. Before building, either way, `make site` fails if the full images would reach the `.wasm` (see [Card images](#card-images)). `make e2e TAGS=cardimages` and `make screenshots TAGS=cardimages` test that build; the e2e tests pass on both.
+It needs the private images submodule and fails at once without it. It runs `go generate ./pkg/card_db/images`, builds with `-tags "embed cardimages"`, and the budget is 6,000,000 bytes of gzip (ADR 038 item 4). The smoke test then wants a `b2` card with a thumbnail and reads it: the bytes must be WebP. Before building, either way, `mise run site` fails if the full images would reach the `.wasm` (see [Card images](#card-images)). `TAGS=cardimages mise run e2e` and `TAGS=cardimages mise run screenshots` test that build; the e2e tests pass on both.
 
-To work on the page: `make site` once, then `cd frontend && npx vite --mode site` and open `http://localhost:5173/four_souls/site.html`. `npx vite preview --mode site` serves the built `dist-site/` at `/four_souls/`. The app's build (`npm run build`, `wails build`) is unchanged.
+To work on the page: `mise run site` once, then `cd frontend && npx vite --mode site` and open `http://localhost:5173/four_souls/site.html`. `npx vite preview --mode site` serves the built `dist-site/` at `/four_souls/`. The app's build (`npm run build`, `wails build`) is unchanged.
 
-The `.wasm` goes to `.cache/site/` because `.cache/` is git-ignored and Vite empties its own `frontend/dist-site/` on every build. CI runs `make site` in the `wasm` job.
+The `.wasm` goes to `.cache/site/` because `.cache/` is git-ignored and Vite empties its own `frontend/dist-site/` on every build. CI runs `mise run site` in the `wasm` job.
 
-`make wasm` still only checks that the website builds; without `-tags embed` its `cards()` answers an error.
+`mise run wasm` still only checks that the website builds; without `-tags embed` its `cards()` answers an error.
 
 Size on 2026-11-06, sets b2, g2, fsp2 and r: 8,874,685 bytes raw, 2,156,660 bytes gzip.
 
@@ -182,7 +182,7 @@ Size on 2026-12-02 (26.3), same sets: without images 9,558,065 bytes raw, 2,329,
 
 The site lives at <https://foursoulsrepo.github.io/four_souls/> (GitHub Pages, ADR 026). The Go constant `website.URL` (`internal/website/url.go`) holds that address for the app's check links (11.3); its test fails if the path stops matching Vite's `base`.
 
-Every push to `main` deploys it, for now (owner, 2026-11-06); a release tag may take over later. The workflow `.github/workflows/site.yml` checks out the private images submodule with the `CARD_DB_DEPLOY_KEY` secret, as `ci.yml` does (the `card-images` action), and runs `make site TAGS=cardimages VERSION=main-<commit>` (so the size budget and the smoke test gate it), uploads `frontend/dist-site/` with `actions/upload-pages-artifact` and publishes it with `actions/deploy-pages`. Only its job gets `pages: write` and `id-token: write`; the concurrency group `pages` keeps two deploys from overlapping. It is separate from the release workflow, and it can also be started by hand (Actions → Rules website → Run workflow, on `main`). Without the key the deploy fails: the public site never drops its images silently (ADR 038 item 5.3). The `.wasm` is built in CI and never committed.
+Every push to `main` deploys it, for now (owner, 2026-11-06); a release tag may take over later. The workflow `.github/workflows/site.yml` checks out the private images submodule with the `CARD_DB_DEPLOY_KEY` secret, as `ci.yml` does (the `card-images` action), and runs `TAGS=cardimages VERSION=main-<commit> mise run site` (so the size budget and the smoke test gate it), uploads `frontend/dist-site/` with `actions/upload-pages-artifact` and publishes it with `actions/deploy-pages`. Only its job gets `pages: write` and `id-token: write`; the concurrency group `pages` keeps two deploys from overlapping. It is separate from the release workflow, and it can also be started by hand (Actions → Rules website → Run workflow, on `main`). Without the key the deploy fails: the public site never drops its images silently (ADR 038 item 5.3). The `.wasm` is built in CI and never committed.
 
 ### Owner steps
 

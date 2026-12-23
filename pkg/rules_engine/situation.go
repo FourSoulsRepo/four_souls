@@ -98,6 +98,14 @@ type SituationSetup struct {
 	// Blood!; 19.241): Turn.MustAttackOneOfCards. Each is a card they can
 	// attack now. It adds no attack: `attacks` says how many.
 	MustAttackOneOf []CardRef `json:"must_attack_one_of,omitempty"`
+	// MustAttackMore names more cards as MustAttack does: a second such
+	// duty stays owed with the first (Krampus and The Harbingers; Q-82,
+	// 19.298): Turn.MustAttackMore. It needs MustAttack.
+	MustAttackMore []CardRef `json:"must_attack_more,omitempty"`
+	// MustAttackMoreOf are the later duties of MustAttackOneOf's kind,
+	// each its own list (Friendly Ball, then Lust for Blood!; Q-82,
+	// 19.298): Turn.MustAttackMoreOf. It needs MustAttackOneOf.
+	MustAttackMoreOf [][]CardRef `json:"must_attack_more_of,omitempty"`
 	// Game is the game type (24.34): none or "regular" is a regular
 	// game; "challenge" starts a challenge on the table.
 	Game *SituationGame `json:"game,omitempty"`
@@ -812,8 +820,10 @@ func (g *Game) Run() []Event {
 	return g.takeEvents()
 }
 
-// ForceRolls makes the next dice rolls come out as given. Only for
-// tests and the sandbox; a real game never calls it.
+// ForceRolls makes the next dice rolls come out as given, the
+// first-player roll's too. Only for tests, the sandbox and tutorials
+// (Setup.Rolls, ADR 043); a regular game never calls it. A save, a
+// load and Clone leave the forced rolls out.
 func (g *Game) ForceRolls(rolls ...int) {
 	g.forcedRolls = append(g.forcedRolls, rolls...)
 }

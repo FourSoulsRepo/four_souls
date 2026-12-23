@@ -7,6 +7,7 @@ e2e/playwright-report
 frontend/dist/*
 !frontend/dist/gitkeep
 frontend/dist-site/
+frontend/dist-e2e/
 
 # Tool caches and local output
 .cache/

@@ -39,6 +39,16 @@ type Setup struct {
 	// R-BARTER-05); false refuses every offer. A challenge never has it
 	// (R-BARTER-10).
 	GiveCents bool
+	// Tops puts cards on top of decks, by deck name ("treasure",
+	// "loot", "monster", "room"), top first: the names and order of a
+	// situation's decks (ADR 034). They go on after the shuffle, before
+	// the slots fill and the loot is dealt; a copy the deck holds moves
+	// up, else a new copy is put there. Only tests and tutorials set it
+	// (ADR 043, Decision 3).
+	Tops map[string][]CardRef
+	// Rolls are the next dice results, the first-player roll's too, as
+	// Game.ForceRolls. Only tests and tutorials set it (ADR 043).
+	Rolls []int
 }
 
 // Defaults of the official rules.
@@ -116,6 +126,10 @@ func NewGame(s Setup) (*Game, []Event, error) {
 	for d := range deckCount {
 		g.ShuffleDeck(d) // R-SETUP-01
 	}
+	if err := g.topDecks(s.Tops, true); err != nil {
+		return nil, nil, fmt.Errorf("setup: %w", err)
+	}
+	g.forcedRolls = slices.Clone(s.Rolls)
 	if err := g.fillSlots(); err != nil {
 		return nil, nil, err
 	}
@@ -186,6 +200,7 @@ func (g *Game) startGame(p PlayerID) {
 }
 
 // fillSlots reveals 2 shop items and 2 monsters (R-SETUP-03 to R-SETUP-05).
+// An Indomitable card takes a new slot of its own (R-ABIL-23).
 func (g *Game) fillSlots() error {
 	for i := range 2 {
 		id, ok := g.drawTop(TreasureDeck)
@@ -195,8 +210,8 @@ func (g *Game) fillSlots() error {
 		g.Shop = append(g.Shop, Slot{})
 		g.putInSlot(id, ShopSlot, i)
 	}
+	g.Monsters = append(g.Monsters, Slot{}, Slot{})
 	for i := range 2 {
-		g.Monsters = append(g.Monsters, Slot{})
 		placed := false
 		for tries := len(g.Decks[MonsterDeck]); tries >= 0; tries-- {
 			id, ok := g.drawTop(MonsterDeck)
@@ -207,6 +222,12 @@ func (g *Game) fillSlots() error {
 				// Events go to the bottom during setup (R-SETUP-05).
 				nid := g.move(id, DeckZone(MonsterDeck), NoPlayer)
 				g.Decks[MonsterDeck] = append([]ObjectID{nid}, g.Decks[MonsterDeck]...)
+				continue
+			}
+			if g.def(id).Indomitable {
+				// It takes a new slot; slot i still needs a monster
+				// (R-ABIL-23, 19.283).
+				g.putInSlot(id, MonsterSlot, g.newMonsterSlot())
 				continue
 			}
 			g.putInSlot(id, MonsterSlot, i)
@@ -444,7 +465,7 @@ func (g *Game) askFirstThrow() {
 // of a round, the lowest goes first, or the tied lowest roll again.
 func (g *Game) throwFirst(p PlayerID) {
 	fr := g.FirstRoll
-	r := g.RNG.D6()
+	r := g.d6()
 	fr.Rolls = append(fr.Rolls, r)
 	g.emit(Event{Kind: EvDiceRolled, Player: p, Amount: r, Text: "first", Label: eventFirstPlayerRoll.Msg()})
 	if len(fr.Rolls) < len(fr.Players) {

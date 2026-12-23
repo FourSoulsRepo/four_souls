@@ -25,4 +25,4 @@ Cards that no game deals, for every host and every game. This page is the list o
 2. Remove the card from `alwaysBanned`.
 3. Remove its row above.
 4. Remove or update `TestMagicMarkerIsLeftOut` for the card.
-5. Run `make test` and `make lint`.
+5. Run `mise run test` and `mise run lint`.

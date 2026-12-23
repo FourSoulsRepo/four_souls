@@ -7,7 +7,7 @@ import { startGame } from './game';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { tr, trRe } from './locale';
-import { activePage, click, Intent, may, until } from './turn';
+import { activePage, click, endTurnButton, endTurnQuestion, Intent, may, until } from './turn';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -327,4 +327,71 @@ test('the Give ¢ dialog covers the hand and the Menu button (28.4)', async ({ b
   expect(await onTop(backdrop, hand)).toBe(true);
   expect(await onTop(backdrop, giver.getByRole('button', { name: tr('game_menu.button') }))).toBe(true);
   await shot(giver, 'layers-give');
+});
+
+// guide shows a two-step tutorial list made in the page (ADR 043): a
+// text step on the coins, then an action step on target that never
+// ends. Which comes first: text first, or the action at once.
+async function guide(page: Page, target: string, action: boolean): Promise<void> {
+  await page.evaluate(
+    ({ target, action }) => {
+      interface S {
+        startGuide: (steps: unknown[]) => void;
+      }
+      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+      const act = { id: 'act', text: () => 'act', target, keys: [' '], done: () => false };
+      const steps = [{ id: 'look', text: () => 'look', target: 'coins' }, act, { id: 'end', text: () => 'end' }];
+      s.startGuide(action ? steps.slice(1) : steps);
+    },
+    { target, action },
+  );
+}
+
+test('the tutorial dims a throw; through its cut-out the throw takes the click (30.3)', async ({ browser }) => {
+  const [mira] = await startGame(browser, ['Mira', 'Nils'], { url: fast(), roll: false });
+  if (!mira) {
+    throw new Error('no pages');
+  }
+  const throwing = mira.getByRole('region', { name: tr('throw.label') }).getByRole('button', { name: trRe('throw.button') });
+  await expect(throwing).toBeVisible();
+  const dim = mira.getByTestId('tutorial-catch');
+  // A text step on the coins: the throw lies under the dim.
+  await guide(mira, 'throw', false);
+  await expect(mira.locator('.tutorial[data-step="look"]')).toBeAttached();
+  expect(await onTop(dim, throwing)).toBe(true);
+  await shot(mira, 'layers-tutorial-throw');
+  // The step that asks for the throw cuts it out: it is on top there.
+  await mira.getByRole('dialog', { name: tr('tutorial.label') }).getByRole('button', { name: tr('tutorial.next') }).click();
+  await expect(mira.locator('.tutorial[data-step="act"]')).toBeAttached();
+  await expect.poll(() => onTop(throwing, dim)).toBe(true);
+});
+
+test('a zoomed card and the End turn question show above the tutorial (30.3)', async ({ browser }) => {
+  const pages = await startGame(browser, ['Odo', 'Pia'], { url: fast() });
+  const odo = await activePage(pages, click);
+  await guide(odo, 'end-turn', true);
+  const dim = odo.getByTestId('tutorial-catch');
+  await expect(odo.locator('.tutorial[data-step="act"]')).toBeAttached();
+  // A held zoom in the middle of the window, as a touch leaves it.
+  const v = odo.viewportSize() ?? { width: 1280, height: 720 };
+  await odo.evaluate((at) => {
+    interface S {
+      setZoom: (z: unknown) => void;
+    }
+    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    store.getState().setZoom({ ref: 'isaac', touch: true, rise: false, at });
+  }, { left: v.width / 2 - 30, right: v.width / 2 + 30, top: v.height / 2 - 40, bottom: v.height / 2 + 40 });
+  const zoom = odo.getByTestId('card-zoom').locator('.card-zoom-body');
+  await expect(zoom).toBeAttached();
+  expect(await onTop(zoom, dim)).toBe(true);
+  await odo.evaluate(() => {
+    (window as unknown as { fourSouls: { store: { getState: () => { setZoom: (z: null) => void } } } }).fourSouls.store.getState().setZoom(null);
+  });
+  // End turn with plays left asks first (V-46); the question is above
+  // the dim, so the asked action can be finished.
+  await click(odo, endTurnButton(odo));
+  const question = endTurnQuestion(odo).locator('.overlay-box');
+  await expect(question).toBeVisible();
+  expect(await onTop(question, dim)).toBe(true);
+  await shot(odo, 'layers-tutorial-question');
 });

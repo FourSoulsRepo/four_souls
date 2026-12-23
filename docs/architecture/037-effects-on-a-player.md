@@ -207,7 +207,7 @@ Use option 1.
 1. The view grows by a few sources per player.
    1. Sources are sent only while an effect is on.
 2. A busy character may hide icons behind "+K".
-3. Every locale needs the new effect texts (`make i18n`).
+3. Every locale needs the new effect texts (`mise run i18n`).
 
 ### Neutral
 

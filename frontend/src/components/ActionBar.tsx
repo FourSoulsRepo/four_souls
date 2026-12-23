@@ -42,6 +42,7 @@ export function ActionBar({ banner, paused, name, deadline, wait }: Props) {
             type="button"
             className="secondary"
             title={t('actions.wait_tip')}
+            data-tour="wait-turn"
             onClick={() => {
               waitTurn(wait === 'offer');
             }}

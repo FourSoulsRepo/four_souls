@@ -1,4 +1,4 @@
-// The rules website (12.2, ADR 026): the page make site builds, served
+// The rules website (12.2, ADR 026): the page mise run site builds, served
 // by vite preview (playwright.config.ts). A check link shows the
 // engine's answer with its rule; the rule link opens the rules text.
 // Its lines are English: the site picks its language from the link,
@@ -41,7 +41,7 @@ async function expectRefusal(page: Page): Promise<void> {
   await expect(answer).toContainText(en('site.check.matches'));
 }
 
-test.skip(!built, 'the rules website is not built: run make site (make e2e does)');
+test.skip(!built, 'the rules website is not built: run mise run site (mise run e2e does)');
 
 test('a check link shows the refusal; its rule link opens the rule', async ({ page }) => {
   await page.goto(await checkLink('loot-needs-a-loot-play.json'));
@@ -116,8 +116,8 @@ test('a copied link opens the same situation, on a phone too', async ({ browser 
 });
 
 // Card thumbnails (ADR 038, 26.3): the footer says whether the build has
-// them. make site TAGS=cardimages has them; then a card's event shows
-// its thumbnail. A plain make site has none and shows no picture.
+// them. TAGS=cardimages mise run site has them; then a card's event shows
+// its thumbnail. A plain mise run site has none and shows no picture.
 test('the footer says whether cards have images; an event shows its thumbnail', async ({ page }) => {
   await page.goto(await checkLink('penny-gives-a-cent.json'));
   await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
@@ -312,6 +312,20 @@ test('three characters make a payload the engine accepts; a removed starting ite
   await seat(1).getByRole('button', { name: en('site.build.characters.change') }).click();
   await picker(1).getByRole('button', { name: 'Eve', exact: true }).click();
   await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'eve', items: ['the_curse'], eternal: ['the_curse'] });
+});
+
+// Russian card text on the site (29.2): a text card in the picker shows
+// Isaac's Russian line, b2.json's isaac text.ru effects (29.1). With
+// card images built in, the picker shows thumbnails, not text.
+test('with Russian in the link, a text card in the picker shows its Russian text', async ({ page }) => {
+  const ru = (key: string, values?: Record<string, string | number>) => trIn('ru', key, values);
+  await page.goto(`${site}#/ru/build/players`);
+  await page.getByRole('radio', { name: ru('site.build.players.option', { n: 2 }) }).check();
+  await page.getByRole('button', { name: ru('site.build.next') }).click();
+  const isaac = page.getByRole('region', { name: ru('site.build.characters.picker', { n: 1 }) }).getByRole('button', { name: 'Исаак', exact: true });
+  await expect(isaac).toBeVisible();
+  test.skip((await page.locator('.site-footer .images').textContent()) === ru('site.footer.images'), 'the site has card images: no text cards');
+  await expect(isaac.locator('.text-card')).toContainText('Разыграй дополнительную карту добычи в этом ходу.');
 });
 
 test('the characters step fits a phone', async ({ browser }) => {

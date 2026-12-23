@@ -29,7 +29,7 @@ var CloneRules = map[string]string{
 		"Bosses* Minions* Outside* BonusSouls* Queue* Attack* Purchase " +
 		"Chain Applied Choice* StartChoices* Throw* FirstRoll* Activating* " +
 		"FreeLoot PendingTriggers* Compost CompostSource ExtraTurn ExtraTurnSource ExtraTurnsMore Boosts* Shields* " +
-		"Lingering* Markers* RewardChanges* ManyDice* Stack* StackSeq Turn* " +
+		"Lingering* Markers* RewardChanges* ManyDice* Stack* StackSeq Throws RollThrows* Turn* " +
 		"Priority Waiting* MaxHand WinSouls Over Winners* Challenge* Teams* Giving Sets* " +
 		"Banned* AskSeq asks! saved* maxHP* cards! events! forcedRolls! forcedPicks! pickCount! pickErr! changes!",
 	"tracking":   "origin! since* cleanAt off",
@@ -41,9 +41,9 @@ var CloneRules = map[string]string{
 		"LastRoll LastAttack KilledBy Counters*",
 	"Counter": "Name Count",
 	"Object": "ID Card Zone Role Controller Charged Damage Counters* Eternal " +
-		"CopyOf CopyThisTurn CopyTillYourTurn Gained GainedTill MoreGained* " +
+		"CopyOf CopyThisTurn CopyTillYourTurn CopiesUnder* Gained GainedTill MoreGained* " +
 		"ATKSet Flipped LostEternal NoAbilities StartingItem Under* " +
-		"KilledBy KilledOn Chosen DoubleRewards ShareRewards* NoSpoils " +
+		"KilledBy KilledOn Chosen ChosenAt DoubleRewards ShareRewards* NoSpoils " +
 		"HitsThisTurn Next",
 	"Zone": "Kind Deck Slot Index",
 	"Gain": "Card Till",
@@ -59,10 +59,12 @@ var CloneRules = map[string]string{
 	"AttackState": "LastRoll On Started Target Revealed Deck Rolls StopAfter Helpers* " +
 		"Queue* Share*",
 	"PurchaseState": "On",
-	"Choice": "Purpose Player Rule Replacements* Objects* Previews* Deck Random " +
+	"Choice": "Purpose Player Rule Replacements* Objects* Previews* Damage* Steps* Deck Random " +
 		"Slots* Targets* Indexes* Abilities* Ask* Question* Subject Look* " +
 		"Owner To Amount",
-	"ReplacementPreview": "Actions* Unused* Again",
+	"ReplacementPreview": "Actions* Unused* Again Damage*",
+	"PendingDamage":      "Item* Done* Increased",
+	"DamageStep":         "Shield Object",
 	"Msg":                "Key Args*",
 	"Key":                "name",
 	"Arg":                "Name Value!",
@@ -72,7 +74,8 @@ var CloneRules = map[string]string{
 	"Activation":         "Player Source Ability Loot Copy Mode Chosen* Counters* Window",
 	"PendingTrigger": "Ability Source Controller On EventPlayer EventAmount EventStack " +
 		"EventObject EventSource EventBy RollResult Mode Targets*",
-	"Boost":        "Stat Player Object Amount Source",
+	"Boost":        "Stat Player Object Amount Source Since",
+	"RollThrow":    "StackID Throw",
 	"Shield":       "Target Amount Cap Pool Source",
 	"Target":       "Object Player IsPlayer",
 	"Lingering":    "Ability Source Controller",
@@ -85,8 +88,8 @@ var CloneRules = map[string]string{
 		"SourceCard TargetCard Sources* Final",
 	"StatSourceView": "Stat Source Card Amount Lasts When* Everyone",
 	"Turn": "Active Number Step LootPlays Attacks Purchases AttackRolls " +
-		"BonusLootUsed BonusAttacksUsed BonusPurchasesUsed MustAttack " +
-		"ManualAttack MustAttacks MustAttackDeck MustAttackOneOfCards* RandomAttackMade DeckAttacks AttackNow DeckAttacksMade ShopBought " +
+		"BonusLootUsed BonusAttacksUsed BonusPurchasesUsed MustAttack MustAttackMore* " +
+		"ManualAttack ManualMore* MustAttacks MustAttackDeck MustAttackOneOfCards* MustAttackMoreOf* RandomAttackMade DeckAttacks AttackNow DeckAttacksMade ShopBought " +
 		"FreeShopItem EndDeclared DeathEnd NextHelpers* NextShare* " +
 		"MonsterDied RoomReplaced LateRooms* Entered",
 	"Priority": "Open Holder Passes Deferred",

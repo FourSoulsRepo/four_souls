@@ -81,6 +81,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
       className={`player player-${position} opponent${active ? ' active' : ''}${player.dead ? ' dead' : ''}${kicked ? ' kicked' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       aria-label={name}
       data-zone={`player-${String(player.id)}`}
+      data-tour="opponent"
     >
       {player.hand ? (
         <RevealedHand playerId={player.id} cards={player.hand} size="small" />
@@ -178,7 +179,7 @@ function OwnCents({ cents }: { cents: number }) {
   const cost = useApp((s) => s.cost);
   const preview = cost === null ? '' : cost > cents ? ' cost-preview short' : ' cost-preview';
   return (
-    <span className={`own-coins${preview}`} title={t('table.coins')} aria-label={t('table.cents', { n: cents })}>
+    <span className={`own-coins${preview}`} title={t('table.coins')} aria-label={t('table.cents', { n: cents })} data-tour="coins">
       <Coin />
       <Count value={cents} />
       {cost !== null && (
@@ -226,7 +227,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           <PlayerCounters player={player} />
           {player.dead && <span className="player-dead">{t('table.dead')}</span>}
           {active && (
-            <span className="player-allowance" aria-label={t('table.loot_left_label')}>
+            <span className="player-allowance" aria-label={t('table.loot_left_label')} data-tour="loot-left">
               {t('table.loot_left', { n: player.loot_plays })}
             </span>
           )}
@@ -243,7 +244,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
         {tools}
       </div>
       <div className="player-cards own-character">
-        <Souls player={player} winSouls={winSouls} ui={ui} />
+        <Souls player={player} winSouls={winSouls} ui={ui} tour />
         <Card
           cardRef={character.card}
           size="table"
@@ -255,10 +256,11 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           stats={statsOf(player, watched ? t('zoom.effects_on', { player: name }) : t('zoom.effects_you'))}
           objectId={character.id}
           player={player.id}
+          tour="character"
           {...ui.character(player.id, character.id)}
         />
       </div>
-      <div {...cardsRow('own-items', items)} role="group" aria-label={t('table.your_items')}>
+      <div {...cardsRow('own-items', items)} role="group" aria-label={t('table.your_items')} data-tour="items">
         {items.map((c) => (
           <PlayCard key={c.id} card={c} owner={player.id} size="table" ui={ui} />
         ))}
@@ -269,6 +271,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
         role="group"
         aria-label={t('table.your_hand')}
         data-zone={`hand-${String(player.id)}`}
+        data-tour="hand"
         style={fan(hand.length + backs)}
       >
         {hand.map((c, i) => (
@@ -313,14 +316,14 @@ function PlayerCounters({ player }: { player: PlayerView }) {
 // win. They fill from the bottom up. Each filled one holds its soul
 // card, which is not on the table (V-43). A soul worth 0 is one more
 // crystal on top, grey and empty: not in the count (19.269).
-function Souls({ player, winSouls, ui }: { player: PlayerView; winSouls: number; ui: Interact }) {
+function Souls({ player, winSouls, ui, tour = false }: { player: PlayerView; winSouls: number; ui: Interact; tour?: boolean }) {
   const cards = soulCards(player);
   // The crystals fill and empty one at a time (20.11).
   const souls = useCount(Math.max(player.souls, cards.length));
   const slots = soulSlots(souls, winSouls);
   const label = t('table.souls', { souls: player.souls, n: slots.length });
   return (
-    <div className="souls" role="group" aria-label={label} title={label}>
+    <div className="souls" role="group" aria-label={label} title={label} data-tour={tour ? 'souls' : undefined}>
       {slots.map((filled, i) => {
         const card = filled ? cards.at(i) : undefined;
         return (

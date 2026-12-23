@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Info, Start } from '../../wailsjs/go/host/Host';
-import { startHosting } from '.';
+import { Info, Start, StartTutorial } from '../../wailsjs/go/host/Host';
+import { host } from '../../wailsjs/go/models';
+import { startHosting, startTutorialServer } from '.';
 
-vi.mock('../../wailsjs/go/host/Host', () => ({ Info: vi.fn(), Start: vi.fn(), Stop: vi.fn() }));
+vi.mock('../../wailsjs/go/host/Host', () => ({
+  Info: vi.fn(),
+  Start: vi.fn(),
+  Stop: vi.fn(),
+  StartTutorial: vi.fn(),
+  StopTutorial: vi.fn(),
+}));
 
 // Go once sent no network's empty address list as null (19.248).
 type Sent = Awaited<ReturnType<typeof Start>>;
@@ -38,5 +45,12 @@ describe('startHosting', () => {
     vi.mocked(Start).mockRejectedValue(new Error('port taken'));
     vi.mocked(Info).mockResolvedValue(sent([], false, 0));
     await expect(startHosting()).rejects.toThrow('port taken');
+  });
+});
+
+describe('startTutorialServer', () => {
+  it('gives the address Go sends', async () => {
+    vi.mocked(StartTutorial).mockResolvedValue(host.TutorialInfo.createFrom({ running: true, address: '127.0.0.1:50123' }));
+    await expect(startTutorialServer()).resolves.toBe('127.0.0.1:50123');
   });
 });

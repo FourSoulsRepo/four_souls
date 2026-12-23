@@ -75,7 +75,7 @@ Use options 1, 5 and 7.
    5. Without the tag the site builds as today: text cards.
    6. Public clones and forks build without the submodule (CLAUDE.md 6.7).
    7. card_db leaves the full images out of every `js/wasm` build.
-   8. `make site TAGS=cardimages` builds the site with them.
+   8. `TAGS=cardimages mise run site` builds the site with them.
 3. Wasm functions, added to ADR 026 item 2
    1. `image(path)`: the thumbnail's bytes, or `null` when missing.
    2. `path` as in `CardInfo.image`: `b2/<id>.webp`.
@@ -99,7 +99,7 @@ Use options 1, 5 and 7.
 4. Size budgets
    1. Without images: 3 MB gzip, as ADR 026 item 10.
    2. With images: 6 MB gzip.
-   3. `make site` picks the budget by the tag; CI fails above it.
+   3. `mise run site` picks the budget by the tag; CI fails above it.
    4. The page shows load progress, as today.
 5. Hosting
    1. `site.yml` checks out the submodule with `CARD_DB_DEPLOY_KEY`.

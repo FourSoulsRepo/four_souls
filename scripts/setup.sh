@@ -1,30 +1,29 @@
 #!/usr/bin/env bash
-# Installs and checks the tools make needs (16.8, B-07).
+# Installs and checks the tools the mise tasks need (16.8, B-07, ADR 045).
 #
 #   scripts/setup.sh [--profile translator|developer] [--check] [--yes]
 #
-# translator: git, make, Go (the e2e test server), Node, the npm deps of
-#   frontend/ and e2e/, Playwright's Chromium and WebKit with their system
-#   libraries. Enough for make i18n, make frontend, make screenshots.
-# developer (default): all of that, plus the Wails CLI, golangci-lint in
-#   .cache/bin, shellcheck, and the C toolchain with GTK and WebKitGTK
-#   (Linux) or the Xcode Command Line Tools (macOS).
-# --check installs nothing and only reports; make doctor runs it.
+# translator: git, mise with Go (the e2e test server) and Node, the npm
+#   deps of frontend/ and e2e/, Playwright's Chromium and WebKit with
+#   their system libraries. Enough for the i18n, frontend, screenshots tasks.
+# developer (default): all of that, plus every other mise tool (Wails
+#   CLI, golangci-lint, shellcheck), and the C toolchain with GTK and
+#   WebKitGTK (Linux) or the Xcode Command Line Tools (macOS).
+# --check installs nothing and only reports; mise run doctor runs it.
 # --yes asks nothing.
 #
-# Versions: scripts/versions.env, go.mod (Go), e2e/package.json
-# (Playwright). macOS uses Homebrew; Linux uses apt or dnf, and gets Go
-# and Node from their official archives into ~/.local, without sudo.
-# Every command is printed before it runs; sudo only after a yes.
+# Versions: mise.toml (tools), go.mod (Go's floor), e2e/package.json
+# (Playwright). mise installs the tools into its own folder, without
+# sudo. macOS gets mise from Homebrew; Linux from its installer into
+# ~/.local/bin, and system packages from apt or dnf. Every command is
+# printed before it runs; sudo only after a yes.
 # Bash 3.2 compatible: macOS ships that one.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-# shellcheck source=scripts/versions.env
-. "$root/scripts/versions.env"
 
 usage() {
-	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
@@ -49,12 +48,10 @@ esac
 
 go_want=$(awk '$1 == "go" { print $2; exit }' "$root/go.mod")
 pw_want=$(sed -n 's/.*"@playwright\/test": *"\([^"]*\)".*/\1/p' "$root/e2e/package.json")
-local_dir=$HOME/.local
-golangci=${GOLANGCI:-}
-if [ -z "$golangci" ] || [ "$golangci" = golangci-lint ]; then
-	golangci='golangci-lint'
-	[ -x "$root/.cache/bin/golangci-lint" ] && golangci=$root/.cache/bin/golangci-lint
-fi
+# Where the mise installer puts mise.
+mise_dir=$HOME/.local/bin
+# The mise tools each profile needs; developer: every tool in mise.toml.
+translator_tools='go node'
 
 # --- Platform --------------------------------------------------------
 
@@ -80,9 +77,8 @@ Linux)
 	;;
 esac
 case $machine in
-x86_64 | amd64) go_arch=amd64 node_arch=x64 ;;
-arm64 | aarch64) go_arch=arm64 node_arch=arm64 ;;
-*) go_arch='' node_arch='' ;;
+x86_64 | amd64 | arm64 | aarch64) arch_ok=1 ;;
+*) arch_ok=0 ;;
 esac
 
 # --- Helpers ---------------------------------------------------------
@@ -136,8 +132,12 @@ where() {
 	return 1
 }
 
-# The step that brings git and make: the Xcode tools on macOS.
+# The step that brings git: the Xcode tools on macOS.
 base_step() { if [ "$os" = Darwin ]; then echo xcode; else echo packages; fi; }
+
+# mx cmd...: runs it with the tools of mise.toml on PATH. mise finds
+# that file from the current dir: the repo root or one under it.
+mx() { mise exec -- "$@"; }
 
 # --- Checks ----------------------------------------------------------
 
@@ -150,68 +150,76 @@ check_git() {
 	fi
 }
 
-check_make() {
-	if has make; then
-		row make "$(make --version 2> /dev/null | awk 'NR == 1 { print $NF }')" any OK
+check_mise() {
+	if ! where mise "$mise_dir"; then
+		row mise - any missing
+		need mise
+		need trust
+		need tools
+		return
+	fi
+	if [ "$onpath" = 0 ]; then
+		row mise "$("$found" --version | awk '{ print $1 }')" any "not on PATH"
+		hint "add $mise_dir to PATH"
+		PATH=$mise_dir:$PATH
 	else
-		row make - any missing
-		need "$(base_step)"
+		row mise "$(mise --version | awk '{ print $1 }')" any OK
+	fi
+	# A config mise does not trust gives it no tools and no tasks.
+	if mise trust --show 2> /dev/null | grep -q ': trusted$'; then
+		row mise.toml trusted trusted OK
+	else
+		row mise.toml - trusted missing
+		need trust
+		need tools
 	fi
 }
 
-check_go() {
-	local go v
-	if ! where go "$local_dir/go/bin"; then
-		row go - ">= $go_want" missing
-		need go
+# check_tools: every mise tool of the profile is installed.
+check_tools() {
+	local name ver missing want short
+	if ! has mise; then
 		return
 	fi
-	go=$found
-	# Inside the repo: go.mod's toolchain line may switch the version.
-	v=$(cd "$root" && "$go" env GOVERSION 2> /dev/null | sed 's/^go//') || v=
+	while read -r name ver missing want; do
+		if [ "$profile" = translator ]; then
+			case " $translator_tools " in *" $name "*) ;; *) continue ;; esac
+		fi
+		short=${name##*/}
+		if [ "$missing" = "(missing)" ]; then
+			row "$short" - "$want" missing
+			need tools
+		else
+			row "$short" "$ver" "$want" OK
+		fi
+	done <<EOF
+$(mise ls --current 2> /dev/null | awk '{ m = ($3 == "(missing)") ? $3 : "-"; print $1, $2, m, $NF }')
+EOF
+}
+
+# Go's version must reach go.mod's go line; mise.toml pins one.
+check_go_floor() {
+	local v
+	v=$(mx go env GOVERSION 2> /dev/null | sed 's/^go//') || v=
 	if [ -z "$v" ]; then
-		row go "?" ">= $go_want" "wrong (go env fails)"
-		need go
-	elif ! ver_ge "$v" "$go_want"; then
-		row go "$v" ">= $go_want" wrong
-		need go
-	elif [ "$onpath" = 0 ]; then
-		row go "$v" ">= $go_want" "not on PATH"
-		hint "add $(dirname "$go") to PATH"
-	else
-		row go "$v" ">= $go_want" OK
-	fi
-}
-
-check_node() {
-	local node v
-	if ! where node "$local_dir/node/bin"; then
-		row node - ">= $NODE_VERSION" missing
-		need node
 		return
 	fi
-	node=$found
-	v=$("$node" --version | sed 's/^v//')
-	if ! ver_ge "$v" "$NODE_VERSION"; then
-		row node "$v" ">= $NODE_VERSION" wrong
-		need node
-	elif [ "$onpath" = 0 ]; then
-		row node "$v" ">= $NODE_VERSION" "not on PATH"
-		hint "add $(dirname "$node") to PATH"
+	if ver_ge "$v" "$go_want"; then
+		row "go (go.mod)" "$v" ">= $go_want" OK
 	else
-		row node "$v" ">= $NODE_VERSION" OK
+		row "go (go.mod)" "$v" ">= $go_want" "wrong: raise go in mise.toml"
 	fi
 }
 
 # check_npm dir step: the dir's node_modules match its lock file.
 check_npm() {
-	if ! has npm; then
+	if ! mx npm --version > /dev/null 2>&1; then
 		row "npm deps $1" - package-lock missing
 		need "$2"
 	elif [ ! -d "$root/$1/node_modules" ]; then
 		row "npm deps $1" - package-lock missing
 		need "$2"
-	elif ! (cd "$root/$1" && npm ls --depth=0 > /dev/null 2>&1); then
+	elif ! (cd "$root/$1" && mx npm ls --depth=0 > /dev/null 2>&1); then
 		row "npm deps $1" stale package-lock wrong
 		need "$2"
 	else
@@ -238,12 +246,12 @@ check_playwright() {
 # check_browser name: every download Playwright lists for it is complete.
 check_browser() {
 	local out dir missing=0 rev
-	if [ ! -f "$root/e2e/node_modules/@playwright/test/package.json" ] || ! has node; then
+	if [ ! -f "$root/e2e/node_modules/@playwright/test/package.json" ] || ! mx node --version > /dev/null 2>&1; then
 		row "$1" - "for $pw_want" missing
 		need browsers
 		return
 	fi
-	out=$(cd "$root/e2e" && npx --no-install playwright install --dry-run "$1" 2> /dev/null) || out=
+	out=$(cd "$root/e2e" && mx npx --no-install playwright install --dry-run "$1" 2> /dev/null) || out=
 	rev=$(echo "$out" | sed -n "s/.*(playwright $1 v\([0-9]*\)).*/\1/p" | head -n 1)
 	for dir in $(echo "$out" | sed -n 's/^ *Install location: *//p'); do
 		[ -f "$dir/INSTALLATION_COMPLETE" ] || missing=1
@@ -261,8 +269,8 @@ check_browser_libs() {
 	local ok=0
 	case $pm in
 	apt)
-		[ -f "$root/e2e/node_modules/@playwright/test/package.json" ] && has node &&
-			(cd "$root/e2e" && npx --no-install playwright install-deps --dry-run chromium webkit > /dev/null 2>&1) &&
+		[ -f "$root/e2e/node_modules/@playwright/test/package.json" ] &&
+			(cd "$root/e2e" && mx npx --no-install playwright install-deps --dry-run chromium webkit > /dev/null 2>&1) &&
 			ok=1
 		;;
 	dnf)
@@ -279,57 +287,18 @@ check_browser_libs() {
 	fi
 }
 
-check_wails() {
-	local wails v gobin
-	gobin=$(go env GOPATH 2> /dev/null || echo "$HOME/go")/bin
-	if ! where wails "$gobin"; then
-		row wails - "$WAILS_VERSION" missing
-		need wails
-		return
-	fi
-	wails=$found
-	v=$("$wails" version 2> /dev/null | grep -o '^v[0-9][0-9.]*' | head -n 1) || v=
-	if [ "$v" != "$WAILS_VERSION" ]; then
-		row wails "${v:-?}" "$WAILS_VERSION" wrong
-		need wails
-	elif [ "$onpath" = 0 ]; then
-		row wails "$v" "$WAILS_VERSION" "not on PATH"
-		hint "add $gobin to PATH"
-	else
-		row wails "$v" "$WAILS_VERSION" OK
-	fi
-}
-
-# golangci-lint must match the version and be built with a Go at least
-# as new as the repo's (docs/wiki/Linters.md).
-check_golangci() {
-	local out v built gov
-	if ! has "$golangci"; then
-		row golangci-lint - "$GOLANGCI_LINT_VERSION" missing
-		need golangci
-		return
-	fi
-	out=$("$golangci" version 2> /dev/null) || out=
-	v=v$(echo "$out" | sed -n 's/.*has version v\{0,1\}\([0-9][0-9.]*\).*/\1/p')
+# golangci-lint must be built with a Go at least as new as the repo's
+# (docs/wiki/Linters.md). mise builds it with its Go, but keeps that
+# build when Go is raised later.
+check_golangci_go() {
+	local out built gov
+	out=$(mx golangci-lint version 2> /dev/null) || return 0
 	built=$(echo "$out" | sed -n 's/.*built with go\([0-9][0-9.]*\).*/\1/p')
-	gov=$(cd "$root" && go env GOVERSION 2> /dev/null | sed 's/^go//') || gov=
-	if [ "$v" != "$GOLANGCI_LINT_VERSION" ]; then
-		row golangci-lint "$v" "$GOLANGCI_LINT_VERSION" wrong
-		need golangci
-	elif [ -n "$gov" ] && [ -n "$built" ] && ! ver_ge "$built" "$gov"; then
-		row golangci-lint "$v" "$GOLANGCI_LINT_VERSION" "wrong (built with go$built < go$gov)"
-		need golangci
+	gov=$(mx go env GOVERSION 2> /dev/null | sed 's/^go//') || gov=
+	if [ -n "$gov" ] && [ -n "$built" ] && ! ver_ge "$built" "$gov"; then
+		row "golangci (go)" "go$built" ">= go$gov" "wrong: mise install -f golangci-lint"
 	else
-		row golangci-lint "$v" "$GOLANGCI_LINT_VERSION" OK
-	fi
-}
-
-check_shellcheck() {
-	if has shellcheck; then
-		row shellcheck "$(shellcheck --version | awk '/^version:/ { print $2 }')" any OK optional
-	else
-		row shellcheck - any "missing (optional: make lint skips scripts)" optional
-		if [ "$os" = Darwin ]; then need shellcheck; else need packages; fi
+		row "golangci (go)" "go$built" ">= go$gov" OK
 	fi
 }
 
@@ -377,9 +346,9 @@ check_all() {
 	echo "Profile: $profile; $distro ($machine), package manager: ${pm:-none}"
 	printf '  %-18s %-14s %-14s %s\n' Tool Found Wanted Status
 	check_git
-	check_make
-	check_go
-	check_node
+	check_mise
+	check_tools
+	check_go_floor
 	check_npm frontend frontend-deps
 	check_npm e2e e2e-deps
 	check_playwright
@@ -395,12 +364,10 @@ check_all() {
 	fi
 	if [ "$profile" = developer ]; then
 		check_cbuild
-		check_wails
-		check_golangci
-		check_shellcheck
+		check_golangci_go
 	fi
 	if [ "$os" = Linux ] && [ "$profile" = developer ]; then
-		hint "Linux: make build, vet, test, lint and internal need TAGS=webkit2_41"
+		hint "Linux: the build, vet, test, lint and internal tasks need TAGS=webkit2_41"
 	fi
 	if [ -n "$hints" ]; then
 		echo "Notes:$hints"
@@ -429,16 +396,16 @@ as_root() {
 sudo_word() { [ "$(id -u)" = 0 ] || echo "sudo "; }
 
 apt_pkgs() {
-	echo "git make curl ca-certificates tar gzip"
+	echo "git curl ca-certificates tar gzip"
 	if [ "$profile" = developer ]; then
-		echo "gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev shellcheck"
+		echo "gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev"
 	fi
 }
 
 dnf_pkgs() {
-	echo "git make curl ca-certificates tar gzip"
+	echo "git curl ca-certificates tar gzip"
 	if [ "$profile" = developer ]; then
-		echo "gcc pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel ShellCheck"
+		echo "gcc pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel"
 	fi
 }
 
@@ -447,10 +414,6 @@ dnf_browser_pkgs() {
 	echo "nss nspr atk at-spi2-atk at-spi2-core cups-libs libdrm libxkbcommon"
 	echo "libXcomposite libXdamage libXfixes libXrandr libxshmfence mesa-libgbm"
 	echo "pango cairo alsa-lib dbus-libs expat"
-}
-
-sha256() {
-	if has sha256sum; then sha256sum "$1" | awk '{ print $1 }'; else shasum -a 256 "$1" | awk '{ print $1 }'; fi
 }
 
 # brew_get formula: install it, or upgrade the one brew already has.
@@ -465,37 +428,18 @@ brew_get() {
 # fetch url file: download, failing on HTTP errors.
 fetch() { run curl -fsSL --retry 3 -o "$2" "$1"; }
 
-install_go_archive() {
-	local file=go$go_want.linux-$go_arch.tar.gz tmp want
+# install_mise: the official installer, into ~/.local/bin.
+install_mise() {
+	local tmp
 	tmp=$(mktemp -d)
-	fetch "https://dl.google.com/go/$file" "$tmp/$file"
-	want=$(curl -fsSL "https://dl.google.com/go/$file.sha256")
-	if [ "$(sha256 "$tmp/$file")" != "$want" ]; then
-		echo "checksum mismatch for $file" >&2
-		exit 1
-	fi
-	run rm -rf "$local_dir/go"
-	run mkdir -p "$local_dir"
-	run tar -C "$local_dir" -xzf "$tmp/$file"
+	fetch https://mise.run "$tmp/install.sh"
+	run sh "$tmp/install.sh"
 	rm -rf "$tmp"
+	PATH=$mise_dir:$PATH
 }
 
-install_node_archive() {
-	local base=https://nodejs.org/dist/latest-v$NODE_VERSION.x tmp file sum
-	tmp=$(mktemp -d)
-	fetch "$base/SHASUMS256.txt" "$tmp/SHASUMS256.txt"
-	file=$(awk -v s="-linux-$node_arch.tar.gz" 'index($2, s) && $2 ~ /^node-v/ { print $2; exit }' "$tmp/SHASUMS256.txt")
-	sum=$(awk -v f="$file" '$2 == f { print $1 }' "$tmp/SHASUMS256.txt")
-	fetch "$base/$file" "$tmp/$file"
-	if [ -z "$file" ] || [ "$(sha256 "$tmp/$file")" != "$sum" ]; then
-		echo "checksum mismatch for Node.js $file" >&2
-		exit 1
-	fi
-	run rm -rf "$local_dir/node"
-	run mkdir -p "$local_dir/node"
-	run tar -C "$local_dir/node" --strip-components 1 -xzf "$tmp/$file"
-	rm -rf "$tmp"
-}
+# The tools of the profile, for mise install; empty: every tool.
+profile_tools() { if [ "$profile" = translator ]; then echo "$translator_tools"; fi; }
 
 # describe step: one line of the plan.
 describe() {
@@ -507,19 +451,14 @@ describe() {
 		dnf) echo "$(sudo_word)dnf install -y $(dnf_pkgs | tr '\n' ' ')" ;;
 		esac
 		;;
-	go)
+	mise)
 		case $pm in
-		brew) echo "brew install go, or brew upgrade go (go.mod's toolchain line picks go$go_want)" ;;
-		*) echo "Go $go_want from go.dev into $local_dir/go" ;;
+		brew) echo "brew install mise" ;;
+		*) echo "mise from its installer (https://mise.run) into $mise_dir" ;;
 		esac
 		;;
-	node)
-		case $pm in
-		brew) echo "brew install node, or brew upgrade node" ;;
-		*) echo "Node.js $NODE_VERSION (latest) from nodejs.org into $local_dir/node" ;;
-		esac
-		;;
-	shellcheck) echo "brew install shellcheck" ;;
+	trust) echo "mise trust mise.toml: let mise read this repo's tools and tasks" ;;
+	tools) echo "mise install $(profile_tools): the tools of mise.toml, into mise's own folder" ;;
 	frontend-deps) echo "npm ci in frontend/" ;;
 	e2e-deps) echo "npm ci in e2e/" ;;
 	browsers)
@@ -534,13 +473,10 @@ describe() {
 		dnf) echo "Chromium's libraries: $(sudo_word)dnf install -y $(dnf_browser_pkgs | tr '\n' ' ')" ;;
 		esac
 		;;
-	wails) echo "go install github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION" ;;
-	golangci) echo "go install golangci-lint@$GOLANGCI_LINT_VERSION into .cache/bin" ;;
 	esac
 }
 
 install_step() {
-	local gopath
 	case $1 in
 	xcode)
 		echo "Install the Xcode Command Line Tools: xcode-select --install" >&2
@@ -559,25 +495,23 @@ install_step() {
 			;;
 		esac
 		;;
-	shellcheck) brew_get shellcheck ;;
-	go)
+	mise)
 		case $pm in
-		brew) brew_get go ;;
-		*) install_go_archive ;;
+		brew) brew_get mise ;;
+		*) install_mise ;;
 		esac
 		;;
-	node)
-		case $pm in
-		brew) brew_get node ;;
-		*) install_node_archive ;;
-		esac
+	trust) run mise trust "$root/mise.toml" ;;
+	tools)
+		# shellcheck disable=SC2046
+		(cd "$root" && run mise install $(profile_tools))
 		;;
-	frontend-deps) (cd "$root/frontend" && run npm ci --no-audit --no-fund) ;;
-	e2e-deps) (cd "$root/e2e" && run npm ci --no-audit --no-fund) ;;
+	frontend-deps) (cd "$root/frontend" && run mx npm ci --no-audit --no-fund) ;;
+	e2e-deps) (cd "$root/e2e" && run mx npm ci --no-audit --no-fund) ;;
 	browsers)
 		case $pm in
-		dnf) (cd "$root/e2e" && run npx --no-install playwright install chromium) ;;
-		*) (cd "$root/e2e" && run npx --no-install playwright install chromium webkit) ;;
+		dnf) (cd "$root/e2e" && run mx npx --no-install playwright install chromium) ;;
+		*) (cd "$root/e2e" && run mx npx --no-install playwright install chromium webkit) ;;
 		esac
 		;;
 	browser-libs)
@@ -586,9 +520,9 @@ install_step() {
 			if [ "$(id -u)" != 0 ]; then
 				# It fails while anything is missing, after the list.
 				echo "Playwright runs this with sudo:"
-				(cd "$root/e2e" && npx --no-install playwright install-deps --dry-run chromium webkit) || true
+				(cd "$root/e2e" && mx npx --no-install playwright install-deps --dry-run chromium webkit) || true
 			fi
-			(cd "$root/e2e" && run npx --no-install playwright install-deps chromium webkit)
+			(cd "$root/e2e" && run mx npx --no-install playwright install-deps chromium webkit)
 			;;
 		dnf)
 			# shellcheck disable=SC2046
@@ -596,25 +530,14 @@ install_step() {
 			;;
 		esac
 		;;
-	wails) (cd "$root" && run go install "github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION") ;;
-	golangci)
-		(cd "$root" && GOBIN=$root/.cache/bin GOWORK=off run go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT_VERSION")
-		golangci=$root/.cache/bin/golangci-lint
-		;;
 	esac
-	# Later steps use what this one installed.
-	gopath=$(go env GOPATH 2> /dev/null || echo "$HOME/go")
-	PATH=$local_dir/go/bin:$local_dir/node/bin:$gopath/bin:$PATH
 }
 
 # --- Main ------------------------------------------------------------
 
 old_path=$PATH
-# Installs find what an earlier run put into ~/.local and GOPATH, even
-# before the shell profile has it; --check reports it as not on PATH.
-if [ "$check" = 0 ]; then
-	PATH=$local_dir/go/bin:$local_dir/node/bin:$(go env GOPATH 2> /dev/null || echo "$HOME/go")/bin:$PATH
-fi
+# mise reads mise.toml from here; the checks run its tools.
+cd "$root"
 if check_all; then :; fi
 if [ "$check" = 1 ]; then
 	if [ "$failed" = 1 ]; then
@@ -625,12 +548,12 @@ if [ "$check" = 1 ]; then
 	exit 0
 fi
 
-# The order matters: Node before npm, Go before go install.
+# The order matters: mise before its tools, Node before npm.
 plan=
-for step in xcode packages shellcheck go node frontend-deps e2e-deps browsers browser-libs wails golangci; do
+for step in xcode packages mise trust tools frontend-deps e2e-deps browsers browser-libs; do
 	case " $todo " in *" $step "*) plan="$plan $step" ;; esac
 done
-# Linux: curl and tar fetch Go and Node.
+# Linux: curl fetches the mise installer.
 if [ "$os" = Linux ] && ! has curl; then
 	case " $plan " in *" packages "*) ;; *) plan=" packages$plan" ;; esac
 fi
@@ -638,7 +561,7 @@ if [ -z "$plan" ]; then
 	echo "Nothing to install."
 	exit "$failed"
 fi
-if [ -z "$pm" ] || [ -z "$go_arch" ]; then
+if [ -z "$pm" ] || [ "$arch_ok" = 0 ]; then
 	echo "Unsupported system: $distro ($machine)." >&2
 	echo "This script knows macOS (Homebrew) and Linux with apt or dnf, on x86_64 or arm64." >&2
 	echo "Install the tools above by hand: docs/wiki/Developer-setup.md." >&2
@@ -675,10 +598,9 @@ done
 
 echo
 check_all
-for dir in "$local_dir/go/bin" "$local_dir/node/bin" "$(go env GOPATH 2> /dev/null || echo "$HOME/go")/bin"; do
-	case ":$old_path:" in
-	*":$dir:"*) ;;
-	*) [ -d "$dir" ] && echo "Add to your shell profile: export PATH=\"$dir:\$PATH\"" ;;
-	esac
-done
+case ":$old_path:" in
+*":$mise_dir:"*) ;;
+*) [ -x "$mise_dir/mise" ] && echo "Add to your shell profile: export PATH=\"$mise_dir:\$PATH\"" ;;
+esac
+echo "Run tasks with mise run <task>; mise tasks lists them."
 exit "$failed"

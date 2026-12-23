@@ -135,6 +135,9 @@ export interface Options {
   // seed fixes the deal; only a test server takes it (ADR 032). The
   // app never sends it; e2e tests do.
   seed?: number;
+  // tutorial starts that tutorial game at once, e.g. 'controls'; only
+  // the app's tutorial server takes it (ADR 043, Decision 1).
+  tutorial?: string;
 }
 
 // Difficulty is a challenge's difficulty (ADR 028, Decision 4.2).
@@ -461,8 +464,13 @@ export interface Turn {
   bonus_attacks_used?: number;
   bonus_purchases_used?: number;
   must_attack?: number;
+  // must_attack_more: more monsters owed an attack as must_attack is
+  // (Krampus and The Harbingers); each stays owed (Q-82, 19.298).
+  must_attack_more?: number[];
   // manual_attack: Monster Manual's monster, owed before any other (Q-76).
   manual_attack?: number;
+  // manual_more: the monsters of later Monster Manual uses (19.298).
+  manual_more?: number[];
   must_attacks?: number;
   must_attack_deck?: number;
   // must_attack_one_of: the cards the active player owes an extra
@@ -472,6 +480,9 @@ export interface Turn {
   // must_attack_one_of_cards: the same duty by card ref, so a boss that
   // comes up from under a dead one still counts (19.241, owner 2026-11-24).
   must_attack_one_of_cards?: string[];
+  // must_attack_more_of: later duties of that kind, each its own list
+  // of cards; each stays owed, the attacker picks the order (Q-82, 19.298).
+  must_attack_more_of?: string[][];
   deck_attacks?: number;
   // attack_now: an owed additional attack comes before any purchase (Q-62).
   attack_now?: boolean;
@@ -714,6 +725,8 @@ export interface OutcomeView {
   actions?: { kind: number; player: number; amount: number; card?: string }[];
   unused?: string[];
   again?: boolean;
+  // damage is the damage then taken, in a damage order (19.286).
+  damage?: number;
 }
 
 // Aim is what the allowed intent at index intent asks to target first.

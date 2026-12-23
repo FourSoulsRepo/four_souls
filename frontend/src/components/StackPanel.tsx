@@ -1,7 +1,7 @@
 import { useIsPresent } from 'motion/react';
 import { useState, type PointerEvent } from 'react';
 import { diceImage, firstRollRows, lastRollText } from '../dice';
-import { t } from '../i18n';
+import { abilityWords, t } from '../i18n';
 import { useKey } from '../keys';
 import type { FirstRoll, GameView, Intent, StackItem } from '../protocol';
 import { partsOf, playedCard, stackCard, stackIcon, stackParts, stackRows, stackWait, type LinePart, type Names } from '../stack';
@@ -50,7 +50,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
   };
   useKey(' ', press);
   return (
-    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack">
+    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack" data-tour="stack">
       <header>
         <h2>{t('stack.title')}</h2>
         <LastRollDie names={names} />
@@ -58,6 +58,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
           <button
             type="button"
             className={`stack-pass${lit && answer ? ' answer' : ''}`}
+            data-tour="pass"
             title={t('stack.pass_tip')}
             disabled={!lit}
             onClick={press}
@@ -145,6 +146,7 @@ export function PlayedCard({ view, you, names }: { view: GameView; you: number; 
       className="played"
       aria-label={t('stack.played_label', { player: who, card: names.card(it.card) })}
       data-zone={`played-${String(it.source)}`}
+      data-tour="played"
       style={leaving ? { visibility: 'hidden' } : undefined}
     >
       <Card cardRef={it.card} size="hand" />
@@ -257,7 +259,8 @@ export function itemZoom(it: StackItem, card: string, view: GameView, names: Nam
     caption: {
       owner,
       color: playerColor(it.controller),
-      ...(it.text ? { ability: it.text } : { line: stackParts(it, view, names) }),
+      // The words in the chosen language, from the card's text (29.11).
+      ...(it.text ? { ability: abilityWords(it.text, it.ability.card || card) } : { line: stackParts(it, view, names) }),
     },
   };
 }

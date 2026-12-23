@@ -50,7 +50,7 @@ On macOS start another copy with `open -n FourSouls.app`.
 ## Run in dev mode
 
 ```sh
-wails dev -m
+mise run dev
 ```
 
 ## Build
@@ -67,12 +67,13 @@ The binary lands in `build/bin/`.
 
 ## Develop
 
-Tools: `scripts/setup.sh` (macOS, Linux), then `make doctor`;
+Tools: `scripts/setup.sh` (macOS, Linux), then `mise run doctor`;
 see [Developer setup](docs/wiki/Developer-setup.md).
 
 ```sh
-make build vet test lint wasm
-cd frontend && npm run typecheck && npm run lint
+mise tasks          # every task
+mise run test       # Go tests, all modules; also build, vet, lint, wasm
+mise run frontend   # typecheck, lint, Vitest
 ```
 
 Wiki for players, server admins, translators and developers: [docs/wiki/Home.md](docs/wiki/Home.md).

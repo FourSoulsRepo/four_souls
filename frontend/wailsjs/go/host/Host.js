@@ -10,6 +10,14 @@ export function Start() {
   return window['go']['host']['Host']['Start']();
 }
 
+export function StartTutorial() {
+  return window['go']['host']['Host']['StartTutorial']();
+}
+
 export function Stop() {
   return window['go']['host']['Host']['Stop']();
+}
+
+export function StopTutorial() {
+  return window['go']['host']['Host']['StopTutorial']();
 }

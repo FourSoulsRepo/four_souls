@@ -70,6 +70,11 @@ type Config struct {
 	// WebPort also serves the help page, and nothing else, over plain
 	// HTTP on this port, e.g. 80 (N-24). 0: off. Only with HelpPage.
 	WebPort int `json:"web_port"`
+	// Tutorials lets a create ask for a tutorial game (options.tutorial,
+	// ADR 043, Decision 1). Only the app's tutorial server sets it; a
+	// dedicated server never does, but for the e2e tests'
+	// -test_tutorials flag (30.4).
+	Tutorials bool `json:"-"`
 }
 
 // The bounds of Config.BotThink: below a tenth of a second hard is
@@ -127,9 +132,11 @@ func LoadConfig(path string) (Config, error) {
 
 // Check reports settings that cannot work.
 func (c Config) Check() error {
-	switch {
-	case c.Port < 1 || c.Port > 65535:
+	// The app's tutorial server takes a free port, 0 (ADR 043, Decision 1.2).
+	if (c.Port < 1 && (c.Port != 0 || !c.Tutorials)) || c.Port > 65535 {
 		return fmt.Errorf("server: port %d is not 1 to 65535", c.Port)
+	}
+	switch {
 	case c.WebPort < 0 || c.WebPort > 65535:
 		return fmt.Errorf("server: web_port %d is not 0 to 65535", c.WebPort)
 	case c.WebPort != 0 && c.WebPort == c.Port:
@@ -190,7 +197,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel}
 	hub := NewHub()
 	hub.records, hub.cards, hub.seed, hub.saves = cfg.Records, cardTexts(), cfg.Seed, cfg.Saves
-	hub.hostOnly, hub.presence, hub.testSeeds = cfg.HostOnly, cfg.Presence, cfg.TestSeeds
+	hub.hostOnly, hub.presence, hub.testSeeds, hub.tutorials = cfg.HostOnly, cfg.Presence, cfg.TestSeeds, cfg.Tutorials
 	hub.bots, _ = botLevels(cfg.Bots)
 	hub.botThink, _ = botThink(cfg.BotThink)
 	hub.name, _ = protocol.CleanServerName(cfg.Name)

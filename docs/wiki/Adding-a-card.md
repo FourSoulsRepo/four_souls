@@ -285,8 +285,8 @@ go test -run '^$' -fuzz=FuzzSets -fuzztime=2m -fuzzminimizetime=5s ./cards/
 Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
 
 ```sh
-make bot-values BOT_VALUES=-missing   # or make bot-values for every card
-make bots
+BOT_VALUES=-missing mise run bot-values   # or mise run bot-values for every card
+mise run bots
 ```
 
 Commit `internal/bot/values.json` with the card. Bot code never names a card: a card the bots play badly is fixed in their score or policy, for every such card.
@@ -316,7 +316,7 @@ A fan set is played together with the Base Game, so it may be small: one card is
 
 If the set also has display data (names, text, images), add `pkg/card_db/data/myset.json` in the card data format (ADR 004); then `go run ./cmd/cardgen -set myset` writes the stubs for you and the status report counts the set. Without card data the set plays, but the client shows its cards as their IDs.
 
-After the set's cards are in: `make bot-values`, then `make bots`, as for one card.
+After the set's cards are in: `mise run bot-values`, then `mise run bots`, as for one card.
 
 ## Checklist
 
@@ -324,8 +324,8 @@ After the set's cards are in: `make bot-values`, then `make bots`, as for one ca
 * Its situation files pass; a complicated test is in `<card>_test.go` and passes.
 * Each file names its `source` and fails with one expected value changed.
 * The status report is regenerated.
-* A loot card or item has its bot value: `make bot-values`, then `make bots`; `values.json` is committed with it.
-* `make lint` passes (see [Linters](Linters)).
+* A loot card or item has its bot value: `mise run bot-values`, then `mise run bots`; `values.json` is committed with it.
+* `mise run lint` passes (see [Linters](Linters)).
 * A card that takes from a player no target names sets `Takes`.
 * A card that cancels an attack sets `Attack`.
 * A card's own condition is in `Needs`, never in `Costs`.

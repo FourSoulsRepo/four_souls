@@ -192,7 +192,7 @@ test('a dead saved seat shows no Rejoin and is forgotten (15.99)', async ({ page
     const key = 'fake-settings';
     if (!localStorage.getItem(key)) {
       const rejoin = { address: `127.0.0.1:${String(port)}`, token: 'ab'.repeat(16), game: 'gone', via: 'online' };
-      localStorage.setItem(key, JSON.stringify({ nickname: 'Pam', recent: [], animation: 'off', fullscreen: false, mat: '', dice: 'tear', rejoin, language }));
+      localStorage.setItem(key, JSON.stringify({ nickname: 'Pam', recent: [], animation: 'off', fullscreen: false, mat: '', dice: 'tear', rejoin, language, tutorial_offered: true }));
     }
   }, [serverPort(), locale] as const);
   await page.goto(fast());

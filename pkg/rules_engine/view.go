@@ -288,6 +288,8 @@ type OutcomeView struct {
 	Actions []OutcomeAction `json:"actions,omitempty"`
 	Unused  []CardRef       `json:"unused,omitempty"`
 	Again   bool            `json:"again,omitempty"`
+	// Damage is the damage then taken (19.286).
+	Damage *int `json:"damage,omitempty"`
 }
 
 // OutcomeAction is one action of an outcome: its kind, player, amount,
@@ -574,6 +576,10 @@ func (g *Game) optionViewsOf(c *Choice, n int) []OptionView {
 		for i, r := range c.Replacements {
 			set(i, func(o *OptionView) { o.Object, o.Outcome = r.Object, g.outcomeView(c, i) })
 		}
+	case ChooseDamageOrder:
+		for i, s := range c.Steps {
+			set(i, func(o *OptionView) { o.Object, o.Outcome = s.Object, g.outcomeView(c, i) })
+		}
 	case ChooseTriggerOrder, ChooseMode, ChooseAnswer, ChooseCopyAbility, ChooseDie, ChooseOrder, ChooseMayReplace, ChooseGift, ChooseCounters:
 		// Text options.
 	}
@@ -586,7 +592,7 @@ func (g *Game) outcomeView(c *Choice, i int) *OutcomeView {
 		return nil
 	}
 	p := c.Previews[i]
-	out := &OutcomeView{Again: p.Again}
+	out := &OutcomeView{Again: p.Again, Damage: p.Damage}
 	for _, a := range p.Actions {
 		oa := OutcomeAction{Kind: a.Kind, Player: a.Player, Amount: a.Amount}
 		if a.Object != 0 {
@@ -818,7 +824,9 @@ func rollStartText(text string) string {
 
 // rollResultText is the line of an ability's words for one roll result:
 // "1: Each player gains 1¢." A roll without a table keeps the words
-// after the roll; a result with no line says it did nothing.
+// after the roll; a result with no line says it did nothing. The client
+// finds these lines in the card's text in its language, and knows the
+// "Nothing happens." words by heart (frontend/src/words.ts, 29.11).
 func rollResultText(text string, result int) string {
 	m := rollWord.FindStringIndex(text)
 	if m == nil {

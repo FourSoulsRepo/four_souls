@@ -68,5 +68,29 @@
     "rewards": [
       {"count": "4x", "kind": "Coin"}
     ]
+  },
+  "book_of_belial": {
+    "text": {
+      "en": {
+        "name": "Book Of Belial",
+        "effects": [
+          "{Tap Effect}Add or subtract 1 from a roll.",
+          "At the end of your turn, recharge this."
+        ],
+        "footnotes": [
+          {"title": "-Eternal-", "text": "This can't be destroyed or put into discard."}
+        ]
+      }
+    }
+  },
+  "x_wheel_of_fortune": {
+    "text": {
+      "en": {
+        "name": "X. Wheel Of Fortune",
+        "effects": [
+          "Roll-\n1: Gain 1¢.\n2: Take 2 damage.\n3: Loot 3.\n4: Lose 4¢.\n5: Gain 5¢.\n6: Gain +1 treasure."
+        ]
+      }
+    }
   }
 }

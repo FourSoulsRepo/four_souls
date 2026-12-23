@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { locale, trIn } from './locale';
+import { abilityWordsOf, locale, trIn } from './locale';
 import { appURL } from './server';
 import { shot } from './shot';
 import { enabled } from './turn';
@@ -200,7 +200,51 @@ test('two players see the server in their own languages (16.4)', async ({ browse
     const lang = langOf(page);
     await page.getByRole('button', { name: trIn(lang, 'history.title'), exact: true }).click();
     const history = page.getByRole('complementary', { name: trIn(lang, 'history.title'), exact: true });
-    await expect(history.locator('li').last()).toContainText(trIn(lang, 'event.words', { text: words }));
+    // Every character prints these words alike (b2.json): the client finds
+    // them without the card, in the page's language (29.11).
+    await expect(history.locator('li').last()).toContainText(trIn(lang, 'event.words', { text: abilityWordsOf(lang, words) }));
     await shot(page, `languages-${lang}-history`);
+  }
+});
+
+// An ability's words show as its card's line in the page's language
+// (29.11): one page in Russian, one in the tests' language.
+test("each player sees an ability's words in their card language (29.11)", async ({ browser }) => {
+  const pages = await startGame(browser, ['Lena', 'Mito'], { url: fast() });
+  const [first, second] = pages;
+  if (!first || !second) {
+    throw new Error('no pages');
+  }
+  await second.evaluate(async () => {
+    interface S {
+      settings: object;
+      saveSettings: (s: object) => Promise<boolean>;
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    await s.saveSettings({ ...s.settings, language: 'ru' });
+  });
+  const langOf = (page: Page) => (page === second ? 'ru' : locale);
+  const free = (s: Seen) => s.idle && s.turn >= 1 && s.stack === 0 && s.waiting.kind === 1 && s.waiting.player === s.active;
+  await answerUntil(pages, (seen) => seen.every(free));
+  const seen = await Promise.all(pages.map(look));
+  const activeAt = seen.findIndex((s) => s.active === s.you);
+  const active = pages[activeAt];
+  const a = seen[activeAt];
+  if (!active || !a) {
+    throw new Error('no active page');
+  }
+  // The active player uses their character's ↷; once it resolves, each
+  // History names its words.
+  await act(active, { kind: 7, objects: [a.character], choice: 0 });
+  await answerUntil(pages, (now) => now.every((s) => free(s) && s.step > a.step));
+  // Every b2 character's first line in b2.json: text.en as the engine
+  // writes it; text.ru.effects[0] with ↷ as the engine writes it.
+  const words = (lang: string) => (lang === 'ru' ? '↷: Разыграй дополнительную карту добычи в этом ходу.' : '↷: Play an additional loot card this turn.');
+  for (const page of pages) {
+    const lang = langOf(page);
+    await page.getByRole('button', { name: trIn(lang, 'history.title'), exact: true }).click();
+    const history = page.getByRole('complementary', { name: trIn(lang, 'history.title'), exact: true });
+    await expect(history.locator('li').last()).toContainText(trIn(lang, 'event.words', { text: words(lang) }));
+    await shot(page, `languages-words-${lang}-history`);
   }
 });

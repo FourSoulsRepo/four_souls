@@ -93,7 +93,7 @@
   },
   "ask.ability": {
     "text": "{card}: {text}",
-    "note": "An option that is an ability. card: its card; text: its words from the card (not translated yet)."
+    "note": "An option that is an ability. card: its card; text: its words from the card, in the card's text of this language when the card has one (else English)."
   },
   "ask.accept": {
     "text": "accept",
@@ -461,7 +461,7 @@
   },
   "ask.words": {
     "text": "{text}",
-    "note": "An option that is words printed on a card, e.g. a \"choose one\" line. text: the words (not translated yet)."
+    "note": "An option that is words printed on a card, e.g. a \"choose one\" line. text: the words, in the card's text of this language when the card has one (else English)."
   },
   "ask.yes": {
     "text": "yes",
@@ -728,6 +728,10 @@
     "text": "Hard",
     "note": "A bot's level, on the table screen and after a bot's name (ADR 033): the stronger bot, which thinks ahead."
   },
+  "bot.level.script": {
+    "text": "Tutorial",
+    "note": "A bot's level, after a bot's name (ADR 033, ADR 043): the opponent of a tutorial game, which only makes the tutorial's moves. The seat shows as \"Bot 1 (Tutorial)\"."
+  },
   "bot.level.standard": {
     "text": "Standard",
     "note": "A bot's level, on the table screen and after a bot's name (ADR 033): the plain bot."
@@ -739,6 +743,10 @@
   "bot.number": {
     "text": "Bot {n}",
     "note": "Table screen, for the host: a bot's name before its level menu (ADR 033). n: the bot's number at this table, from 1."
+  },
+  "bot.script_name": {
+    "text": "Judas",
+    "note": "The seat name of a tutorial's bot, after a robot icon (ADR 043): the controls tutorial's opponent is the character Judas, as its step texts call him."
   },
   "card.angelic_intervention.cancel_the_attack": {
     "text": "Cancel the attack?",
@@ -1302,6 +1310,10 @@
     "text": "You gain {n}¢",
     "note": "Choice dialog, under an option: what picking it gives. n: cents."
   },
+  "choice.outcome.damage": {
+    "text": "You take {n} damage",
+    "note": "Choice dialog, under an option (which card changes damage first): the damage then taken. n: the damage, 0 or more."
+  },
   "choice.outcome.level_up": {
     "text": "{card} levels up by {n}",
     "note": "Choice dialog, under an option: the card (e.g. Bum-Bo!) gets n counters."
@@ -1732,6 +1744,10 @@
     "text": "This server has no card set {set}.",
     "note": "Error from the server, shown in the lobby or on the table. A new game asked for a set the server lacks. set: its code, e.g. g2."
   },
+  "error.no_tutorial": {
+    "text": "This app has no tutorial {tutorial}.",
+    "note": "Error from the app's tutorial server. A tutorial was asked for that the app does not know (a bug). tutorial: its ID, e.g. controls."
+  },
   "error.no_vote": {
     "text": "There is nothing to vote on.",
     "note": "Error from the server, shown in the lobby or on the table. A vote came while no vote is open."
@@ -1924,6 +1940,10 @@
     "text": "This server does not let a game choose its own deal.",
     "note": "Error from the server, shown in the lobby. A new game asked for a fixed seed (its deal), which only a test server allows."
   },
+  "error.tutorials_off": {
+    "text": "This server does not run tutorials.",
+    "note": "Error from the server. A tutorial game was asked of a server that is not the app's own tutorial server, e.g. a dedicated server."
+  },
   "error.unknown": {
     "text": "something went wrong",
     "note": "Status line for a failure that came with no message."
@@ -2004,6 +2024,10 @@
     "text": "first player roll",
     "note": "What a stack item is: on the stack, in the history and on the throw banner. The roll before turn 1 for who goes first."
   },
+  "event.nothing_happens": {
+    "text": "{n}: Nothing happens.",
+    "note": "An ability's words for a roll result its card prints no line for: on the stack and in the history. n: the result, 1 to 6."
+  },
   "event.reward_roll": {
     "text": "reward roll",
     "note": "What a stack item is: on the stack, in the history and on the throw banner. A roll that gives a monster's reward."
@@ -2026,7 +2050,7 @@
   },
   "event.words": {
     "text": "{text}",
-    "note": "What a stack item is: on the stack, in the history and on the throw banner. text: an ability's words from the card (not translated yet)."
+    "note": "What a stack item is: on the stack, in the history and on the throw banner. text: an ability's words from the card, in the card's text of this language when the card has one (else English)."
   },
   "first_roll.again": {
     "text": "Tie: roll again, lowest goes first",
@@ -3122,6 +3146,30 @@
     "text": "Host a game",
     "note": "Host screen title when this app hosts; also the button on the LAN screen that opens it."
   },
+  "learn.back": {
+    "text": "Back",
+    "note": "Learn to play screen: button back to the main menu."
+  },
+  "learn.controls": {
+    "text": "Controls",
+    "note": "Learn to play screen: name of the first tutorial, which teaches the app's controls to players who know the table game."
+  },
+  "learn.controls_about": {
+    "text": "For players who know the rules: where the app does what you do by hand at the table.",
+    "note": "Learn to play screen: one line under the Controls tutorial's name, saying who it is for and what it teaches."
+  },
+  "learn.heading": {
+    "text": "Learn to play",
+    "note": "Learn to play screen: its title, over the list of tutorials (ADR 043)."
+  },
+  "learn.start": {
+    "text": "Start",
+    "note": "Learn to play screen: button beside a tutorial that starts its guided game."
+  },
+  "learn.start_label": {
+    "text": "Start {name}",
+    "note": "Learn to play screen: screen-reader name of a tutorial's Start button. name: the tutorial's name, e.g. Controls."
+  },
   "lobby.back": {
     "text": "Back",
     "note": "Button at the bottom of the Host, LAN, Online and game list screens: one screen back."
@@ -3485,7 +3533,7 @@
   },
   "menu.learn": {
     "text": "Learn to play",
-    "note": "Main menu: a greyed button for the tutorial, still to come."
+    "note": "Main menu, in the Play group: button that opens the Learn to play screen, the list of tutorials."
   },
   "menu.online": {
     "text": "Online",
@@ -3514,14 +3562,6 @@
   "menu.settings": {
     "text": "Settings",
     "note": "Main menu: button that opens the settings screen."
-  },
-  "menu.soon": {
-    "text": "Soon",
-    "note": "Main menu: small tag on a greyed button for a feature still to come."
-  },
-  "menu.soon_label": {
-    "text": "{name} (soon)",
-    "note": "Main menu: screen-reader name of a greyed button. name: the button's text, e.g. Records."
   },
   "menu.update": {
     "text": "Update",
@@ -3742,6 +3782,10 @@
   "prompt.replacement_cents": {
     "text": "Gaining {n}¢: which card applies first?",
     "note": "Question when several cards change a gain of cents. n: the cents gained."
+  },
+  "prompt.replacement_damage": {
+    "text": "Taking {n} damage: which card applies first?",
+    "note": "Question when several cards change damage the player would take. n: the damage."
   },
   "prompt.which_die": {
     "text": "Which dice is the result?",
@@ -6638,6 +6682,206 @@
     "text": "Turn {n} · {player} · {step}",
     "note": "Game table: the turn badge on the board. n: the turn number; player: whose turn; step: the step, e.g. Action."
   },
+  "tutorial.bar": {
+    "text": "Leave the tutorial",
+    "note": "Tutorial, the small bar in the top-left corner of the table (30.9): screen-reader name of the bar with Skip tutorial and Exit."
+  },
+  "tutorial.controls.aim": {
+    "text": "The monsters you can attack glow. Click Little Horn: that is your pointing.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 19, an action: the player picks the monster Little Horn (a card name) to attack."
+  },
+  "tutorial.controls.attack": {
+    "text": "At the table you say “I attack”. Here click {attack} (A), then press {pass} (Space) while Judas may answer.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 19, an action: the player declares an attack and passes. attack: the Attack icon's name, as turn.attack; pass: as stack.pass."
+  },
+  "tutorial.controls.bean": {
+    "text": "Now play Butter Bean!: click it. What it can target glows; click Bomb! on the stack. That is your pointing.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 29, an action: the player plays the loot card Butter Bean! and aims it at Bomb! on the stack (card names)."
+  },
+  "tutorial.controls.bomb": {
+    "text": "Judas played Bomb! on you. It shows large and waits on the stack; “{waiting}” names you: the game waits for your answer.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 26: points at the stack panel and the large played card. waiting: the stack panel's label, as stack.waiting_label. Bomb! and Judas are card names."
+  },
+  "tutorial.controls.bought": {
+    "text": "Breakfast is in your items row, and its 10¢ left your ¢. Its +1 HP is already on Isaac's card: HP 3.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 18: points at the items row, the coins and the character. Breakfast and Isaac are card names."
+  },
+  "tutorial.controls.buy": {
+    "text": "At the table you say “I buy”. Here click {buy} (B), then press {pass} (Space) while Judas may answer.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 18, an action: the player declares a purchase and passes. buy: the Buy icon's name, as turn.buy; pass: as stack.pass."
+  },
+  "tutorial.controls.cancel": {
+    "text": "Butter Bean! waits above Bomb! on the stack. Again you have nothing else to play, so the app presses {pass} for you; Judas passes too, and Butter Bean! resolves. Press {next} once it has.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30: the app passes for the player until Butter Bean! resolves and cancels Bomb! (card names); the bubble's Next works once it has. pass: as stack.pass; next: as tutorial.next."
+  },
+  "tutorial.controls.cancelled": {
+    "text": "Butter Bean! cancelled Bomb!, so Bomb! did nothing: your HP is still 3. The history strip shows what resolved.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 30: points at the character card and the history strip. Butter Bean! and Bomb! are card names."
+  },
+  "tutorial.controls.coins": {
+    "text": "Your ¢. The app adds and pays them for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 7: points at the player's coins."
+  },
+  "tutorial.controls.deal": {
+    "text": "At the table you shuffle and deal by hand. Here the app did it: your character Isaac, his starting item The D6, your loot cards and your ¢. Judas got his too.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 3: points at the player's character and items. Isaac, The D6 and Judas are card names."
+  },
+  "tutorial.controls.decks": {
+    "text": "The decks: monsters, treasure and loot, each with its discard pile beside it. The app draws from them and shuffles them.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 15: points at the three decks and their discard piles."
+  },
+  "tutorial.controls.done": {
+    "text": "You have played a whole turn in the app and answered on Judas's turn: loot, buying, attacking, ending the turn, using Isaac and cancelling a card. {finish} goes back to the main menu; the tutorial is always there: {play}, {learn}.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. The last step; Skip tutorial comes here too: what the tutorial showed. finish: the bubble's button, as tutorial.finish; play and learn: the menu's words, as menu.play and menu.learn. Judas and Isaac are card names."
+  },
+  "tutorial.controls.end_turn": {
+    "text": "At the table you say your turn is over. Here click {end} (E). While you still have plays left, the app asks first: answer {end} again. Press {pass} (Space) if it then waits for you.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 24, an action: the player ends the turn. end: the End turn button's words, as turn.end; pass: as stack.pass."
+  },
+  "tutorial.controls.hand": {
+    "text": "Your hand of loot cards, with the one the app drew for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 9: points at the player's hand."
+  },
+  "tutorial.controls.history": {
+    "text": "The history strip fills as cards resolve, items are bought and monsters die, newest on top. Hover a tile to read its card; the button on top opens the full history.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the history strip on the board."
+  },
+  "tutorial.controls.items": {
+    "text": "Your items row, with The D6. An item you use turns sideways; the app recharges it for you.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 9: points at the player's items row. The D6 is a card name."
+  },
+  "tutorial.controls.kill": {
+    "text": "A hit: the damage shows on Little Horn's card. Press {throw} (Space) again, then {pass} (Space) until it dies.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 21, an action: the second attack roll kills the monster. throw: as throw.button; pass: as stack.pass. Little Horn is a card name."
+  },
+  "tutorial.controls.left": {
+    "text": "What is left this turn: loot plays next to your ¢, buys and attacks on the {buy} and {attack} icons. The app counts them down.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 10: points at the turn actions and the \"Loot N\" badge. buy and attack: the icons' names, as turn.buy and turn.attack."
+  },
+  "tutorial.controls.menu": {
+    "text": "{menu} opens the game menu: the settings, and leaving the game.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the game menu button. menu: its word, as game_menu.button."
+  },
+  "tutorial.controls.monsters": {
+    "text": "The monster slots: the monsters you can attack. The app refills an empty slot by itself.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the monster slots."
+  },
+  "tutorial.controls.no_loot": {
+    "text": "Butter Bean! can cancel Bomb!, but on Judas's turn you have no loot play. Isaac's ↷ gives you one: “Play an additional loot card this turn.”",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 27: points at the character Isaac and the loot card Butter Bean! (card names). The quote is Isaac's ability text; ↷ is the tap sign."
+  },
+  "tutorial.controls.opponent": {
+    "text": "Judas's area: his ¢, how many cards he holds, his souls, his character and his items.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 11: points at the opponent's area. Judas is the opponent's character."
+  },
+  "tutorial.controls.pass_wait": {
+    "text": "On another player's turn, each card waits for your answer. Where you would say “no response”, press {pass} (Space). {wait} passes for you until your turn comes, unless someone targets you. Here you answer Bomb! instead.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 31: points at the Wait for my turn button and Pass. pass: as stack.pass; wait: the button's words, as actions.wait. Bomb! is a card name."
+  },
+  "tutorial.controls.pick": {
+    "text": "Now point at the item: the ones you can buy glow. Click Breakfast; the app pays its 10¢.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 18, an action: the player picks the shop item Breakfast (a card name)."
+  },
+  "tutorial.controls.play": {
+    "text": "Play A Dime!! as you would put it down: click it, then click the board, or drag it onto the board. It goes on the stack.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 15, an action: the player plays the loot card A Dime!! (a card name) from the hand."
+  },
+  "tutorial.controls.refused": {
+    "text": "You have 13¢. Now try 2 Cents!: click it, then move the pointer off it.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 17, an action: the player clicks the loot card 2 Cents! (a card name), which can't be played now."
+  },
+  "tutorial.controls.resolve": {
+    "text": "A Dime!! waits on the stack for answers. Where you would say “no response”, press {pass} (Space). “{waiting}” names Judas while he answers; then the card resolves and the app adds your ¢.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 16, an action: the player passes and the loot card resolves. pass: the Pass button's word, as stack.pass; waiting: the stack panel's label, as stack.waiting_label."
+  },
+  "tutorial.controls.roll": {
+    "text": "Roll for the attack: press {throw} (Space). Then press {pass} (Space) until the next roll; the app checks the hit and puts the damage on Little Horn.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 20, an action: the first attack roll. throw: the Throw button's word, as throw.button; pass: as stack.pass. Little Horn is a card name."
+  },
+  "tutorial.controls.shop": {
+    "text": "The shop: the items you can buy. The app refills it after a buy.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 14: points at the shop's slots."
+  },
+  "tutorial.controls.soul": {
+    "text": "Little Horn died. The app gave you its soul and its 2 loot, and filled its slot: nothing to take or deal by hand.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 22: points at the soul crystals, the hand and the monster slots. Little Horn is a card name."
+  },
+  "tutorial.controls.soul_zoom": {
+    "text": "Your first soul crystal is filled. Hover it to see the soul card, then move the pointer off it.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 23, an action: the player hovers the filled soul crystal and the soul card's zoom shows; the step goes on when the zoom closes."
+  },
+  "tutorial.controls.souls": {
+    "text": "Your soul crystals, empty for now. A soul you gain fills one; hover a filled crystal to see its soul card.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 8: points at the player's soul crystals."
+  },
+  "tutorial.controls.stack": {
+    "text": "The {stack} panel shows what waits to resolve. “{waiting}” names who must answer.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 13: points at the stack panel. stack: its title, as stack.title; waiting: its label, as stack.waiting_label."
+  },
+  "tutorial.controls.stats": {
+    "text": "Your HP and ATK are on your character card. The app counts damage and healing; you never put counters by hand.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 6: points at the player's character card."
+  },
+  "tutorial.controls.table": {
+    "text": "This is the table: the board in the middle, with the monsters, the shop and the decks; Judas's area above it. Your area is at the bottom; the next steps show it.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 2: the table at a glance; the spotlight shows the board and the opponent's area."
+  },
+  "tutorial.controls.tap": {
+    "text": "At the table you turn Isaac sideways. Here click Isaac, then {use} in the menu by him: his ↷ goes above Bomb! on the stack.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28, an action: the player clicks the own character card Isaac and picks the menu's Use, to use its ↷ (tap) ability. use: the menu line, as actions.use. Isaac and Bomb! are card names."
+  },
+  "tutorial.controls.tap_resolve": {
+    "text": "Isaac's ↷ waits above Bomb! on the stack. You have nothing else to play now, so the app presses {pass} for you; Judas passes too, and it resolves: you get a loot play. Press {next} once it has.",
+    "note": "Controls tutorial (30.9), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 28: the app passes for the player, who can do nothing else, until the character's ability resolves; the bubble's Next works once it has. pass: as stack.pass; next: as tutorial.next. Isaac and Bomb! are card names."
+  },
+  "tutorial.controls.their_turn": {
+    "text": "Judas's turn: the turn badge names him and his step. The app does his turn start for him, as it did yours. Press {pass} (Space) whenever the game waits for you, until he plays a card.",
+    "note": "Controls tutorial (30.7), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 25, an action: the opponent's turn start; the player passes. pass: as stack.pass. Judas is the opponent's character."
+  },
+  "tutorial.controls.throw": {
+    "text": "Now the roll for the first player. Press {throw} (Space) to throw your die; Judas throws by himself. The stack panel lists the rolls.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 4, an action: the player throws. throw: the Throw button's word, as throw.button."
+  },
+  "tutorial.controls.turn_start": {
+    "text": "You go first: the turn badge shows whose turn it is and its step. The app recharges your items and draws your loot card. Where you would say “no response”, press {pass} (Space); pass until your action phase.",
+    "note": "Controls tutorial (30.5), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Step 5, an action: the turn start; the player passes the start and loot steps. pass: the Pass button's word, as stack.pass."
+  },
+  "tutorial.controls.welcome": {
+    "text": "You know Four Souls at the table; this game shows how to play it in the app. You play against a bot that follows the tutorial. {skip} in the top-left corner jumps to the end; {exit} there leaves at any time.",
+    "note": "Controls tutorial, first step's text in the bubble over the table: what the tutorial is. The player already knows the rules. skip and exit: the buttons of the small bar in the top-left corner (30.9), as tutorial.skip and tutorial.exit."
+  },
+  "tutorial.controls.why": {
+    "text": "The app refuses a move you can't make and says why where you clicked: “{reason}”. The card's zoom says it too. A dimmed control tells why the same way.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 17: after the refused click. reason: the app's reason, as refuse.no_loot_plays."
+  },
+  "tutorial.controls.zoom": {
+    "text": "At the table you lean over to read a card. Here you hover it: hover Little Horn to see it large, then move the pointer off it.",
+    "note": "Controls tutorial (30.6), bubble over the table. The player knows the table game; the text names the table action, then the app's control. Script step 14, an action: the player hovers the monster Little Horn (a card name) and its zoom shows; the step goes on when the zoom closes."
+  },
+  "tutorial.exit": {
+    "text": "Exit",
+    "note": "Tutorial, the small bar in the top-left corner of the table (ADR 043, 30.9), on every step: leaves the tutorial game now and goes back to the main menu."
+  },
+  "tutorial.finish": {
+    "text": "Finish",
+    "note": "Tutorial bubble, on the last step only: ends the tutorial."
+  },
+  "tutorial.label": {
+    "text": "Tutorial",
+    "note": "Tutorial bubble over the table: screen-reader name of the bubble with the step's text and buttons."
+  },
+  "tutorial.next": {
+    "text": "Next",
+    "note": "Tutorial bubble, on a step with text only: shows the next step. On a step where the app acts for the player it works once the app is done (30.9)."
+  },
+  "tutorial.skip": {
+    "text": "Skip tutorial",
+    "note": "Tutorial, the small bar in the top-left corner of the table (30.9), on every step but the last: jumps to the last step, which says where to find the tutorial again."
+  },
+  "tutorial.step": {
+    "text": "Step {step} of {total}",
+    "note": "Tutorial bubble, above its text. step: this step's number, from 1; total: how many steps the tutorial has."
+  },
   "update.back": {
     "text": "Back",
     "note": "Update screen: button back to the main menu."
@@ -6728,15 +6972,43 @@
   },
   "welcome.continue": {
     "text": "Continue",
-    "note": "First start: button that saves the nickname and opens the main menu."
+    "note": "First start: button that saves the nickname and opens the main menu, or first the one-time tutorial offer."
   },
   "welcome.hint": {
     "text": "Choose the name other players will see.",
     "note": "First start: line under Welcome!"
   },
+  "welcome.offer_hint": {
+    "text": "You know Four Souls at the table? A short guided game shows how to play it here. It is always under Play, Learn to play.",
+    "note": "First start, under the offer's title: what the tutorial is and where to find it later. Play and Learn to play are main menu buttons."
+  },
+  "welcome.offer_later": {
+    "text": "Not now",
+    "note": "First start, the offer: button that closes it for the main menu; it never comes again."
+  },
+  "welcome.offer_start": {
+    "text": "Start the tutorial",
+    "note": "First start, the offer: button that starts the controls tutorial now."
+  },
+  "welcome.offer_title": {
+    "text": "Learn the controls?",
+    "note": "First start, after the nickname: title of the one-time offer of the controls tutorial."
+  },
   "welcome.title": {
     "text": "Welcome!",
     "note": "First start: the screen's title, above the nickname field."
+  },
+  "words.book_of_belial.add": {
+    "text": "Add 1 to a roll.",
+    "note": "An ability's words that no card prints: Book of Belial's first choice. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
+  },
+  "words.book_of_belial.subtract": {
+    "text": "Subtract 1 from a roll.",
+    "note": "An ability's words that no card prints: Book of Belial's second choice. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
+  },
+  "words.devil_deal.search": {
+    "text": "When you take that damage, search the treasure deck for a guppy item, gain it, then shuffle the treasure deck.",
+    "note": "An ability's words that no card prints: the later part of Devil Deal's third choice, which waits for the damage. Shown on the stack, in the history and in choices. Its English is the engine's words exactly; keep the card's wording (29.11)."
   },
   "zoom.artists": {
     "text": "Art: {names}",

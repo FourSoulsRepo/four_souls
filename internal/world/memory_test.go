@@ -149,12 +149,12 @@ const (
 
 // TestMemoryStress is TestMemoryIsTrue at 800 games of 2000 steps, a
 // few minutes on all cores. It runs only with FOUR_SOULS_MEMORY_STRESS
-// set and never with -short: make sims runs it after the simulations
+// set and never with -short: mise run sims runs it after the simulations
 // (docs/wiki/Fuzzing.md). Plain go test checks the same with
 // TestMemoryIsTrue.
 func TestMemoryStress(t *testing.T) {
 	if testing.Short() || os.Getenv("FOUR_SOULS_MEMORY_STRESS") == "" {
-		t.Skip("long run: FOUR_SOULS_MEMORY_STRESS=1, or make sims")
+		t.Skip("long run: FOUR_SOULS_MEMORY_STRESS=1, or mise run sims")
 	}
 	memoryIsTrue(t, stressGames, stressSteps)
 }

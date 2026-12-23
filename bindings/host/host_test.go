@@ -146,3 +146,47 @@ func TestInfoAddressesNotNull(t *testing.T) {
 		t.Errorf("got %s, want %s", b, want)
 	}
 }
+
+// TestTutorialServer: the tutorial server listens on 127.0.0.1 only, on
+// a free port, beside the friends' server, and starts the controls
+// tutorial at once on a create (ADR 043, Decision 1). Its stop ends it.
+func TestTutorialServer(t *testing.T) {
+	h := New(t.TempDir(), t.TempDir())
+	info, err := h.StartTutorial()
+	if err != nil {
+		t.Skipf("cannot listen here: %v", err)
+	}
+	defer func() {
+		if stopErr := h.StopTutorial(); stopErr != nil {
+			t.Error(stopErr)
+		}
+	}()
+	host, port, err := net.SplitHostPort(info.Address)
+	if err != nil || host != "127.0.0.1" || port == "0" || !info.Running {
+		t.Fatalf("tutorial server at %+v (%v), want 127.0.0.1 and a port", info, err)
+	}
+	if again, againErr := h.StartTutorial(); againErr != nil || again != info {
+		t.Fatalf("a second start: %+v, %v; want the running one", again, againErr)
+	}
+	ws, resp, err := websocket.DefaultDialer.Dial("ws://"+info.Address+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close() //nolint:errcheck // test
+	defer ws.Close()      //nolint:errcheck // test
+	say(t, ws, protocol.TypeHello, protocol.Hello{Protocol: protocol.Version, Name: "Ann", Sets: []string{"b2"}})
+	var w protocol.Welcome
+	readType(t, ws, protocol.TypeWelcome, &w)
+	say(t, ws, protocol.TypeCreate, protocol.Create{Options: &protocol.Options{Tutorial: "controls"}})
+	var u protocol.Update
+	readType(t, ws, protocol.TypeUpdate, &u)
+	if len(u.Seats) != 2 || u.Seats[1].Bot != protocol.BotScript {
+		t.Fatalf("seats %+v, want the player and a scripted bot", u.Seats)
+	}
+	if err := h.StopTutorial(); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := h.StartTutorial(); err != nil || !again.Running {
+		t.Fatalf("a start after the stop: %+v, %v", again, err)
+	}
+}

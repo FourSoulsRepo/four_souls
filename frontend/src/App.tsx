@@ -7,6 +7,7 @@ import { CardGallery } from './screens/CardGallery';
 import { GameScreen } from './screens/GameScreen';
 import { HostScreen } from './screens/HostScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { LearnScreen } from './screens/LearnScreen';
 import { MainMenu } from './screens/MainMenu';
 import { RecordsScreen } from './screens/RecordsScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -27,12 +28,14 @@ export function App() {
   const loadingRef = useRef<Promise<void> | null>(null);
   const probingRef = useRef<Promise<string> | null>(null);
   // After the splash: the menu, or the nickname first on the first start
-  // (ST-06). The settings may still be loading. A --diagnose probe shows
-  // the menu itself (ADR 035).
+  // (ST-06), or the tutorial offer while the settings hold no answer to it
+  // (ADR 043, Decision 6). The settings may still be loading. A --diagnose
+  // probe shows the menu itself (ADR 035).
   const showMenu = useCallback(() => {
     void Promise.all([loadingRef.current, probingRef.current]).then(([, variant]) => {
       if (!variant) {
-        show(useApp.getState().settings.nickname ? 'menu' : 'welcome');
+        const { nickname, tutorial_offered: offered } = useApp.getState().settings;
+        show(nickname && offered ? 'menu' : 'welcome');
       }
     });
   }, [show]);
@@ -84,5 +87,7 @@ function Screen({ screen, onSplashDone }: { screen: ScreenName; onSplashDone: ()
       return <UpdateScreen />;
     case 'records':
       return <RecordsScreen />;
+    case 'learn':
+      return <LearnScreen />;
   }
 }

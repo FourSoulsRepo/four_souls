@@ -98,7 +98,7 @@ export function TurnActions({ allowed, disabled, step, waiting, you, left, must 
   });
 
   return (
-    <div className="turn-actions" role="toolbar" aria-label={t('turn.actions')}>
+    <div className="turn-actions" role="toolbar" aria-label={t('turn.actions')} data-tour="turn-actions">
       {tools.map((tool) => {
         const lit = tool.intent !== undefined && !disabled;
         const down = tool.choosing || (pressed?.kind === tool.kind && pressed.step === step);
@@ -109,6 +109,7 @@ export function TurnActions({ allowed, disabled, step, waiting, you, left, must 
             key={tool.kind}
             type="button"
             className={`turn-action${lit ? ' lit' : ''}${down ? ' down' : ''}${tool.must ? ' must' : ''}`}
+            data-tour={tool.kind === IntentKind.purchase ? 'buy' : 'attack'}
             aria-label={tool.choosing ? tool.choosingLabel : tool.label}
             aria-pressed={down}
             aria-disabled={why ? true : undefined}
@@ -226,7 +227,7 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   return (
     <>
       {/* The slot draws the idle glow behind the button (19.76). */}
-      <span className={`end-turn-slot ${state}${off ? ' still' : ''}`} style={glow}>
+      <span className={`end-turn-slot ${state}${off ? ' still' : ''}`} style={glow} data-tour="end-turn">
         <button
           type="button"
           className={`end-turn ${state}${pressed === step ? ' down' : ''}`}

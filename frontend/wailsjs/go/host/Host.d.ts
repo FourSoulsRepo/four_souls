@@ -6,4 +6,8 @@ export function Info():Promise<host.Info>;
 
 export function Start():Promise<host.Info>;
 
+export function StartTutorial():Promise<host.TutorialInfo>;
+
 export function Stop():Promise<void>;
+
+export function StopTutorial():Promise<void>;

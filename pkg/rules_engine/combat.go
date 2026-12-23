@@ -425,6 +425,16 @@ func (g *Game) declareAttack(p PlayerID) {
 	g.openWindow(p)
 }
 
+// DuringAttack reports whether an attack is going on: declared, and its
+// target chosen, a monster deck attack's too (R-ATK-02, R-ATK-08). The
+// window after the declaration, before the target, comes before the
+// attack begins, so it is not "during an attack" (S-YUG 2023-03-27;
+// Q-98, 19.300). The attack still exists there: "cancel an attack" may
+// act on it (AttackFor, R-ATK-04).
+func (g *Game) DuringAttack() bool {
+	return g.Attack.On && (g.Attack.Started || g.Attack.Deck)
+}
+
 // spendAttack uses one of the turn's attacks on a declaration (R-TURN-07):
 // a regular one first, then a bonus one.
 func (g *Game) spendAttack() {
@@ -448,9 +458,9 @@ func (g *Game) spendAttack() {
 // goes to one of its monsters at random; with another forced attack the
 // attacker picks which comes first, the random one as the last option.
 func (g *Game) askAttackTarget() {
-	if m := g.manualTarget(); m != 0 {
+	if m := g.manualTargets(); len(m) > 0 {
 		// Monster Manual comes before every other forced attack (Q-76).
-		g.ask(Choice{Purpose: ChooseAttackTarget, Player: g.Turn.Active, Rule: "R-ATK-03", Objects: []ObjectID{m}}, g.targetLabels([]ObjectID{m}))
+		g.ask(Choice{Purpose: ChooseAttackTarget, Player: g.Turn.Active, Rule: "R-ATK-03", Objects: m}, g.targetLabels(m))
 		return
 	}
 	random := g.randomAttackTargets()
@@ -514,7 +524,7 @@ func (g *Game) attackTargets() []ObjectID {
 	// The active player attacks themselves only when a duty names them:
 	// Lust for Blood! may choose yourself (S-DCR #111, Q-73).
 	me := g.Players[g.Turn.Active].Character
-	if _, ok := g.PlayerAttackDC(g.Turn.Active); ok && slices.Contains(g.Turn.MustAttackOneOfCards, g.Object(me).Card) {
+	if _, ok := g.PlayerAttackDC(g.Turn.Active); ok && slices.Contains(g.Turn.owedCards(), g.Object(me).Card) {
 		out = append(out, me)
 	}
 	return out
@@ -583,15 +593,11 @@ func (g *Game) startAttack(target ObjectID) {
 	g.AddAttackHelpers(g.Turn.NextHelpers...)
 	g.Attack.Share = append(g.Attack.Share, g.Turn.NextShare...)
 	g.Turn.NextHelpers, g.Turn.NextShare = nil, nil
-	if g.Turn.MustAttack == target {
-		g.Turn.MustAttack = 0 // the forced attack is made (Krampus)
-	}
-	if g.Turn.ManualAttack == target {
-		g.Turn.ManualAttack = 0 // Monster Manual's attack is made (Q-76)
-	}
-	if slices.Contains(g.Turn.MustAttackOneOfCards, g.Object(target).Card) {
-		g.Turn.MustAttackOneOfCards = nil // made on one of them (Boss Rush!, 19.241)
-	}
+	// The forced attacks on it are made (Krampus; Monster Manual, Q-76);
+	// the other duties stay owed (Q-82, 19.298).
+	g.Turn.MustAttack, g.Turn.MustAttackMore = meetObject(g.Turn.MustAttack, g.Turn.MustAttackMore, target)
+	g.Turn.ManualAttack, g.Turn.ManualMore = meetObject(g.Turn.ManualAttack, g.Turn.ManualMore, target)
+	g.Turn.meetCardDuty(g.Object(target).Card) // one duty on one of them (Boss Rush!, 19.241)
 	if contains(g.randomAttackTargets(), target) {
 		g.Turn.RandomAttackMade = true // Q-31: an attack went to one of them
 	}
@@ -756,26 +762,15 @@ func (g *Game) endAttack() {
 	g.emit(Event{Kind: EvAttackEnded, Player: g.Turn.Active})
 }
 
-// resolveDamage marks damage; an object at 0 HP gets its death on the
-// stack (R-MECH-15, R-MECH-16, R-DEATH-01).
+// resolveDamage applies the damage's replacements (damage_order.go),
+// then marks what is left.
 func (g *Game) resolveDamage(it StackItem) {
-	if it.Amount = g.shield(it.Target, it.Amount); it.Amount <= 0 {
-		return
-	}
-	if it.Target.IsPlayer {
-		// "Damage you would take is increased by 1": statics and this
-		// turn's boosts, before the cards that lower it (Daddy Haunt,
-		// Ghostly Trickery; Q-46: they add up).
-		it.Amount += max(g.bonus(StatDamageTaken, it.Target.Player, 0), 0)
-	}
-	for _, id := range g.inPlay() { // e.g. Dry Baby, The Dead Cat
-		if mod := g.def(id).DamageMod; mod != nil {
-			if it.Amount = mod(g, id, it.Target, it.Amount, it.Attack); it.Amount <= 0 {
-				g.emit(Event{Kind: EvPrevented, Player: it.Target.player(), Object: it.Target.Object, Source: id})
-				return
-			}
-		}
-	}
+	g.replaceDamage(PendingDamage{Item: it})
+}
+
+// markDamage marks damage; an object at 0 HP gets its death on the
+// stack (R-MECH-15, R-MECH-16, R-DEATH-01).
+func (g *Game) markDamage(it StackItem) {
 	if it.Target.IsPlayer {
 		p := it.Target.Player
 		hp := g.PlayerHP(p)
@@ -1007,9 +1002,10 @@ func (g *Game) rewardsGiven(p PlayerID, holding ObjectID) {
 	}
 }
 
-// receiver gets a dead card's rewards and soul: the active player
-// (R-CARD-13), or its killer for "The player who kills this gains its
-// rewards" (Ultra Greed).
+// receiver gets a dead card's rewards: the active player (R-CARD-13), or
+// its killer for "The player who kills this gains its rewards" (Ultra
+// Greed). The soul is not a reward: soulStep gives it to the active
+// player (S-OFF Monster Death steps 3 and 5, S-DCR #177, Q-88, 19.299).
 func (g *Game) receiver(holding ObjectID) PlayerID {
 	if k := g.Object(holding).Killer(); g.def(holding).RewardsToKiller && k != NoPlayer {
 		return k
@@ -1023,7 +1019,9 @@ func (g *Game) receiver(holding ObjectID) PlayerID {
 func (g *Game) soulStep(holding ObjectID) {
 	if g.Object(holding).Zone.Kind == ZoneOutside {
 		if g.def(holding).Soul > 0 && !g.Object(holding).NoSpoils {
-			g.enqueue(Action{Kind: ActBecomeSoul, Player: g.receiver(holding), Object: holding})
+			// The active player, even when the killer gains the rewards
+			// (R-DEATH-08, S-DCR #177, Q-88, 19.299).
+			g.enqueue(Action{Kind: ActBecomeSoul, Player: g.Turn.Active, Object: holding})
 		} else {
 			g.enqueue(Action{Kind: ActDiscardObject, Player: NoPlayer, Object: holding})
 		}
@@ -1154,7 +1152,7 @@ func (g *Game) refillSlots() {
 			if !ok {
 				break
 			}
-			if g.def(id).Indomitable && g.Turn.Number > 0 {
+			if g.def(id).Indomitable {
 				g.putInSlot(id, MonsterSlot, g.newMonsterSlot()) // R-ABIL-23; slot i still needs a card
 				continue
 			}
@@ -1243,16 +1241,10 @@ func (g *Game) redirector() (PlayerID, bool) {
 	return NoPlayer, false
 }
 
-// askRedirect lets q choose the monster the attack goes to; the declared
-// one is the first option. Only attacks on a monster, never the deck
-// (S-YUG).
-func (g *Game) askRedirect(q PlayerID, declared ObjectID) {
-	options := []ObjectID{declared}
-	for _, id := range g.MonstersInPlay() {
-		if id != declared && g.CanBeAttacked(id) {
-			options = append(options, id)
-		}
-	}
+// askRedirect lets q choose the monster the attack goes to among
+// options (redirectOptions); the declared one is the first option.
+// Only attacks on a monster, never the deck (S-YUG).
+func (g *Game) askRedirect(q PlayerID, options []ObjectID) {
 	g.ask(Choice{Purpose: ChooseRedirect, Player: q, Rule: "R-ATK-03", Objects: options, Question: promptRedirect.Msg()}, g.Labels(options))
 }
 

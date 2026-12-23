@@ -12,6 +12,7 @@ Basis of an answer (see "Rulings to revisit" at the end):
 3. **House**: no ruling found, or the sources disagree; the owner chose.
 
 On 2026-10-09 the owner parked every open decision for later.
+On 2026-12-22 the owner said of Q-80 to Q-99: "I don't know; research from what we already have or keep them for the future."
 
 ## Decisions for the owner
 
@@ -260,6 +261,7 @@ On 2026-10-09 the owner parked every open decision for later.
 3. Options: (a) every purchase costs 0¢; (b) the first each turn; (c) an extra purchase.
 4. Status: **Resolved** (2026-10-19): (a); the number of purchases is unchanged.
 5. Basis: **House**: no ruling found.
+6. TS-Four-Souls (step 31, 2026-12-22): (b), only the first purchase each turn.
 
 ### Q-22 Cards put on the bottom: in what order
 
@@ -1103,6 +1105,358 @@ On 2026-10-09 the owner parked every open decision for later.
 6. Basis: **Official** (Yuggy).
 7. Fixed in 3.11: test emergency_contact/the-harbingers-goes-to-the-monster-deck; R-CARD-40 updated; no Ambush! monster exists in our sets, so that part has no test.
 
+### Q-80 A death ward used with the death already on the stack
+
+1. Question: Holy Mantle or Holy Card used in response to a death on the stack: is it prevented?
+   1. Card: "The next time that player would die this turn, prevent it."
+2. Sources:
+   1. R-DEATH-02: a death is prevented if it is "by the time it resolves".
+   2. Damage shields ("the next time you would take damage") act when the damage resolves.
+   3. Our "would die" triggers (1-Up) fire as the death goes on the stack.
+   4. No ruling found (2026-12-22).
+3. The engine now: the ward is checked only as a death goes on the stack.
+   1. Used in response, it saves nothing; it waits for a second death this turn.
+   2. Probe: `.cache/ts-compare/probe31.7/bossrush/mantle_test.go`.
+4. TS-Four-Souls (step 31): the ward stops a death already on the stack.
+5. Options: (a) as damage shields: it stops the pending death; (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Death: a death is stopped if it is prevented "by the time it resolves".
+   2. S-OFF Prevent: "prevent death" removes that death from the stack.
+   3. S-YUG (Reddit, 2021-07-05, "lost + kill monster + bomb + the holy mantle").
+   4. There the Lost dies, then uses Holy Mantle to save themselves.
+   5. That was the V1 text; V2 keeps the same "would die … prevent".
+8. Status: **Resolved** (2026-12-22, from sources): (a), it stops the pending death.
+9. Basis: **Official** (S-OFF; Yuggy).
+10. Engine: must change; bug 19.297.
+11. Fixed in 19.297: `WardDeath` stops a death already on the stack; R-DEATH-20.
+
+### Q-81 Boss Rush! with fewer than 2 bosses left
+
+1. Question: when does the reveal stop if deck and discard hold under 2 bosses?
+2. Sources:
+   1. Card: "Reveal cards … till you reveal 2 boss cards."
+   2. R-ZONE-05: an empty deck refills at once (19.290).
+   3. Q-47 (House): Ghostly Trickery refills as usual.
+3. The engine now: option (a), main session default (19.290).
+   1. The deck refills once; it stops when the deck runs out again.
+4. TS-Four-Souls: it stops after deck and discard together are revealed.
+5. Options: (a) stop once every card was revealed once; (b) stop at the first refill.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-OFF only says an empty deck refills from its discard (R-ZONE-05).
+   2. No ruling on a "reveal till" that runs through both.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+9. Owner (2026-12-22): kept for later; the engine keeps option (a).
+
+### Q-82 Two "additional attack on X" duties in one turn
+
+1. Question: Friendly Ball then Lust for Blood!: are both attacks owed?
+2. Sources:
+   1. Each card: "must make an additional attack on it".
+   2. R-ATK-03: the attacker picks when duties clash.
+3. The engine now: a new duty replaces the old (`ForceAttackOn`).
+   1. The first duty's extra attack stays, as a free one.
+   2. Cards: Friendly Ball, Lust for Blood! (`r`), Boss Rush! (`fsp2`).
+4. TS-Four-Souls: both are owed, in any order.
+5. Options: (a) both owed, attacker picks the order; (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Attacking: several forcing effects may be active at once.
+   2. Then the attacker picks which forced target to attack.
+   3. So a new duty does not replace an old one; each stays while it applies.
+   4. S-DCR row 119 (Yuggy, 2023-11): with several forced targets, the active player picks.
+8. Status: **Resolved** (2026-12-22, from sources): (a), both owed; the attacker picks the order.
+9. Basis: **Official** (S-OFF; Yuggy).
+10. Engine: must change; bug 19.298.
+11. Fixed in 19.298: every duty kind keeps a list (Krampus, Monster Manual, "an additional attack on").
+    1. Tests: interactions/friendly-ball-lust-for-blood-both-attacks-owed, interactions/krampus-the-harbingers-both-owed.
+    2. Test: boss_rush/a-later-duty-stays-owed; R-ATK-03 updated.
+
+### Q-83 Magic Marker on numbers above 6 and repeated numbers
+
+1. Question: may a 10 become 9? Does a number printed twice change once?
+2. Sources:
+   1. Card: "Change a number … by 1 … can't go below 1 or above 6."
+   2. R-ABIL-39 (engine limit, Q-14).
+3. The engine now: a 10 is no option, 7 may go to 6 (19.285); a repeated number changes everywhere.
+4. TS-Four-Souls: a number whose result leaves 1–6 is not offered; 7 may go to 6.
+   1. Only the chosen place changes.
+5. Options:
+   1. (a) Only numbers 2–5, and 1 up, 6 down; one place.
+   2. (b) Any number may move by 1 toward 1–6; one place.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. A 10 or 7: the card text answers it: the result can't be above 6.
+   2. So 10 can't move; 7 may go to 6; the clamp is bug 19.285.
+   3. A number printed twice: no ruling found.
+8. Status: **Parked** (2026-12-22): the repeated number; kept for the future.
+9. Owner (2026-12-22): kept for later; a repeated number still changes everywhere.
+
+### Q-84 Heavy Is The Head: recharge none
+
+1. Question: may the player recharge no item?
+2. Sources: card "may only recharge one item"; no ruling.
+3. The engine now: the question offers only items, no "none".
+   1. The character still recharges.
+4. TS-Four-Souls: "none" is offered.
+5. Options: (a) offer "none"; (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. No source names Heavy Is The Head.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-85 A window before each dice throw
+
+1. Question: does "Before a dice is rolled" need a window just before each throw?
+   1. E.g. between two attack rolls, or before a loot's roll.
+2. Sources:
+   1. Crystal Ball (`b2`), Red Candle (`fsp2`): "Before a dice is rolled, choose a number."
+   2. R-DICE-02: a roll is rolled first, then put on the stack.
+3. The engine now: no such window; the cards are used at any priority (19.291).
+4. TS-Four-Souls: while such a card is in play, each roll waits on the stack first.
+5. Options: (a) a window only while such a card is ready; (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Dice Rolls, step 1: a roll is rolled first, then put on the stack.
+   2. S-YUG (Reddit, 2024-01-30, Ultra Greed thread): attack rolls go on the stack as rolled.
+   3. The next attack roll comes only after the last one resolved.
+   4. So no roll waits for a window before its throw.
+   5. "Before a dice is rolled" is any earlier priority.
+8. Status: **Resolved** (2026-12-22, from sources): (b), no extra window.
+9. Basis: **Official** (S-OFF; Yuggy).
+10. Engine: no change; 19.291 still stands.
+
+### Q-86 Ehwaz and Flush! on a covered monster slot
+
+1. Question: the top monster covers another; it is replaced: what is left?
+2. Sources:
+   1. Ehwaz: "Put each monster not being attacked into discard and replace each with the top card".
+   2. R-ZONE-11: a covered card enters play again when uncovered.
+3. The engine now: the covered card comes up; no new card is drawn there.
+4. TS-Four-Souls: a new card goes on top; the covered card stays covered.
+5. Options: (a) draw on top ("replace"); (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-OFF Covered in a Slot: the card below enters play when the one above leaves.
+   2. Nothing on "replace" at that moment.
+   3. S-DIS (2026-01-08) asked about Ehwaz and covered cards; no judge answered.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-87 The Revenant: a helper's killing roll
+
+1. Question: who gains its reward when a helper (Gus) kills it?
+2. Sources:
+   1. Card: "the player attacking this gains its reward".
+   2. R-ATK-21: helpers join the active player's attack.
+3. The engine now: the active player.
+4. TS-Four-Souls: the player whose roll killed it.
+5. Options: (a) the active player; (b) the helper.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Attacking: players told to roll by an ability "aren't the attacking player".
+   2. So "the player attacking this" is the active player, never a helper.
+8. Status: **Resolved** (2026-12-22, from sources): (a), the active player.
+9. Basis: **Official** (S-OFF).
+10. Engine: no change.
+
+### Q-88 Ultra Greed!: who gains the soul
+
+1. Question: another player's attack roll kills it: who gains the soul?
+2. Sources:
+   1. Card: "The player who kills this gains its rewards."
+   2. R-DEATH-08: a soul goes to the active player.
+3. The engine now: the killer gains the ¢ and the soul.
+4. TS-Four-Souls: the killer gains the ¢; the active player the soul.
+5. Options: (a) the soul is a reward: the killer; (b) the active player.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Monster Death: rewards (step 3) and the soul (step 5) are separate.
+   2. S-OFF card anatomy lists Souls apart from Rewards.
+   3. S-DCR row 177 (Yuggy, 2026-04): "rewards, but not souls".
+   4. S-RED "Who gets the soul" (2026-07-29), on this card.
+   5. There: the killer gets the 40¢; the active player the soul.
+8. Status: **Resolved** (2026-12-22, from sources): (b), the active player.
+9. Basis: **Official** (S-OFF); Community agrees.
+10. Engine: must change; bug 19.299.
+11. Fixed in 19.299: situation ultra_greed/the-player-who-kills-it-gains-its-rewards.
+
+### Q-89 A monster whose death is on the stack as a target
+
+1. Question: may a monster at 0 HP be chosen as a target?
+2. Sources: R-DEATH-01, R-DEATH-02: it is in play until its death resolves.
+3. The engine now: yes.
+4. TS-Four-Souls: no.
+5. Options: (a) keep it; (b) not offered.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-DCR row 85 (Yuggy): Gello can't pick a monster at 0 HP.
+   2. Its reason is Gello's own "being attacked": the attack ended.
+   3. No ruling on other targets.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-90 Golden Trinket and a gold item's set-up text
+
+1. Question: does the trinket gain The Dead Cat's "starts with 9 counters"?
+   1. And: "other items with gold counters": any player's, or only yours?
+   2. And: a copied "Destroy this. If you do" destroys the trinket?
+2. Sources:
+   1. Card: "This has the abilities of other items with gold counters on them."
+   2. R-ABIL-38: a gained "Destroy this" does nothing on an eternal object.
+   3. Q-27, Q-28 (House, open).
+3. The engine now: no counters; only your items; the copied destroy is untested.
+4. TS-Four-Souls: 9 counters on the trinket; only yours; it is destroyed.
+5. Options: decide each part; see Q-27, Q-28.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-DCR rows 58, 74, 142 cover other Golden Trinket parts.
+   2. Fresh counters on a copy (R-07 #3, Yuggy on Diplopia) are about copies.
+   3. Gained abilities are not a copy; no ruling for them.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-91 1-Up after another card prevented the death
+
+1. Question: Guppy's Collar prevents the death first: is 1-Up still destroyed?
+2. Sources: card "When you would die on your turn, destroy this. If you do, prevent death".
+3. The engine now: 1-Up destroys itself; its prevention finds nothing (code read).
+4. TS-Four-Souls: a "would die" trigger fizzles once the death is gone.
+5. Options: (a) it fizzles (as R-DICE-07 for rolls); (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. No ruling on a "would die" trigger once the death is gone.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-92 A roll that ends the turn and the roll's other triggers
+
+1. Question: Cursed Eye's 1 or Steven's 6 ends the turn: do other triggers of that roll resolve?
+2. Sources:
+   1. Cards: "end your turn. Cancel everything that hasn't resolved."
+   2. R-MECH-52; R-ABIL-15 (order of same-time triggers).
+3. The engine now: triggers ordered above it resolve first; the rest are cancelled.
+4. TS-Four-Souls: every later trigger of that roll is skipped.
+5. Options: (a) keep the chosen order; (b) skip them all.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-OFF Triggered Abilities: same-time triggers go on in an order the players choose.
+   2. S-OFF The Stack: the stack resolves top first.
+   3. So triggers above the end-turn trigger resolve; those below are cancelled.
+   4. S-YUG (Reddit, 2023-04-03, Steven): a bomb above the trigger resolves first.
+8. Status: **Resolved** (2026-12-22, from sources): (a), keep the chosen order.
+9. Basis: **Official** (S-OFF; Yuggy).
+10. Engine: no change.
+
+### Q-93 An attack where neither side can take damage
+
+1. Question: e.g. Hopper (no damage on 6) against a player who can't roll below 6.
+2. Sources:
+   1. R-ATK-14: the attack goes on until one side is at 0 HP.
+   2. Q-13: loops the rules allow are fine (designer).
+3. The engine now: the attack never ends; untested.
+4. TS-Four-Souls: a "truce" ends the attack (their check misses cases).
+5. Options: (a) house truce: the attack ends; (b) keep it.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-OFF Attacking: an attack goes on until a death or 0 HP.
+   2. No ruling on an attack that can't end.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-94 Equality: "the player"
+
+1. Question: does Equality act on any player's gain or only the active player's?
+2. Sources: card "If the player would gain any amount of ¢, instead each player gains that much ¢."
+3. The engine now: any player's gain.
+4. TS-Four-Souls: not checked.
+5. Options: (a) any player; (b) the active player (a room's "you").
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. No source names Equality's "the player".
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-95 The Dead Cat with fewer counters than the damage
+
+1. Question: 6 counters, 7 damage: what is prevented?
+2. Sources: card "remove that many counters and prevent that much damage"; no ruling.
+3. The engine now: 6 prevented, 1 taken.
+4. TS-Four-Souls: the same.
+5. Options: (a) keep it; (b) it can't remove 7, so nothing is prevented.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. Yuggy's Dead Cat rulings cover copies and prevention, not too few counters.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-96 Rib of Greed and a discard cost
+
+1. Question: may Smelter's "Discard a loot card:" cost be paid under Rib of Greed?
+2. Sources:
+   1. Rib of Greed: "Abilities and the death penalty can't make you discard loot cards".
+   2. Q-17 covers steals only; our code: costs are paid by choice.
+3. The engine now: the cost is paid.
+4. TS-Four-Souls: the same.
+5. Options: (a) keep it; (b) the cost can't be paid.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-OFF Costs: text before a colon is a cost.
+   2. No ruling on Rib of Greed and a cost.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-97 Compost with an empty loot discard
+
+1. Question: "loot from the top of the loot discard instead" with no discard?
+2. Sources: card text; no ruling.
+3. The engine now: not checked.
+4. TS-Four-Souls: the loot comes from the deck.
+5. Options: (a) from the deck; (b) no loot.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-YUG (Reddit, 2022-03-28): Compost waits for the next loot, even turns later.
+   2. No ruling for an empty loot discard.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-98 Red Key after an attack is declared
+
+1. Question: is an attack declared but with no target yet "during an attack"?
+2. Sources: card "This can't be activated during an attack"; R-ATK-01, R-ATK-02.
+3. The engine now: refused (`red_key/not-during-an-attack`).
+4. TS-Four-Souls: allowed then.
+5. Options: (a) keep it; (b) allow it before the target.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Research (2026-12-22): the sources answer it.
+   1. S-YUG (Reddit, 2023-03-27, "rearranging the top of the decks after someone declares").
+   2. A response to an attack declaration may rearrange the decks.
+   3. It "will therefore take place before the attack begins".
+   4. So the window before the target is not "during an attack".
+8. Status: **Resolved** (2026-12-22, from sources): (b), allow it before the target.
+9. Basis: **Official** (Yuggy).
+10. Engine: must change; bug 19.300.
+11. Fixed in 19.300: `Game.DuringAttack` starts at the target; R-ATK-04 updated.
+    1. Tests: red_key/after-the-declaration-before-the-target, red_key/not-during-an-attack.
+    2. The ? Card copies of Red Key: interactions/questionmark-card-red-key-*.
+
+### Q-99 A draw with deck and discard both empty
+
+1. Question: what happens when a card must be drawn and none is left?
+2. Sources: R-ZONE-05 only covers a discard to shuffle; no rule.
+3. The engine now: the draw stops (a loot draws fewer).
+4. TS-Four-Souls: the game ends.
+5. Options: (a) keep it; (b) a house end of game.
+6. Status: **Owner** (2026-12-22, step 31.7).
+7. Searched (2026-12-22): S-OFF, S-RU, S-YUG, S-X, S-DCR, S-RED, S-DIS caches.
+   1. S-OFF Game Zones, Decks: an empty deck takes its shuffled discard.
+   2. Nothing for both empty.
+8. Status: **Parked** (2026-12-22): no source answers it; kept for the future.
+
+### Q-100 Daddy Haunt's increase in the damage order
+
+1. Question: is "damage you would take is increased" a step the player orders?
+2. Sources:
+   1. Daddy Haunt (`StatDamageTaken`): damage you take is increased by 1.
+   2. R-ABIL-33: the affected player orders replacement effects (19.286).
+3. The engine now: not in the order (19.286).
+   1. It applies after a shield that went first, before Dry Baby and other cuts.
+4. Options: (a) keep it; (b) make it one more step the player orders.
+5. Status: **Parked** (2026-12-22, from 19.286): no source searched yet.
+6. Owner (2026-12-22): kept for later.
+
 ## Old rulings re-checked (R-07)
 
 | # | Ruling (Ed's Notes, 2018–2019) | Check against current rules and V2 text | Status |
@@ -1361,7 +1715,7 @@ The owner decided Q-58 to Q-79 on 2026-12-15: follow Yuggy; fixes and tests in 3
 | 107 | 2023-09 | Gello | It must answer before the damage resolves | Holds (S-DIS row 16); tests gello/cancels-isaacs-attack-heals-the-pooter-kills-the-fly, `TestRulingGelloNotOnAMonsterAtZeroHP` (`cards/r/interactions_test.go`) |
 | 108 | 2023-09 | Pandora's Box, Modeling Clay | A box that became a soul keeps its abilities | Holds (R-CARD-38); tests pandoras_box/a-soul-box-keeps-its-ability, modeling_clay/a-destroyed-copy-is-clay-again |
 | 109 | 2023-09 | Stony | A covered monster doesn't see the death of the one above | Holds (R-ZONE-11); card not in the game |
-| 110 | 2023-09 | Mom's Eye Shadow, Monster Manual | Eye Shadow can't pick a monster the attacker can't attack | **Fixed** (Q-76); tests krampus/monster-manual-comes-first, moms_eye_shadow/no-pick-against-monster-manual; R-ATK-03 updated |
+| 110 | 2023-09 | Mom's Eye Shadow, Monster Manual | Eye Shadow can't pick a monster the attacker can't attack | **Fixed** (Q-76); tests krampus/monster-manual-comes-first, moms_eye_shadow/no-pick-against-monster-manual, moms_eye_shadow/no-pick-against-an-owed-attack (19.287); R-ATK-03 updated |
 | 111 | 2023-09 | Lust For Blood! | The active player may choose themselves | **Fixed** (Q-73); test lust_for_blood/may-choose-yourself |
 | 112 | 2023-09 | Boss Rush!, Delirium, Dogma | Only monsters with a soul are bosses | Holds (Boss Rush! checks the soul); test interactions/boss-rush-delirium-dogma |
 | 113 | 2023-09 | Events | Covering removes an event's abilities; uncovered, they trigger again | Superseded by row 154 |
@@ -1370,7 +1724,7 @@ The owner decided Q-58 to Q-79 on 2026-12-15: follow Yuggy; fixes and tests in 3
 | 116 | 2023-10 | Magic Marker, Gurdy (alt art) | A change ends as soon as the card leaves play | Not in the game |
 | 117 | 2023-10 | Shadow Of War | Errata: a non-eternal item | Holds (the engine offers non-eternal only); test shadow_of_war/eternal-items-are-not-offered |
 | 118 | 2023-11 | Krampus, Champion Belt | A forced attack takes the first attack of the turn | Holds (R-ATK-22); test krampus/champion-belt-first-attack-goes-to-krampus |
-| 119 | 2023-11 | Krampus, Monster Manual | With several forced targets the attacker picks, but Monster Manual wins | **Fixed** (Q-76); tests krampus/monster-manual-comes-first, moms_eye_shadow/no-pick-against-monster-manual; R-ATK-03 updated |
+| 119 | 2023-11 | Krampus, Monster Manual | With several forced targets the attacker picks, but Monster Manual wins | **Fixed** (Q-76); tests krampus/monster-manual-comes-first, moms_eye_shadow/no-pick-against-monster-manual, interactions/krampus-the-harbingers-both-owed (19.298); R-ATK-03 updated |
 | 120 | 2023-12 | Friendly Ball, Gurdy (alt art) | A monster under Friendly Ball is not "covered in a slot" | Holds (R-ZONE-13); test friendly_ball/a-caught-monster-is-not-covered-in-a-slot; Gurdy (alt art) not in the game |
 | 121 | 2024-01 | Black Champions | Static HP changes count for "monsters with 2 or less HP" | Not in the game |
 | 122 | 2024-01 | Glitch, Belly Button | Each copy adds a loot play while it exists | **Fixed** (Q-66); test glitch/a-gained-end-trigger-works-that-turn |

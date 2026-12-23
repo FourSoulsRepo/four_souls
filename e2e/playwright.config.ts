@@ -1,6 +1,8 @@
 // End-to-end UI tests (ADR 008). Vite serves the frontend with fake
 // Wails bindings (?fake), so no Wails window is needed; network play
-// runs against the real Go server.
+// runs against the real Go server. The frontend is the e2e build
+// (ADR 044), made fresh at each start; E2E_DEV=1 serves the dev server
+// instead.
 // SCREENSHOTS=1 also saves each screen into .cache/screenshots/;
 // LOCALE=qps runs the pages in that language (16.2).
 import { defineConfig } from '@playwright/test';
@@ -8,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { sitePort, serverPorts } from './tests/ports';
 
 const port = 5199;
+const dev = process.env.E2E_DEV === '1';
 const siteBuilt = existsSync(new URL('../frontend/dist-site/index.html', import.meta.url));
 
 export default defineConfig({
@@ -15,9 +18,10 @@ export default defineConfig({
   fullyParallel: true,
   // Each test opens two to four pages; they close when it ends (19.38).
   // Five since its flaky tests were fixed (19.38 sweep, 19.14 – 19.51);
-  // E2E_WORKERS in the Makefile overrides it.
+  // The mise e2e task passes E2E_WORKERS (default 5) as --workers.
   workers: 5,
-  reporter: 'list',
+  // timing-reporter.ts logs each test's time (docs/wiki/Test-timings.md).
+  reporter: [['list'], ['./timing-reporter.ts']],
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     // Same size as the window in main.go.
@@ -31,15 +35,20 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
+      // The e2e build: production React with the test hooks (ADR 044),
+      // built first, so a run never tests a stale bundle.
+      command: dev
+        ? `npx vite --host 127.0.0.1 --port ${port} --strictPort`
+        : `npx vite build --mode e2e --logLevel warn && npx vite preview --mode e2e --host 127.0.0.1 --port ${port} --strictPort`,
       cwd: '../frontend',
-      // No file watching: see frontend/vite.config.ts. LOCALE: the
-      // language fresh fake settings start in (tests/locale.ts).
+      // No file watching on the dev server: see frontend/vite.config.ts.
+      // LOCALE: the language fresh fake settings start in
+      // (tests/locale.ts); the e2e build takes it in at build time.
       env: { FOUR_SOULS_E2E: '1', VITE_LOCALE: process.env.LOCALE ?? '' },
       url: `http://127.0.0.1:${port}`,
       reuseExistingServer: false,
     },
-    // The built rules website (12.2): make e2e runs make site first.
+    // The built rules website (12.2): mise run e2e runs mise run site first.
     // Without a build, site.spec.ts skips and says so.
     ...(siteBuilt
       ? [
@@ -54,8 +63,9 @@ export default defineConfig({
     ...Object.values(serverPorts).map((p) => ({
       // A fresh folder per run: saved games from earlier runs would show.
       // The name shows instead of the address (N-18). -test_seeds lets
-      // startGame fix each test's deal (ADR 032).
-      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
+      // startGame fix each test's deal (ADR 032); -test_tutorials lets the
+      // app's tutorial entry start its game there (30.4).
+      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -test_tutorials -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
       cwd: '..',
       port: p,
       reuseExistingServer: false,

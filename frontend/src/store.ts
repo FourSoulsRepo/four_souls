@@ -22,6 +22,8 @@ import {
   serverStatus,
   startHosting,
   stopHosting,
+  startTutorialServer,
+  stopTutorialServer,
   type DiceSkin,
   type HostInfo,
   type Icons,
@@ -35,9 +37,13 @@ import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
 import { loadFonts } from './fonts';
 import { language, languages, say, setCardLanguages, setLanguage, t } from './i18n';
+import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
 import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded, type Entry, type Looked, type Move, type Outcome } from './history';
 import type { LinePart } from './stack';
+import { seenOf } from './tutorial/checks';
+import { advance, next as nextStep, skip as skipSteps, start as startSteps, type Run, type Step } from './tutorial/guide';
+import { findTutorial } from './tutorial/tutorials';
 import type { Box } from './zoom';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type AutoJoin, type Screen, type ServerUp, type Session } from './lobby';
 import { connectFirst, disconnect, drop, send } from './net';
@@ -408,6 +414,34 @@ interface AppState extends Session {
   // quit closes the connection, stops hosting, and goes to the menu,
   // or to another screen: the join screen, one level up from its games.
   quit: (to?: Screen) => Promise<void>;
+  // tutorial is the running tutorial's id (ADR 043); '' outside one.
+  // Leaving it stops the tutorial server.
+  tutorial: string;
+  // startTutorial runs the app's tutorial server, starts tutorial id
+  // there and shows its guide; an error shows in store.error.
+  startTutorial: (id: string) => Promise<void>;
+  // tutorialOffered keeps the first start's answer to the tutorial
+  // offer (ADR 043, Decision 6): it never asks again.
+  tutorialOffered: () => Promise<void>;
+  // guide is the tutorial shown over the table (ADR 043, Decision 5);
+  // null: none.
+  guide: Run | null;
+  // guideLooked are the cards whose zoom opened in the guide's step,
+  // by card ref: a hover step ends once its zoom closed again (30.6).
+  guideLooked: string[];
+  // startGuide shows a step list from its first step.
+  startGuide: (steps: readonly Step[]) => void;
+  // guideCheck ends the action steps whose check holds on the store.
+  guideCheck: () => void;
+  // guideNext is "Next" on a text step, or on a hold step once its state
+  // held (30.9); after the last one the guide ends, and a tutorial game
+  // is left for the menu.
+  guideNext: () => void;
+  // guideSkip is "Skip tutorial": the last step, which says where the
+  // tutorial is found again.
+  guideSkip: () => void;
+  // guideExit is "Exit": the guide ends and the player leaves the game.
+  guideExit: () => Promise<void>;
 }
 
 // Path is a way to play from the main menu's Play group (M-03).
@@ -633,6 +667,9 @@ export const useApp = create<AppState>()((set, get) => {
   // can take the seat back after a restart (N-08).
   const keepSeat = () => {
     const s = get();
+    if (s.tutorial) {
+      return; // its server stops when the player leaves (ADR 043)
+    }
     const r = { address: s.address, token: s.lobby.welcome?.token ?? '', game: s.lobby.table?.game ?? '', via: s.path };
     const old = s.settings.rejoin;
     if (r.token && (r.address !== old.address || r.token !== old.token || r.game !== old.game || r.via !== old.via)) {
@@ -952,7 +989,7 @@ export const useApp = create<AppState>()((set, get) => {
         // step change nothing they say.
         set(step === explainedStep ? { behind: true } : { behind: true, explained: [] });
         playback.push(env.data as Update);
-        if ((env.data as Update).view.over) {
+        if ((env.data as Update).view.over && !get().tutorial) {
           forgetSeat();
         }
       }
@@ -977,7 +1014,9 @@ export const useApp = create<AppState>()((set, get) => {
         const mine = ending && n.kind === 'game_ended';
         ending = false;
         set({ notice: mine ? null : n });
-        if (endsGame(n)) {
+        if (endsGame(n) && get().tutorial) {
+          void get().quit(); // nothing to go back to: the menu (30.4)
+        } else if (endsGame(n)) {
           forgetSeat();
           endRetry();
           stopPlayback();
@@ -1120,6 +1159,7 @@ export const useApp = create<AppState>()((set, get) => {
       language: '',
       volume: 100,
       scale: 100,
+      tutorial_offered: false,
     },
     hosting: null,
     lan: { searching: false, found: [], error: '' },
@@ -1147,6 +1187,8 @@ export const useApp = create<AppState>()((set, get) => {
         loadSounds(sounds);
         // A saved card-only language shows once its cards are known.
         const langs = setCardLanguages(cardLanguagesOf(list));
+        // An ability's words are found in these cards' texts (29.11).
+        setWordCards(new Map(list.map((c) => [c.ref, c])));
         set({
           languages: langs,
           cards: new Map(list.map((c) => [c.ref, inLanguage(c, language())])),
@@ -1414,7 +1456,7 @@ export const useApp = create<AppState>()((set, get) => {
       set({ replay: null, cards: withoutRecordCards(get().cards), game: null, jumped: false, screen: 'records', error: '', zoom: null });
     },
     leaveTable: async () => {
-      if (get().hosting) {
+      if (get().hosting || get().tutorial) {
         await get().quit();
         return;
       }
@@ -1424,17 +1466,114 @@ export const useApp = create<AppState>()((set, get) => {
       set((s) => leftTable(s));
     },
     quit: async (to = 'menu') => {
-      if (seated()) {
+      // A tutorial keeps no seat: the saved one is another game's.
+      if (seated() && !get().tutorial) {
         forgetSeat();
       }
       endRetry();
       disconnect();
       stopPlayback();
-      const hosting = get().hosting;
-      set({ connected: false, hosting: null, lobby: emptyLobby, game: null, screen: to, error: '', autoJoin: null });
+      const { hosting, tutorial } = get();
+      set({ connected: false, hosting: null, lobby: emptyLobby, game: null, screen: to, error: '', autoJoin: null, guide: null, tutorial: '' });
       if (hosting) {
         await stopHosting().catch(() => undefined);
       }
+      if (tutorial) {
+        await stopTutorialServer().catch(() => undefined);
+      }
+    },
+    tutorial: '',
+    startTutorial: async (id) => {
+      const tut = findTutorial(id);
+      if (!tut || get().tutorial) {
+        return;
+      }
+      let address: string;
+      try {
+        address = await startTutorialServer();
+      } catch (e) {
+        set({ error: messageOf(e) });
+        return;
+      }
+      set({ tutorial: id });
+      // '': never a saved seat; a tutorial game is always a new one.
+      if (!(await open(address, ''))) {
+        set({ tutorial: '' });
+        await stopTutorialServer().catch(() => undefined);
+        return;
+      }
+      // The server starts the game at once; the table opens with it.
+      const create: Create = { seats: tut.seats, sets: get().cardSets, options: { tutorial: id } };
+      send('create', create);
+      get().startGuide(tut.steps);
+    },
+    tutorialOffered: async () => {
+      const s = get().settings;
+      if (!s.tutorial_offered) {
+        await get().saveSettings({ ...s, tutorial_offered: true });
+      }
+    },
+    guide: null,
+    guideLooked: [],
+    startGuide: (steps) => {
+      set({ guide: startSteps(steps), guideLooked: [] });
+    },
+    guideCheck: () => {
+      const s = get();
+      if (!s.guide) {
+        return;
+      }
+      const where = { you: seatOf(s), behind: s.behind, sent: s.sent, zoom: s.zoom?.ref ?? '', looked: s.guideLooked, explained: s.explained.map((b) => b.object) };
+      const run = advance(s.guide, seenOf(s.game, where));
+      if (run !== s.guide) {
+        set({ guide: run });
+      }
+    },
+    guideNext: () => {
+      const run = get().guide;
+      if (!run) {
+        return;
+      }
+      const after = nextStep(run);
+      set({ guide: after });
+      // A tutorial ends with its guide: back to the menu (30.4).
+      if (after === null && get().tutorial) {
+        void get().quit();
+      }
+    },
+    guideSkip: () => {
+      const run = get().guide;
+      if (run) {
+        set({ guide: skipSteps(run) });
+      }
+    },
+    guideExit: async () => {
+      set({ guide: null });
+      await get().quit();
     },
   };
+});
+
+// A tutorial step that asks for an action ends on the store (ADR 043,
+// Decision 5): every new state on screen checks it, and a new zoom or
+// reason (30.6). A new step forgets the cards shown large; a zoom that
+// opens in the step adds its card.
+useApp.subscribe((s, prev) => {
+  if (!s.guide) {
+    return;
+  }
+  const step = s.guide.index !== prev.guide?.index;
+  const ref = s.zoom?.ref;
+  // Only a zoom that opens in the step counts: one open when it began
+  // was not asked for.
+  const opened = !step && ref !== undefined && ref !== prev.zoom?.ref && !s.guideLooked.includes(ref);
+  const looked = step ? [] : opened ? [...s.guideLooked, ref] : s.guideLooked;
+  if (looked !== s.guideLooked && (looked.length > 0 || s.guideLooked.length > 0)) {
+    useApp.setState({ guideLooked: looked });
+    return; // that set checks the step
+  }
+  const moved = s.game !== prev.game || s.behind !== prev.behind || s.sent !== prev.sent || step;
+  if (moved || ref !== prev.zoom?.ref || s.explained !== prev.explained || s.guideLooked !== prev.guideLooked) {
+    s.guideCheck();
+  }
 });

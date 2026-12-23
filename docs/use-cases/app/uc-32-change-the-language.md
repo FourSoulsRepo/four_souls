@@ -21,6 +21,13 @@
    2. The zoom credits the card's translators under it.
 8. Cards show their images in that language (16.6).
    1. Only where the private images have that language's file.
+9. Cards show their text in that language (29.2).
+   1. Text cards, the zoom and its keywords, the website's card picker.
+   2. A keyword the card prints alone shows without its text.
+10. An ability's words show in that language (29.11).
+    1. On the stack, in the history, in the ability and mode dialogs.
+    2. In trigger order options and the website's stack.
+    3. They are the card's own line in that language.
 
 ## Alternative scenarios and errors
 
@@ -44,6 +51,12 @@
   * No interface file is needed; the texts stay English.
   * Cards show their names in it; others stay English.
   * It joins the list once the card data has loaded.
+* **9a. A card with no text in the language:** its whole English text shows.
+  * Never English and translated lines mixed on one card.
+  * Records keep the English text they were saved with.
+* **10a. Words the card does not print, or no text in the language:** English.
+  * E.g. Book of Belial's "Add 1 to a roll.": the engine's own words.
+  * A record's words show translated where its card's text has them.
 
 ## Postconditions
 

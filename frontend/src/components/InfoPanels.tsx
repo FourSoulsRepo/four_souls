@@ -14,7 +14,7 @@ import './InfoPanels.css';
 export function TurnBadge({ view, names }: { view: GameView; names: Names }) {
   const { turn } = view;
   return (
-    <div className="turn-badge" role="status" aria-label={t('turn_badge.label')}>
+    <div className="turn-badge" role="status" aria-label={t('turn_badge.label')} data-tour="turn">
       {view.first_roll
         ? t('turn_badge.first_roll')
         : beforeStart(view)

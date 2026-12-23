@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
 )
@@ -153,6 +154,9 @@ func gameSets(codes []string, o protocol.Options) []engine.CardSet {
 // engineSetup is the engine setup of a game with these options; every
 // place that starts or rebuilds a game uses it (hub, restart, checks).
 func engineSetup(seed uint64, players int, codes []string, o protocol.Options) engine.Setup {
+	if tut, ok := tutorial.Find(o.Tutorial); ok {
+		return tut.Setup(seed) // its sets, characters, deck tops and dice (ADR 043)
+	}
 	s := engine.Setup{
 		Seed: seed, Players: players, Sets: gameSets(codes, o), BonusSouls: !o.NoBonusSouls,
 		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck, Teams: teamsOf(o.Teams),
@@ -246,6 +250,10 @@ func (r *Room) beginSetup() {
 		m.pool = append(m.pool, c)
 	}
 	r.match = m
+	if len(r.setup.Characters) > 0 {
+		r.play(r.setup.Characters) // a tutorial's characters (ADR 043)
+		return
+	}
 	if r.opts.BanRounds > 0 {
 		m.phase = protocol.PhaseBan
 		r.nextBanRound()

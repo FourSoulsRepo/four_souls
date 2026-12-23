@@ -94,6 +94,36 @@ describe('inLanguage', () => {
     expect(inLanguage({ ...pictured, image: '', images: {} }, 'ru').image).toBe('');
   });
 
+  // Isaac's lines are b2.json's text.en and text.ru (29.1); the D6's
+  // Russian footnote prints the keyword only, as the Russian cards do.
+  const en = { effects: ['{Tap Effect}Play an additional loot card this turn.'], footnotes: [] };
+  const ru = { effects: ['{Tap Effect}Разыграй дополнительную карту добычи в этом ходу.'], footnotes: [] };
+  const worded = { ...isaac, ...en, texts: { en, ru } };
+
+  it('words a card in the chosen language, English if missing (29.2)', () => {
+    expect(inLanguage(worded, 'ru').effects).toEqual(ru.effects);
+    expect(inLanguage(inLanguage(worded, 'ru'), 'en').effects).toEqual(en.effects);
+    expect(inLanguage(worded, 'de').effects).toEqual(en.effects);
+    // A record's card has no texts: it keeps its own lines.
+    expect(inLanguage({ ...unknownCard('x'), effects: ['Gain 9¢.'] }, 'ru').effects).toEqual(['Gain 9¢.']);
+  });
+
+  it('falls back to the whole English text, never line by line (29.2)', () => {
+    const two = { effects: ['Gain 1¢.', 'Loot 1.'], footnotes: [{ title: '-Eternal-', text: "This can't be destroyed." }] };
+    // Russian with a name only has no texts.ru: every line stays English.
+    const card = inLanguage({ ...isaac, ...two, texts: { en: two } }, 'ru');
+    expect(card.name).toBe('Исаак');
+    expect(card.effects).toEqual(two.effects);
+    expect(card.footnotes).toEqual(two.footnotes);
+  });
+
+  it('keeps a footnote whose text is empty: its title alone (29.2)', () => {
+    const d6en = { effects: ['{Tap Effect}Reroll.'], footnotes: [{ title: '-Eternal-', text: "This can't be destroyed." }] };
+    const d6ru = { effects: ['{Tap Effect}Перебрось.'], footnotes: [{ title: '-Вечный-', text: '' }] };
+    const d6 = inLanguage({ ...unknownCard('the_d6'), ...d6en, texts: { en: d6en, ru: d6ru } }, 'ru');
+    expect(d6.footnotes).toEqual([{ title: '-Вечный-', text: '' }]);
+  });
+
   it('credits translators only for a translated name (CD-06)', () => {
     expect(translatorsOf(isaac, 'ru')).toEqual(['Alchba', 'Mitboy']);
     expect(translatorsOf(isaac, 'en')).toEqual([]);

@@ -56,7 +56,14 @@ Find a card by searching its English name in the file. Add your language next to
 | `footnotes` | keyword boxes, each `title` and `text` (`-Eternal-`) |
 | `notes` | extra notes, a list |
 
-Only `name` shows in the game yet: card texts stay English on screen for now (step 16). Translated `effects` and `footnotes` are kept in the data for later.
+The game shows `name`, `effects` and `footnotes` in the chosen language (29.2): on text cards, in the zoom and in the rules website's card picker. A card with no `effects` and no `footnotes` in your language shows its whole English text, never English and translated lines mixed. `notes` are kept in the data but not shown.
+
+How to read a card (the rules of step 29, `docs/roadmap/29-ru-card-texts.md`):
+
+* One translated line per English line, in the same order, in each of `effects`, `footnotes` and `notes`. A line the English data lacks stays out, even when the card prints it.
+* Sentence case, not the card's capitals; names of cards and characters keep their capital.
+* Text as printed. A suspected typo goes to the maintainers; a word you cannot read too: never guess.
+* A note the card does not print may be left out. A footnote whose card prints only the keyword gets `"text": ""`; the zoom then shows the keyword alone.
 
 Rules:
 
@@ -95,7 +102,14 @@ It loads every card file and fails with every problem at once, each with the fil
 | `translators for "de", which has no text` | translators but no `text.de` |
 | `a blank translator for "de"` | an empty name in `translators.de` |
 
-`ok` on every line means the data loads. Developers also get this check from `make test`.
+The same command runs `TestTranslatedText` (`pkg/card_db/translation_test.go`): every translated text, in every language and set, must match its English one in shape. It needs the same count of `effects`, `footnotes` and `notes` (notes may be left out, a footnote's text may be `""`), and on each line the same icon tokens, `¢` signs and digits, in any order. A digit read as a letter (`З` for `3`) shows there:
+
+```text
+--- FAIL: TestTranslatedText (0.01s)
+    translation_test.go:49: crystal_ball ru: effects 1: marks ["{Tap Effect}"], English has ["3" "{Tap Effect}"]
+```
+
+`ok` on every line means the data loads. Developers also get this check from `mise run test`.
 
 A broken JSON file stops the other checks. The message names the file, the line and the column, shows that line with a `^` under the place, and says what is likely wrong:
 
@@ -116,7 +130,7 @@ A zoomed card shows its name in the chosen language, with the translators credit
 
 The game shows card names in the language chosen in Settings, English for a card that has none.
 
-* `make screenshots LOCALE=de` takes every screen with your card names, into `.cache/screenshots/de/` ([Translate the interface](Translate-the-interface#5-look-at-the-screens)). The screenshot scenes use Base Game cards only (`b2.json`); `screen-cards.png`, the card gallery, shows a dozen of them as text cards.
+* `LOCALE=de mise run screenshots` takes every screen with your card names, into `.cache/screenshots/de/` ([Translate the interface](Translate-the-interface#5-look-at-the-screens)). The screenshot scenes use Base Game cards only (`b2.json`); `screen-cards.png`, the card gallery, shows a dozen of them as text cards.
 * Settings lists every language that has card names, even with no interface file: as soon as one card has `text.<code>.name`, your language is a choice. Its menus stay English until someone [translates the interface](Translate-the-interface).
 * In the real app (developers: `wails dev -m`), pick your language in Settings; the zoom shows the name and credits the translators.
 

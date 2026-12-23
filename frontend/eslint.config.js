@@ -41,7 +41,7 @@ const hardText = [
 export default defineConfig(
   {
     // Generated Wails bindings and build output are not linted.
-    ignores: ['dist/', 'dist-site/', 'wailsjs/'],
+    ignores: ['dist/', 'dist-site/', 'dist-e2e/', 'wailsjs/'],
   },
   {
     files: ['src/**/*.{ts,tsx}'],
@@ -109,7 +109,7 @@ export default defineConfig(
     },
   },
   {
-    // make i18n reads and writes translation files (16.7): fixed folders,
+    // mise run i18n reads and writes translation files (16.7): fixed folders,
     // and LOCALE is checked as a language code before any path is made.
     files: ['src/translations.test.ts'],
     rules: {

@@ -102,6 +102,11 @@ const (
 	BotHard     = "hard"
 )
 
+// BotScript is the level of a tutorial's scripted seat (ADR 043,
+// Decision 4): only a tutorial seats it, so it is not in BotLevels and
+// no host may pick it.
+const BotScript = "script"
+
 // BotLevels lists the levels a player meets, easiest first.
 func BotLevels() []string { return []string{BotStandard, BotHard} }
 
@@ -531,6 +536,11 @@ type Options struct {
 	// game. Only a server started with -test_seeds takes it; others
 	// refuse the create (ADR 032).
 	Seed uint64 `json:"seed,omitempty"`
+	// Tutorial is the ID of a tutorial game, e.g. "controls" (ADR 043,
+	// Decision 1.5): the tutorial sets the seats, sets and options, and
+	// the game starts at once. Only the app's tutorial server takes it;
+	// others refuse the create.
+	Tutorial string `json:"tutorial,omitempty"`
 }
 
 // Team modes (ADR 040, item 3): the turn order of the two teams.

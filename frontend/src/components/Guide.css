@@ -1,0 +1,119 @@
+/* The tutorial guide (ADR 043, Decision 5): a dim over the table with
+   the step's elements cut out, a ring on the target, the text bubble,
+   and the corner bar with Skip tutorial and Exit (30.9). Layer tutorial (Layers.md): over the table and its windows,
+   under a dragged card, the overlays, the zoom and the effects. */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tutorial);
+  pointer-events: none;
+}
+
+.tutorial-shade,
+.tutorial-catch {
+  position: absolute;
+  inset: 0;
+}
+
+.tutorial-shade {
+  /* 85% (owner, 2026-12-21): at 70% the gold End turn and the hand
+     still read outside the spot. */
+  background: rgb(0 0 0 / 85%);
+}
+
+/* A blocked element inside a hole (Step.block): dimmed as outside it,
+   and it takes the pointer, so the element gets no click (30.6). */
+.tutorial-block {
+  position: absolute;
+  pointer-events: auto;
+  background: rgb(0 0 0 / 85%);
+}
+
+/* It takes every pointer event outside the holes: the table under it
+   gets no click, no hover and no drag. */
+.tutorial-catch {
+  pointer-events: auto;
+}
+
+.tutorial-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0.1875rem solid #f7de8f;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0.75rem rgb(247 222 143 / 60%);
+}
+
+.tutorial-bubble {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  pointer-events: auto;
+  /* The ink frame of the menu panels (15.40), as .overlay-box. */
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
+  color: #f2f2f2;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(247 222 143 / 8%), transparent 60%),
+    rgb(20 28 40 / 97%);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
+}
+
+.tutorial-count {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #c9bfa6;
+}
+
+.tutorial-text {
+  margin: 0.25rem 0 0.625rem;
+  line-height: 1.35;
+}
+
+/* An action step's bubble has no buttons. */
+.tutorial-text:last-child {
+  margin-bottom: 0;
+}
+
+/* While a die rolls on the table the bubble hides (30.9); the dim, the
+   ring and the corner bar stay. */
+.tutorial-rolling .tutorial-bubble {
+  visibility: hidden;
+}
+
+/* Skip tutorial and Exit, in the top-left corner on every step (30.9):
+   no step lights a control there. Inside the tutorial layer, after the
+   catch layer, so it takes the pointer. */
+.tutorial-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  gap: 0.375rem;
+  pointer-events: auto;
+}
+
+.tutorial-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.tutorial-next {
+  order: 1;
+}
+
+/* The game's cut-out buttons (style.css), a size smaller for the
+   bubble; Next is the gold main action. */
+.tutorial-buttons button {
+  padding: 0.3125rem 0.875rem 0.1875rem;
+  font-size: 0.9375rem;
+}
+
+/* The corner bar's buttons, smaller still: they are not the step's. */
+.tutorial-bar button {
+  padding: 0.25rem 0.625rem 0.125rem;
+  font-size: 0.8125rem;
+}

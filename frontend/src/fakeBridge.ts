@@ -1,4 +1,4 @@
-// Loaded only when the page URL has ?fake (make e2e, make screenshots).
+// Loaded only when the page URL has ?fake (mise run e2e, mise run screenshots).
 // Installs fake Wails bindings so Vite can render screens without the Go runtime.
 // Keep the notice in sync with internal/legal/notice.go.
 
@@ -7,6 +7,7 @@ import requiem from '../../pkg/card_db/data/r.json?raw';
 import challenge from '../../pkg/card_db/data/challenge.json?raw';
 import fourSoulsPlus from '../../pkg/card_db/data/fsp2.json?raw';
 import type { RecordSeat } from './bridge';
+import type { CardText } from './cards';
 import { fakeStep, type FakeRecording } from './fakeReplay';
 import { protocolVersion } from './protocol';
 
@@ -45,7 +46,9 @@ const settingsKey = 'fake-settings';
 
 function loadSettings(): unknown {
   // ?anim=off starts with animations off; ?mat=basement starts on that
-  // mat; ?firstrun starts without a nickname, as on the first start;
+  // mat; ?firstrun starts without a nickname and with the tutorial not
+  // yet offered, as on the first start; ?offer keeps the nickname but
+  // has no answer to the offer yet, as after an older app;
   // ?noendask ends the turn without asking (V-46); ?scale=150 starts at
   // that interface scale (ST-10).
   const params = new URLSearchParams(window.location.search);
@@ -63,10 +66,11 @@ function loadSettings(): unknown {
     rejoin: { address: '', token: '', game: '', via: '' },
     host: { seats: 0, sets: null, detailed: false, response_timer: 0, no_bonus_souls: false, no_deck_ratios: false, room_deck: false, random_seats: false, rollback: '', picking: '', draft_size: 0, mode: '', challenge: '', difficulty: '', no_give_cents: false },
     lan_address: '',
-    // make screenshots LOCALE=qps starts every page in that language.
+    // LOCALE=qps mise run screenshots starts every page in that language.
     language: import.meta.env.VITE_LOCALE ?? '',
     volume: 100,
     scale: Number(params.get('scale') ?? 100),
+    tutorial_offered: !params.has('firstrun') && !params.has('offer'),
   };
   return JSON.parse(localStorage.getItem(settingsKey) ?? JSON.stringify(fresh));
 }
@@ -103,6 +107,7 @@ interface FakeSettings {
   language?: string;
   volume?: number;
   scale?: number;
+  tutorial_offered?: boolean;
 }
 
 function saveSettings(s: FakeSettings): Promise<unknown> {
@@ -240,19 +245,57 @@ const challengeData = JSON.parse(challenge) as DataSet;
 // (Red Candle, 18.37); never dealt unless the host picks it.
 const fourSoulsPlusData = JSON.parse(fourSoulsPlus) as DataSet;
 
-// translated gives a card's names in every language, its translators
-// and artists, as Go's Assets.Cards does (16.5, 20.24); the cards above
-// take them from b2 too.
-function translated(ref: string, name: string): { names: Record<string, string>; translators: Record<string, string[]>; artists: string[] } {
-  const c = b2Data.cards.find((d) => d.id === ref && !d.version);
+// translated gives a card's names and texts in every language, its
+// translators and artists, as Go's Assets.Cards does (16.5, 20.24,
+// 29.2); the cards above take them from b2 too, their English text
+// their own.
+function translated(card: (typeof cards)[number]): {
+  names: Record<string, string>;
+  texts: Record<string, CardText>;
+  translators: Record<string, string[]>;
+  artists: string[];
+} {
+  const c = b2Data.cards.find((d) => d.id === card.ref && !d.version);
   const names = Object.fromEntries(Object.entries(c?.text ?? {}).flatMap(([lang, text]) => (text?.name ? [[lang, text.name]] : [])));
-  return { names: { en: name, ...names }, translators: c?.translators ?? {}, artists: c ? artistNames(c, false) : [] };
+  const own = { effects: card.effects, footnotes: card.footnotes };
+  return {
+    names: { en: card.name, ...names },
+    texts: { ...(c ? textsOf(c) : {}), en: own },
+    translators: c?.translators ?? {},
+    artists: c ? artistNames(c, false) : [],
+  };
+}
+
+// textsOf gives a card's effects and footnotes per language, as Go's
+// cardinfo does (29.2): only a language with effects or footnotes.
+function textsOf(c: Pick<DataCard, 'text'>): Record<string, CardText> {
+  return Object.fromEntries(
+    Object.entries(c.text).flatMap(([lang, text]) =>
+      text && ((text.effects?.length ?? 0) > 0 || (text.footnotes?.length ?? 0) > 0)
+        ? [[lang, { effects: text.effects ?? [], footnotes: text.footnotes ?? [] }]]
+        : [],
+    ),
+  );
+}
+
+// withoutImages drops the images of the cards above with ?textcards, so
+// every card shows as text, as in a public clone: the zoom then shows
+// the card's text in the chosen language (29.2).
+function withoutImages<C extends { image: string }>(c: C): C {
+  return params.has('textcards') ? { ...c, image: '', images: {} } : c;
+}
+
+// testCards are the hand-made cards above; ?realcards leaves them out,
+// so every card is the real one with its real image path: the tutorial's
+// wiki picture shows its cards' art (30.8, owner).
+function testCards(): typeof cards {
+  return params.has('realcards') ? [] : cards;
 }
 
 function realCards(): unknown[] {
   return [b2Data, requiemData, challengeData, fourSoulsPlusData].flatMap((data) =>
     data.cards
-      .filter((c) => !c.reprint && !cards.some((s) => s.ref === c.id))
+      .filter((c) => !c.reprint && !testCards().some((s) => s.ref === c.id))
       .flatMap((c) => {
         const front = { ...realCard(data.set.code, c), ...(c.back ? { back: c.back.id } : {}) };
         // A back face is a card of its own, as in Go's Assets.Cards.
@@ -290,6 +333,7 @@ function realCard(set: string, c: DataCard, backFace = false): Record<string, un
     name: c.text.en?.name ?? c.id,
     effects: c.text.en?.effects ?? [],
     footnotes: c.text.en?.footnotes ?? [],
+    texts: textsOf(c),
     stats: c.stats ?? [],
     rewards: c.rewards ?? [],
     // English only: the fake bridge cannot see which other images exist.
@@ -327,6 +371,8 @@ const w = window as unknown as {
   fakeFullscreen: boolean;
   // fakeQuit lets tests see that the app was asked to close.
   fakeQuit: boolean;
+  // fakeTutorial is set while the tutorial server runs (ADR 043).
+  fakeTutorial?: boolean;
   // fakeLan is what the LAN search finds, when a test sets it.
   fakeLan?: unknown[];
   // fakeUpdate is what the update check gives (18.24): a status as Go's
@@ -555,7 +601,7 @@ w.go = {
   },
   assets: {
     Assets: {
-      Cards: () => Promise.resolve(withTestLanguage([...cards.map((c) => ({ ...c, ...translated(c.ref, c.name) })), ...realCards()])),
+      Cards: () => Promise.resolve(withTestLanguage([...testCards().map((c) => withoutImages({ ...c, ...translated(c) })), ...realCards()])),
       // The dice textures at their real paths; like the mat, the e2e
       // tests serve them only for screenshots, else they fail: plain dice.
       // ?nodice has no textures, as Go without the private images.
@@ -659,6 +705,17 @@ w.go = {
       Start: () => Promise.resolve(hostInfo),
       Info: () => Promise.resolve(hostInfo),
       Stop: () => Promise.resolve(),
+      // The tutorial server is the test server too: it runs with
+      // -test_tutorials (ADR 043, 30.4). fakeTutorial tells tests it
+      // was stopped.
+      StartTutorial: () => {
+        w.fakeTutorial = true;
+        return Promise.resolve({ running: true, address: `127.0.0.1:${String(hostPort)}` });
+      },
+      StopTutorial: () => {
+        w.fakeTutorial = false;
+        return Promise.resolve();
+      },
     },
   },
   updater: {

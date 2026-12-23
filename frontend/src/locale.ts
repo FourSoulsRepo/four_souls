@@ -149,7 +149,7 @@ export function languageName(code: string): string {
 }
 
 // Checks for translators (ADR 021, 10 and 16). translations.test.ts
-// runs them on the files: make i18n, with or without LOCALE.
+// runs them on the files: mise run i18n, with or without LOCALE.
 
 // pluralForms are the CLDR forms in their usual order.
 const pluralForms: readonly Intl.LDMLPluralRule[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
@@ -203,7 +203,7 @@ export interface Gap {
 }
 
 // lineGap is what is wrong with one translated line, or nothing; all
-// also asks for every required plural form (make i18n LOCALE=xx).
+// also asks for every required plural form (LOCALE=xx mise run i18n).
 // value is as read from JSON, so any shape may come.
 export function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
   const needed = requiredForms(lang);
@@ -251,7 +251,7 @@ function holdsNote(value: unknown): string | undefined {
 
 // checkLanguage lists the gaps of one language file, sorted by key.
 // Every file: stray keys, wrong shapes and placeholders. all
-// (make i18n LOCALE=xx) also lists missing keys and plural forms.
+// (LOCALE=xx mise run i18n) also lists missing keys and plural forms.
 export function checkLanguage(en: Record<string, Entry>, lang: string, file: Record<string, unknown>, all: boolean): Gap[] {
   const gaps: Gap[] = [];
   const lines = new Map(Object.entries(file));
@@ -370,8 +370,8 @@ export function todoOf(en: Record<string, Entry>, lang: string, file: Record<str
       'glossary: the game terms a line uses and this language\'s word for each; an empty word is not fixed yet: pick one and keep it the same everywhere.',
       'An entry with now has a translation that is wrong: detail says why.',
       'stray: keys en.json no longer has; give each null in done.json to delete it.',
-      `Then run make i18n LOCALE=${lang} (AREA=<area> for one area): it merges done.json into frontend/src/locales/${lang}.json and lists what is left.`,
-      'make screenshots shows every screen in English into .cache/screenshots/; LOCALE=' + lang + ' shows the translation.',
+      `Then run LOCALE=${lang} mise run i18n (AREA=<area> for one area): it merges done.json into frontend/src/locales/${lang}.json and lists what is left.`,
+      'mise run screenshots shows every screen in English into .cache/screenshots/; LOCALE=' + lang + ' shows the translation.',
     ],
     plural_forms: formExamples(lang),
     glossary: Object.fromEntries(Object.entries(enTerms).filter(([t]) => usedTerms.has(t))),

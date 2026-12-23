@@ -34,7 +34,7 @@ import {
   untilPick,
   type Tap,
 } from './turn';
-import { cardName, tr, trRe } from './locale';
+import { abilityWords, cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -601,6 +601,54 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
   expect(sent).toMatchObject({ kind: 4, choice: 0 });
 });
 
+test('damage order: each card says the damage then taken (19.286)', async ({ browser }) => {
+  const [ugo] = await startGame(browser, ['Ugo', 'Wren'], { url: fast() });
+  if (!ugo) {
+    throw new Error('no pages');
+  }
+  // Dry Baby and The Poop's shield both change 2 damage; the order
+  // prompt as the server sends it to the player who takes it (R-ABIL-33).
+  // Dry Baby first leaves 1, then the shield prevents it: 0. The shield
+  // first prevents 1, then Dry Baby has nothing to cut: 1. act is caught.
+  const title = tr('prompt.replacement_damage', { n: 2 });
+  await ugo.evaluate(() => {
+    interface S {
+      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
+      lobby: { table: { you: number } };
+      receive: (env: unknown) => void;
+    }
+    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
+    const s = store.getState();
+    const game = structuredClone(s.game);
+    const you = s.lobby.table.you;
+    const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
+    game.view.waiting = { kind: 4, player: you, purpose: 0, options: [card('dry_baby'), card('the_poop')], text: { key: 'prompt.replacement_damage', args: { n: 2 } } };
+    game.view.options = [
+      { object: 901, player: -1, outcome: { damage: 0 } },
+      { object: 902, player: -1, outcome: { damage: 1 } },
+    ];
+    game.allowed = [
+      { player: you, kind: 4, choice: 0 },
+      { player: you, kind: 4, choice: 1 },
+    ];
+    store.setState({
+      act: (intent: unknown) => {
+        (window as unknown as { sentChoice: unknown }).sentChoice = intent;
+      },
+    });
+    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+  });
+  const dialog = ugo.getByRole('dialog', { name: title });
+  await expect(dialog).toBeVisible();
+  const option = (card: string) => dialog.locator('.choice-option').filter({ has: ugo.getByRole('button', { name: card, exact: true }) });
+  await expect(option(cardName('dry_baby')).getByRole('list', { name: tr('choice.result') })).toHaveText(`→ ${tr('choice.outcome.damage', { n: 0 })}`);
+  await expect(option(cardName('the_poop')).getByRole('list', { name: tr('choice.result') })).toHaveText(`→ ${tr('choice.outcome.damage', { n: 1 })}`);
+  await shot(ugo, 'damage-order');
+  await option(cardName('dry_baby')).locator('button').click();
+  const sent = await ugo.evaluate(() => (window as unknown as { sentChoice: unknown }).sentChoice);
+  expect(sent).toMatchObject({ kind: 4, choice: 0 });
+});
+
 test('trigger order: the title says the first one resolves last (19.19)', async ({ browser }) => {
   const [quill] = await startGame(browser, ['Quill', 'Zinnia'], { url: fast() });
   if (!quill) {
@@ -646,8 +694,12 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
   await shot(quill, 'trigger-order');
   await expect(dialog).toBeVisible();
   const option = (card: string) => dialog.locator('.choice-option').filter({ has: quill.getByRole('button', { name: card, exact: true }) });
-  await expect(option(cardName('cains_eye'))).toContainText('look at the top card of the loot deck');
-  await expect(option(cardName('golden_horseshoe'))).toContainText('look at the top card of the treasure deck');
+  // The engine's words for each (cains_eye.go, golden_horseshoe.go), in
+  // the tests' language as the client shows them (29.11).
+  await expect(option(cardName('cains_eye'))).toContainText(abilityWords('At the start of your turn, look at the top card of the loot deck. You may put it on the bottom.', 'cains_eye'));
+  await expect(option(cardName('golden_horseshoe'))).toContainText(
+    abilityWords('At the start of your turn, look at the top card of the treasure deck. You may put it on the bottom.', 'golden_horseshoe'),
+  );
   await expect(dialog).not.toContainText('cains_eye');
   await option(cardName('golden_horseshoe')).locator('button').click();
   const sent = await quill.evaluate(() => (window as unknown as { sentChoice: unknown }).sentChoice);

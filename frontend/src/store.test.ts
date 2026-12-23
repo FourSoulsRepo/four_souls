@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkSeat, getBacks, getCards, getDice, getFonts, getIcons, getMats, getSettings, getSounds, recordStep, saveSettings, serverStatus, type RecordStep, type RecordSummary } from './bridge';
+import { checkSeat, getBacks, getCards, getDice, getFonts, getIcons, getMats, getSettings, getSounds, recordStep, saveSettings, serverStatus, startTutorialServer, stopTutorialServer, type RecordStep, type RecordSummary } from './bridge';
 import { language, setCardLanguages, setLanguage } from './i18n';
 import { disconnect, send } from './net';
 import { noHostSetup } from './hostSetup';
@@ -19,6 +19,8 @@ vi.mock('./bridge', () => ({
   recordStep: vi.fn(),
   saveSettings: vi.fn(),
   serverStatus: vi.fn(),
+  startTutorialServer: vi.fn(),
+  stopTutorialServer: vi.fn(),
 }));
 vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
 
@@ -43,7 +45,7 @@ describe('screens', () => {
 
 describe('settings', () => {
   it('loads what Go has', async () => {
-    vi.mocked(getSettings).mockResolvedValue({ nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 });
+    vi.mocked(getSettings).mockResolvedValue({ nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false });
     await useApp.getState().loadSettings();
     expect(useApp.getState().settings.nickname).toBe('Ann');
   });
@@ -55,8 +57,8 @@ describe('settings', () => {
   });
 
   it('keeps what Go stored, not what was typed', async () => {
-    vi.mocked(saveSettings).mockResolvedValue({ nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 });
-    expect(await useApp.getState().saveSettings({ nickname: '  Ann  ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 })).toBe(true);
+    vi.mocked(saveSettings).mockResolvedValue({ nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false });
+    expect(await useApp.getState().saveSettings({ nickname: '  Ann  ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false })).toBe(true);
     expect(useApp.getState().settings.nickname).toBe('Ann');
   });
 
@@ -65,7 +67,7 @@ describe('settings', () => {
     const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', names: { en: 'Isaac', ru: 'Исаак' }, effects: [], footnotes: [], stats: [], rewards: [], image: images.en, images };
     useApp.setState({ cards: new Map([['isaac', isaac]]) });
     setCardLanguages(['en', 'ru']);
-    const ru = { nickname: 'Ann', recent: [], animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: 'ru', volume: 100, scale: 100 };
+    const ru = { nickname: 'Ann', recent: [], animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: 'ru', volume: 100, scale: 100, tutorial_offered: false };
     vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
     expect(await useApp.getState().saveSettings(ru)).toBe(true);
     expect(useApp.getState().cards.get('isaac')).toMatchObject({ name: 'Исаак', image: images.ru });
@@ -123,9 +125,9 @@ describe('settings', () => {
   });
 
   it('shows the Go error and keeps the old settings', async () => {
-    useApp.setState({ settings: { nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 } });
+    useApp.setState({ settings: { nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false } });
     vi.mocked(saveSettings).mockRejectedValue('nickname must be 1–20 characters');
-    expect(await useApp.getState().saveSettings({ nickname: ' ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 })).toBe(false);
+    expect(await useApp.getState().saveSettings({ nickname: ' ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false })).toBe(false);
     expect(useApp.getState()).toMatchObject({
       settings: { nickname: 'Ann' },
       error: 'nickname must be 1–20 characters',
@@ -162,7 +164,7 @@ describe('seatOf', () => {
 });
 
 describe('recent servers (N-18)', () => {
-  const settings = { nickname: 'Ann', recent: [{ address: 'a', name: '' }, { address: 'b', name: '' }], animation: 'normal' as const, fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 };
+  const settings = { nickname: 'Ann', recent: [{ address: 'a', name: '' }, { address: 'b', name: '' }], animation: 'normal' as const, fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false };
 
   beforeEach(() => {
     vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
@@ -287,7 +289,7 @@ describe('LAN Join (19.149)', () => {
 
 describe('the saved seat (15.99)', () => {
   const rejoin = { address: '192.168.1.5', token: 't0k3n', game: 'g1', via: 'lan' as const };
-  const settings = { nickname: 'Ann', recent: [], animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 };
+  const settings = { nickname: 'Ann', recent: [], animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false };
   const none = { address: '', token: '', game: '', via: '' };
 
   beforeEach(() => {
@@ -329,7 +331,7 @@ describe('Recent servers (15.100)', () => {
     { address: 'games.example.com', name: 'Up' },
     { address: '192.168.1.9', name: '' },
   ];
-  const settings = { nickname: 'Ann', recent, animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100 };
+  const settings = { nickname: 'Ann', recent, animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false };
 
   beforeEach(() => {
     useApp.setState({ settings });
@@ -646,5 +648,140 @@ describe('replay (10.2, ADR 031)', () => {
     expect(useApp.getState().cards.get('zz_future')).toMatchObject({ name: 'Future Card', effects: ['Gain 9¢.'], image: '' });
     useApp.getState().leaveReplay();
     expect(useApp.getState().cards.has('zz_future')).toBe(false);
+  });
+});
+
+// The guide over the table (ADR 043, Decision 5): an action step ends
+// when the update on screen shows its result, and only then (30.3).
+describe('tutorial guide', () => {
+  const view = (turn: number): GameView => ({
+    players: [],
+    shop: null,
+    monsters: null,
+    deck_sizes: [1, 1, 1, 0],
+    discards: [null, null, null, null],
+    discard_sizes: [0, 0, 0, 0],
+    stack: null,
+    turn: { active: 0, number: turn, step: 4, loot_plays: 0, attacks: 0, purchases: 0 },
+    waiting: { kind: 1, player: 0 },
+  });
+  const game = (step: number, turn: number): Update => ({ step, events: null, view: view(turn), allowed: [{ player: 0, kind: 1 }], seats: null });
+
+  it('moves on from an action step on the right state only', async () => {
+    const { testGuide } = await import('./tutorial/testGuide');
+    useApp.setState({ game: game(1, 1) });
+    useApp.getState().startGuide(testGuide);
+    expect(useApp.getState().guide?.index).toBe(0);
+    // A text step: a new turn does not move it; Next does.
+    useApp.setState({ game: game(2, 2) });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ game: game(3, 1) });
+    useApp.getState().guideNext();
+    expect(useApp.getState().guide?.index).toBe(1);
+    // The End turn step: Next does nothing, another update in turn 1
+    // neither; turn 2 on screen ends it.
+    useApp.getState().guideNext();
+    useApp.setState({ game: game(4, 1) });
+    expect(useApp.getState().guide?.index).toBe(1);
+    useApp.setState({ game: game(5, 2) });
+    expect(useApp.getState().guide?.index).toBe(2);
+    // The last step: Finish ends the guide.
+    useApp.getState().guideNext();
+    expect(useApp.getState().guide).toBeNull();
+  });
+
+  // A hover step ends once its card showed large and the zoom closed
+  // again (30.6); a new step forgets what showed large before.
+  it('a hover step ends when its zoom closes again', async () => {
+    const { zoomSeen } = await import('./tutorial/checks');
+    const text = () => 'text';
+    const at = { left: 0, top: 0, right: 1, bottom: 1 };
+    useApp.setState({ game: game(1, 1), zoom: { ref: 'little_horn', touch: false, at } });
+    useApp.getState().startGuide([{ id: 'hover', text, done: zoomSeen('little_horn') }, { id: 'last', text }]);
+    // A zoom open when the step began does not count: it was not asked for.
+    useApp.setState({ zoom: null });
+    expect(useApp.getState()).toMatchObject({ guideLooked: [], guide: { index: 0 } });
+    useApp.setState({ zoom: { ref: 'pooter', touch: false, at } });
+    useApp.setState({ zoom: null });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ zoom: { ref: 'little_horn', touch: false, at } });
+    expect(useApp.getState().guide?.index).toBe(0);
+    useApp.setState({ zoom: null });
+    expect(useApp.getState()).toMatchObject({ guide: { index: 1 }, guideLooked: [] });
+  });
+
+  it('Skip goes to the last step; Exit ends the guide and leaves', async () => {
+    const { testGuide } = await import('./tutorial/testGuide');
+    useApp.setState({ game: game(1, 1), screen: 'game' });
+    useApp.getState().startGuide(testGuide);
+    useApp.getState().guideSkip();
+    expect(useApp.getState().guide?.index).toBe(2);
+    await useApp.getState().guideExit();
+    expect(useApp.getState()).toMatchObject({ guide: null, screen: 'menu', game: null });
+    expect(stopTutorialServer).not.toHaveBeenCalled();
+  });
+});
+
+// The tutorial entry (ADR 043, Decision 6; 30.4): leaving a tutorial
+// game, by Exit, Finish or the game menu, stops its server.
+describe('tutorial game', () => {
+  const steps = [{ id: 'only', text: () => 'only' }];
+
+  it('Exit leaves for the menu and stops the tutorial server', async () => {
+    vi.mocked(stopTutorialServer).mockResolvedValue();
+    useApp.setState({ screen: 'game', tutorial: 'controls' });
+    useApp.getState().startGuide(steps);
+    await useApp.getState().guideExit();
+    expect(useApp.getState()).toMatchObject({ guide: null, screen: 'menu', tutorial: '' });
+    expect(stopTutorialServer).toHaveBeenCalledTimes(1);
+  });
+
+  it('Finish on the last step leaves too', async () => {
+    vi.mocked(stopTutorialServer).mockResolvedValue();
+    useApp.setState({ screen: 'game', tutorial: 'controls' });
+    useApp.getState().startGuide(steps);
+    useApp.getState().guideNext();
+    await vi.waitFor(() => {
+      expect(stopTutorialServer).toHaveBeenCalledTimes(1);
+    });
+    expect(useApp.getState()).toMatchObject({ guide: null, screen: 'menu', tutorial: '' });
+  });
+
+  it('the game menu Leave stops it', async () => {
+    vi.mocked(stopTutorialServer).mockResolvedValue();
+    useApp.setState({ screen: 'game', tutorial: 'controls' });
+    await useApp.getState().leaveTable();
+    expect(useApp.getState()).toMatchObject({ screen: 'menu', tutorial: '' });
+    expect(stopTutorialServer).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaving keeps the saved seat of another game', async () => {
+    vi.mocked(stopTutorialServer).mockResolvedValue();
+    const rejoin = { address: '10.0.0.2:4774', token: 'tok', game: 'g1', via: 'lan' as const };
+    useApp.setState({ screen: 'game', tutorial: 'controls', settings: { ...useApp.getState().settings, rejoin } });
+    await useApp.getState().quit();
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(useApp.getState().settings.rejoin).toEqual(rejoin);
+  });
+
+  it('a server that fails to start shows its error and starts nothing', async () => {
+    vi.mocked(startTutorialServer).mockRejectedValue(new Error('no port'));
+    await useApp.getState().startTutorial('controls');
+    expect(useApp.getState()).toMatchObject({ error: 'no port', tutorial: '', guide: null });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('an unknown tutorial starts no server', async () => {
+    await useApp.getState().startTutorial('nope');
+    expect(startTutorialServer).not.toHaveBeenCalled();
+  });
+
+  it('the first start keeps its answer to the offer, once', async () => {
+    const saved = { ...useApp.getState().settings, tutorial_offered: true };
+    vi.mocked(saveSettings).mockResolvedValue(saved);
+    await useApp.getState().tutorialOffered();
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ tutorial_offered: true }));
+    await useApp.getState().tutorialOffered();
+    expect(saveSettings).toHaveBeenCalledTimes(1);
   });
 });

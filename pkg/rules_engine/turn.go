@@ -33,12 +33,20 @@ type Turn struct {
 	BonusAttacksUsed   int `json:"bonus_attacks_used,omitempty"`
 	BonusPurchasesUsed int `json:"bonus_purchases_used,omitempty"`
 	// MustAttack is a monster the active player must attack this turn if
-	// able (Monster Manual).
+	// able (Krampus, The Harbingers: "must attack this once each turn").
 	MustAttack ObjectID `json:"must_attack,omitempty"`
+	// MustAttackMore are more such monsters. A second duty does not
+	// replace the first: each stays owed, and the attacker picks the
+	// order (S-OFF Attacking, S-DCR #119; Q-82, 19.298). An attack on
+	// one meets its duty; the next one moves up into MustAttack.
+	MustAttackMore []ObjectID `json:"must_attack_more,omitempty"`
 	// ManualAttack is Monster Manual's monster: it comes before every
 	// other forced attack, and Mom's Eye Shadow can't move it (S-DCR
 	// #119, #152, #110; Q-76).
 	ManualAttack ObjectID `json:"manual_attack,omitempty"`
+	// ManualMore are the monsters of later Monster Manual uses this
+	// turn: each stays owed, as MustAttackMore (Q-82, 19.298).
+	ManualMore []ObjectID `json:"manual_more,omitempty"`
 	// MustAttacks is how many more attacks the active player must make;
 	// MustAttackDeck of them on the monster deck.
 	MustAttacks    int `json:"must_attacks,omitempty"`
@@ -53,6 +61,12 @@ type Turn struct {
 	// ends. An attack on one meets it. It replaced must_attack_one_of
 	// (object IDs), which only older records' views hold (ADR 031).
 	MustAttackOneOfCards []CardRef `json:"must_attack_one_of_cards,omitempty"`
+	// MustAttackMoreOf are the later such duties this turn, each its own
+	// list of cards. A new duty does not replace the old one: each stays
+	// owed, and the attacker picks the order (S-OFF Attacking, S-DCR
+	// #119; Q-82, 19.298). An attack meets one duty that names its card;
+	// the next one moves up into MustAttackOneOfCards.
+	MustAttackMoreOf [][]CardRef `json:"must_attack_more_of,omitempty"`
 	// RandomAttackMade: an attack this turn went to one of the monsters
 	// a MustAttackRandom card lists; the duty is met (Q-31).
 	RandomAttackMade bool `json:"random_attack_made,omitempty"`
@@ -287,7 +301,11 @@ func (g *Game) enterStep() {
 	case StepLootWindow:
 		g.openWindow(p)
 	case StepAction:
-		g.Turn.LootPlays, g.Turn.Attacks, g.Turn.Purchases = 1, 1, 1 // R-TURN-05, R-TURN-07
+		// The phase adds its one of each (R-TURN-05, R-TURN-07); what an
+		// effect gave "this turn" before it stays (19.288).
+		g.Turn.LootPlays++
+		g.Turn.Attacks++
+		g.Turn.Purchases++
 		g.openWindow(p)
 	case StepEndTriggers:
 		g.turnMoment(p) // R-TURN-10
@@ -413,9 +431,7 @@ func (g *Game) recharge(p PlayerID) {
 func (g *Game) endCopiesTillYourTurn(p PlayerID) {
 	for _, id := range g.Players[p].InPlay {
 		o := g.Object(id)
-		if o.CopyTillYourTurn {
-			o.CopyOf, o.CopyTillYourTurn = "", false
-		}
+		o.endCopies(CopyTillYourTurn)
 		o.endGains(GainTillYourTurn)
 	}
 }
@@ -479,9 +495,7 @@ func (g *Game) healAll() {
 	for _, pl := range g.Players {
 		for _, id := range append([]ObjectID{pl.Character}, pl.InPlay...) {
 			o := g.Object(id)
-			if o.CopyThisTurn {
-				o.CopyOf, o.CopyThisTurn = "", false
-			}
+			o.endCopies(CopyEndOfTurn)
 			o.endGains(GainEndOfTurn)
 		}
 		g.Players[pl.ID].CopyNextLoot, g.Players[pl.ID].CopySource = false, 0

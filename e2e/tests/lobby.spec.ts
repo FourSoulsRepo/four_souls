@@ -570,7 +570,7 @@ test('Recent shows which servers are up and their open games (15.100)', async ({
           { address: down, name: 'Gone server' },
         ];
         const rejoin = { address: '', token: '', game: '', via: '' };
-        localStorage.setItem(key, JSON.stringify({ nickname: 'Rex', recent, animation: 'off', fullscreen: false, mat: '', dice: 'tear', rejoin, language }));
+        localStorage.setItem(key, JSON.stringify({ nickname: 'Rex', recent, animation: 'off', fullscreen: false, mat: '', dice: 'tear', rejoin, language, tutorial_offered: true }));
       }
     },
     [address(), stopped, locale],

@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"log"
+	"math/rand/v2"
 	"os"
+	"reflect"
 	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -420,8 +423,10 @@ func TestBotsBanAndPick(t *testing.T) {
 
 // TestBotsGame plays seeded games of one player and three bots, of both
 // levels, to their end (23.8, Done when). The player only passes and
-// ends turns, or gives the forced answer. The bot driver, with its
-// copies for the thinkers, never holds the room over the stall limit.
+// ends turns, or gives the forced answer. No bot thinks while it holds
+// the room (thinkWatch): the room only copies the game for a thinker.
+// The longest hold is logged, not checked: wall time grows with the
+// machine's load, not with the driver's work (19.282).
 func TestBotsGame(t *testing.T) {
 	seeds := make([]uint64, 20)
 	for i := range seeds {
@@ -453,25 +458,25 @@ func TestBotsGame(t *testing.T) {
 			t.Parallel()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			work, turns := playBotsGame(t, seed, levels)
+			var watch thinkWatch
+			work, turns := playBotsGame(t, seed, levels, &watch)
 			mu.Lock()
 			most = max(most, work)
 			mu.Unlock()
 			t.Logf("seed %d, bots %v: %d turns; the bot driver held the room at most %v", seed, levels, turns, work)
-			if work > stallLimit {
-				t.Errorf("the bot driver held the room %v, over the stall limit %v", work, stallLimit)
-			}
+			watch.check(t)
 		})
 	}
 	t.Cleanup(func() { t.Logf("the bot driver held the room at most %v in %d games", most, games) })
 }
 
 // playBotsGame plays one game of a player and bots of the given levels
-// on a fresh hub. It returns the longest time the bot driver held the
-// room, and the game's turns.
-func playBotsGame(t *testing.T, seed uint64, levels []string) (time.Duration, int) {
+// on a fresh hub, its bots' worlds counted by watch. It returns the
+// longest time the bot driver held the room, and the game's turns.
+func playBotsGame(t *testing.T, seed uint64, levels []string, watch *thinkWatch) (time.Duration, int) {
 	t.Helper()
 	h := NewHub()
+	h.worldFor = watch.worldFor
 	// Hard thinks by playout count, not by time: a 2 ms budget gave it
 	// no playout under -race or a loaded machine, so it only passed and
 	// whole games ran out of time (check phase of step 23).
@@ -505,6 +510,120 @@ func playBotsGame(t *testing.T, seed uint64, levels []string) (time.Duration, in
 		if in, ok := passOrForced(u); ok {
 			ann.say(protocol.TypeIntent, protocol.Intent{Intent: in})
 		}
+	}
+}
+
+// thinkWatch counts where the bots think (19.282): each world a bot
+// imagines, on the room's goroutine or off it. Choose imagines World(0)
+// first, so each bot move counts. The room may only copy the game
+// (world.For, Decision 12.4); a world imagined under a room method is a
+// bot that thinks while it holds the room, and players wait on it. It
+// counts calls, not time, so a loaded machine cannot fail it.
+type thinkWatch struct {
+	inRoom, offRoom atomic.Int64
+}
+
+// worldFor is world.For with the worlds counted.
+func (w *thinkWatch) worldFor(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
+	worlds, err := world.For(g, p, known, seed)
+	if err != nil {
+		return nil, err
+	}
+	return func(i int) (*engine.Game, error) {
+		if onRoom() {
+			w.inRoom.Add(1)
+		} else {
+			w.offRoom.Add(1)
+		}
+		return worlds(i)
+	}, nil
+}
+
+// check fails t when a bot thought on the room's goroutine, or when
+// no bot thought at all (then the watch saw nothing).
+func (w *thinkWatch) check(t *testing.T) {
+	t.Helper()
+	if n := w.inRoom.Load(); n > 0 {
+		t.Errorf("bots imagined %d worlds while they held the room; thinking belongs on the thinker's goroutine", n)
+	}
+	if w.inRoom.Load()+w.offRoom.Load() == 0 {
+		t.Error("no bot imagined a world: the watch saw no move")
+	}
+}
+
+// roomFuncs are the room's methods that hold it: Run's loop and what
+// it calls for a request and for the bots (the tests call the last
+// three without Run).
+var roomFuncs = func() map[string]bool {
+	m := map[string]bool{}
+	for _, f := range []any{(*Room).Run, (*Room).handle, (*Room).drive, (*Room).startThinkers} {
+		m[runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name()] = true
+	}
+	return m
+}()
+
+// onRoom reports whether a room method is on the caller's stack: the
+// caller runs on the room's goroutine, holding the room. A thinker's
+// goroutine starts in think's func literal, which is none of them.
+func onRoom() bool {
+	pcs := make([]uintptr, 64)
+	n := runtime.Callers(2, pcs)
+	for n == len(pcs) { // a deep stack: take it all
+		pcs = make([]uintptr, 2*len(pcs))
+		n = runtime.Callers(2, pcs)
+	}
+	frames := runtime.CallersFrames(pcs[:n])
+	for {
+		f, more := frames.Next()
+		if roomFuncs[f.Function] {
+			return true
+		}
+		if !more {
+			return false
+		}
+	}
+}
+
+// TestThinkWatch: the watch passes the driver as it is, and catches one
+// that thinks while it holds the room: here the copy hook runs
+// bot.Choose on the room's goroutine, as a driver without its thinker
+// goroutine would (19.282).
+func TestThinkWatch(t *testing.T) {
+	for _, broken := range []bool{false, true} {
+		t.Run(strconv.FormatBool(broken), func(t *testing.T) {
+			r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotStandard) // God mode keeps the steps to look at
+			r.stopThinkers()
+			var watch thinkWatch
+			r.worldFor = func(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
+				worlds, err := watch.worldFor(g, p, known, seed)
+				if err == nil && broken {
+					in := botai.Input{Seat: p, Level: botai.Standard, Rand: rand.New(rand.NewPCG(seed, 1)), World: botai.World(worlds)} //nolint:gosec // bot play, not security
+					if _, cerr := botai.Choose(t.Context(), in); cerr != nil {
+						t.Errorf("the broken driver's bot: %v", cerr)
+					}
+				}
+				return worlds, err
+			}
+			r.drive()
+			botSteps := func() int {
+				n := 0
+				for _, l := range r.live {
+					if l.rec.Intent.Player == 1 {
+						n++
+					}
+				}
+				return n
+			}
+			before := botSteps()
+			serveBots(t, r, func() bool { return botSteps() >= before+3 })
+			in, off := watch.inRoom.Load(), watch.offRoom.Load()
+			if broken && in == 0 {
+				t.Errorf("a bot thought in the room %d times, off it %d: the watch missed it", in, off)
+			}
+			if !broken && (in > 0 || off == 0) {
+				t.Errorf("the driver as it is: worlds %d in the room, %d off it; want 0 and some", in, off)
+			}
+		})
 	}
 }
 

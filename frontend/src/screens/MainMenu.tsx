@@ -8,7 +8,7 @@ import { useApp } from '../store';
 import './MainMenu.css';
 
 // The main menu: Play opens LAN, Online and Learn to play in place,
-// under itself (M-03, M-06). Features still to come show "Soon".
+// under itself (M-03, M-06).
 export function MainMenu() {
   const [versions, setVersions] = useState<Versions | null>(null);
   const show = useApp((s) => s.show);
@@ -89,7 +89,14 @@ export function MainMenu() {
               >
                 {t('menu.online')}
               </button>
-              <Soon name={t('menu.learn')} />
+              <button
+                type="button"
+                onClick={() => {
+                  show('learn');
+                }}
+              >
+                {t('menu.learn')}
+              </button>
               </div>
             </motion.div>
           )}
@@ -153,16 +160,6 @@ function rejoinLabel(r: { host: string; via: '' | 'lan' | 'online' }): string {
 
 // playGroup is how many buttons the Play group holds.
 const playGroup = 3;
-
-// Soon is a menu button for a feature still to come (M-07).
-function Soon({ name }: { name: string }) {
-  return (
-    <button type="button" disabled aria-label={t('menu.soon_label', { name })}>
-      {name}
-      <span className="soon">{t('menu.soon')}</span>
-    </button>
-  );
-}
 
 // useOpenHeight is the menu's height with the Play group open, kept
 // while it is closed too: the menu is centred, so a menu that grew

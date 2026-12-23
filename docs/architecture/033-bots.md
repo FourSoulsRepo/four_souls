@@ -83,6 +83,9 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    2. `random` exists in `internal/bot` for tests and the arena only.
       1. So do `policy` (Decision 6) and `flat`: standard with every loot card and item worth alike, as before the card values (Decision 20.6).
    3. The server refuses any other level.
+   4. `script`: a tutorial's seat (ADR 043, Decision 4; 30.2).
+      1. Only a tutorial seats it; no host is offered it.
+      2. It plays the tutorial's moves, else passes, throws, answers option 0.
 2. Engine: `Game.Imagine(p, seed, known)`
    1. Returns a copy of the game as seat `p` may imagine it.
    2. Hidden from `p`: other hands, deck orders, any card `p`'s view hides.
@@ -205,7 +208,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    1. Many worlds, each a new `Imagine`.
    2. For each candidate and world: copy, apply, play out, score.
    3. The playout runs to the end of the current turn; cap 120 steps.
-      1. Known limit (lead, 2026-11-17): a playout cut at 120 steps is scored as it stands, so on a deep stack two candidates can stop at different items and the bias of Decision 8.4.3 is possible; hard has no `uncut` rule. The measure (`make bot-values`, Decision 20) ignores the cut flag too.
+      1. Known limit (lead, 2026-11-17): a playout cut at 120 steps is scored as it stands, so on a deep stack two candidates can stop at different items and the bias of Decision 8.4.3 is possible; hard has no `uncut` rule. The measure (`mise run bot-values`, Decision 20) ignores the cut flag too.
    4. Every seat follows the policy, so the others may respond.
    5. Candidates are halved round by round; the tries go to the best ones.
       1. Each round gives every candidate still in an even share of the budget, world by world: every candidate meets the same worlds, with the same policy seeds.
@@ -314,7 +317,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       2. Hard scores a challenge by the same team sum: no holding value, which rests on a leader.
       3. The policy never prefers to curse the partner: in a challenge every seat counts as its own.
    5. The arena plays each challenge at each difficulty.
-      1. `bot_arena -challenge a,b`: the line-up at every challenge and difficulty; no bonus souls, rooms or deck ratios. It prints won, lost and unfinished; no finish or win gate, only refused intents and loop guards. `make bots` plays none.
+      1. `bot_arena -challenge a,b`: the line-up at every challenge and difficulty; no bonus souls, rooms or deck ratios. It prints won, lost and unfinished; no finish or win gate, only refused intents and loop guards. `mise run bots` plays none.
 16. Saves and restarts
    1. `savedSeat` gets the level and the number.
    2. A loaded table seats its bots at once; humans come back as today.
@@ -345,7 +348,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
 18. Arena: how strength is checked
    1. `cmd/bot_arena`: whole games between levels, seeded, seats rotated.
    2. It prints wins by level, unfinished games, steps and time per move.
-   3. `make bots` runs it; `BOT_GAMES` sets the count (50 a line-up). Then it replays the standard games that once looped (`TestStandardNoLoop`, Decision 8.6.2.2).
+   3. `mise run bots` runs it; `BOT_GAMES` sets the count (50 a line-up). Then it replays the standard games that once looped (`TestStandardNoLoop`, Decision 8.6.2.2).
    4. Gate: 95% of games end with a winner within the turn cap.
       1. The cap: 150 game turns (`Turn.Number`); a game past it is unfinished.
       2. For line-ups of the levels players meet (standard from 23.5, hard from 23.6) with no `random` seat, each player count on its own: standard×2, ×3 and ×4 each finish 95%.
@@ -363,7 +366,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    9. CI plays a few games for the last gate only; win rates are a local check.
    10. A missed gate is tuned in the score and policy, never by a peek at hidden cards.
    11. 2 vs 2 line-ups (ADR 040, 27.4)
-      1. `bot_arena -teams aabb` or `abab`; `make bots BOT_TEAMS=aabb`.
+      1. `bot_arena -teams aabb` or `abab`; `BOT_TEAMS=aabb mise run bots`.
       2. The first two levels are one team; odd games swap the teams' places.
       3. It prints wins by team; the finish gate holds, no win gate.
 19. Memory (owner, 2026-11-16)
@@ -408,11 +411,11 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       3. The texts that name a deck or a discard are the engine's: `DeckText`, `DeckOfText`, `DeckTextTop`, `DeckTextBottom`, `TextFromDiscard`; the engine writes them and the memory reads them, so the two cannot drift (lead review, 2026-11-17).
    17. API, for the arena and the room goroutine: `world.NewMemory(seat)`; `Observe(view, events)` after every step, in order, with the seat's `ViewFor` and `FilterEvents`; `Known()` for `world.For`; `Reset()`. One goroutine at a time.
    18. Test (23.15): 100 simulated games of every set and challenge, 500 steps each, every seat checked against the real game at every step: no wrong memory.
-      1. A long run of the same, 800 games of 2000 steps (`TestMemoryStress`), runs from `make sims` only.
+      1. A long run of the same, 800 games of 2000 steps (`TestMemoryStress`), runs from `mise run sims` only.
 20. Card values (owner, 2026-11-16; sub-step 23.16)
    1. A flat value for every loot card (0.75) and item (12) misprices cards: a bomb or a cancel is worth more than 1¢.
    2. Cards are added often, so values are measured, never written by hand.
-   3. `make bot-values` (`cmd/bot_values`) measures each card on sampled positions from saved arena games, not on whole games.
+   3. `mise run bot-values` (`cmd/bot_values`) measures each card on sampled positions from saved arena games, not on whole games.
       1. Whole games are too slow and too biased: a card is played when it helps, and a strong item sits with a seat that is ahead anyway.
    4. Paired measurement on common seeds, in `settledScore` units, as in Decision 8.6.
       1. Loot: in positions where the card can be played, stack positions included, so answers are not zero: mean of max(0, play − nothing).
@@ -455,10 +458,10 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
          2. The measure is what playing adds; at full value a card in hand was worth as much as playing it, and standard stopped playing loot (a dime: +10¢ against −10, below `wAct`).
    9. The bot code still names no card: the table is generated data; a test checks every card of every set is in it or falls back.
       1. The table is `internal/bot/values.json`, embedded (`go:embed`). To look a card up the bot reads its identity in one function, `tableKey`; `TestBotRules` allows `Card` there alone, and only for the seat's own hand and cards in play.
-   10. After cards are added: `make bot-values` (`BOT_VALUES=-missing` for the new cards only), then `make bots` (23.14: in `Bots.md` and `Adding-a-card.md`).
+   10. After cards are added: `mise run bot-values` (`BOT_VALUES=-missing` for the new cards only), then `mise run bots` (23.14: in `Bots.md` and `Adding-a-card.md`).
       1. `TestValuesFile` fails while a card a deck holds is missing from the table.
    11. Gate: 200 games of 2 players, standard with the table wins at least 55% against standard without it (`flat`, with the flat values of 20.6.1); time per move does not grow.
-      1. `make bots` plays `standard,flat` and gates it (`winGates` in `cmd/bot_arena`).
+      1. `mise run bots` plays `standard,flat` and gates it (`winGates` in `cmd/bot_arena`).
 
 ## Consequences
 

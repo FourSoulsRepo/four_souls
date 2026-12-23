@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { tr } from './locale';
+import { cardName, tr } from './locale';
 import { gameID } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
@@ -59,7 +59,7 @@ test('Eden picks her starting item on the start-of-game screen, then confirms (2
   const screen = start(eden);
   const edenName = (await seen(eden)).you === 0 ? 'Ann' : 'Bo';
   await expect(screen.getByRole('heading', { name: tr('start.title') })).toBeVisible();
-  await expect(screen).toContainText(tr('start.caption', { card: 'Eden' }));
+  await expect(screen).toContainText(tr('start.caption', { card: cardName('eden') }));
   const confirm = screen.getByRole('button', { name: tr('start.confirm') });
   await expect(confirm).toBeDisabled();
   // The cards are dealt from the treasure deck; then they stay still.

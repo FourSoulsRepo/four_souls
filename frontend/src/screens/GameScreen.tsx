@@ -15,6 +15,7 @@ import { PresenceLayer, PresenceSender } from '../components/Presence';
 import { HistoryPanel, TurnBadge } from '../components/InfoPanels';
 import { GameMenu } from '../components/GameMenu';
 import { GiveButton, GiveDialog } from '../components/GiveCents';
+import { Guide } from '../components/Guide';
 import { HistoryStrip } from '../components/HistoryStrip';
 import { EndOverlay, LostOverlay, PauseOverlay, ReconnectBadge } from '../components/Overlays';
 import { ReplayBar } from '../components/ReplayBar';
@@ -110,6 +111,7 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   const aiming = useApp((s) => s.aiming);
   const aimed = useApp((s) => s.aimed);
   const takeAimed = useApp((s) => s.takeAimed);
+  const guide = useApp((s) => s.guide);
   // The full history opens from the strip; the stack has its room (15.22).
   const [historyOpen, setHistoryOpen] = useState(false);
   // The step the Give ¢ dialog was opened at (28.4): a new step closes it.
@@ -359,6 +361,7 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
       {looking.length > 0 && <LookDialog cards={looking} you={viewer} name={name} />}
       {voting && <RollbackVotePanel game={game} you={you} name={name} />}
       {connected && !view.over && !replaying && <GameMenu host={you === 0} />}
+      {guide && !replaying && <Guide run={guide} />}
       {replaying ? (
         <ReplayBar />
       ) : !connected && quiet ? (

@@ -8,6 +8,7 @@
 * [Playing with bots](Playing-with-bots)
 * [Diagnostics](Diagnostics)
 * [Giving cents](Giving-cents)
+* [Controls tutorial](Controls-tutorial)
 
 **Server admins**
 
@@ -48,3 +49,4 @@
 * [Bots](Bots)
 * [Server](Server)
 * [Banned cards](Banned-cards)
+* [Test timings](Test-timings)

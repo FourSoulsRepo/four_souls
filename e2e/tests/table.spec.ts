@@ -6,7 +6,7 @@ import { editSave, giveSouls, giveZeroSoul, saveEditContinue, type SoulSave } fr
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { activePage, click, seen } from './turn';
-import { anyOf, cardName, tr, trRe, whole } from './locale';
+import { abilityWords, anyOf, cardName, tr, trRe, whole } from './locale';
 
 // settled waits until the page has played every update and no new one
 // came for a moment: while the start of the game plays, its effects
@@ -583,7 +583,8 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   const dialog = page.getByRole('dialog', { name: tr('actions.use_card', { card: cardName('the_bone') }) });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.card.size-zoom')).toBeVisible();
-  const last = dialog.getByRole('button', { name: /Remove 5 counters/ });
+  // The Bone's last ability (the_bone.go), as the client shows it (29.11).
+  const last = dialog.getByRole('button', { name: abilityWords('Remove 5 counters from this: This becomes a soul and loses all abilities.', 'the_bone') });
   await expect(last).toBeDisabled();
   await shot(page, 'ability-dialog');
 
@@ -596,7 +597,8 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   await bone.click();
   await expect(dialog).toBeVisible();
 
-  await dialog.getByRole('button', { name: /Remove 2 counters/ }).click();
+  // The Bone's third ability (the_bone.go), as the client shows it (29.11).
+  await dialog.getByRole('button', { name: abilityWords('Remove 2 counters from this: Deal 1 damage to a monster or player.', 'the_bone') }).click();
   await expect(dialog).toBeHidden();
   expect(await picked()).toMatchObject({ kind: 7, objects: [9001], choice: 2 });
 

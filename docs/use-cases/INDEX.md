@@ -34,7 +34,7 @@
 | UC-30 | Roll back a mistake (Godmode) | `internal/server`, `pkg/record`, `frontend` | Implemented | [app/uc-30-roll-back-a-mistake.md](app/uc-30-roll-back-a-mistake.md) |
 | UC-31 | Undo a step by vote (Soft) | `internal/server`, `rules_engine`, `frontend` | Implemented | [app/uc-31-undo-a-step-by-vote.md](app/uc-31-undo-a-step-by-vote.md) |
 | UC-32 | Change the language | `frontend`, `internal/settings` | Implemented | [app/uc-32-change-the-language.md](app/uc-32-change-the-language.md) |
-| UC-33 | Check a translation | `frontend`, `Makefile` | Implemented | [translate/uc-33-check-a-translation.md](translate/uc-33-check-a-translation.md) |
+| UC-33 | Check a translation | `frontend`, `mise.toml` | Implemented | [translate/uc-33-check-a-translation.md](translate/uc-33-check-a-translation.md) |
 | UC-34 | Show own card images | `internal/assets`, `pkg/card_db` | Implemented | [translate/uc-34-show-own-card-images.md](translate/uc-34-show-own-card-images.md) |
 | UC-35 | The host ends the game | `internal/server`, `frontend` | Implemented | [server/uc-35-host-ends-the-game.md](server/uc-35-host-ends-the-game.md) |
 | UC-36 | See a card flip | `rules_engine`, `bindings/assets`, `frontend` | Implemented | [app/uc-36-see-a-card-flip.md](app/uc-36-see-a-card-flip.md) |
@@ -56,3 +56,4 @@
 | UC-52 | Open a server's address in a browser | `internal/server`, `cmd/server` | Implemented | [server/uc-52-help-page-in-a-browser.md](server/uc-52-help-page-in-a-browser.md) |
 | UC-53 | Give ¢ to another player | `rules_engine`, `frontend` | Implemented | [app/uc-53-give-cents-to-another-player.md](app/uc-53-give-cents-to-another-player.md) |
 | UC-54 | Play 2 vs 2 | `frontend`, `internal/settings`, `internal/server`, `bindings/records` | Implemented | [app/uc-54-play-2-vs-2.md](app/uc-54-play-2-vs-2.md) |
+| UC-55 | Play the controls tutorial | `frontend`, `bindings/host`, `internal/tutorial` | Implemented | [app/uc-55-play-the-controls-tutorial.md](app/uc-55-play-the-controls-tutorial.md) |

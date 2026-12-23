@@ -200,7 +200,7 @@ Gates by the latest numbers: against random 86%, 17.5 ms a move; finished ×2 96
    8. Tests: a kick vote and a Soft vote count only humans.
    9. Tests: a refused bot intent falls back to the forced answer and is logged.
    10. `go test -race ./internal/server`.
-   11. No room request over the 100 ms stall limit comes from a bot.
+   11. No bot thinks while it holds the room; counted, not timed (19.282).
 3. Done when:
    1. `TestBotsGame` plays 20 seeded games of 1 human and 3 bots, standard and hard, to the end.
 

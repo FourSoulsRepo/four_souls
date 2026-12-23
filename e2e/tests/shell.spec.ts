@@ -170,7 +170,7 @@ test('the menus drift on the night sky, still with animations off (15.42)', asyn
 });
 
 // Play opens its group in place, under itself (M-06): the buttons above
-// stay put, the ones below slide down. Still to come shows "Soon" (M-07).
+// stay put, the ones below slide down. Learn to play is on (30.4).
 test('Play opens LAN, Online and Learn to play in place (15.96)', async ({ page }) => {
   await realAssets(page);
   await page.goto('/?fake&nosplash');
@@ -189,8 +189,8 @@ test('Play opens LAN, Online and Learn to play in place (15.96)', async ({ page 
   await play.click();
   await page.mouse.move(1, 1);
   await expect(play).toHaveAttribute('aria-expanded', 'true');
-  await expect(group.getByRole('button')).toHaveText([tr('menu.lan'), tr('menu.online'), tr('menu.learn') + tr('menu.soon')]);
-  await expect(group.getByRole('button', { name: tr('menu.soon_label', { name: tr('menu.learn') }) })).toBeDisabled();
+  await expect(group.getByRole('button')).toHaveText([tr('menu.lan'), tr('menu.online'), tr('menu.learn')]);
+  await expect(group.getByRole('button', { name: tr('menu.learn') })).toBeEnabled();
   await expect(page.getByRole('button', { name: tr('menu.records'), exact: true })).toBeEnabled();
   // Settings slides down by the group: three buttons and their gaps.
   const row = await group.getByRole('button', { name: tr('menu.lan') }).evaluate((e) => (e as HTMLElement).offsetHeight + 12);

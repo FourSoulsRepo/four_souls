@@ -78,7 +78,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. `frontend/site.html` and `frontend/src/site/` hold the page.
    3. `vite build --mode site` writes `frontend/dist-site/`.
    4. Site code never imports `frontend/src/bridge/`; lint checks it.
-   5. `make site` builds the `.wasm` and the page together.
+   5. `mise run site` builds the `.wasm` and the page together.
 2. Wasm functions, on `globalThis.fourSouls`
    1. `version()`: the engine and app versions.
    2. `sets()`: the set codes the site carries.
@@ -120,7 +120,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. Each Russian rule keeps its English ID.
    3. A missing rule shows the English text, marked (LO-06).
    4. `ru/source.json`: per rule ID, a hash of the English text it translates.
-   5. `make i18n` lists missing rules and rules whose English changed.
+   5. `mise run i18n` lists missing rules and rules whose English changed.
    6. A Go test: every Russian ID exists in English, none twice.
 9. Interface texts
    1. App and site share `frontend/src/locales/en.json` and `ru.json`.
@@ -135,7 +135,7 @@ Use options 1, 3, 5, 7, 9 and 12.
     1. The build ships `site.wasm.gz` only.
     2. The page unpacks it with `DecompressionStream("gzip")`.
     3. Budget: 3 MB for `site.wasm.gz`.
-    4. `make site` prints the size; CI fails above the budget.
+    4. `mise run site` prints the size; CI fails above the budget.
     5. The page shows progress while the `.wasm` loads.
     6. Output: `.cache/site/site.wasm.gz`; Vite empties its own `dist-site/`.
     7. 2026-11-06, four sets: 8.9 MB raw, 2.2 MB gzip (12.1).

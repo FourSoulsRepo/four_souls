@@ -56,4 +56,4 @@
 
 * The game runs with two teams; the e2e test is `e2e/tests/teams.spec.ts`.
 * The record keeps the teams; the Records screen and replays show them.
-* `make e2e-games` plays whole 2 vs 2 games with bots.
+* `mise run e2e-games` plays whole 2 vs 2 games with bots.

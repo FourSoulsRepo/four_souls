@@ -198,6 +198,38 @@ export namespace carddb {
 
 export namespace cardinfo {
 	
+	export class Text {
+	    effects: string[];
+	    footnotes: carddb.Footnote[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Text(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.effects = source["effects"];
+	        this.footnotes = this.convertValues(source["footnotes"], carddb.Footnote);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class CardInfo {
 	    ref: string;
 	    set: string;
@@ -208,6 +240,7 @@ export namespace cardinfo {
 	    artists: string[];
 	    effects: string[];
 	    footnotes: carddb.Footnote[];
+	    texts: Record<string, Text>;
 	    stats: carddb.Stat[];
 	    rewards: carddb.Reward[];
 	    image: string;
@@ -230,6 +263,7 @@ export namespace cardinfo {
 	        this.artists = source["artists"];
 	        this.effects = source["effects"];
 	        this.footnotes = this.convertValues(source["footnotes"], carddb.Footnote);
+	        this.texts = this.convertValues(source["texts"], Text, true);
 	        this.stats = this.convertValues(source["stats"], carddb.Stat);
 	        this.rewards = this.convertValues(source["rewards"], carddb.Reward);
 	        this.image = source["image"];
@@ -316,6 +350,20 @@ export namespace host {
 	        this.running = source["running"];
 	        this.port = source["port"];
 	        this.addresses = source["addresses"];
+	    }
+	}
+	export class TutorialInfo {
+	    running: boolean;
+	    address: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TutorialInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.running = source["running"];
+	        this.address = source["address"];
 	    }
 	}
 
@@ -750,6 +798,7 @@ export namespace settings {
 	    language: string;
 	    volume: number;
 	    scale: number;
+	    tutorial_offered: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -770,6 +819,7 @@ export namespace settings {
 	        this.language = source["language"];
 	        this.volume = source["volume"];
 	        this.scale = source["scale"];
+	        this.tutorial_offered = source["tutorial_offered"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

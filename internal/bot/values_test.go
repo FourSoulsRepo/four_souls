@@ -19,7 +19,7 @@ func TestValuesFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	if f.Note == "" || f.Samples == 0 || len(f.Cards) == 0 {
-		t.Fatalf("the table is empty: run make bot-values (%+v)", f)
+		t.Fatalf("the table is empty: run mise run bot-values (%+v)", f)
 	}
 	sets := cards.Sets()
 	inDecks := len(sets)
@@ -51,7 +51,7 @@ func TestValuesFile(t *testing.T) {
 				case ok && (math.IsNaN(v) || math.IsInf(v, 0)):
 					t.Errorf("%s (%s): value %v", d.Ref, kindNames[k], v)
 				case !ok && i < inDecks && !d.Outside:
-					t.Errorf("%s (%s) of set %s is not in the table: run make bot-values BOT_VALUES=-missing", d.Ref, kindNames[k], s.Code)
+					t.Errorf("%s (%s) of set %s is not in the table: run BOT_VALUES=-missing mise run bot-values", d.Ref, kindNames[k], s.Code)
 				}
 			}
 		}

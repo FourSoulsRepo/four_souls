@@ -149,21 +149,34 @@ Use options 5, 7, 11, 12 and 14.
    13. A refusal with no words for players reads `refuse.not_usable`.
    14. A server error carries its message as `text`.
    15. A Go error the app shows is a message as JSON; `messageOf` reads it.
-   16. An ability's own words stay card data: a `{text}` value until card texts.
+   16. An ability's own words stay card data: a `{text}` value; the client translates it (9.19).
    17. Event `text` stays a code for the client and card triggers, never shown.
    18. Tests name an option by its plain form: a ref, a number, or key and values.
+   19. The client shows an ability's words in its language (29.11).
+       1. It finds the English words in the card's `texts.en`.
+       2. It shows the same place of that language's text.
+       3. A place: a run of lines, or of one line's pieces.
+       4. Pieces split at line breaks, sentences, a lead-in dash.
+       5. Compared without icons, punctuation and case.
+       6. Reworded words match by likeness ≥ 0.85, in their own card only.
+       7. No place found: the English words.
+       8. The server, the protocol and records stay as they are.
+       9. Code: `frontend/src/words.ts`; `say` and `abilityWords` use it.
+       10. Words no card prints get their own line: `words.<card>.<part>`.
+       11. That line's English is the engine's words exactly; `abilityWords` finds it first.
+       12. The keys: `frontend/src/unprinted.ts`, as `t()` literals for the key checks.
 10. Checks
     1. Every key used in code is in `en.json`.
     2. Every key in `en.json` is used: frontend literals or `server-keys.json`.
     3. No other language has a key that `en.json` lacks.
     4. Placeholders match English in every language.
-    5. `make i18n LOCALE=xx` also fails on untranslated keys and missing plural forms.
+    5. `LOCALE=xx mise run i18n` also fails on untranslated keys and missing plural forms.
     6. Required plural forms: those `Intl.PluralRules` picks for 0–1000.
     7. So Russian needs `one`, `few`, `many`; `other` is for fractions only.
     8. Placeholders are compared per key, not per plural form.
     9. No form may use a name English lacks; all forms together use every one.
     10. One plural form may leave out `{n}`: "одна карта".
-    11. The checks live in `locale.ts`; `make i18n` runs them through Vitest.
+    11. The checks live in `locale.ts`; `mise run i18n` runs them through Vitest.
 11. Language setting
     1. Stored in the app settings file.
     2. Default: the OS language from `navigator.language`, if supported.
@@ -176,7 +189,7 @@ Use options 5, 7, 11, 12 and 14.
     2. `Join` becomes `[!! Ĵôîñ ~~ !!]`: accented, about 30% longer.
     3. Placeholders stay as they are.
     4. Plural rules as in English.
-    5. Shown only in development builds.
+    5. Shown only with the test hooks (ADR 044).
     6. Plain English on screen in `qps` means a missed string.
 13. Cards
     1. Names and texts stay in card_db: `text.<lang>`.
@@ -192,8 +205,15 @@ Use options 5, 7, 11, 12 and 14.
    11. `$FOUR_SOULS_IMAGES` points the app at it: `<lang>/<set>/<file>`.
    12. Order: own image, built-in image, then English (item 13.5).
    13. Go also sends each face's artists; the zoom credits them in every language (20.24).
+   14. Go sends effects and footnotes per language: `texts` (29.2).
+       1. Only a language with effects or footnotes; English too.
+       2. `effects` and `footnotes` stay English, as before.
+   15. The client shows the chosen language's text (`inLanguage`).
+       1. The whole text falls back to English, never single lines.
+       2. A footnote with empty text shows its title alone.
+   16. Records keep English text; no record field changes.
 14. Screenshots for translators
-    1. `make screenshots LOCALE=xx`: one PNG per screen, in that language.
+    1. `LOCALE=xx mise run screenshots`: one PNG per screen, in that language.
     2. The translator checks the lines on them by eye.
     3. Per-key screenshots are paused (owner, 2026-10-27); idea LO-05.
 15. Writing lines
@@ -201,7 +221,7 @@ Use options 5, 7, 11, 12 and 14.
     2. E.g. "{player} → {monster}: attack", not "{player} attacked {monster}".
     3. So languages with cases need no forms of names.
 16. Tools serve people and agents alike (owner, 2026-10-26)
-    1. `make i18n LOCALE=xx` prints plain lines for people.
+    1. `LOCALE=xx mise run i18n` prints plain lines for people.
     2. It also writes `.cache/translations/xx/todo.json`.
     3. Each entry: key, English, note, placeholders, plural forms needed.
     4. An agent fills the language file from it, then runs the check again.
@@ -211,16 +231,16 @@ Use options 5, 7, 11, 12 and 14.
     8. Each entry lists the glossary terms its English line uses.
     9. No check of the words; case endings make it unreliable (owner, 2026-10-27).
     10. `todo.json` is grouped by area: the key's first word.
-    11. `make i18n LOCALE=xx AREA=lobby` writes one area only.
+    11. `LOCALE=xx AREA=lobby mise run i18n` writes one area only.
     12. An agent translates one area per pass, then runs the check again.
     13. The agent writes only `.cache/translations/xx/done.json`.
-    14. `make i18n LOCALE=xx` merges it into `xx.json`, sorted by key.
+    14. `LOCALE=xx mise run i18n` merges it into `xx.json`, sorted by key.
     15. A file in `locales/` is a choice in Settings, so no test file sits there.
     16. Unit tests check test tables; a trial language stays on a scratch branch.
     17. `glossary/en.json`: each English term with a note.
     18. `glossary/<lang>.json`: each term's word in that language.
     19. The glossary folder and `server-keys.json` are no languages.
-    20. The runner is `translations.test.ts`; `make lint` runs `make i18n`.
+    20. The runner is `translations.test.ts`; `mise run lint` runs `mise run i18n`.
 
 ## Consequences
 

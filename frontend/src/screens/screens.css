@@ -544,3 +544,29 @@
 .records-line {
   margin: 0;
 }
+
+/* Learn to play (ADR 043, Decision 6): each tutorial on its own line,
+   its name in gold over what it teaches, Start beside it. */
+.learn-panel {
+  width: min(38rem, 100%);
+}
+
+.learn-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.learn-name {
+  font-family: var(--font-game);
+  letter-spacing: 0.03em;
+  color: #f7de8f;
+}
+
+/* The first start's tutorial offer: a short centred paragraph. */
+.welcome-offer {
+  max-width: 32rem;
+  margin: 0;
+  text-align: center;
+}

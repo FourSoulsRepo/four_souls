@@ -20,7 +20,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags embed \
 
 * `-tags embed` puts the card text into the binary, as the release build does (`release/server.sh`).
 * The version comes from `git describe`, for example `v0.2.0-4-g1d363d3` or `…-dirty` with uncommitted changes. The server prints it at start (the `app` log line), so you can tell your build from a release.
-* `make server-archives VERSION=…` builds the full release archives instead; it needs macOS. The direct `go build` above is enough here.
+* `VERSION=… mise run server-archives` builds the full release archives instead; it needs macOS. The direct `go build` above is enough here.
 
 ## 2. Copy it to the server
 

@@ -63,7 +63,7 @@ A release needs the private card images. The workflow checks them out with `.git
 
 `.github/actions/build` builds the app for one target; CI (`ci.yml`, job `app`) and the release workflow both use it.
 
-`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `make server-archives` use it. CI also checks that the Linux servers are statically linked.
+`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `mise run server-archives` use it. CI also checks that the Linux servers are statically linked.
 
 ## Rules website
 

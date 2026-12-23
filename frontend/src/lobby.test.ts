@@ -362,6 +362,11 @@ describe('bots at the table (ADR 033)', () => {
     expect(botLevelName('ultra')).toBe('ultra');
   });
 
+  // The tutorial's opponent shows as its character, Judas (owner, 2026-12-21).
+  it('names the script bot by its character', () => {
+    expect(seatName({ ...bot, bot: 'script', bot_n: 1 })).toBe('Judas');
+  });
+
   it('never shows a bot as away, though it has no connection', () => {
     expect(isAway(bot)).toBe(false);
     expect(isAway({ ...ann, connected: false })).toBe(true);

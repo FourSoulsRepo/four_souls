@@ -8,7 +8,7 @@ import { startGame } from './game';
 import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click } from './turn';
-import { cardName, tr } from './locale';
+import { cardName, keywordOf, tr } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 const gallery = '/?fake&nosplash&screen=cards';
@@ -156,8 +156,9 @@ test('the zoom shows keyword tips beside the card (15.27)', async ({ page }) => 
   const row = page.getByLabel('Table size');
   await row.getByRole('img', { name: cardName('the_d6') }).hover();
   const tips = zoom.getByRole('note', { name: tr('zoom.keywords') });
-  await expect(tips).toContainText('Eternal');
-  await expect(tips).toContainText("This can't be destroyed or put into discard.");
+  // The D6's keyword box (b2.json), in the tests' language (29.13).
+  await expect(tips).toContainText(keywordOf('the_d6', 0).title);
+  await expect(tips).toContainText(keywordOf('the_d6', 0).text);
   await shot(page, 'zoom-tips');
   // A card without keywords has no tips.
   await row.getByRole('img', { name: cardName('isaac') }).hover();

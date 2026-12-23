@@ -37,13 +37,23 @@ const (
 	Hard Level = "hard"
 	// Flat is standard with every loot card and item worth alike, as
 	// before the measured card values (Decision 20): the arena measures
-	// the table against it, and make bot-values plays its positions
+	// the table against it, and mise run bot-values plays its positions
 	// with it. For the arena and tools only, as Random and Policy.
 	Flat Level = "flat"
+	// Scripted plays a tutorial's seat (ADR 043, Decision 4): the
+	// moves of Input.Script when it has one, else it passes, throws,
+	// answers option 0 or ends its turn. It makes no move of its own
+	// choice. Only a tutorial seats it; no host is offered it.
+	Scripted Level = "script"
 )
 
 // Levels lists every level Choose knows, in a fixed order.
-func Levels() []Level { return []Level{Random, Policy, Standard, Hard, Flat} }
+func Levels() []Level { return []Level{Random, Policy, Standard, Hard, Flat, Scripted} }
+
+// Script is a tutorial's own moves for a scripted seat (ADR 043,
+// Decision 4.4): on world w, the move seat p makes now, and whether it
+// has one. The tutorial names its cards there; the bot names none.
+type Script func(w *engine.Game, p engine.PlayerID) (engine.Intent, bool)
 
 // ParseLevel returns the level named s.
 func ParseLevel(s string) (Level, error) {
@@ -79,6 +89,8 @@ type Input struct {
 	Rand   *rand.Rand
 	Budget Budget
 	World  World
+	// Script is the scripted level's moves; nil makes none.
+	Script Script
 }
 
 // Choose returns the seat's move: one of Allowed, completed for a
@@ -101,6 +113,9 @@ func Choose(ctx context.Context, in Input) (engine.Intent, error) {
 	allowed := moves(w, in.Seat)
 	if len(allowed) == 0 {
 		return engine.Intent{}, fmt.Errorf("bot: seat %d has nothing to do", in.Seat)
+	}
+	if in.Level == Scripted {
+		return scriptedPick(w, in, allowed), nil
 	}
 	if len(allowed) == 1 && (!partDiscard(w, in.Seat, allowed[0]) || in.Level == Random || in.Level == Policy) {
 		return complete(w, in.Seat, allowed[0], in.Rand), nil

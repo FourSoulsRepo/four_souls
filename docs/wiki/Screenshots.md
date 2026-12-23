@@ -1,19 +1,19 @@
 # Screenshots
 
-`make screenshots` captures every screen into `.cache/screenshots/screen-*.png`. Use it to check UI changes during development.
+`mise run screenshots` captures every screen into `.cache/screenshots/screen-*.png`. Use it to check UI changes during development.
 
-`make screenshots LOCALE=qps` takes them in the test language (ADR 021) into `.cache/screenshots/qps/`; other codes work the same way. The variable is `LOCALE`, not `LANG`, which the shell sets.
+`LOCALE=qps mise run screenshots` takes them in the test language (ADR 021) into `.cache/screenshots/qps/`; other codes work the same way. The variable is `LOCALE`, not `LANG`, which the shell sets.
 
-`make screenshots LOCALE=xx` with a file `frontend/src/locales/xx.json` shows that file's lines on every screen, English where a line is missing; a translator checks them by eye ([Client](Client#translation-checks)). The tests read the same file, so they still find each text. Card names follow card_db's `text.xx.name`: `LOCALE=ru` has a partial interface file (12.12): Russian main menu, settings and host setup, English elsewhere, Russian card names everywhere.
+`LOCALE=xx mise run screenshots` with a file `frontend/src/locales/xx.json` shows that file's lines on every screen, English where a line is missing; a translator checks them by eye ([Client](Client#translation-checks)). The tests read the same file, so they still find each text. Card names follow card_db's `text.xx.name`: `LOCALE=ru` has a partial interface file (12.12): Russian main menu, settings and host setup, English elsewhere, Russian card names everywhere. `TEXT_CARDS=1` leaves out the private images, so every card shows as text, as in a public clone: `LOCALE=ru TEXT_CARDS=1 mise run screenshots` shows the Russian card texts (29.10).
 
 The folder is git-ignored: the UI changes often, so `.cache/screenshots/` is for checks while you work.
 
 The pictures on the wiki pages are copies in `docs/wiki/images/`, with the same file names as below. They show the game with its card images, so they come from a checkout that has the private card images (`pkg/card_db/images`). The source card images are never committed: only these screenshots are. When a screen changes, take it again and copy the file over.
 
-Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests](Frontend-tests)): `make screenshots` runs `make e2e` with `SCREENSHOTS=1`, and each test calls `shot(page, name)` where a screen is worth a picture.
+Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests](Frontend-tests)): `mise run screenshots` runs `mise run e2e` with `SCREENSHOTS=1`, and each test calls `shot(page, name)` where a screen is worth a picture.
 
-1. Vite serves the frontend with `?fake`.
-2. That flag loads `frontend/src/fakeBridge.ts`, which installs fake Wails bindings, so no Go process or real window is needed. The fixture is loaded only by the Vite dev server; release builds never contain it.
+1. Vite serves the e2e build of the frontend with `?fake` (ADR 044).
+2. That flag loads `frontend/src/fakeBridge.ts`, which installs fake Wails bindings, so no Go process or real window is needed. Only the dev server and the e2e build have the fixture; release builds never contain it.
 3. Playwright (headless Chromium, 1024×768 like the app window) opens the page.
 
 Playwright lives in `e2e/`, not in `frontend/`, so normal frontend installs and release builds never download Chromium.
@@ -98,5 +98,6 @@ The fixture copies the fan-game notice. `internal/legal` has a test that fails w
 | Host a game: the Krampus challenge at Hard | `screen-host-challenge.png` |
 | The challenge table: boss, rule card, timer, presents | `screen-challenge-table.png` |
 | Game over: a challenge lost, and why | `screen-challenge-lost.png` |
+| Controls tutorial: the play step, A Dime!! and the board lit | `screen-tutorial-play.png` |
 
 When a screen is added, call `shot` in its test and add a row here.

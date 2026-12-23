@@ -3,11 +3,11 @@ import { getNotice, openExternal, type NoticeLine, type NoticePart } from '../br
 import { t } from '../i18n';
 import './Splash.css';
 
-// How long the fan-game notice stays on screen (L-01). Tests on the
-// dev server skip it with ?nosplash; players always see it. Any key or
+// How long the fan-game notice stays on screen (L-01). Tests skip it
+// with ?nosplash (test hooks, ADR 044); players always see it. Any key or
 // mouse button ends it sooner (19.251).
 const SPLASH_MS =
-  import.meta.env.DEV && new URLSearchParams(window.location.search).has('nosplash') ? 0 : 5000;
+  __TEST_HOOKS__ && new URLSearchParams(window.location.search).has('nosplash') ? 0 : 5000;
 
 // The notice is static text, so its content makes a stable key.
 function partKey(part: NoticePart): string {

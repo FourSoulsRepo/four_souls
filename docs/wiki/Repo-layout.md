@@ -14,7 +14,7 @@ bindings/updater/      Updater: checks, downloads and applies app updates
 bindings/probe/        Probe: a --diagnose window's variant and result (ADR 035)
 cmd/server/            dedicated server (no UI)
 cmd/server_load/       load test: plays whole games against a running server
-cmd/bot_arena/         bot arena: whole games between bot levels (make bots)
+cmd/bot_arena/         bot arena: whole games between bot levels (mise run bots)
 cmd/website/           rules website, js/wasm only
 cmd/cardgen/           writes engine card stubs from card_db data
 internal/arena/        plays and counts bot games for bot_arena and tests
@@ -30,6 +30,7 @@ internal/protocol/     network messages (never split out)
 internal/replay/       reads a record's live steps and views for the replay player, no engine (ADR 031)
 internal/server/       game rooms and the WebSocket transport (ADR 006)
 internal/settings/     the player's app settings file
+internal/tutorial/     tutorial games: fixed start and scripted seats (ADR 043)
 internal/version/      app version stamped at link time
 internal/website/      what the website's .wasm answers, testable in plain Go
 internal/world/        a seat's imagined games, for the arena and the server
@@ -45,7 +46,7 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs the tools; versions.env holds their versions
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; fuzz.sh runs one fuzz target
 ```
 
 ## Go modules
@@ -69,25 +70,25 @@ Rules enforced by the linter (see [Linters](Linters)):
 
 The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the locale files and the plain helpers with the app, but has no Wails: ESLint rejects any import of the bridge or the store from `src/site/` ([Website wasm](Website-wasm)).
 
-## Make targets
+## Tasks
 
-| Target | What it does |
+| Task | What it does |
 |--------|--------------|
-| `make build` | `go build` in every module |
-| `make vet` | `go vet` in every module, plus embed mode |
-| `make test` | `go test` in every module, plus embed mode |
-| `make lint` | golangci-lint in every module, plus embed mode |
-| `make wasm` | builds the engine and the website for `js/wasm` |
-| `make site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |
-| `make frontend` | typecheck, lint and Vitest for the frontend |
-| `make e2e` | `make site`, then Playwright UI tests (the app and the rules website) |
-| `make internal` | play-test app with card images; `PLATFORM=windows/amd64` |
-| `make screenshots` | `make e2e`, saving UI screenshots into `.cache/screenshots/` |
-| `make doctor` | checks the tools each target needs ([Developer setup](Developer-setup)) |
-| `make fuzz-engine`, `fuzz-focused`, `fuzz-sets` | one fuzz target for `FUZZTIME` (default 10m) |
-| `make fuzz` | `fuzz-engine`, then `fuzz-sets` |
-| `make sims` | `SIMS` (default 3000) whole random games |
+| `mise run build` | `go build` in every module |
+| `mise run vet` | `go vet` in every module, plus embed mode |
+| `mise run test` | one `go test` over every module, plus embed mode on the packages it changes; logs its time |
+| `mise run lint` | golangci-lint in every module, plus embed mode |
+| `mise run wasm` | builds the engine and the website for `js/wasm` |
+| `mise run site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |
+| `mise run frontend` | typecheck, lint and Vitest for the frontend |
+| `mise run e2e` | `mise run site`, then Playwright UI tests (the app and the rules website) |
+| `mise run internal` | play-test app with card images; `PLATFORM=windows/amd64` |
+| `mise run screenshots` | `mise run e2e`, saving UI screenshots into `.cache/screenshots/` |
+| `mise run doctor` | checks the tools each task needs ([Developer setup](Developer-setup)) |
+| `mise run fuzz-engine`, `fuzz-focused`, `fuzz-sets` | one fuzz target for `FUZZTIME` (default 10m) |
+| `mise run fuzz` | `fuzz-engine`, then `fuzz-sets` |
+| `mise run sims` | `SIMS` (default 3000) whole random games |
 
-`make` alone prints this list with the variables.
+`mise tasks` prints every task; the variables are in [Developer setup](Developer-setup#tasks).
 
 On Ubuntu 24.04 pass `TAGS=webkit2_41`.

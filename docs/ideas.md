@@ -801,6 +801,13 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    4. Ends with a question about one move, or the stack step by step.
    5. English card images, embedded in the `.wasm`.
    6. Base set first.
+12. LR-12. Controls tutorial for players who know the rules (owner, 2026-12-19).
+   1. The player knows only the table game.
+   2. It teaches the app's controls, not the rules.
+   3. A set-up 2-player game, step by step to the end of the turn.
+   4. Shows where souls, ¢ and the rest of the state are.
+   5. Work: step 30.
+   6. Done in step 30 (2026-12-22).
 
 ## Testing
 
@@ -870,6 +877,10 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    5. About 380 card tests are one action and a plain state check.
    6. A situation file is readable without Go and can show on the website.
    7. Each file names its source: card text, an R-xxx rule, or a ruling.
+14. TS-14. Compare with another engine's tests (owner, 2026-12-22).
+   1. `github.com/TS-Four-Souls/game` has about 1,360 tests.
+   2. Their cases may cover combinations we never tested.
+   3. Read only: their code is AGPL-3.0; step 31.
 
 ## Localization
 

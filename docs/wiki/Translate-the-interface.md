@@ -20,7 +20,7 @@ You need a GitHub account, a terminal, and git. macOS: `xcode-select --install` 
 
    ```sh
    scripts/setup.sh --profile translator
-   make doctor PROFILE=translator
+   PROFILE=translator mise run doctor
    ```
 
    The script shows what it will install and asks once. [Developer setup](Developer-setup) explains every tool and what to do when something fails. On Linux, add the folders it names at the end to your `PATH` and open a new terminal.
@@ -132,7 +132,7 @@ Use only terms from `glossary/en.json`; leave out the ones you have not decided 
 ## 4. Check
 
 ```sh
-make i18n LOCALE=de
+LOCALE=de mise run i18n
 ```
 
 It prints one line per gap and fails (exit code not zero) while anything is left. Each line starts with the problem:
@@ -186,14 +186,14 @@ Without `LOCALE`, the project's test runner also loads the files into the game a
 Work in parts: `AREA=` keeps one area, the key's first word (`lobby`, `settings`, `history`, …):
 
 ```sh
-make i18n LOCALE=de AREA=settings
+LOCALE=de AREA=settings mise run i18n
 ```
 
-It lists only that area and says how many lines other areas have left. When nothing is left, `make i18n LOCALE=de` passes.
+It lists only that area and says how many lines other areas have left. When nothing is left, `LOCALE=de mise run i18n` passes.
 
 The check also writes `.cache/translations/de/todo.json`: every line to do, grouped by area, with its English, note, placeholders, plural forms, and glossary words. It is meant for agents, but it is plain JSON and handy to read.
 
-`make i18n` without `LOCALE` checks every language file for stray keys, shapes and placeholders only; missing lines are fine there. The project runs it on every change, so a half-done file passes it.
+`mise run i18n` without `LOCALE` checks every language file for stray keys, shapes and placeholders only; missing lines are fine there. The project runs it on every change, so a half-done file passes it.
 
 ## 5. Look at the screens
 
@@ -202,15 +202,15 @@ The Settings screen lists the languages; each screen follows the chosen one:
 ![Settings with the language list](images/screen-settings.png)
 
 ```sh
-make screenshots LOCALE=de
+LOCALE=de mise run screenshots
 ```
 
-It plays through every screen in a hidden browser, in your language, and saves one PNG per screen into `.cache/screenshots/de/`. Open them and check by eye: lines that are cut off, too long for a button, or read wrong in context. English lines on them are lines your file does not have yet. `make screenshots` without `LOCALE` saves the English screens into `.cache/screenshots/`, to compare. [Screenshots](Screenshots) lists what each file shows.
+It plays through every screen in a hidden browser, in your language, and saves one PNG per screen into `.cache/screenshots/de/`. Open them and check by eye: lines that are cut off, too long for a button, or read wrong in context. English lines on them are lines your file does not have yet. `mise run screenshots` without `LOCALE` saves the English screens into `.cache/screenshots/`, to compare. [Screenshots](Screenshots) lists what each file shows.
 
 The full run takes some ten minutes on two cores. It runs five browsers at once; on a computer with few cores (two or four) give it fewer, or tests run out of time:
 
 ```sh
-make screenshots LOCALE=de E2E_WORKERS=2
+LOCALE=de E2E_WORKERS=2 mise run screenshots
 ```
 
 The screenshots are taken by the game's UI tests. A test that fails on a slow machine, or one that needs the card images public copies lack (the dice menu test in `settings`, bug 19.82), only misses its own screenshots; the rest are saved. Running that one test file again (below) usually passes. Such a failure is rarely a mistake in your file; the check in step 4 is what tests the file.
@@ -225,7 +225,7 @@ The test files are in `e2e/tests/` (`settings.spec.ts` is `settings`). Screensho
 
 ## 6. When English changes
 
-The game adds and changes lines. After you update your copy (step 7, "Later"), run `make i18n LOCALE=de` again:
+The game adds and changes lines. After you update your copy (step 7, "Later"), run `LOCALE=de mise run i18n` again:
 
 * New lines show as `missing`.
 * A line whose English meaning changed gets a new key, so it shows as `missing`, and its old key as `stray`: translate the new one and delete the old one.

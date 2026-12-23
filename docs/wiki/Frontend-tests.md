@@ -4,14 +4,14 @@ The frontend is tested like the Go code (ADR 008). Its layers, from fast to slow
 
 | Layer | Tool | Where | Run |
 |---|---|---|---|
-| Unit tests | Vitest | `frontend/src/**/*.test.ts` | `make frontend` (with typecheck and lint) |
-| Protocol check | Vitest | reads `internal/protocol/testdata/golden.jsonl` | `make frontend` |
-| Update fields | Go test, Vitest | `view_fields_test.go`, `viewFields.test.ts` | `make test`, `make frontend` |
-| UI tests | Playwright | `e2e/tests/*.spec.ts` | `make e2e` |
+| Unit tests | Vitest | `frontend/src/**/*.test.ts` | `mise run frontend` (with typecheck and lint) |
+| Protocol check | Vitest | reads `internal/protocol/testdata/golden.jsonl` | `mise run frontend` |
+| Update fields | Go test, Vitest | `view_fields_test.go`, `viewFields.test.ts` | `mise run test`, `mise run frontend` |
+| UI tests | Playwright | `e2e/tests/*.spec.ts` | `mise run e2e` |
 
-Frontend changes gate on `make frontend e2e`, next to the Go gate. `make e2e` runs every test in Chromium and in WebKit (the engine of macOS's WKWebView, and the nearest check for Linux's WebKitGTK).
+Frontend changes gate on `mise run frontend && mise run e2e`, next to the Go gate. `mise run e2e` runs every test in Chromium and in WebKit (the engine of macOS's WKWebView, and the nearest check for Linux's WebKitGTK).
 
-It runs five Playwright workers at once (`workers` in `e2e/playwright.config.ts`; `make e2e E2E_WORKERS=N` for another number). Each test opens two to four app pages. Before 19.38 the pages of past tests stayed open, and five workers slowed a laptop into 30 s game-start timeouts (19.35); three became the default. Since each test closes its pages, a sweep showed no swapping up to eight workers; past three, flaky tests failed more often, and once they were fixed (19.14 – 19.51) the default became five: about 3.7 minutes for a full run instead of 6.
+It runs five Playwright workers at once (`workers` in `e2e/playwright.config.ts`; `E2E_WORKERS=N mise run e2e` for another number). Each test opens two to four app pages. Before 19.38 the pages of past tests stayed open, and five workers slowed a laptop into 30 s game-start timeouts (19.35); three became the default. Since each test closes its pages, a sweep showed no swapping up to eight workers; past three, flaky tests failed more often, and once they were fixed (19.14 – 19.51) the default became five: about 3.7 minutes for a full run instead of 6.
 
 The automatic fixture in `e2e/tests/fixtures.ts` closes every context a test opened when the test ends. Before that, `startGame`'s pages stayed open until the worker ended: about 175 live game pages per browser by the end of a run, each with a WebSocket and a looping glow animation. The laptop ran out of memory and swapped, and whichever test ran then timed out (19.38). A test that opens its own contexts needs no cleanup of its own.
 
@@ -27,7 +27,7 @@ The frontend follows the same KISS rules as the backend:
 
 ## Unit tests
 
-A test sits next to its file: `store.ts` and `store.test.ts`. They run in Node, without a DOM. `translations.test.ts` is the one that touches files: `make i18n` runs it on the real language files ([Client](Client#translation-checks)); the checks it calls are tested on test tables in `locale.test.ts`, so no trial language sits in `locales/`.
+A test sits next to its file: `store.ts` and `store.test.ts`. They run in Node, without a DOM. `translations.test.ts` is the one that touches files: `mise run i18n` runs it on the real language files ([Client](Client#translation-checks)); the checks it calls are tested on test tables in `locale.test.ts`, so no trial language sits in `locales/`.
 
 The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) list the source files with `import.meta.glob`. Vitest's on-disk module cache (`fsModuleCache`, on by default since Vitest 5) would keep an old file list, so a new file went unchecked; `vite.config.ts` turns that cache off (19.124).
 
@@ -35,8 +35,8 @@ The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) lis
 
 The client must read every field the server sends in a game update, or say why not (TS-07, 22.4). Before this check, the engine sent a field and no screen drew it, and nothing failed: Guppy's Eye's revealed hands (19.5), bonus soul counters (19.29), There's Options' top card (19.30). Two tests keep it so:
 
-1. `TestViewFieldsInProtocolTS` (`internal/protocol/view_fields_test.go`, `make test`) walks `protocol.Update` by reflection: the view, the events, the prompt, the seats, every struct inside, by their `json` names (`-` skipped; `engine.Msg` is a text, not walked). Next to it, it reads the same path in `frontend/src/protocol.ts`, starting at `interface Update`. Each field Go sends must be declared there. A small reader of its own does that: one member per line, inline object types (`look?: { deck?: number }`), and a type that names one interface of the file (`(CardView | null)[]`).
-2. `viewFields.test.ts` (`make frontend`) parses `protocol.ts` with the TypeScript compiler and lists every field reachable from `Update`, as `Interface.field` (`Prompt.look.deck` for an inline type). Each must be read in app code under `frontend/src`, or be in its `unread` list with a reason.
+1. `TestViewFieldsInProtocolTS` (`internal/protocol/view_fields_test.go`, `mise run test`) walks `protocol.Update` by reflection: the view, the events, the prompt, the seats, every struct inside, by their `json` names (`-` skipped; `engine.Msg` is a text, not walked). Next to it, it reads the same path in `frontend/src/protocol.ts`, starting at `interface Update`. Each field Go sends must be declared there. A small reader of its own does that: one member per line, inline object types (`look?: { deck?: number }`), and a type that names one interface of the file (`(CardView | null)[]`).
+2. `viewFields.test.ts` (`mise run frontend`) parses `protocol.ts` with the TypeScript compiler and lists every field reachable from `Update`, as `Interface.field` (`Prompt.look.deck` for an inline type). Each must be read in app code under `frontend/src`, or be in its `unread` list with a reason.
 
 A read is the field's name in a property access (`c.copy`, `c?.copy`), an element access with a literal (`c['copy']`) or a destructuring (`{ copy }`). Reads in `protocol.ts`, in tests and in the dev-only fakes (`fakeBridge.ts`, `fakeReplay.ts`) do not count. Writing a field in an object literal is not a read.
 
@@ -48,9 +48,9 @@ Scope: the update message only. Lobby, setup and rollback request messages are n
 
 ## UI tests
 
-Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBridge.ts`). It fakes each bound struct where Wails puts it, `window.go.<package>.<Struct>`, e.g. `window.go.assets.Assets` (ADR 030). The fake keeps settings in `localStorage`, so a page reload acts like an app restart.
+Vite serves the frontend with fake Wails bindings (`?fake`, `frontend/src/fakeBridge.ts`). The tests run on the e2e build (ADR 044): `vite build --mode e2e` into `frontend/dist-e2e/`, production React with the test hooks kept, served by `vite preview`. Playwright builds it fresh at each start, so a run never tests a stale bundle. It is not minified and has source maps, so a failure names files and lines. A full run takes about a third less than on the dev server. `E2E_DEV=1 mise run e2e` (or `E2E_DEV=1 npx playwright test …`) runs on the dev server instead, for debugging or React's development checks, which the e2e build skips (`StrictMode`'s double renders among them). It fakes each bound struct where Wails puts it, `window.go.<package>.<Struct>`, e.g. `window.go.assets.Assets` (ADR 030). The fake keeps settings in `localStorage`, so a page reload acts like an app restart.
 
-URL flags, dev server only:
+URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HOOKS__`, set in `vite.config.ts`). The default build drops their code, and its `no-test-hooks` Vite plugin fails the build if any is left:
 
 * `?fake` — fake Wails bindings.
 * `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01), and any key or mouse button skips it (19.251); `shell.spec.ts` checks both.
@@ -59,7 +59,10 @@ URL flags, dev server only:
 * With `?fake`, `window.fourSouls.drop()` fails the connection as the network would, to test reconnecting.
 * With `?fake`, `window.fourSouls.store` is the store: tests feed it server messages with `store.getState().receive(env)`, e.g. a burst of updates.
 * `?screen=cards` — the card gallery: every card in hand and table size. The fake has a card with an image, one whose image fails, and blank ones.
+* With `?fake`, `window.fourSouls.testGuide` is a three-step tutorial list (`src/tutorial/testGuide.ts`); `tutorial.spec.ts` shows it with `store.getState().startGuide(testGuide)` ([Client](Client#tutorial-guide)).
 * `?noaddress` — the fake `Host` sends its address list as `null`, as Go did with no network before 19.248; `bots.spec.ts` checks that the table shows the no-network line and plays with a bot.
+* `?realcards` — leave out the fake's hand-made test cards (Isaac's placeholder art, an imageless A Dime!!, The D6 with a missing image, …), so every card is the real one at its real image path. `controls.spec.ts` uses it, so its screenshots, and the wiki picture of the tutorial, show the cards' art (30.8).
+* `?textcards` — the fake's hand-made test cards lose their images, so every card is a text card, as in a public clone; `cards.spec.ts` uses it to see Isaac's Russian text in the zoom (29.2). The hand-made cards take their other languages' names and texts from `b2.json`.
 
 Every new screen gets a Playwright test. Find elements the way a player does: by role and visible text (`getByRole('button', { name: 'Save' })`), not by CSS classes.
 
@@ -85,9 +88,9 @@ The fake bridge also reads the real card text from `pkg/card_db/data` (no images
 
 A test waits for the exact state it needs, not for a sign of it (18.10). After an Attack click, `untilAttackRoll(pages, press, attacker)` runs `settle` until the store shows the attacker's throw prompt for the attack roll, that roll on the stack not yet thrown, the attack aimed at its target, and the throw allowed. Waiting for any Throw button stopped too early when a card rolled first: Bob's Brain rolls when the attack is declared, before the target is picked (19.85). A trigger of the target, such as Pride's, resolves before the first roll goes on the stack (R-ATK-25, 19.151); `settle` answers its prompts on the way, so the wait still holds at the first roll. The check does not need the roll on top. A test that reads the latest move at that throw (Undo) bans Pride: its discard is then the latest move. A new kind of wait gets its own named helper in `turn.ts` the same way. `untilStackWaits(pages)` waits until every page shows a stack item waiting for a response (V-11); a resolving card's question does not count, as its prompt line reads differently for the asked player (19.126).
 
-Text that comes from `en.json` is found with `tr(key)` from `e2e/tests/locale.ts`, not the English words, so the tests also pass with `LOCALE=qps` ([Client](Client#languages)). `tr('history.loot.other', { player: 'Bo', card: 'A Penny!' })` is the whole line. `trRe(key, values)` is a pattern: a value left out matches any text, and a plural line with no `n` matches any of its forms. `lineRe` makes a pattern of a line built of lines (`tr('stack.attack', { line: tr('stack.damage', { n: 2 }) })`), `whole` anchors one, and `anyOf` joins several. Text the server sends is a message too, so `tr(key)` finds it: a refusal is `tr('refuse.loot_your_turn')`, a roll label `tr('event.attack_roll')`. A fake update a test sends gives server text as messages, `{ key: 'ask.yes' }`. Player names stay as given. Card names come from `cardName(ref)`: card_db's name in the tests' language (`b2.json`, as the fake bridge), else English, so `make screenshots LOCALE=ru` passes with Russian names (16.7). A ref is the card's id, `id@N` for a later version. The tests read every language file, as the app does, so `tr` gives `LOCALE`'s line and `trIn(lang, key)` a line in another language, for a page switched to it (`languages.spec.ts`, `settings.spec.ts`). A key shared by two screens is found with the key that screen uses, even where the English is the same: `history.mode_god`, not `host.rollback_god` (12.12). Before a UI change is done, `make e2e` passes and so do `make screenshots LOCALE=qps` and `LOCALE=ru`.
+Text that comes from `en.json` is found with `tr(key)` from `e2e/tests/locale.ts`, not the English words, so the tests also pass with `LOCALE=qps` ([Client](Client#languages)). `tr('history.loot.other', { player: 'Bo', card: 'A Penny!' })` is the whole line. `trRe(key, values)` is a pattern: a value left out matches any text, and a plural line with no `n` matches any of its forms. `lineRe` makes a pattern of a line built of lines (`tr('stack.attack', { line: tr('stack.damage', { n: 2 }) })`), `whole` anchors one, and `anyOf` joins several. Text the server sends is a message too, so `tr(key)` finds it: a refusal is `tr('refuse.loot_your_turn')`, a roll label `tr('event.attack_roll')`. A fake update a test sends gives server text as messages, `{ key: 'ask.yes' }`. Player names stay as given. Card names come from `cardName(ref)`: card_db's name in the tests' language (`b2.json`, as the fake bridge), else English, so `LOCALE=ru mise run screenshots` passes with Russian names (16.7). A ref is the card's id, `id@N` for a later version. Card text follows the tests' language too (29.10): `cardSentence(ref, i)` is the first sentence of effect `i`, `keywordOf(ref, i)` a keyword box's word and text, as `inLanguage` picks them. An ability's words, as the engine sends them in English, are `abilityWords(text, ref)`: the client's own `words.ts` finds them in the same card data, so a test expects what the page shows in each language; `abilityWordsOf(lang, …)` for a page in another language. Never write card or ability text in English in a test. The tests read every language file, as the app does, so `tr` gives `LOCALE`'s line and `trIn(lang, key)` a line in another language, for a page switched to it (`languages.spec.ts`, `settings.spec.ts`). A key shared by two screens is found with the key that screen uses, even where the English is the same: `history.mode_god`, not `host.rollback_god` (12.12). Before a UI change is done, `mise run e2e` passes and so do `LOCALE=qps mise run screenshots` and `LOCALE=ru`.
 
-The rules website has its own spec, `site.spec.ts`: it opens the page `make site` built, served by `vite preview` ([Website wasm](Website-wasm#tests)). The site takes its language from the link, and a built page has no `qps`, so the spec reads English lines with `trIn('en', …)`.
+The rules website has its own spec, `site.spec.ts`: it opens the page `mise run site` built, served by `vite preview` ([Website wasm](Website-wasm#tests)). The site takes its language from the link, and a built page has no `qps`, so the spec reads English lines with `trIn('en', …)`.
 
 Match dialogs and buttons by exact name where a question could contain the same word (`{ name: 'Discard', exact: true }`).
 
@@ -140,7 +143,7 @@ The same table plays 2 vs 2 too (27.6, ADR 040), once per turn order, A A B B an
 
 It also plays the Krampus (14.26) and Trick or Treat (14.34) challenges ([Challenges](Challenges)) once each at each difficulty, Normal, Hard and Ultra Hard, for 2 players with every card set. Random play rarely wins one: the timer runs out or the presents are destroyed in a few minutes. The random moves answer the challenges' own dialogs like any other: the forgo and flip questions, the fear pick, the attack-start throws and the trigger order. That is a valid end. The game must reach game over with "Challenge won!" or "Challenge lost" and its reason on both pages; the test logs the result and the timer left. Each test logs its seed when it starts, so a game that never ends still names it.
 
-It is slow, so `make e2e` skips it. Run it with `make e2e-games` (Chromium only). Every 10 turns a test prints the turn, step, time and each player's souls; at the end, its seed, time, turns, steps and moves. Its deals stay random (`seed: 0`, ADR 032): finding surprises is its job. `GAME_SEED=N` repeats the moves' choices and the deal (the same `N` as the server seed). The pages play at the "fast" animation speed: every effect still plays and is claimed, so the clash check holds, at half its time (19.137). `GAME_SPEED=normal` plays at the normal pace.
+It is slow, so `mise run e2e` skips it. Run it with `mise run e2e-games` (Chromium only). Every 10 turns a test prints the turn, step, time and each player's souls; at the end, its seed, time, turns, steps and moves. Its deals stay random (`seed: 0`, ADR 032): finding surprises is its job. `GAME_SEED=N` repeats the moves' choices and the deal (the same `N` as the server seed). The pages play at the "fast" animation speed: every effect still plays and is claimed, so the clash check holds, at half its time (19.137). `GAME_SPEED=normal` plays at the normal pace.
 
 The host bans the cards the load tool bans by default (`-ban` in `cmd/server_load`): Blue Baby, whose Forever Alone can repeat forever (19.97), and Smelter and Portable Slot Machine, which loop with other cards (19.109). A random player could repeat such a loop and the turn would never end. Keep the list in `games.spec.ts` the same as the load tool's, and drop a ban when its item is fixed.
 
@@ -169,7 +172,7 @@ Limits, about twice the values measured on 2026-11-17: 15 games over every set, 
 
 The growth ratio is the main check for "slows with its length": machine load moves both windows alike, so it holds on a slower or busier machine. The absolute limit is a backstop for a page slow from the start; it depends on the machine, so raise it there rather than chase a slow laptop. 19.138 was a growth of about 5 (12 ms a step early, 60 late) at 4700 elements.
 
-`e2e/tests/growth.spec.ts` checks the check (in `make e2e`, Chromium): a plain page whose list grows each step fails both the element and the growth limit; one that stays flat passes.
+`e2e/tests/growth.spec.ts` checks the check (in `mise run e2e`, Chromium): a plain page whose list grows each step fails both the element and the growth limit; one that stays flat passes.
 
 ### Results so far (2026-10-15)
 
@@ -181,7 +184,7 @@ Measured on one Mac, Chromium. Some runs played three games at once, which makes
 | 3 | 10 | 643 s (10.7 min) | 122–1244 s | 46 |
 | 4 | 8 | 878 s (14.6 min) | 307–1547 s | 58 |
 
-So one round of `make e2e-games` (one game per player count, one after another) takes about 30 minutes, and longer when a 4-player game drags. Some games stay near a winner for dozens of turns: cards take souls away again. Steps also got slower as a game grew long (about 9 steps per second early in a 4-player game, under 5 after turn 80). The cause was the app: the history strip drew every headline of the game on each update; it now holds the newest 40 (19.138).
+So one round of `mise run e2e-games` (one game per player count, one after another) takes about 30 minutes, and longer when a 4-player game drags. Some games stay near a winner for dozens of turns: cards take souls away again. Steps also got slower as a game grew long (about 9 steps per second early in a 4-player game, under 5 after turn 80). The cause was the app: the history strip drew every headline of the game on each update; it now holds the newest 40 (19.138).
 
 ### Open items
 

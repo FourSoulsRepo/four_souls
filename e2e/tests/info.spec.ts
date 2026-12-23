@@ -5,7 +5,7 @@ import { startGame } from './game';
 import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, canEndTurn, click, gameOver, holds, Intent, may, playLoot, settle, stackHolds, turnNumber } from './turn';
-import { cardName, lineRe, tr, trRe, whole } from './locale';
+import { abilityWords, cardName, lineRe, tr, trRe, whole } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
@@ -219,7 +219,8 @@ test('the history strip: icons, badges, and a hover with card and owner (15.22)'
   await icons.nth(2).hover();
   const zoom = active.getByTestId('card-zoom');
   await expect(zoom.locator('.card.size-zoom')).toHaveAttribute('aria-label', new RegExp(`^${lineRe(cardName('bomb')).source}`));
-  await expect(zoom.locator('.card-zoom-ability')).toHaveText('Deal 1 damage to a monster or player.');
+  // Bomb!'s words (bomb.go), as the client shows them (29.11).
+  await expect(zoom.locator('.card-zoom-ability')).toHaveText(abilityWords('Deal 1 damage to a monster or player.', 'bomb'));
   await expect(zoom.locator('.card-zoom-owner')).toHaveText(/^(Cid|Dee)$/);
   await shot(active, 'history-strip-hover');
 
@@ -231,9 +232,10 @@ test('the history strip: icons, badges, and a hover with card and owner (15.22)'
 
   // Blank Rune: the play says only "Roll."; its result says what happened.
   await icons.nth(5).hover();
-  await expect(zoom.locator('.card-zoom-ability')).toHaveText('Roll.');
+  // Its roll's start as the client shows it (29.11): "Roll." in English.
+  await expect(zoom.locator('.card-zoom-ability')).toHaveText(abilityWords('Roll.', 'blank_rune'));
   await icons.nth(3).hover();
-  await expect(zoom.locator('.card-zoom-ability')).toHaveText('1: Each player gains 1¢.');
+  await expect(zoom.locator('.card-zoom-ability')).toHaveText(abilityWords('1: Each player gains 1¢.', 'blank_rune'));
   await shot(active, 'history-strip-result');
   await active.mouse.move(1000, 420);
   await expect(zoom).toBeHidden();

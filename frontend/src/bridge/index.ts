@@ -29,7 +29,13 @@ import { Notice as wailsNotice, Versions as wailsVersions } from '../../wailsjs/
 import { SaveSettings as wailsSaveSettings, Settings as wailsSettings } from '../../wailsjs/go/prefs/Prefs';
 import { diag, settings } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
-import { Info as hostInfo, Start as hostStart, Stop as hostStop } from '../../wailsjs/go/host/Host';
+import {
+  Info as hostInfo,
+  Start as hostStart,
+  StartTutorial as hostStartTutorial,
+  Stop as hostStop,
+  StopTutorial as hostStopTutorial,
+} from '../../wailsjs/go/host/Host';
 import {
   ApplyAndQuit as wailsApplyAndQuit,
   Check as wailsCheckUpdate,
@@ -75,6 +81,9 @@ export interface Settings {
   volume: number;
   // scale is the interface scale in percent, 75 to 200 (ST-10).
   scale: number;
+  // tutorial_offered: the first start offered the controls tutorial
+  // (ADR 043, Decision 6); it never asks again.
+  tutorial_offered: boolean;
 }
 
 // RecentServer is a server joined lately; name is the one it gave in
@@ -108,6 +117,7 @@ function fromGo(s: {
   language?: string;
   volume?: number;
   scale?: number;
+  tutorial_offered?: boolean;
 }): Settings {
   return {
     nickname: s.nickname,
@@ -123,6 +133,7 @@ function fromGo(s: {
     language: s.language ?? '',
     volume: s.volume ?? 100,
     scale: s.scale ?? 100,
+    tutorial_offered: s.tutorial_offered ?? false,
   };
 }
 
@@ -319,6 +330,20 @@ function hostingAt(info: { port: number; addresses?: string[] | null }): HostInf
 
 export function stopHosting(): Promise<void> {
   return hostStop();
+}
+
+// startTutorialServer runs the app's tutorial server (ADR 043): on
+// 127.0.0.1 only, a free port, no records and no saves. It returns its
+// host:port; a create with the option tutorial starts the game there.
+// If it runs already, its address is returned.
+export async function startTutorialServer(): Promise<string> {
+  return (await hostStartTutorial()).address;
+}
+
+// stopTutorialServer ends the tutorial server, when the player leaves
+// the tutorial.
+export function stopTutorialServer(): Promise<void> {
+  return hostStopTutorial();
 }
 
 // saveRecord asks where to save a finished game's record and downloads

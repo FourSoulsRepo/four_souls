@@ -14,7 +14,7 @@ import (
 // for them (lead review, 2026-11-17). This keeps them within 1 of the
 // mean monster of every set. When it fails (a new set moved the mean):
 // set the constants in policy.go to the rounded means it prints, then
-// run make bots.
+// run mise run bots.
 func TestDeckMonsterMean(t *testing.T) {
 	var n, hp, dc, atk float64
 	for _, s := range cards.Sets() {
@@ -38,7 +38,7 @@ func TestDeckMonsterMean(t *testing.T) {
 		mean, kept float64
 	}{{"deckHP", hp, deckHP}, {"deckDC", dc, deckDC}, {"deckATK", atk, deckATK}} {
 		if math.Abs(c.mean-c.kept) > 1 {
-			t.Errorf("%s is %v, the mean of every set %.2f: set it to %v in policy.go, then make bots", c.name, c.kept, c.mean, math.Round(c.mean))
+			t.Errorf("%s is %v, the mean of every set %.2f: set it to %v in policy.go, then mise run bots", c.name, c.kept, c.mean, math.Round(c.mean))
 		}
 	}
 }

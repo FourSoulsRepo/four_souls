@@ -60,8 +60,11 @@ export function Board({
         className={`board${rooms.length > 0 ? ' has-rooms' : ''}${challenge ? ' has-challenge' : ''}${glow ? ' my-move' : ''}`}
         aria-label={t('board.label')}
         data-drop="play"
+        data-tour="board"
       >
-        <div className="board-strip">{strip}</div>
+        <div className="board-strip" data-tour="history">
+          {strip}
+        </div>
         <div className="board-info">{children}</div>
         {challenge ? (
           <div className="board-top">
@@ -70,12 +73,12 @@ export function Board({
                 <Slot key={slotKey(slot, i)} slot={slot} zone={`boss-slot-${String(i)}`} ui={ui} />
               ))}
             </div>
-            <div className="board-slots board-monsters" role="group" aria-label={t('board.monsters')}>
+            <div className="board-slots board-monsters" role="group" aria-label={t('board.monsters')} data-tour="monsters">
               {monsters}
             </div>
           </div>
         ) : (
-          <div className="board-slots board-monsters" role="group" aria-label={t('board.monsters')}>
+          <div className="board-slots board-monsters" role="group" aria-label={t('board.monsters')} data-tour="monsters">
             {monsters}
           </div>
         )}
@@ -92,7 +95,7 @@ export function Board({
             )}
           </div>
         )}
-        <div className="board-slots board-shop" role="group" aria-label={t('board.shop')}>
+        <div className="board-slots board-shop" role="group" aria-label={t('board.shop')} data-tour="shop">
           {(view.shop ?? []).map((slot, i) => (
             <Slot key={slotKey(slot, i)} slot={slot} zone={`shop-slot-${String(i)}`} ui={ui} />
           ))}
@@ -126,7 +129,7 @@ export function Board({
             ))}
           </div>
         )}
-        <div className="board-decks">
+        <div className="board-decks" data-tour="decks">
           <DeckPair
             kind="monster"
             count={view.deck_sizes[DeckKind.monster] ?? 0}

@@ -393,6 +393,20 @@ export async function untilStackWaits(pages: Page[]): Promise<void> {
   await expect.poll(async () => (await Promise.all(pages.map((p) => holds(p, stackWaits)))).every(Boolean)).toBe(true);
 }
 
+// untilSameStep waits until every page shows the same settled state:
+// ready, at one step, with nothing on the stack. A test that feeds the
+// pages a made-up update waits for it first; a page still behind gets
+// a real update later, and that replaces the fed one (19.278, 19.279).
+export async function untilSameStep(pages: Page[]): Promise<void> {
+  await expect
+    .poll(async () => {
+      const all = await Promise.all(pages.map((p) => seen(p)));
+      const first = all[0];
+      return first !== undefined && all.every((s) => s.ready && s.step === first.step && s.stack.length === 0);
+    })
+    .toBe(true);
+}
+
 // markGame keeps the page's game state now, for untilResynced.
 export function markGame(page: Page): Promise<void> {
   return page.evaluate(() => {
@@ -490,6 +504,8 @@ export async function activePage(pages: Page[], press: Tap): Promise<Page> {
     throw new Error('no active player');
   }
   await expect(endTurnButton(active)).toBeEnabled();
+  // Every page shows that state too: a test may feed them next (19.279).
+  await untilSameStep(pages);
   return active;
 }
 

@@ -74,7 +74,7 @@ type Match struct {
 	Teams string
 	// Watch, when set, sees the real game of game k before each bot
 	// move, at step. It runs on that game's goroutine, games side by
-	// side, and must copy what it keeps: make bot-values keeps positions
+	// side, and must copy what it keeps: mise run bot-values keeps positions
 	// of arena games (Decision 20.3).
 	Watch func(k, step int, g *engine.Game)
 }

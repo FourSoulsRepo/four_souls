@@ -3,9 +3,9 @@
 An internal build is the app for a play test with friends: card images included, the version naming the commit (`internal-1a2b3c4`, shown in the main menu corner). It needs the private card images submodule (`pkg/card_db/images`).
 
 ```sh
-make internal                          # for this machine
-make internal PLATFORM=windows/amd64   # a Windows .exe, from macOS or Linux
-make internal TAGS=webkit2_41          # on Ubuntu 24.04
+mise run internal                          # for this machine
+PLATFORM=windows/amd64 mise run internal   # a Windows .exe, from macOS or Linux
+TAGS=webkit2_41 mise run internal          # on Ubuntu 24.04
 ```
 
 The result is in `build/bin/`: `FourSouls.app` on macOS, `FourSouls.exe` for Windows, `FourSouls` on Linux. A Linux build has to be made on Linux (WebKitGTK is linked natively); macOS builds need a Mac.
@@ -31,4 +31,4 @@ Over the internet, use a virtual LAN: see [Playing over the internet](Playing-ov
 
 ## What the browser tests cover
 
-`make e2e` runs every UI test in Chromium and in WebKit. WebKit is the engine of macOS's WKWebView and the nearest check for Linux's WebKitGTK; it already caught a connection that never failed on a blocked port. Speed on Linux still needs a real Linux machine.
+`mise run e2e` runs every UI test in Chromium and in WebKit. WebKit is the engine of macOS's WKWebView and the nearest check for Linux's WebKitGTK; it already caught a connection that never failed on a blocked port. Speed on Linux still needs a real Linux machine.

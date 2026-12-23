@@ -98,5 +98,5 @@ Use options 2, 5 and 7.
 
 ### Neutral
 
-1. Commands are in the `Makefile`: `build`, `vet`, `test`, `lint`, `wasm`.
+1. Commands are mise tasks in `mise.toml` (ADR 045; first a `Makefile`).
 2. Wiki pages: Repo layout, Build modes, Linters.
