@@ -75,7 +75,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
 3. Done when:
    1. ADR 047 is Accepted and answers every question below.
 
-### 33.2 Engine repo with its history [ ]
+### 33.2 Engine repo with its history [x]
 
 1. Goal: the engine repo holds today's engine with a straight history.
 2. Tasks:
@@ -87,6 +87,11 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    1. `git log --merges` in the engine repo prints nothing.
    2. `git diff` between engine `main` and game `main:pkg/rules_engine` is empty.
    3. Authors and dates match the game repo commits.
+4. Result (2026-12-23):
+   1. 372 commits: 371 from the split, one for the bots merge.
+   2. The bots branch (step 23): 16 commits rebased onto main.
+   3. Then one commit with the merge's tree: what the merge resolved.
+   4. Engine repo config: `pull.rebase=true`, `merge.ff=only`.
 
 ### 33.3 Engine tasks and repo files [ ]
 
