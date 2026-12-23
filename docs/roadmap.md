@@ -34,7 +34,7 @@ Each step ends in something that runs and is tested.
 | 28 | Giving ¢ | A player gives ¢ to another; the receiver accepts | 8, 27 | Done |
 | 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | Done |
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | Done |
-| 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | In progress |
+| 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -75,6 +75,8 @@ Step 29 branch merged into `main` (owner, 2026-12-16): items 3.9–3.11 and step
 Step 30 added (owner, 2026-12-19): controls tutorial for table players (LR-12).
 Step 29 done (owner, 2026-12-22): on the step 30 branch; it merges with step 30.
 Step 30 done (owner, 2026-12-22).
+Step 32 added (owner, 2026-12-22): Magic Marker changes every printed number (CD-13).
+Step 32 done (owner, 2026-12-23): on the step 32 branch, after steps 29 to 31.
 
 ---
 
