@@ -598,6 +598,7 @@ Three stages, cheapest first:
    3. Tests for `Config.Check`, `LoadConfig`, `askHub` 503s, pong; `linuxOptions`, `installDest`.
    4. Parallel server tests where safe; `cmd/server_load` tests in parallel; host tests on port 0.
    5. Wire fuzzing into `mise run fuzz` or a game-repo task.
+   6. `pkg/record` `TestWriterHeap` fails under load: 136,793 B against 131,072 B, twice with parallel agents (2026-12-23); passes alone.
 3. Done when:
    1. Each target ran 60 s with no crasher; timings in `runs.tsv`.
 
