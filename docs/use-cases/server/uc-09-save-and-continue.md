@@ -51,6 +51,13 @@
 * **3b. A save file is cut or broken (GR-26):** it is listed nowhere.
   * It becomes `.bad` and is logged once; the operator keeps it.
 * **3c. A save's record is older than the retention (GR-31):** it is kept while the save is there.
+* **3d. A save older than `save_days` on a dedicated server (owner answer 5 of step 35):** it is deleted.
+  * 30 days by default; 0 keeps saves; the log names each deleted save.
+  * A save whose table is open, or whose game goes on, stays.
+  * The app's host keeps its saves.
+* **2c. A player's 11th save on a dedicated server:** their oldest save is deleted.
+  * A save counts for each player in it; a shared one goes for all of them.
+  * The new save always stays.
 
 ## Postconditions
 

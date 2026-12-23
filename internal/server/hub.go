@@ -118,13 +118,24 @@ func (c *Client) Leave() {
 }
 
 func (c *Client) send(typ string, id int, data any) {
+	c.sendMsg(encode(typ, id, data))
+}
+
+// sendMsg sends an encoded message. Many clients may get the same
+// bytes: a Conn never changes them (GR-35).
+func (c *Client) sendMsg(msg []byte) {
+	if !c.conn.Send(msg) {
+		c.conn.Close() // too slow: it reconnects and resyncs
+	}
+}
+
+// encode is one of our own messages on the wire.
+func encode(typ string, id int, data any) []byte {
 	msg, err := protocol.Encode(typ, id, data)
 	if err != nil {
 		panic(err) // our own types always encode
 	}
-	if !c.conn.Send(msg) {
-		c.conn.Close() // too slow: it reconnects and resyncs
-	}
+	return msg
 }
 
 // fail sends an error: m is what the player reads (ADR 021); the
@@ -286,11 +297,26 @@ type Hub struct {
 	// kickAway is how long a seat must be away before a kick vote
 	// opens (GR-11); tests set 0.
 	kickAway time.Duration
+
+	// savedGames is the save index (save_index.go; GR-34): a list
+	// reads no file. saveDays deletes saves older than that; 0 keeps
+	// them (owner answer 5 of step 35).
+	savedGames []listedSave
+	saveDays   int
+	// lobbyGap is the least time between two lobby broadcasts; within
+	// it a change waits (lobbyDirty) for lobbyWait, and the last state
+	// goes (GR-35). 0: every change goes at once.
+	lobbyGap   time.Duration
+	lobbyWait  <-chan time.Time
+	lobbyDirty bool
+	// statusNow is what /status answers, kept by the hub as its tables
+	// change; the HTTP handler reads it without asking the hub.
+	statusNow atomic.Pointer[protocol.ServerStatus]
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
 func NewHub() *Hub {
-	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: newThinkShare(thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery, kickAway: kickAwayDefault}
+	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: newThinkShare(thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery, kickAway: kickAwayDefault, lobbyGap: lobbyGap}
 }
 
 // Connect adds a connection; its first message must be hello.
@@ -339,6 +365,8 @@ func (h *Hub) Run(ctx context.Context) {
 	if h.restart != "" {
 		h.restore()
 	}
+	h.indexSaves() // after restore: a kept table may continue a save
+	h.storeStatus()
 	tick := time.NewTicker(h.limitTick)
 	defer tick.Stop()
 	// Each piece of work runs safely: a panic costs it, not the server
@@ -358,7 +386,11 @@ func (h *Hub) Run(ctx context.Context) {
 			}
 		case <-tick.C:
 			h.safely(nil, "the table check", h.checkTables)
+			h.safely(nil, "the save check", h.pruneSaves)
+		case <-h.lobbyWait:
+			h.safely(nil, "the lobby list", h.lobbyTick)
 		}
+		h.storeStatus()
 	}
 }
 
@@ -952,6 +984,7 @@ func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
 
 // run lists a room's game and runs the room.
 func (h *Hub) run(room *Room, info protocol.GameInfo) {
+	h.storeStatus()  // before the room's first update: its table is gone
 	rec := room.path // read before the room runs: a loaded game takes its save's
 	if room.loaded != nil {
 		rec = room.loaded.Record
@@ -1022,6 +1055,7 @@ func (h *Hub) disconnect(c *Client) {
 
 // tableChanged sends the table to everyone sitting at it.
 func (h *Hub) tableChanged(t *table) {
+	h.storeStatus() // a player who reads the table may ask /status next
 	seats := make([]protocol.Seat, len(t.seats))
 	for i, s := range t.seats {
 		seats[i] = protocol.Seat{Seat: i, Name: s.name, Connected: s.client != nil, Ready: s.ready, Bot: s.bot, BotN: s.botN}
@@ -1040,13 +1074,65 @@ func (h *Hub) tableChanged(t *table) {
 	}
 }
 
-// lobbyChanged sends the game list to everyone in the lobby.
+// lobbyGap is Hub.lobbyGap by default: a lobby of 300 clients hears at
+// most 4 lists a second, however fast tables change (GR-35).
+const lobbyGap = 250 * time.Millisecond
+
+// lobbyChanged sends the game list to everyone in the lobby: at once,
+// unless a list went less than lobbyGap ago; then it goes when the gap
+// ends (lobbyTick), with the state of then. So a burst of changes costs
+// two lists at most.
 func (h *Hub) lobbyChanged() {
+	h.storeStatus()
+	if h.lobbyWait != nil {
+		h.lobbyDirty = true
+		return
+	}
+	h.sendLobby()
+	if h.lobbyGap > 0 {
+		h.lobbyWait = time.After(h.lobbyGap)
+	}
+}
+
+// lobbyTick ends the gap after a lobby list; the changes in it go now.
+func (h *Hub) lobbyTick() {
+	h.lobbyWait = nil
+	if h.lobbyDirty {
+		h.lobbyDirty = false
+		h.lobbyChanged()
+	}
+}
+
+// sendLobby sends the game list to everyone in the lobby. Each distinct
+// list is encoded once (GR-35): one for all on the app's host; on a
+// dedicated server one for every client without a saved game, and one
+// per token of a saved game's player.
+func (h *Hub) sendLobby() {
 	all, owners := h.listAll()
-	for _, c := range h.clients {
-		if c.hello && c.table == nil && c.room.Load() == nil {
-			c.send(protocol.TypeGames, 0, h.listFor(c, all, owners))
+	var saving map[string]bool // tokens that see saved rows of their own
+	if !h.nameClaims() {
+		saving = map[string]bool{}
+		for _, tokens := range owners {
+			for _, t := range tokens {
+				saving[t] = true
+			}
 		}
+	}
+	views := map[string][]byte{}
+	for _, c := range h.clients {
+		if !c.hello || c.table != nil || c.room.Load() != nil {
+			continue
+		}
+		key := ""
+		if saving[c.token] {
+			key = c.token
+		}
+		msg, ok := views[key]
+		if !ok {
+			msg = encode(protocol.TypeGames, 0, h.listFor(c, all, owners))
+			views[key] = msg
+		}
+		c.sendMsg(msg)
 	}
 }
 
@@ -1088,7 +1174,7 @@ func (h *Hub) listAll() (protocol.Games, map[string][]string) {
 			out.Games = append(out.Games, g.info)
 		}
 	}
-	for _, s := range listSaves(h.saves) {
+	for _, s := range h.savedGames {
 		out.Saves = append(out.Saves, s.info)
 		owners[s.info.ID] = append(owners[s.info.ID], s.tokens...)
 	}

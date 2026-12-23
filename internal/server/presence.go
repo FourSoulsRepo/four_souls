@@ -35,9 +35,13 @@ func (r *Room) relayPresence(from *Client, p protocol.Presence) {
 	if !r.presenceOn {
 		return
 	}
+	var msg []byte // encoded once for every client (GR-35)
 	for _, c := range r.clients {
 		if c != from {
-			c.send(protocol.TypePresence, 0, p)
+			if msg == nil {
+				msg = encode(protocol.TypePresence, 0, p)
+			}
+			c.sendMsg(msg)
 		}
 	}
 }

@@ -446,3 +446,29 @@ func TestParseKickSeconds(t *testing.T) {
 		t.Errorf("ENV %d, %v", cfg.KickSeconds, err)
 	}
 }
+
+// TestParseSaveDays: save_days is 30 by default (owner answer 5 of step
+// 35); a flag, ENV or the config file sets it; 0 keeps saves; a
+// negative one is refused.
+func TestParseSaveDays(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.SaveDays != 30 {
+		t.Fatalf("default %d, %v", cfg.SaveDays, err)
+	}
+	if cfg, err := parse([]string{"-save_days", "0"}); err != nil || cfg.SaveDays != 0 {
+		t.Errorf("-save_days 0: %d, %v", cfg.SaveDays, err)
+	}
+	if _, err := parse([]string{"-save_days", "-1"}); err == nil {
+		t.Error("-save_days -1 accepted")
+	}
+	path := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(path, []byte(`{"save_days": 7}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := parse([]string{"-config", path}); err != nil || cfg.SaveDays != 7 {
+		t.Errorf("config: %d, %v", cfg.SaveDays, err)
+	}
+	t.Setenv("FOUR_SOULS_SAVE_DAYS", "90")
+	if cfg, err := parse(nil); err != nil || cfg.SaveDays != 90 {
+		t.Errorf("ENV: %d, %v", cfg.SaveDays, err)
+	}
+}

@@ -115,7 +115,6 @@ Use option 3.
 16. Hard bots share the think slots fairly between rooms (35.8, GR-08; owner answer 7).
    1. ADR 033, Decision 17.2.4.
 17. LAN answers only LAN sources, at a rate (35.8; ADR 009, item 9).
-   12. Per-IP caps wait for the trusted-proxy question (35, owner answer 4).
 18. Each release is also an image on GHCR (35.19, GR-83, GR-87).
    1. `ghcr.io/foursoulsrepo/four-souls-server:<version>`; `:latest` for a full release.
    2. linux/amd64 and linux/arm64, one multi-arch tag.
@@ -129,6 +128,24 @@ Use option 3.
    10. Server archives and the image ship `release/SERVER-NOTICE`: only what the server links.
    11. A `cmd/server` test checks it names every module of `go list -deps ./cmd/server`.
    12. App and server keep one version number (35, owner answer 17).
+19. Saved games are bounded on a dedicated server (35.7, GR-34; owner answer 5).
+   1. `-save_days`, `FOUR_SOULS_SAVE_DAYS`: 30 by default; 0 keeps saves.
+   2. A save older than that is deleted, at the start and at every table check.
+   3. At most 10 saves per player token; a new one over it deletes that token's oldest.
+   4. A save counts for each human seat token in it.
+   5. A shared save goes for all its players when one is over 10.
+   6. Else one player keeps any number of saves by sharing each with a second token.
+   7. A save at an open table or in a running game counts but stays.
+   8. The app's host keeps every save: only its own player saves there (N-17).
+20. Lobby work does not grow with the saves folder (35.7, GR-34).
+   1. The hub keeps an index of the saves; a list reads no file.
+   2. It reads the folder once, at the start.
+   3. A save copied in while the server runs lists after the next start.
+21. Lobby lists are encoded once and coalesced (35.7, GR-35).
+   1. At most one lobby list every 250 ms; the last state goes after the gap.
+   2. Each distinct list is encoded once; its bytes go to every client with that list.
+   3. A presence is encoded once for all its receivers.
+   4. `/status` answers from the hub's last status, never waiting on the hub.
 
 ## Consequences
 

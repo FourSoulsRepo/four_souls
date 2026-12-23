@@ -32,6 +32,7 @@ services:
       FOUR_SOULS_IP_CONNS: ${FOUR_SOULS_IP_CONNS:-}
       FOUR_SOULS_IP_TABLES: ${FOUR_SOULS_IP_TABLES:-}
       FOUR_SOULS_TABLE_MINUTES: ${FOUR_SOULS_TABLE_MINUTES:-}
+      FOUR_SOULS_SAVE_DAYS: ${FOUR_SOULS_SAVE_DAYS:-}
       # Every player comes through Caddy: per-IP limits read the
       # client's address from the X-Forwarded-For that Caddy sets
       # (ADR 018, item 11). A peer outside the Docker network is never

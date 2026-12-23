@@ -443,7 +443,7 @@ Three stages, cheapest first:
    7. A clock jump in the downtime may still end a game early: no simple fix (ADR 019, item 13.7).
    8. ADR 007 items 3.6, 3.7, 4.5, 6; ADR 019 item 13; UC-09, UC-28; wiki Server.
 
-### [ ] 35.7 Lobby cost (GR-34, GR-35)
+### [x] 35.7 Lobby cost (GR-34, GR-35)
 
 1. Goal: lobby work does not grow with the saves folder or the client count.
 2. Tasks:
@@ -453,6 +453,16 @@ Three stages, cheapest first:
    4. `/status` from a snapshot.
 3. Done when:
    1. A benchmark of `list()` with 200 saves, before and after.
+4. Done (2026-12-23).
+   1. Save index in the hub (`save_index.go`); a list reads no file.
+   2. `-save_days` 30 (0 keeps); 10 saves per token, oldest first; dedicated server only.
+   3. A shared save counts for each token and goes for all; a save in use stays.
+   4. Lobby lists at most every 250 ms, last state after the gap; one encode per distinct list.
+   5. Presence encoded once per relay; `/status` from the hub's snapshot.
+   6. `list()`, 200 saves (M4, `GOMAXPROCS=1`): 16.9–20.6 ms, 13.5 MB → 25 µs, 77 KB.
+   7. One lobby list, 100 tables to 300 clients: 11.2–15.0 ms, 17.9 MB → 49 µs, 103 KB.
+   8. The app's host: 8.7–9.2 ms, 5.0 MB → 40 µs, 60 KB.
+   9. ADR 018 items 19 to 21; UC-09; wiki Server, Dedicated-server-on-a-VPS.
 
 ### [x] 35.8 Abuse limits (GR-06, GR-07, GR-08, GR-11, GR-12, GR-21)
 

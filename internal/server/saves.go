@@ -99,6 +99,10 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
+	if r.hub != nil {
+		s := listedOf(&f, f.Saved) // before backToLobby's list (GR-34)
+		r.hub.post(hubRequest{run: func(h *Hub) { h.putSave(s) }})
+	}
 	r.backToLobby() // before saved: a load sent at once reaches the lobby (19.198)
 	for _, x := range r.clients {
 		x.send(protocol.TypeSaved, 0, protocol.Saved{Save: f.Game})
@@ -180,13 +184,35 @@ func readSave(dir, id string) (*saveFile, error) {
 }
 
 // listedSave is a saved game's row in the lobby, and its players'
-// tokens: on a dedicated server only they see the row (GR-02).
+// tokens: on a dedicated server only they see the row (GR-02). saved is
+// when it was saved, for the save limits.
 type listedSave struct {
 	info   protocol.SaveInfo
 	tokens []string
+	saved  time.Time
 }
 
-// listSaves describes the saved games for the lobby.
+// listedOf is the lobby's row of save f. A save without its time
+// counts from its file's (fileTime).
+func listedOf(f *saveFile, fileTime time.Time) listedSave {
+	s := listedSave{info: protocol.SaveInfo{ID: f.Game, Saved: f.Saved.UnixMilli(), Engine: f.Engine}, saved: f.Saved}
+	if s.saved.IsZero() {
+		s.saved = fileTime
+	}
+	for _, seat := range f.Seats {
+		s.info.Seats = append(s.info.Seats, seat.Name)
+		if seat.Token != "" { // a bot's seat has none
+			s.tokens = append(s.tokens, seat.Token)
+		}
+	}
+	if len(s.info.Seats) > 0 {
+		s.info.Host = s.info.Seats[0]
+	}
+	return s
+}
+
+// listSaves reads the saved games for the lobby, sorted by id: the
+// hub's save index starts from it (GR-34).
 func listSaves(dir string) []listedSave {
 	if dir == "" {
 		return nil
@@ -205,17 +231,12 @@ func listSaves(dir string) []listedSave {
 		if err != nil {
 			continue
 		}
-		s := listedSave{info: protocol.SaveInfo{ID: id, Saved: f.Saved.UnixMilli(), Engine: f.Engine}}
-		for _, seat := range f.Seats {
-			s.info.Seats = append(s.info.Seats, seat.Name)
-			if seat.Token != "" { // a bot's seat has none
-				s.tokens = append(s.tokens, seat.Token)
-			}
+		var fileTime time.Time
+		if info, err := e.Info(); err == nil {
+			fileTime = info.ModTime()
 		}
-		if len(s.info.Seats) > 0 {
-			s.info.Host = s.info.Seats[0]
-		}
-		out = append(out, s)
+		f.Game = id // the file's name is its id, as a load reads it
+		out = append(out, listedOf(f, fileTime))
 	}
 	return out
 }
@@ -253,6 +274,9 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	}
 	f, err := readSave(h.saves, m.Save)
 	if err != nil {
+		if h.dropSave(m.Save) { // gone or bad since it was listed
+			h.lobbyChanged()
+		}
 		c.fail(env.ID, protocol.ErrNoSave, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
@@ -367,6 +391,13 @@ func (r *Room) resumeLoaded() {
 	r.crashKeep(true) // the save goes; a crash from now on keeps the game (GR-27)
 	if err := os.Remove(savePath(r.saves, f.Game)); err != nil {
 		log.Printf("server: save %s: %v", f.Game, err)
+	}
+	if r.hub != nil {
+		r.hub.post(hubRequest{run: func(h *Hub) {
+			if h.dropSave(f.Game) {
+				h.lobbyChanged()
+			}
+		}})
 	}
 	r.after(nil, false)
 }

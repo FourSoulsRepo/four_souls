@@ -86,13 +86,14 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-ip_tables` | `FOUR_SOULS_IP_TABLES` | 3 | most open lobby tables from one address; 0 no cap |
 | `-table_minutes` | `FOUR_SOULS_TABLE_MINUTES` | 30 | close a lobby table whose game has not started this many minutes after it opened; its players read why; 0 never |
 | `-kick_seconds` | `FOUR_SOULS_KICK_SECONDS` | 30 | seconds a player must be away before the others may vote to go on without them; 0 at once |
+| `-save_days` | `FOUR_SOULS_SAVE_DAYS` | 30 | delete a saved game this many days after it was saved; 0 keeps saves. A player also keeps at most 10 saves: an 11th deletes their oldest |
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
 | `-version` | none | | print `app <version>, rules engine <version>` and exit; starts no server |
 
 ```json
-{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30, "kick_seconds": 30}
+{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30, "kick_seconds": 30, "save_days": 30}
 ```
 
 `-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
@@ -146,6 +147,8 @@ Games nobody plays do not live forever: one with no player connected for `empty_
 * Wrong game passwords back off: after 5 wrong ones from an address, each try waits 5 s; after 20, a minute. A player who knows the password still joins at once.
 * A lobby table whose game has not started closes after `-table_minutes`, so idle tables do not hold `-max_games`.
 * A kick vote opens only after the player has been away 30 s (`-kick_seconds`), so a short drop never costs the seat.
+* Saved games do not pile up: a save is deleted `-save_days` after it was saved, and a player keeps at most 10 saves (by their app's token); an 11th deletes their oldest. A save shared by several players counts for each of them, and goes for all of them when one is over 10. A save whose table is open stays. The log names each deleted save.
+* The lobby list goes out at most four times a second, however fast tables change; `/status` answers without waiting for the lobby.
 * Hard bots of different games take turns at the think slots, so one game with three hard bots cannot keep another's bot waiting.
 * The plain setups do not encrypt traffic (ADR 006). The HTTPS setup does: Caddy serves `wss://` (ADR 017).
 * Keep the VPS updated (`apt update && apt upgrade` on Debian or Ubuntu), log in with SSH keys, and do not run the server as root. Every setup here runs it as its own user.

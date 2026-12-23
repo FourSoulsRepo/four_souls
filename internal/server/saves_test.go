@@ -16,7 +16,7 @@ import (
 
 // writeSave puts a saved game of a fresh 2-player game into dir, for
 // Ann and Bob; it returns their seat tokens.
-func writeSave(t *testing.T, dir, id, engineVersion string) (ann, bob string) {
+func writeSave(t testing.TB, dir, id, engineVersion string) (ann, bob string) {
 	t.Helper()
 	ann, bob = newToken(), newToken()
 	g, _, err := engine.NewGame(engine.Setup{Seed: 5, Players: 2, Sets: []engine.CardSet{b2.Set}, BonusSouls: true})
