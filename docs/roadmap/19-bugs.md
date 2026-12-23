@@ -9887,3 +9887,33 @@ Totals by system (285 items):
    1. Go test: the forgo question sends the named answers.
    2. Vitest or e2e: the decline answer has the plain look.
    3. Before and after screenshots in `.cache/screenshots/19.303/`.
+6. Places to check
+   1. `Replacement.May` users: only All I Want for Christmas (Krampus).
+   2. Every text answer of `ChoiceDialog.tsx`.
+7. Done (2026-12-23)
+   1. `actions.go` `Replacement.Answers`: names the take and decline answers.
+   2. Without it: Yes and No, as before.
+   3. Answer 0 still takes, answer 1 declines; old answers do the same.
+   4. Krampus take: "Put N counter(s) on the ¢ / loot / treasure / soul present".
+   5. Krampus decline: "Gain N¢", "Loot N", "Gain N treasure(s)", "Gain the soul X".
+   6. The question names both, in their order: "…: put N counters on the ¢ present, or gain N¢?"
+   7. Russian lines for the question and both answers (`ru.json`).
+   8. Client: `Purpose.mayReplace`; `choice.ts` `plainAnswer`.
+   9. The decline is `button.choice-plain`, styled as "View board".
+   10. Go: `forgoes-the-fly-cent-for-a-counter` checks both answers' labels.
+   11. Go: `TestForgoCentsSaveMidQuestion` too; sources card fly, R-KRAMPUS-07.
+   12. Eleven Krampus situations pick the named answers instead of `ask.yes` / `ask.no`.
+   13. Vitest `plainAnswer`; e2e 14.25 clicks the take, checks the plain decline.
+   14. The prompt's labels are state: a whole-state checksum with this question open differs.
+   15. Watching records is unchanged (stored views); only an old record's engine replay differs.
+8. Places checked (2026-12-23, the code)
+   1. `Replacement.May`: Krampus only; no other card makes a replacement optional.
+   2. `cardkit.May` and other yes/no questions (`ChooseAnswer`): an effect, not a kept reward; red.
+   3. Gift (`ChooseGift`): Decline and Accept; red, as before.
+   4. Cancel answers (target, mode, counters): red, as before.
+   5. Mode dialog and card options: not text buttons; unchanged.
+   6. Bots (`internal/bot` `choiceWeights`): any option of a `ChooseMayReplace`, by index.
+   7. Krampus test bot `greedyPick`: declines by purpose, answer 1.
+   8. e2e: only `challenge-table.spec.ts` names the forgo answers.
+   9. `games.spec.ts`, `bots.spec.ts`: pick by place or by bots; no key.
+   10. `imagine.go`: renames card values in any option; covers "Gain the soul X".

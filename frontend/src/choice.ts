@@ -96,6 +96,14 @@ export function confirmFirst(purpose: number): boolean {
   return purpose === Purpose.startingItem;
 }
 
+// plainAnswer: a text answer drawn plain, as "View board", not red. The
+// answer of an optional replacement that declines it keeps what the
+// player would gain, so it must not look like the one that gives it up
+// (19.303).
+export function plainAnswer(purpose: number, option: number): boolean {
+  return purpose === Purpose.mayReplace && option === 1;
+}
+
 // Toggle is a click on a card before Confirm: the card picked now, if
 // any, and the sound the click plays.
 export interface Toggle {

@@ -3,7 +3,7 @@
 // them, and the challenge panel by the decks: the rule card, the timer
 // and the 4 presents. Saved games reach the exact states: a present at
 // 0, enough souls, a known monster, the last round.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { repeatNames, startGame, statMonsters } from './game';
 import { cardName, tr } from './locale';
@@ -373,10 +373,21 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
   if (!forgo) {
     throw new Error('no forgo question');
   }
-  // Yes: the 1¢ becomes a counter on the ¢ present (R-KRAMPUS-07).
+  // The answers say what they do (19.303): put the Fly's 1¢ on the ¢
+  // present as 1 counter (R-KRAMPUS-07), or gain the 1¢ (card fly).
+  // The one that keeps the reward is plain, as "View board"; the other
+  // stays red.
+  const dialog = forgo.getByRole('dialog', { name: question });
+  const take = dialog.getByRole('button', { name: tr('card.how_the_krampus_stole_christmas.put_cents', { n: 1 }), exact: true });
+  const keep = dialog.getByRole('button', { name: tr('card.how_the_krampus_stole_christmas.keep_cents', { n: 1 }), exact: true });
+  const view = dialog.getByRole('button', { name: tr('choice.view_board'), exact: true });
+  const background = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await background(keep)).toBe(await background(view));
+  expect(await background(take)).not.toBe(await background(view));
+  // The take: the 1¢ becomes a counter on the ¢ present (R-KRAMPUS-07).
   const before = (await table(forgo)).counters[0] ?? 0;
   await shot(forgo, 'challenge-forgo');
-  await click(forgo, forgo.getByRole('dialog', { name: question }).getByRole('button', { name: tr('ask.yes'), exact: true }));
+  await click(forgo, take);
   await expect.poll(async () => (await table(forgo)).counters[0]).toBe(before + 1);
 
   // The last round: the timer runs out at its end (R-COOP-09).

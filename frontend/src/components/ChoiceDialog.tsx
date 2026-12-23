@@ -3,7 +3,7 @@ import { discardIntent, modeLines, orderIntent, outcomeLines, type Actions, type
 import { claimDeal, dealKey } from '../animations';
 import { deckKinds, type Kind } from '../cards';
 import { diceImage, optionDiceSeat } from '../dice';
-import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle } from '../choice';
+import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer } from '../choice';
 import { feel } from '../feel';
 import { lookGroups, type Looked } from '../history';
 import { t } from '../i18n';
@@ -225,6 +225,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             ) : (
               <button
                 type="button"
+                className={plainAnswer(choice.purpose, o.intent.choice ?? 0) ? 'choice-plain' : undefined}
                 onClick={() => {
                   act(o.intent);
                 }}

@@ -1048,31 +1048,31 @@
   },
   "card.how_the_krampus_stole_christmas.forgo_cents": {
     "text": {
-      "one": "Forgo {n}¢ and put {n} counter on the ¢ present instead?",
-      "other": "Forgo {n}¢ and put {n} counters on the ¢ present instead?"
+      "one": "All I Want for Christmas: put {n} counter on the ¢ present, or gain {n}¢?",
+      "other": "All I Want for Christmas: put {n} counters on the ¢ present, or gain {n}¢?"
     },
-    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's ¢ reward could be forgone. n: the ¢. Options: yes, no."
+    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's ¢ reward could be forgone. n: the ¢. Options: put_cents (forgo), keep_cents (gain it)."
   },
   "card.how_the_krampus_stole_christmas.forgo_loot": {
     "text": {
-      "one": "Forgo looting {n} and put {n} counter on the loot present instead?",
-      "other": "Forgo looting {n} and put {n} counters on the loot present instead?"
+      "one": "All I Want for Christmas: put {n} counter on the loot present, or loot {n}?",
+      "other": "All I Want for Christmas: put {n} counters on the loot present, or loot {n}?"
     },
-    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's loot reward could be forgone. n: the loot cards. Options: yes, no."
+    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's loot reward could be forgone. n: the loot cards. Options: put_loot (forgo), keep_loot (loot them)."
   },
   "card.how_the_krampus_stole_christmas.forgo_soul": {
     "text": {
-      "one": "Forgo the soul {card} and put {n} counter on the soul present instead?",
-      "other": "Forgo the soul {card} and put {n} counters on the soul present instead?"
+      "one": "All I Want for Christmas: put {n} counter on the soul present, or gain the soul {card}?",
+      "other": "All I Want for Christmas: put {n} counters on the soul present, or gain the soul {card}?"
     },
-    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a soul could be forgone; the card then goes to discard. card: the soul; n: its soul value. Options: yes, no."
+    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a soul could be forgone; the card then goes to discard. card: the soul; n: its soul value. Options: put_soul (forgo), keep_soul (gain it)."
   },
   "card.how_the_krampus_stole_christmas.forgo_treasure": {
     "text": {
-      "one": "Forgo gaining {n} treasure and put {n} counter on the treasure present instead?",
-      "other": "Forgo gaining {n} treasures and put {n} counters on the treasure present instead?"
+      "one": "All I Want for Christmas: put {n} counter on the treasure present, or gain {n} treasure?",
+      "other": "All I Want for Christmas: put {n} counters on the treasure present, or gain {n} treasures?"
     },
-    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's treasure reward could be forgone. n: the treasures. Options: yes, no."
+    "note": "Question of How the Krampus Stole Christmas (All I Want for Christmas): a monster's treasure reward could be forgone. n: the treasures. Options: put_treasure (forgo), keep_treasure (gain them)."
   },
   "card.how_the_krampus_stole_christmas.gift_cents": {
     "text": "Happy Holidays! Who gains the ¢ present?",
@@ -1089,6 +1089,56 @@
   "card.how_the_krampus_stole_christmas.gift_treasure": {
     "text": "Happy Holidays! Who gains the treasure present?",
     "note": "Question of How the Krampus Stole Christmas (Happy Holidays!): the active player picks who gains the flipped treasure present as an item. Options: players."
+  },
+  "card.how_the_krampus_stole_christmas.keep_cents": {
+    "text": "Gain {n}¢",
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): keep the monster's ¢ reward; the present gets nothing. n: the ¢. The other answer is put_cents."
+  },
+  "card.how_the_krampus_stole_christmas.keep_loot": {
+    "text": {
+      "one": "Loot {n}",
+      "other": "Loot {n}"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): keep the monster's loot reward; the present gets nothing. n: the loot cards. The other answer is put_loot."
+  },
+  "card.how_the_krampus_stole_christmas.keep_soul": {
+    "text": "Gain the soul {card}",
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): keep the soul; the present gets nothing. card: the soul. The other answer is put_soul."
+  },
+  "card.how_the_krampus_stole_christmas.keep_treasure": {
+    "text": {
+      "one": "Gain {n} treasure",
+      "other": "Gain {n} treasures"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): keep the monster's treasure reward; the present gets nothing. n: the treasures. The other answer is put_treasure."
+  },
+  "card.how_the_krampus_stole_christmas.put_cents": {
+    "text": {
+      "one": "Put {n} counter on the ¢ present",
+      "other": "Put {n} counters on the ¢ present"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): forgo the monster's ¢ reward; that many counters go on the ¢ present. n: the ¢. The other answer is keep_cents."
+  },
+  "card.how_the_krampus_stole_christmas.put_loot": {
+    "text": {
+      "one": "Put {n} counter on the loot present",
+      "other": "Put {n} counters on the loot present"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): forgo the monster's loot reward; that many counters go on the loot present. n: the loot cards. The other answer is keep_loot."
+  },
+  "card.how_the_krampus_stole_christmas.put_soul": {
+    "text": {
+      "one": "Put {n} counter on the soul present",
+      "other": "Put {n} counters on the soul present"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): forgo the soul; the card goes to discard and its soul value in counters goes on the soul present. n: the soul value. The other answer is keep_soul."
+  },
+  "card.how_the_krampus_stole_christmas.put_treasure": {
+    "text": {
+      "one": "Put {n} counter on the treasure present",
+      "other": "Put {n} counters on the treasure present"
+    },
+    "note": "Answer of How the Krampus Stole Christmas (All I Want for Christmas): forgo the monster's treasure reward; that many counters go on the treasure present. n: the treasures. The other answer is keep_treasure."
   },
   "card.i_am_error_r.put_which_monster_into_discard": {
     "text": "Put which monster into discard?",
