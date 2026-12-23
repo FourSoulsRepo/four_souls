@@ -190,3 +190,38 @@ func TestTutorialServer(t *testing.T) {
 		t.Fatalf("a start after the stop: %+v, %v", again, err)
 	}
 }
+
+// TestStopBothSideBySide: the app's quit stops the friends' and the
+// tutorial server at once; neither waits for the other, and Info
+// answers meanwhile (GR-25).
+func TestStopBothSideBySide(t *testing.T) {
+	h := New(t.TempDir(), t.TempDir())
+	if _, err := h.Start(); err != nil {
+		t.Skipf("cannot host here: %v", err)
+	}
+	if _, err := h.StartTutorial(); err != nil {
+		t.Fatal(err)
+	}
+	errs := make(chan error, 2)
+	go func() { errs <- h.Stop() }()
+	go func() { errs <- h.StopTutorial() }()
+	for range 2 {
+		select {
+		case err := <-errs:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(stopLimit + time.Second):
+			t.Fatal("a stop did not end within its limit")
+		}
+	}
+	if h.Info().Running {
+		t.Error("still hosting after Stop")
+	}
+	if _, err := h.StartTutorial(); err != nil { // the tutorial's slot is free again
+		t.Fatal(err)
+	}
+	if err := h.StopTutorial(); err != nil {
+		t.Error(err)
+	}
+}

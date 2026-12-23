@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
@@ -62,6 +63,22 @@ type restartFile struct {
 	Base     json.RawMessage `json:"base,omitempty"`
 	BaseStep int             `json:"base_step,omitempty"`
 	Live     []keptStep      `json:"live,omitempty"`
+	// RecordMark is where the record stood when a crash checkpoint was
+	// written (GR-27). A start after a crash cuts the record there
+	// before it goes on. None: the record was stopped cleanly (keep).
+	RecordMark *record.Mark `json:"record_mark,omitempty"`
+}
+
+// crashKeepEvery is how often a running room writes its restart file
+// while its game changes, so a crash, an OOM kill or a power loss
+// loses at most about this much of it (GR-27, owner 2026-12-23).
+const crashKeepEvery = time.Minute
+
+// crashKeepKey is what a checkpoint held: a new one is written only
+// when the game moved on since.
+type crashKeepKey struct {
+	playing bool // past bans and picks
+	steps   int  // every step and rollback counts
 }
 
 // keptStep is a live step in a restart file. The intent stays raw: one
@@ -104,7 +121,8 @@ func writeRestart(dir string, f *restartFile) error {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("restart file: %w", err)
 	}
-	if err := os.WriteFile(restartPath(dir, f.Game), data, 0o600); err != nil {
+	// A crash during the write keeps the last whole file (GR-26, GR-27).
+	if err := atomicfile.Write(restartPath(dir, f.Game), data, 0o600); err != nil {
 		return fmt.Errorf("restart file: %w", err)
 	}
 	return nil
@@ -257,31 +275,16 @@ func (h *Hub) restoreRoom(f *restartFile) {
 }
 
 // keep writes the room to a restart file instead of ending its record;
-// a finished game is not kept.
+// a finished game is not kept. The record is stopped cleanly, so the
+// file needs no record mark.
 func (r *Room) keep() {
 	if r.hub == nil || r.hub.restart == "" || r.over.Load() {
 		return
 	}
-	f := &restartFile{
-		saveFile: saveFile{Game: r.recInfo.game, Sets: r.recInfo.sets, Options: r.opts, Record: r.path},
-		N:        r.n, Host: r.host, Started: r.born, Seed: r.setup.Seed,
-	}
-	for _, s := range r.seats {
-		f.Seats = append(f.Seats, savedSeat{Name: s.name, Token: s.token, Kicked: s.kicked, Dice: s.dice, Bot: s.bot, BotN: s.botN})
-	}
-	if r.game == nil {
-		f.Kind = keptSetup
-	} else {
-		state, err := r.game.Save()
-		if err != nil {
-			log.Printf("server: keep %s: %v", f.Game, err)
-			return
-		}
-		f.Kind, f.State, f.Meaning, f.Step, f.Steps = keptGame, state, engine.StateMeaning, r.step, r.steps
-		if err := r.keepHistory(f); err != nil {
-			log.Printf("server: keep %s: %v; its rollback history ends here", f.Game, err)
-			f.Base, f.BaseStep, f.Live = nil, 0, nil
-		}
+	f, err := r.restartFile()
+	if err != nil {
+		log.Printf("server: keep %s: %v", r.recInfo.game, err)
+		return
 	}
 	if err := writeRestart(r.hub.restart, f); err != nil {
 		log.Printf("server: keep %s: %v", f.Game, err)
@@ -293,6 +296,91 @@ func (r *Room) keep() {
 		}
 		r.rec = nil // no end line: the game goes on
 	}
+}
+
+// restartFile is what a restart file keeps of the room now.
+func (r *Room) restartFile() (*restartFile, error) {
+	f := &restartFile{
+		saveFile: saveFile{Game: r.recInfo.game, Sets: r.recInfo.sets, Options: r.opts, Record: r.path},
+		N:        r.n, Host: r.host, Started: r.born, Seed: r.setup.Seed,
+	}
+	for _, s := range r.seats {
+		f.Seats = append(f.Seats, savedSeat{Name: s.name, Token: s.token, Kicked: s.kicked, Dice: s.dice, Bot: s.bot, BotN: s.botN})
+	}
+	if r.game == nil {
+		f.Kind = keptSetup
+		return f, nil
+	}
+	state, err := r.game.Save()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the caller names the game
+	}
+	f.Kind, f.State, f.Meaning, f.Step, f.Steps = keptGame, state, engine.StateMeaning, r.step, r.steps
+	if err := r.keepHistory(f); err != nil {
+		log.Printf("server: keep %s: %v; its rollback history ends here", f.Game, err)
+		f.Base, f.BaseStep, f.Live = nil, 0, nil
+	}
+	return f, nil
+}
+
+// crashKeep writes the room's restart file while it runs, so a crash
+// keeps the game too (GR-27). It writes only when the game moved on
+// since the last one, unless now. The record is flushed and synced
+// first; the file holds where it stood, for the next start to cut it
+// there. The file stays until the game ends cleanly (dropCrashKeep).
+func (r *Room) crashKeep(now bool) {
+	if r.crashKeepEvery <= 0 || r.over.Load() || r.stopped {
+		return
+	}
+	key := crashKeepKey{playing: r.game != nil, steps: r.steps}
+	if !now && r.crashKept && key == r.crashKeepKey {
+		return
+	}
+	f, err := r.restartFile()
+	if err != nil {
+		log.Printf("server: checkpoint %s: %v", r.recInfo.game, err)
+		return
+	}
+	f.Record = "" // a game with no working record goes on without one
+	if r.rec != nil {
+		if mark, err := r.rec.Mark(); err == nil {
+			f.Record, f.RecordMark = r.path, &mark
+		} else {
+			log.Printf("server: record %s: %v", r.path, err)
+		}
+	}
+	if err := writeRestart(r.hub.restart, f); err != nil {
+		log.Printf("server: checkpoint %s: %v", f.Game, err)
+		return
+	}
+	r.crashKept, r.crashKeepKey = true, key
+}
+
+// dropCrashKeep deletes the room's restart file at a clean end: a
+// save, a finished game, a limit or the host's end (GR-27).
+func (r *Room) dropCrashKeep() {
+	if r.crashKeepEvery <= 0 {
+		return
+	}
+	err := os.Remove(restartPath(r.hub.restart, r.recInfo.game))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Printf("server: restart file %s: %v", r.recInfo.game, err)
+	}
+	r.crashKept = false
+}
+
+// cutRecord gives a record its end where a crash checkpoint left it
+// (GR-27, GR-28): the steps after the mark belong to the game the crash
+// lost. It reports whether the record can go on.
+func cutRecord(f *restartFile) bool {
+	if f.RecordMark == nil {
+		return true // stopped cleanly: its last part has its end
+	}
+	if err := record.Cut(f.Record, *f.RecordMark); err != nil {
+		log.Printf("server: record %s: %v; the game goes on without it", f.Record, err)
+		return false
+	}
+	return true
 }
 
 // resumeKept starts a room from its restart file; the hub has loaded its
@@ -310,7 +398,7 @@ func (r *Room) resumeKept() {
 	r.restoreHistory(f)
 	r.resetMemory() // no memory is kept over a restart (ADR 033, Decision 19.12)
 	r.grace = time.Now().Add(voteGrace * r.second)
-	if r.recDir != "" && f.Record != "" {
+	if r.recDir != "" && f.Record != "" && cutRecord(f) {
 		if w, err := record.Append(f.Record, f.Steps, time.Now().UTC()); err == nil {
 			r.rec = w
 		} else {
@@ -326,7 +414,7 @@ func (r *Room) resumeKept() {
 // players get an apology when they come back.
 func (h *Hub) lose(f *restartFile, why error) {
 	log.Printf("server: game %s cannot go on after the restart: %v", f.Game, why)
-	if h.records != "" && f.Record != "" {
+	if h.records != "" && f.Record != "" && cutRecord(f) {
 		now := time.Now().UTC()
 		w, err := record.Append(f.Record, f.Steps, now)
 		if err == nil {
@@ -384,11 +472,11 @@ func (r *Room) tellEngine(c *Client) {
 	c.send(protocol.TypeNotice, 0, protocol.Notice{Kind: r.notice, Game: r.recInfo.game})
 }
 
-// forgetKept deletes the room's restart file once it runs again.
+// forgetKept replaces the room's restart file once it runs again: a
+// checkpoint at once, so a crash right after the start still brings
+// the game back, with the record cut at its new part (GR-27).
 func (r *Room) forgetKept() {
-	if err := os.Remove(restartPath(r.hub.restart, r.kept.Game)); err != nil {
-		log.Printf("server: restart file %s: %v", r.kept.Game, err)
-	}
+	r.crashKeep(true)
 }
 
 // everyoneBack: every seat has its player again; bots never leave.

@@ -244,11 +244,18 @@ type Hub struct {
 	maxConns    int
 	conns       atomic.Int64
 	connsLogged atomic.Bool
+
+	// crashKeep is how often a room with restart files writes its own
+	// while its game changes (GR-27); tests shorten it.
+	crashKeep time.Duration
+	// running holds the ids of the rooms whose goroutine runs, for a
+	// shutdown that runs out of time to name them (GR-25). Any goroutine.
+	running sync.Map
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
 func NewHub() *Hub {
-	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: make(chan struct{}, thinkLimit()), now: time.Now, limitTick: time.Minute}
+	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: make(chan struct{}, thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery}
 }
 
 // Connect adds a connection; its first message must be hello.
@@ -860,14 +867,19 @@ func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
 	room.recInfo = recordInfo{game: id, server: h.name, sets: sets, cards: h.cards}
 	room.n, room.host = n, host
 	room.emptyLimit, room.gameLimit, room.now, room.limitTick = h.emptyLimit, h.gameLimit, h.now, h.limitTick
+	if h.restart != "" {
+		room.crashKeepEvery = h.crashKeep // a crash keeps the games too (GR-27)
+	}
 }
 
 // run lists a room's game and runs the room.
 func (h *Hub) run(room *Room, info protocol.GameInfo) {
 	h.games = append(h.games, started{info: info, room: room})
 	h.rooms.Add(1)
+	h.running.Store(room, info.ID)
 	go func() {
 		defer h.rooms.Done()
+		defer h.running.Delete(room)
 		// The room recovers its own panics (Room.safely); this is the
 		// last guard, so a bug there still costs one room, not the
 		// server (ADR 048, Decision 4).

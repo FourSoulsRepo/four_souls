@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
@@ -92,7 +93,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
-	if err := os.WriteFile(savePath(r.saves, f.Game), data, 0o600); err != nil {
+	if err := atomicfile.Write(savePath(r.saves, f.Game), data, 0o600); err != nil { // never a cut save (GR-26)
 		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
@@ -338,6 +339,7 @@ func (r *Room) resumeLoaded() {
 			log.Printf("server: record %s: %v", f.Record, err)
 		}
 	}
+	r.crashKeep(true) // the save goes; a crash from now on keeps the game (GR-27)
 	if err := os.Remove(savePath(r.saves, f.Game)); err != nil {
 		log.Printf("server: save %s: %v", f.Game, err)
 	}

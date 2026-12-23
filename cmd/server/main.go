@@ -30,11 +30,23 @@ import (
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := stopSignals()
 	defer stop()
 	if err := run(ctx, os.Args[1:], os.Stdout); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// stopSignals ends ctx on the first Ctrl-C or SIGTERM; the server then
+// keeps its games. From then on the signals have their default action
+// again: a second one quits at once (GR-20).
+func stopSignals() (context.Context, context.CancelFunc) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, func() {
+		stop()
+		log.Print("stopping; a second Ctrl-C or SIGTERM quits at once")
+	})
+	return ctx, stop
 }
 
 // run starts the server with the given arguments and stops it when ctx

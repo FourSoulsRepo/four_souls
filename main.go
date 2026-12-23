@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -108,8 +109,11 @@ func appOptions(title, settingsFile string, fullscreen bool, probeOf diag.Varian
 		// Ending the context stops a running update (ADR 030, item 5).
 		OnShutdown: func(context.Context) {
 			app.shutdown()
-			_ = hosting.Stop()         //nolint:errcheck,contextcheck // closing; Stop has its own limit
-			_ = hosting.StopTutorial() //nolint:errcheck,contextcheck // closing; it has its own limit
+			// Both servers stop side by side, each within its limit (GR-25).
+			var wg sync.WaitGroup
+			wg.Go(func() { _ = hosting.Stop() })         //nolint:errcheck,contextcheck // closing; Stop has its own limit
+			wg.Go(func() { _ = hosting.StopTutorial() }) //nolint:errcheck,contextcheck // closing; it has its own limit
+			wg.Wait()
 		},
 	}
 }

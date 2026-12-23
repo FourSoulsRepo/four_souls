@@ -81,7 +81,7 @@ systemctl edit four-souls          # add the two lines below, save
 systemctl restart four-souls
 ```
 
-A server that goes over `MemoryMax` is killed and restarted; its running games end, as after any crash.
+A server that goes over `MemoryMax` is killed and restarted; as after any crash, its running games come back from their last checkpoint, up to a minute old (ADR 019, item 11).
 
 ## Updating
 

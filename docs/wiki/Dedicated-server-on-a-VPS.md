@@ -124,7 +124,8 @@ An update or a restart keeps the games (N-20, ADR 019). On stop the server tells
 * **Same rules engine:** the games go on as if nothing happened.
 * **Newer rules engine:** a game goes on if the new server reads it back exactly; its players are told that cards may now behave differently. A game it cannot read ends; its players get an apology, its record ends unfinished, and its file stays as `restart/<game>.fsrestart.lost` (the log says why).
 * **Newer protocol:** players must update their apps before they can come back; the release notes say so.
-* **A crash or `kill -9`** writes nothing: those games end, as before.
+* **A crash, `kill -9`, an out-of-memory kill or a power loss:** each running game writes its restart file about once a minute while it changes, so the next start brings the games back from their last checkpoint; up to a minute of play is lost, and its record drops those steps. Lobby tables, and bans and picks since the last checkpoint, are lost. The file stays in `restart/` while its game runs; a save, the game's end or an idle limit deletes it.
+* **The stop takes long:** the server keeps the games first and gives open HTTP requests 2 seconds, so a stop takes about 2 to 3 seconds. Give it more than that before a kill: systemd's `TimeoutStopSec=15`, compose's `stop_grace_period: 15s` and `docker run --stop-timeout 15` do (Docker's own default is 10 seconds). A second Ctrl-C or SIGTERM quits at once; the games keep their last checkpoint.
 
 Games nobody plays do not live forever: one with no player connected for `empty_minutes` ends, and every game ends `game_hours` after it started. A server restart's downtime counts toward the first.
 

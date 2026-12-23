@@ -76,6 +76,12 @@ Use options 1 and 5.
       3. A flush borrows a pooled compressor, primed with those 32 KB.
       4. The bytes stay one plain gzip part; readers are unchanged.
       5. The size stays as before; a flush costs about 60 µs more.
+   5. A crash checkpoint marks the record (ADR 019, item 11; GR-27, GR-28).
+      1. `Writer.Mark`: flush, fsync, then the size and the open part's CRC and length.
+      2. `Cut(path, mark)`: truncate there, then an empty final block and the gzip trailer.
+      3. The cut part is a whole gzip part; the next `resume` part reads after it.
+      4. Without it, a part with no end, then a new part, reads as corrupt.
+      5. No new line or field: readers are unchanged.
 4. Server
    1. Records go to the configured folder; a hosted game uses the user's config folder.
    2. Retention: 30 days on a dedicated server, forever when hosted; 0 keeps them (RP-07).

@@ -399,7 +399,7 @@ Three stages, cheapest first:
    2. A room that died is cleaned up (ADR 048, Decision 4.6).
    3. `ask` with a timeout for `/record`, LAN and the other HTTP askers.
 
-### [ ] 35.5 Shutdown and crash safety (GR-24, GR-25, GR-27, GR-18, GR-20)
+### [x] 35.5 Shutdown and crash safety (GR-24, GR-25, GR-27, GR-18, GR-20)
 
 1. Goal: a stop or a crash keeps the games.
 2. Tasks:
@@ -412,6 +412,14 @@ Three stages, cheapest first:
 3. Done when:
    1. A stalled HTTP request does not delay keeping the games.
    2. A killed server brings back its games from the last checkpoint.
+4. Done (2026-12-23).
+   1. `Shutdown` keeps the games at once; HTTP gets 2 s, then is cut.
+   2. `Shutdown` and `Host.Stop` end with their ctx; quit stops both servers side by side.
+   3. A room's end waits for its thinkers; a second signal quits.
+   4. `internal/atomicfile`; saves and restart files use it.
+   5. Crash checkpoint once a minute; `record.Mark` and `record.Cut` keep the record whole (GR-28 on this path).
+   6. One checkpoint at 1,335 steps: 0.33 ms CPU, about 8 ms with fsyncs (M4).
+   7. ADR 019 items 11 and 12; ADR 007 item 3.5; UC-28; wiki.
 
 ### [ ] 35.6 Safe files and records (GR-26, GR-28, GR-29, GR-30, GR-31, GR-14)
 

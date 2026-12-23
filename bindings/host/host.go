@@ -68,19 +68,29 @@ func (h *Host) Start() (Info, error) {
 	return h.info(), nil
 }
 
-// Stop ends the hosted game within 10 seconds. The app calls it when
-// it closes too.
+// Stop ends the hosted game within stopLimit. The app calls it when it
+// closes too, beside StopTutorial.
 func (h *Host) Stop() error {
 	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.srv == nil {
+	srv := h.srv
+	h.srv = nil
+	h.mu.Unlock()
+	return shutdown(srv)
+}
+
+// stopLimit is how long a stop waits for the server's games to stop.
+const stopLimit = 10 * time.Second
+
+// shutdown stops srv, if any, within stopLimit. The lock is not held:
+// the friends' and the tutorial server stop side by side, and Info
+// answers meanwhile (GR-25).
+func shutdown(srv *server.Server) error {
+	if srv == nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), stopLimit)
 	defer cancel()
-	err := h.srv.Shutdown(ctx)
-	h.srv = nil
-	return err //nolint:wrapcheck // shown to the player as is
+	return srv.Shutdown(ctx) //nolint:wrapcheck // shown to the player as is
 }
 
 // TutorialInfo tells the app where its tutorial server listens.
@@ -113,19 +123,14 @@ func (h *Host) StartTutorial() (TutorialInfo, error) {
 	return TutorialInfo{Running: true, Address: srv.Addr()}, nil
 }
 
-// StopTutorial ends the tutorial server within 10 seconds; the app
-// calls it when the player leaves the tutorial, and when it closes.
+// StopTutorial ends the tutorial server within stopLimit; the app calls
+// it when the player leaves the tutorial, and when it closes.
 func (h *Host) StopTutorial() error {
 	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.tut == nil {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	err := h.tut.Shutdown(ctx)
+	srv := h.tut
 	h.tut = nil
-	return err //nolint:wrapcheck // shown to the player as is
+	h.mu.Unlock()
+	return shutdown(srv)
 }
 
 // Info reports whether a game is hosted and where.

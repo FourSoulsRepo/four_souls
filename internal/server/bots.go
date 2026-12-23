@@ -334,7 +334,9 @@ func (r *Room) think(ctx context.Context, i int) {
 		in.Script = tut.Script // the tutorial's own moves (ADR 043, Decision 4.4)
 	}
 	game, gameSeed, slots, wait := r.recInfo.game, r.setup.Seed, r.thinkSlots, r.botThink
+	r.thinking.Add(1)
 	go func() {
+		defer r.thinking.Done()
 		// The thinker's context ends with its goroutine: else each move's
 		// context stays a child of the room's until the room ends (19.204).
 		// botMove checks the answer's id and step, never its context.

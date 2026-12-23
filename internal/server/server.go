@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -297,26 +299,90 @@ func (s *Server) WebAddr() string {
 	return s.webLn.Addr().String()
 }
 
+// httpGrace is how long Shutdown lets open HTTP requests finish before
+// it closes them. The games are kept meanwhile, not after: a stalled
+// request must not use up the stop's time (GR-24).
+const httpGrace = 2 * time.Second
+
 // Shutdown stops accepting clients and stops the lobby and every game.
 // With KeepGames they wait in restart files for the next start (N-20).
+// The games are kept at once, while open HTTP requests get httpGrace to
+// finish. Shutdown returns when ctx ends even if something still runs,
+// and logs what (GR-25).
 func (s *Server) Shutdown(ctx context.Context) error {
-	err := s.http.Shutdown(ctx)
-	if s.web != nil {
-		err = errors.Join(err, s.web.Shutdown(ctx))
-	}
+	httpDone := make(chan error, 1)
+	go func() { httpDone <- s.stopHTTP(ctx) }() // closes the listeners first
 	if s.h.restart != "" {
-		s.h.send(hubRequest{run: (*Hub).warnRestart})
-		select {
-		case <-time.After(restartWarning):
+		select { // a stalled hub must not hold the stop
+		case s.h.in <- hubRequest{run: (*Hub).warnRestart}:
+			select {
+			case <-time.After(restartWarning):
+			case <-ctx.Done():
+			}
+		case <-s.h.done:
 		case <-ctx.Done():
 		}
 	}
 	s.cancel()
-	s.hub.Wait()
-	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+	stopped := make(chan struct{})
+	go func() {
+		s.hub.Wait()
+		close(stopped)
+	}()
+	var err error
+	select {
+	case <-stopped:
+	case <-ctx.Done():
+		log.Printf("server: shutdown: out of time; still running: %s", s.h.stillRunning())
+		err = ctx.Err()
+	}
+	select {
+	case herr := <-httpDone:
+		err = errors.Join(err, herr)
+	case <-ctx.Done():
+		err = errors.Join(err, ctx.Err())
+	}
+	if err != nil {
 		return fmt.Errorf("server: shutdown: %w", err)
 	}
 	return nil
+}
+
+// stopHTTP stops the HTTP servers: requests get httpGrace, within ctx,
+// then they are closed. WebSockets are the hub's to close.
+func (s *Server) stopHTTP(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, httpGrace)
+	defer cancel()
+	servers := []*http.Server{s.http}
+	if s.web != nil {
+		servers = append(servers, s.web)
+	}
+	var err error
+	for _, srv := range servers {
+		if serr := srv.Shutdown(ctx); serr != nil && !errors.Is(serr, http.ErrServerClosed) {
+			if errors.Is(serr, context.DeadlineExceeded) || errors.Is(serr, context.Canceled) {
+				serr = srv.Close() // a stalled request is cut, not waited for
+			}
+			err = errors.Join(err, serr)
+		}
+	}
+	return err
+}
+
+// stillRunning names what a shutdown that ran out of time left: the
+// lobby and the games whose rooms have not stopped.
+func (h *Hub) stillRunning() string {
+	var games []string
+	h.running.Range(func(_, id any) bool {
+		games = append(games, fmt.Sprint(id))
+		return true
+	})
+	slices.Sort(games)
+	out := "the lobby"
+	if len(games) > 0 {
+		out += ", games " + strings.Join(games, ", ")
+	}
+	return out
 }
 
 // LocalAddresses lists this computer's IPv4 addresses that friends may

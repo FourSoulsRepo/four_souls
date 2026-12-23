@@ -55,7 +55,7 @@ Use option 1.
    4. Its record goes on with a `resume` part (ADR 007).
    5. Bans and picks start over once every player is back.
    6. They use the same seed, so a draft offers the same cards.
-   7. A loaded restart file is deleted.
+   7. A loaded restart file becomes the room's crash checkpoint (item 10).
    8. A rollback game's history must replay (ADR 020, item 10).
    9. Resume the base, apply the live steps, compare to the kept state.
    10. Same bytes: the history goes on; else the restart cuts it.
@@ -94,6 +94,36 @@ Use option 1.
    2. The hub reads the names of saves, restart files and `.lost` files.
    3. So a new game never takes the id of an earlier run's save.
    4. A save whose id a table or game here holds does not load: `started`.
+11. Crash checkpoint (35.5, GR-27, owner 2026-12-23)
+   1. A crash, OOM kill or power loss would lose every running game.
+   2. Each room writes its restart file about once a minute.
+   3. Only when the game moved on since the last write.
+   4. Every write is atomic: temp file, fsync, rename, folder fsync.
+   5. `internal/atomicfile` does it; saves use it too.
+   6. The file stays while the game runs; a clean end deletes it.
+   7. Clean ends: a save, the game's end, an idle limit, the host's end.
+   8. A start after a crash restores these files as after a stop.
+   9. A resumed or loaded game writes its checkpoint at once.
+   10. So a crash right after the start keeps it; a loaded save is deleted after.
+   11. A checkpoint flushes and syncs the record first (`record.Writer.Mark`).
+   12. It keeps the record's mark: size and the open gzip part's sums.
+   13. On start, `record.Cut` drops the bytes after the mark and ends that part.
+   14. Then the `resume` part follows as before; the record reads whole.
+   15. The steps after the checkpoint died with the crash; the record drops them.
+   16. A record shorter than its mark: the game goes on without it.
+   17. A stop's restart file has no mark: `Writer.Stop` ended the part.
+   18. Lobby tables and bans and picks before a checkpoint are not kept.
+   19. Cost of one write at 1,335 steps (57.6 KB save, M4): 0.33 ms CPU.
+   20. With the three fsyncs it holds the room about 8 ms on macOS.
+12. Stop order (35.5, GR-24, GR-25, GR-18, GR-20)
+   1. A stalled HTTP request must not use up the stop's time.
+   2. `Shutdown` closes the listeners and gives requests 2 s (`httpGrace`).
+   3. Meanwhile it warns the clients and keeps the games at once.
+   4. After the grace open requests are closed.
+   5. `Shutdown` returns when its ctx ends, and logs the games still running.
+   6. A room's end waits for its bots' thinkers.
+   7. `cmd/server`: a second Ctrl-C or SIGTERM quits at once.
+   8. The app's quit stops its two servers side by side, 10 s each.
 
 ## Consequences
 
@@ -107,8 +137,9 @@ Use option 1.
 1. The saves folder must survive the restart (a Docker volume).
 2. A response timer starts again in full after the pause.
 3. Bans and picks made before the restart are lost.
-4. A crash or `kill -9` writes no restart files.
+4. A crash or `kill -9` loses up to a minute of each game (item 10).
 
 ### Neutral
 
 1. The protocol bump rules decide which apps can rejoin.
+2. A crash checkpoint costs one save and three fsyncs per room a minute.

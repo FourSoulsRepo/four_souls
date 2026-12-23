@@ -181,6 +181,17 @@ type Room struct {
 	thinkSlots chan struct{}
 	botWork    atomic.Int64
 	worldFor   func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
+
+	// thinking counts the open thinker goroutines; the room's end waits
+	// for them (GR-18).
+	thinking sync.WaitGroup
+	// The crash checkpoint (GR-27): the restart file is written every
+	// crashKeepEvery while the game changes; 0: none (no restart
+	// files). crashKept and crashKeepKey say what the last write
+	// held.
+	crashKeepEvery time.Duration
+	crashKept      bool
+	crashKeepKey   crashKeepKey
 }
 
 // NewRoom prepares a game for seated players; it starts in Run. The
@@ -293,7 +304,10 @@ func (r *Room) Run(ctx context.Context) {
 		r.stopThinkers()
 		r.closeRecord(false)
 		r.shut()
+		// After done: a thinker that sends its move now gives up (GR-18).
+		r.thinking.Wait()
 		if r.stopped {
+			r.dropCrashKeep() // a clean end: nothing to bring back (GR-27)
 			r.backToLobby()
 			return
 		}
@@ -323,6 +337,12 @@ func (r *Room) Run(ctx context.Context) {
 	r.endBroken()
 	tick := time.NewTicker(r.limitTick)
 	defer tick.Stop()
+	var crashTick <-chan time.Time // nil: no crash checkpoints
+	if r.crashKeepEvery > 0 {
+		t := time.NewTicker(r.crashKeepEvery)
+		defer t.Stop()
+		crashTick = t.C
+	}
 	for !r.stopped {
 		r.safely(nil, "the bots' start", func() { r.startThinkers(ctx) })
 		select {
@@ -350,6 +370,10 @@ func (r *Room) Run(ctx context.Context) {
 			r.safely(nil, "the limit check", r.checkLimits)
 			r.endBroken()
 			r.logStall("the limit check", start)
+		case <-crashTick:
+			start := time.Now()
+			r.safely(nil, "the checkpoint", func() { r.crashKeep(false) })
+			r.logStall("the checkpoint", start)
 		}
 	}
 }

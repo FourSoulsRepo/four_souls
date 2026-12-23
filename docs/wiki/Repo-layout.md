@@ -19,6 +19,7 @@ cmd/website/           rules website, js/wasm only
 cmd/cardgen/           writes engine card stubs from card_db data
 internal/arena/        plays and counts bot games for bot_arena and tests
 internal/assets/       app files, embedded or read from disk
+internal/atomicfile/   writes a file whole or not at all: temp, fsync, rename (GR-26)
 internal/bot/          a bot seat's move; sees only imagined games (ADR 033)
 internal/cardinfo/     card display info from card_db, for app and website
 internal/diag/         --diagnose: system report, probe runs, frame rates (ADR 035)

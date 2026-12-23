@@ -149,8 +149,10 @@ func TestRestartKeepsGame(t *testing.T) {
 		}
 		b.act(u)
 	}
-	if left, _ := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*")); len(left) != 0 { //nolint:errcheck // test
-		t.Errorf("restart files left: %v", left)
+	// The resumed room keeps its restart file as its crash checkpoint,
+	// rewritten at once with a mark in its record (GR-27).
+	if f := readRestarts(filepath.Join(dir, "saves", restartFolder)); len(f) != 1 || f[0].RecordMark == nil {
+		t.Errorf("restart files after the resume %+v; want one checkpoint with a record mark", f)
 	}
 
 	over := false
@@ -176,6 +178,10 @@ func TestRestartKeepsGame(t *testing.T) {
 	}
 	if err = next.Shutdown(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+	// A finished game is a clean end: its checkpoint is gone (owner answer 3).
+	if left, _ := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*")); len(left) != 0 { //nolint:errcheck // test
+		t.Errorf("restart files left: %v", left)
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "records", "*"+record.Ext))
 	if err != nil || len(files) != 1 {

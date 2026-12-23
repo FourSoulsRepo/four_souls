@@ -42,6 +42,8 @@ func (r *Room) after(events []engine.Event, applied bool) {
 	r.broadcast(events)
 	if r.game.Over {
 		r.closeRecord(true)
+		// A finished game is never brought back (GR-27).
+		r.dropCrashKeep()
 		if !r.over.Swap(true) && r.hub != nil { // after the close: a download reads the whole record
 			r.hub.post(hubRequest{run: (*Hub).lobbyChanged}) // the lobby drops it (19.166)
 		}

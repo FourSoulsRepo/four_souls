@@ -35,7 +35,18 @@
   * The kick vote opens 60 seconds after the server started.
 * **4f. The notices in the app:** a dialog with OK, on any screen.
   * After the apology the app shows the server's game list.
+* **1b. The server crashes, is killed or loses power (GR-27):**
+  * Each running game wrote its restart file about once a minute, while it changed.
+  * The next start brings the games back from those files, as after a stop.
+  * A game goes on from its last checkpoint; up to a minute of play is lost.
+  * Its record drops the lost steps and goes on whole.
+  * Lobby tables and bans and picks since the last checkpoint are lost.
+* **1c. A request stalls the stop (GR-24):** the games are kept first.
+  * Open HTTP requests get 2 seconds, then they are cut.
+* **1d. The stop hangs:** a second Ctrl+C or SIGTERM quits at once (GR-20).
+  * The games keep their last checkpoint.
 
 ## Postconditions
 
 * Every game goes on, or its players know why it ended.
+* A running game's restart file stays until the game ends cleanly.

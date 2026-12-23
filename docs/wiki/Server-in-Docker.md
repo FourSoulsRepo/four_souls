@@ -22,7 +22,7 @@ chmod +x build.sh
 ## 2. Run
 
 ```sh
-docker run -d --name four-souls --restart unless-stopped \
+docker run -d --name four-souls --restart unless-stopped --stop-timeout 15 \
   --memory 1g --memory-swap 1g --cpus 1 \
   -p 4774:4774 -v four-souls-data:/data \
   -e FOUR_SOULS_NAME=Basement \
@@ -37,6 +37,7 @@ docker logs -f four-souls         # its output
 * For the help page on port 80 ([Dedicated server on a VPS](Dedicated-server-on-a-VPS#help-page-in-a-browser)), add `-p 80:8080 -e FOUR_SOULS_WEB_PORT=8080`: the container's user cannot always bind port 80 itself.
 * The healthcheck asks `/healthz` every 30 seconds; `docker ps` and `docker inspect` show the result. Docker does not restart an unhealthy container by itself; `--restart unless-stopped` restarts it when it exits.
 * `docker stop four-souls` keeps every game in the volume; the next container goes on with them (N-20).
+* `--stop-timeout 15` gives the stop more than Docker's default 10 seconds before a kill; the server needs about 2 to 3. A killed or crashed container still keeps each game's last checkpoint, up to a minute old (ADR 019, item 11).
 
 Players check it the same way: **Play → Online**, then the server's address.
 
@@ -56,7 +57,7 @@ Run `./build.sh` again. It builds the newest release; the download happens again
 cd ~/four-souls
 ./build.sh
 docker stop four-souls && docker rm four-souls
-docker run -d --name four-souls --restart unless-stopped \
+docker run -d --name four-souls --restart unless-stopped --stop-timeout 15 \
   --memory 1g --memory-swap 1g --cpus 1 \
   -p 4774:4774 -v four-souls-data:/data \
   -e FOUR_SOULS_NAME=Basement \
