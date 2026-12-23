@@ -227,7 +227,7 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
 3. Done when:
    1. This file is committed on `step-34-engine-review`.
 
-### [ ] 34.2 Canonical intents (EV-01)
+### [x] 34.2 Canonical intents (EV-01)
 
 1. Goal: an intent carries only the fields its kind uses (ADR 048, Decision 1).
 2. Tasks:
