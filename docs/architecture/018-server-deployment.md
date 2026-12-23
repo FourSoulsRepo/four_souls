@@ -77,7 +77,42 @@ Use option 3.
    9. No HTTP read or write timeout: `/record` downloads are not cut.
    10. The WebSocket refuses a page from another site (403).
    11. Allowed: no Origin, `null`, the Wails app, loopback pages, the server's own host.
-   12. Per-IP caps wait for the trusted-proxy question (35, owner answer 4).
+   12. Per-IP caps: item 13 (35.8).
+13. Per-IP limits count the client's address (35.8; owner answer 4).
+   1. `-behind_proxy`, `FOUR_SOULS_BEHIND_PROXY`, `behind_proxy`; off by default.
+   2. Compose turns it on: every player comes through Caddy.
+   3. On: the last `X-Forwarded-For` entry, only from a private, loopback or link-local peer.
+   4. Caddy's `reverse_proxy` ignores a client's own header without `trusted_proxies`.
+   5. It sends the client's address; the last entry is Caddy's own.
+   6. A public peer is never trusted; then the socket's address counts.
+   7. IPv6 counts by its /64.
+   8. Loopback and unknown addresses have no per-IP limit; the global caps hold.
+14. One address holds at most 32 connections (35.8).
+   1. `-ip_conns`, `FOUR_SOULS_IP_CONNS`; 0 no cap.
+   2. Over it: `server_full` with `error.ip_conns`, then a close.
+   3. 32 covers a home's players, reconnects and spectators, or a carrier NAT.
+15. Lobby tables are bounded (35.8, GR-07).
+   1. `-ip_tables`, `FOUR_SOULS_IP_TABLES`: 3 open tables per address; 0 no cap.
+   2. Over it a create or load gets `server_full` with `error.ip_tables`.
+   3. `-table_minutes`, `FOUR_SOULS_TABLE_MINUTES`: 30 by default; 0 never.
+   4. A table whose game has not started closes that long after it opened.
+   5. Its players get the notice `game_idle`, reason `lobby`, and the lobby.
+   6. A table kept over a restart starts its 30 minutes again.
+   7. The app's own host sets 0: friends may take their time.
+16. Wrong game passwords back off (35.8, GR-06).
+   1. Counted per address and per table.
+   2. The first 5 failures are free; then a try waits 5 s after the last.
+   3. From 20 failures on: a minute after the last.
+   4. A try that comes too soon is not checked: `error.password_wait`.
+   5. The table's count stops only addresses that failed at it.
+   6. So a player who knows the password joins at once.
+   7. A key with no failure for 10 minutes starts over.
+17. A kick vote opens only after the seat was away 30 s (35.8, GR-11; owner answer 6).
+   1. A kick kicks every away seat, so each must be away 30 s.
+   2. Too soon: `error.kick_wait`; the app shows it as any refused vote.
+18. Hard bots share the think slots fairly between rooms (35.8, GR-08; owner answer 7).
+   1. ADR 033, Decision 17.2.4.
+19. LAN answers only LAN sources, at a rate (35.8; ADR 009, item 9).
 
 ## Consequences
 

@@ -82,12 +82,21 @@ func (r *Room) endWith(n protocol.Notice) {
 }
 
 // checkTables closes a table nobody sat at for the empty limit: only a
-// table kept over a restart can be empty. It also forgets old notices.
+// table kept over a restart can be empty. It closes a table whose game
+// has not started tableLimit after it opened (GR-07): its players hear
+// why and go back to the lobby. It also forgets old notices and old
+// wrong passwords.
 func (h *Hub) checkTables() {
 	h.forgetLost()
 	now := h.now()
 	closed := false
 	h.tables = slices.DeleteFunc(h.tables, func(t *table) bool {
+		if h.tableLimit > 0 && !t.born.IsZero() && now.Sub(t.born) >= h.tableLimit {
+			log.Printf("server: table %s closed: its game did not start in %s", t.id, h.tableLimit)
+			h.closeUnready(t)
+			closed = true
+			return true
+		}
 		if slices.ContainsFunc(t.seats, func(s tableSeat) bool { return s.client != nil }) {
 			t.emptySince = time.Time{}
 			return false
@@ -102,7 +111,23 @@ func (h *Hub) checkTables() {
 		}
 		return false
 	})
+	h.guesses.forget(now, func(game string) bool {
+		return slices.ContainsFunc(h.tables, func(t *table) bool { return t.id == game })
+	})
 	if closed {
 		h.lobbyChanged()
+	}
+}
+
+// closeUnready tells the players at t that it closed unstarted and
+// takes them off it; the caller drops the table. A saved game's table
+// leaves its save on disk.
+func (h *Hub) closeUnready(t *table) {
+	n := protocol.Notice{Kind: protocol.NoticeIdle, Game: t.id, Reason: protocol.IdleLobby}
+	for _, s := range t.seats {
+		if s.client != nil && s.client.table == t {
+			s.client.table = nil
+			s.client.send(protocol.TypeNotice, 0, n)
+		}
 	}
 }

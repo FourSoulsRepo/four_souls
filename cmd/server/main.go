@@ -121,6 +121,10 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	botThink := fs.String("bot_think", def.BotThink, "a hard bot's time to think a move, 100ms to 10s")
 	maxGames := fs.Int("max_games", def.MaxGames, "most tables and games at once; a new one over it is refused; 0 no cap")
 	maxConns := fs.Int("max_conns", def.MaxConns, "most open connections at once; a new one over it is refused; 0 no cap")
+	behindProxy := fs.Bool("behind_proxy", def.BehindProxy, "count per-IP limits by the last X-Forwarded-For entry from a private peer, such as Caddy in compose")
+	ipConns := fs.Int("ip_conns", def.IPConns, "most open connections from one address; 0 no cap")
+	ipTables := fs.Int("ip_tables", def.IPTables, "most open lobby tables from one address; 0 no cap")
+	tableMinutes := fs.Int("table_minutes", def.TableMinutes, "close a lobby table whose game has not started after this many minutes; 0 never")
 	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
 	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
 	trace := tracing.Flags(fs)
@@ -182,6 +186,14 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 			cfg.Tutorials = *testTutorials
 		case "max_conns":
 			cfg.MaxConns = *maxConns
+		case "behind_proxy":
+			cfg.BehindProxy = *behindProxy
+		case "ip_conns":
+			cfg.IPConns = *ipConns
+		case "ip_tables":
+			cfg.IPTables = *ipTables
+		case "table_minutes":
+			cfg.TableMinutes = *tableMinutes
 		}
 	})
 	return cfg, *trace, cfg.Check()

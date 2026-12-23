@@ -79,35 +79,26 @@ func thinkLimit() int {
 	return max(1, runtime.GOMAXPROCS(0)/2)
 }
 
-// thinkSlot takes a hard thinker's slot of slots (Decision 17.2) and
-// returns the input to choose with and the slot's release. A slot not
-// free within wait (the think budget) makes this move a standard one,
-// which needs no slot: so a waiting bot still answers in about twice
-// its budget, far before any response timer (Decision 17.3). ok is
-// false when ctx ended first. Any other level, or nil slots, goes at
-// once.
-func thinkSlot(ctx context.Context, slots chan struct{}, in botai.Input, wait time.Duration) (botai.Input, func(), bool) {
+// thinkSlot takes a hard thinker's slot of share for room (Decision
+// 17.2; GR-08) and returns the input to choose with and the slot's
+// release. Rooms take turns at the slots (thinkShare). A slot not free
+// within wait (the think budget) makes this move a standard one, which
+// needs no slot: so a waiting bot still answers in about twice its
+// budget, far before any response timer (Decision 17.3). ok is false
+// when ctx ended first. Any other level, or a nil share, goes at once.
+func thinkSlot(ctx context.Context, share *thinkShare, room any, in botai.Input, wait time.Duration) (botai.Input, func(), bool) {
 	none := func() {}
-	if in.Level != botai.Hard || slots == nil {
+	if in.Level != botai.Hard || share == nil {
 		return in, none, true
 	}
-	release := func() { <-slots }
-	select {
-	case slots <- struct{}{}:
-		return in, release, true
-	default:
+	if share.take(ctx, room, wait) {
+		return in, share.give, true
 	}
-	t := time.NewTimer(wait)
-	defer t.Stop()
-	select {
-	case slots <- struct{}{}:
-		return in, release, true
-	case <-t.C:
-		in.Level, in.Budget = botai.Standard, botai.Budget{}
-		return in, none, true
-	case <-ctx.Done():
+	if ctx.Err() != nil {
 		return in, none, false
 	}
+	in.Level, in.Budget = botai.Standard, botai.Budget{}
+	return in, none, true
 }
 
 // thinker is one open bot move.
@@ -344,7 +335,7 @@ func (r *Room) think(ctx context.Context, i int) {
 		begin := time.Now()
 		a := &botAnswer{seat: i, id: t.id, step: t.step, err: err}
 		if err == nil {
-			use, release, ok := thinkSlot(ctx, slots, in, wait)
+			use, release, ok := thinkSlot(ctx, slots, r, in, wait)
 			if ok {
 				botChoose(ctx, use, a, func(v any) { logBotPanic(&r.panicLogged, game, gameSeed, seed, t.step, i, v) })
 			}

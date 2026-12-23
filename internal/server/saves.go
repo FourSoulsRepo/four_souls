@@ -268,7 +268,10 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadSetup, reason.Msg())
 		return
 	}
-	t := &table{id: f.Game, host: f.Seats[0].Name, sets: f.Sets, opts: f.Options, loaded: f, seats: make([]tableSeat, len(f.Seats))}
+	if h.ipFull(c, env) {
+		return
+	}
+	t := &table{id: f.Game, host: f.Seats[0].Name, sets: f.Sets, opts: f.Options, loaded: f, seats: make([]tableSeat, len(f.Seats)), ip: c.ip, born: h.now()}
 	for i, s := range f.Seats {
 		t.seats[i] = tableSeat{name: s.Name, token: s.Token}
 		if s.Bot != "" {

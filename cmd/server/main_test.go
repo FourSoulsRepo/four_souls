@@ -382,3 +382,39 @@ func TestParseMaxConns(t *testing.T) {
 		t.Errorf("FOUR_SOULS_MAX_CONNS=12: %d, %v", cfg.MaxConns, err)
 	}
 }
+
+// TestParseAbuseLimits: behind_proxy is off by default (owner answer 4
+// of step 35); ip_conns 32, ip_tables 3 and table_minutes 30 by default
+// (35.8); a flag, ENV or the config file sets each; a negative one is
+// refused.
+func TestParseAbuseLimits(t *testing.T) {
+	cfg, err := parse(nil)
+	if err != nil || cfg.BehindProxy || cfg.IPConns != 32 || cfg.IPTables != 3 || cfg.TableMinutes != 30 {
+		t.Fatalf("defaults %+v, %v", cfg, err)
+	}
+	cfg, err = parse([]string{"-behind_proxy", "-ip_conns", "0", "-ip_tables", "5", "-table_minutes", "0"})
+	if err != nil || !cfg.BehindProxy || cfg.IPConns != 0 || cfg.IPTables != 5 || cfg.TableMinutes != 0 {
+		t.Errorf("flags %+v, %v", cfg, err)
+	}
+	for _, args := range [][]string{{"-ip_conns", "-1"}, {"-ip_tables", "-1"}, {"-table_minutes", "-1"}} {
+		if _, perr := parse(args); perr == nil {
+			t.Errorf("%v accepted", args)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "server.json")
+	if werr := os.WriteFile(path, []byte(`{"behind_proxy": true, "ip_conns": 8, "ip_tables": 1, "table_minutes": 10}`), 0o600); werr != nil {
+		t.Fatal(werr)
+	}
+	cfg, err = parse([]string{"-config", path})
+	if err != nil || !cfg.BehindProxy || cfg.IPConns != 8 || cfg.IPTables != 1 || cfg.TableMinutes != 10 {
+		t.Errorf("config %+v, %v", cfg, err)
+	}
+	t.Setenv("FOUR_SOULS_BEHIND_PROXY", "true")
+	t.Setenv("FOUR_SOULS_IP_CONNS", "12")
+	t.Setenv("FOUR_SOULS_IP_TABLES", "2")
+	t.Setenv("FOUR_SOULS_TABLE_MINUTES", "45")
+	cfg, err = parse(nil)
+	if err != nil || !cfg.BehindProxy || cfg.IPConns != 12 || cfg.IPTables != 2 || cfg.TableMinutes != 45 {
+		t.Errorf("ENV %+v, %v", cfg, err)
+	}
+}

@@ -460,6 +460,9 @@ const (
 const (
 	IdleEmpty = "empty" // nobody was connected for too long
 	IdleLong  = "long"  // the game ran for the longest time allowed
+	// IdleLobby: a table's game did not start in time (GR-07). An app
+	// that does not know it shows the "empty" words.
+	IdleLobby = "lobby"
 )
 
 // Notice tells the player something the game screen does not show.

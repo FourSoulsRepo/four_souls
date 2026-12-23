@@ -1934,6 +1934,18 @@
     "text": "The server hit an internal error. Please try again.",
     "note": "Error from the server, shown on the table. A bug in the server or the rules engine stopped what the player asked; nothing changed."
   },
+  "error.ip_conns": {
+    "text": "Too many connections from your address to this server ({n}). Close some or try again later.",
+    "note": "Error from the server, shown before the lobby opens. One address (IP) holds as many connections as the server allows. n: the cap, a number."
+  },
+  "error.ip_tables": {
+    "text": "Your address already has as many open tables on this server as it may ({n}). Start or close one first.",
+    "note": "Error from the server, shown in the lobby. Creating or loading a game while one address (IP) has its cap of open tables. n: the cap, a number."
+  },
+  "error.kick_wait": {
+    "text": "A kick vote opens once the missing player has been away {n} s: in {s} s.",
+    "note": "Error from the server, shown on the table. A vote to kick a player who left came too soon after they left. n: the wait, s: the seconds still left; both numbers."
+  },
   "error.lan_no_network": {
     "text": "no network to search",
     "note": "Error shown to the player. LAN screen: no network to look for games on."
@@ -2045,6 +2057,10 @@
   "error.password_needed": {
     "text": "this game needs a password",
     "note": "Error from the server, shown in the lobby or on the table. Joining a locked game with no password."
+  },
+  "error.password_wait": {
+    "text": "Too many wrong passwords. Try again in {s} s.",
+    "note": "Error from the server, shown in the lobby. Joining a locked table after many wrong passwords; the try was not checked. s: seconds to wait, a number."
   },
   "error.password_wrong": {
     "text": "wrong password",
@@ -3860,6 +3876,10 @@
   "notice.game_idle.idle": {
     "text": "Nobody played it for too long.",
     "note": "Server notice dialog text: the game sat idle."
+  },
+  "notice.game_idle.lobby": {
+    "text": "The game did not start in time, so its table closed.",
+    "note": "Server notice dialog text under 'The game ended': a lobby table waited too long for its players to get ready."
   },
   "notice.game_idle.long": {
     "text": "It ran for 24 hours, the longest a game may run.",

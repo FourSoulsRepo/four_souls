@@ -81,12 +81,16 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-bot_think` | `FOUR_SOULS_BOT_THINK` | `1.5s` | a hard bot's time to think a move, `100ms` to `10s`; less saves CPU and plays weaker. At most half the CPU cores think for hard bots at once (at least one); a hard bot that waits longer than this plays that move as a standard bot |
 | `-max_games` | `FOUR_SOULS_MAX_GAMES` | 100 | most tables and games at once; a new game over it is refused ("This server already runs as many games as it can"); 0 no cap. 100 fits 1 GB of memory (see [below](#memory-and-cpu)) |
 | `-max_conns` | `FOUR_SOULS_MAX_CONNS` | 1000 | most open connections at once; a new one over it hears "This server already has as many players connected as it can" and is closed; 0 no cap. 1000 lobby connections take about 40 MB |
+| `-behind_proxy` | `FOUR_SOULS_BEHIND_PROXY` | false | a reverse proxy on this computer or the Docker network (Caddy) passes the players on: per-IP limits read each player's address from the last `X-Forwarded-For` entry. Only a private, loopback or link-local peer is trusted with it; the compose setup turns it on |
+| `-ip_conns` | `FOUR_SOULS_IP_CONNS` | 32 | most open connections from one address (IPv6: one /64); 0 no cap. A player on the server's own computer has no per-IP limit |
+| `-ip_tables` | `FOUR_SOULS_IP_TABLES` | 3 | most open lobby tables from one address; 0 no cap |
+| `-table_minutes` | `FOUR_SOULS_TABLE_MINUTES` | 30 | close a lobby table whose game has not started this many minutes after it opened; its players read why; 0 never |
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
 
 ```json
-{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000}
+{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30}
 ```
 
 `-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
@@ -136,7 +140,11 @@ Games nobody plays do not live forever: one with no player connected for `empty_
 * `-max_conns` caps the open connections. A socket that says nothing for 10 s after it opens is closed, and so is one that answers no ping for 75 s (a player whose network went away). Pings from a client are paced like its messages.
 * A web page of another site cannot use the server's WebSocket: a browser sends its address as the Origin, and the server refuses it. The app, tools without a browser, and pages on the same computer or the server's own host may connect.
 * An idle HTTP keep-alive socket closes after 60 s; request headers are capped at 16 KB. Record downloads have no time limit.
-* Per-IP limits are not there yet: behind Caddy every client has Caddy's address.
+* Per-IP limits: `-ip_conns` connections and `-ip_tables` open tables from one address. Behind a proxy on the same computer or Docker network, set `-behind_proxy`, or every player has the proxy's address. Caddy's `reverse_proxy` drops an `X-Forwarded-For` a player sent and sets the player's own address; the server reads the last entry, and only from a private peer, so a player who reaches port 4774 straight from the internet cannot pick their address.
+* Wrong game passwords back off: after 5 wrong ones from an address, each try waits 5 s; after 20, a minute. A player who knows the password still joins at once.
+* A lobby table whose game has not started closes after `-table_minutes`, so idle tables do not hold `-max_games`.
+* A kick vote opens only after the player has been away 30 s, so a short drop never costs the seat.
+* Hard bots of different games take turns at the think slots, so one game with three hard bots cannot keep another's bot waiting.
 * The plain setups do not encrypt traffic (ADR 006). The HTTPS setup does: Caddy serves `wss://` (ADR 017).
 * Keep the VPS updated (`apt update && apt upgrade` on Debian or Ubuntu), log in with SSH keys, and do not run the server as root. Every setup here runs it as its own user.
 * Without a domain, for encryption put the VPS into the same Tailscale or ZeroTier network as the players, and do not open port 4774 to the internet at all.

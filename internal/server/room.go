@@ -39,6 +39,9 @@ type roomSeat struct {
 	// (ADR 033, Decision 11).
 	bot  string
 	botN int
+	// awaySince is when the player left (drop); zero while connected,
+	// or for a seat away since the room began (GR-11).
+	awaySince time.Time
 }
 
 type request struct {
@@ -121,6 +124,9 @@ type Room struct {
 	notice    string       // told to each returning player once (N-20)
 	noticed   []bool       // by seat
 	grace     time.Time    // no kick vote before it: players come back
+	// kickAway is how long every away seat must be away before a kick
+	// vote opens (GR-11); 0: at once. From the hub.
+	kickAway time.Duration
 
 	// Idle limits (N-20): the hub's, with its clock.
 	emptyLimit time.Duration
@@ -177,8 +183,8 @@ type Room struct {
 	// bug broke the game; it ends after the request (endBroken).
 	stackLogged bool
 	broken      bool
-	// thinkSlots is the hub's limit on hard thinkers; nil: none.
-	thinkSlots chan struct{}
+	// thinkSlots is the hub's share of hard thinkers; nil: no limit.
+	thinkSlots *thinkShare
 	botWork    atomic.Int64
 	worldFor   func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
 
@@ -643,6 +649,7 @@ func (r *Room) drop(c *Client) {
 	if c.seat >= 0 && r.seats[c.seat].client == c {
 		r.seats[c.seat].client = nil
 		r.seats[c.seat].wait = false
+		r.seats[c.seat].awaySince = r.now()
 		r.dropPresence(c.seat)
 		r.relayPresence(c, protocol.Presence{Seat: c.seat}) // its arrow goes
 		if r.rbVote != nil && r.paused() {

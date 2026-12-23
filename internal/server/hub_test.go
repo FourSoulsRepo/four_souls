@@ -134,6 +134,7 @@ func startHubWith(t *testing.T, second time.Duration) *Hub {
 	t.Helper()
 	h := NewHub()
 	h.second = second
+	h.kickAway = 0 // a kick vote at once; TestKickVoteWaitsAway checks the wait
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)

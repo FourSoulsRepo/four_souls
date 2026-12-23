@@ -62,6 +62,11 @@ Use option 1.
    2. It has no JSON name, so a dedicated server cannot turn it on.
 7. Messages are capped at 8 KiB; anything else is ignored.
 8. macOS: `Info.plist` has `NSLocalNetworkUsageDescription`.
+9. Answers are limited (35.8, GR-12, GR-21).
+   1. Only a private, loopback, link-local or CGNAT (100.64.0.0/10, Tailscale) source.
+   2. A public source gets nothing: the host reflects no traffic.
+   3. At most 10 answers a second, a burst of 10.
+   4. A read error waits 10 ms, doubled each time in a row, up to 1 s.
 
 ## Consequences
 

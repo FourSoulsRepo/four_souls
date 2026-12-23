@@ -72,34 +72,97 @@ func Listen(ctx context.Context, port int, games func() (Answer, bool)) error {
 		<-ctx.Done()
 		_ = conn.Close() //nolint:errcheck // ends the read loop
 	}()
-	go answer(conn, games)
+	go newAnswerer(conn, games).run()
 	return nil
 }
 
-func answer(conn net.PacketConn, games func() (Answer, bool)) {
+// Limits of the answers (GR-12, GR-21). Only a probe from a LAN or
+// virtual LAN source is answered, so a host on a public address never
+// reflects a 37 byte probe into an answer of up to 8 KB at a stranger.
+// At most answerRate answers a second (a burst of answerRate): the app
+// probes once per search, from each route. A read error waits
+// errorWait, doubled after each one in a row up to errorWaitMax, so a
+// socket that fails at once does not spin a core.
+const (
+	answerRate   = 10
+	errorWait    = 10 * time.Millisecond
+	errorWaitMax = time.Second
+)
+
+// answerer answers probes on one socket; now and sleep are its clock.
+type answerer struct {
+	conn   net.PacketConn
+	games  func() (Answer, bool)
+	now    func() time.Time
+	sleep  func(time.Duration)
+	tokens float64
+	last   time.Time
+}
+
+func newAnswerer(conn net.PacketConn, games func() (Answer, bool)) *answerer {
+	return &answerer{conn: conn, games: games, now: time.Now, sleep: time.Sleep, tokens: answerRate}
+}
+
+// cgnat is carrier-grade NAT space, which Tailscale uses (RFC 6598).
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// lanSource reports whether a probe from ip may get an answer: a
+// private, loopback, link-local or carrier-grade NAT address.
+func lanSource(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip)
+}
+
+// allow spends one answer of the rate; false: over it, no answer.
+func (a *answerer) allow() bool {
+	now := a.now()
+	if !a.last.IsZero() {
+		a.tokens = min(answerRate, a.tokens+now.Sub(a.last).Seconds()*answerRate)
+	}
+	a.last = now
+	if a.tokens < 1 {
+		return false
+	}
+	a.tokens--
+	return true
+}
+
+// run answers until the socket closes.
+func (a *answerer) run() {
 	buf := make([]byte, maxMessage)
+	wait := time.Duration(0)
 	for {
-		n, from, err := conn.ReadFrom(buf)
+		n, from, err := a.conn.ReadFrom(buf)
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
 			}
+			wait = min(max(2*wait, errorWait), errorWaitMax)
+			a.sleep(wait)
+			continue
+		}
+		wait = 0
+		udp, ok := from.(*net.UDPAddr)
+		if !ok || !lanSource(udp.AddrPort().Addr()) {
 			continue
 		}
 		var p probe
 		if json.Unmarshal(buf[:n], &p) != nil || p.Magic != magic || p.Kind != kindProbe {
 			continue
 		}
-		a, ok := games()
+		if !a.allow() {
+			continue
+		}
+		ans, ok := a.games()
 		if !ok {
 			continue
 		}
-		a.Magic, a.Kind = magic, kindGames
-		out, err := json.Marshal(a)
+		ans.Magic, ans.Kind = magic, kindGames
+		out, err := json.Marshal(ans)
 		if err != nil || len(out) > maxMessage {
 			continue
 		}
-		_, _ = conn.WriteTo(out, from) //nolint:errcheck // the prober asks again
+		_, _ = a.conn.WriteTo(out, from) //nolint:errcheck // the prober asks again
 	}
 }
 

@@ -60,6 +60,9 @@
 * **2g. A kicked seat owes an attack (19.255):** the server attacks for it at once.
   * It can't pass or end the turn then (R-ATK-03).
   * The target question takes its first option; the game goes on.
+* **2h. A kick vote right after the drop (35.8, GR-11):** it is refused until every away player has been away 30 s.
+  * The player reads "A kick vote opens once the missing player has been away 30 s: in N s."
+  * A vote to wait still counts at once.
 
 ## Postconditions
 

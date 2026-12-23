@@ -245,6 +245,10 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadMessage, errRestartWait.Msg())
 		return
 	}
+	if d := r.kickWait(); m.Kick && d > 0 {
+		c.fail(env.ID, protocol.ErrBadMessage, errKickWait.Msg(engine.N("s", seconds(d)), engine.N("n", seconds(r.kickAway))))
+		return
+	}
 	r.votes = slices.DeleteFunc(r.votes, func(v protocol.Vote) bool { return v.Seat == c.seat })
 	r.votes = append(r.votes, protocol.Vote{Seat: c.seat, Kick: m.Kick})
 	connected, kicks := 0, 0
@@ -267,6 +271,33 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 	}
 	r.votes = nil
 	r.after(nil, false)
+}
+
+// kickAwayDefault is how long a seat must be away before the others
+// may vote to kick it (GR-11; owner answer 6 of step 35): a short drop,
+// a Wi-Fi switch or an app restart, never costs the seat.
+const kickAwayDefault = 30 * time.Second
+
+// kickWait is how long until a kick vote opens: every away seat must
+// have been away kickAway, as a kick kicks them all. A seat away since
+// the room began counts from the room's start.
+func (r *Room) kickWait() time.Duration {
+	if r.kickAway <= 0 {
+		return 0
+	}
+	now := r.now()
+	var wait time.Duration
+	for _, i := range r.away() {
+		since := r.seats[i].awaySince
+		if since.IsZero() {
+			since = r.born
+		}
+		if since.IsZero() {
+			since = now
+		}
+		wait = max(wait, since.Add(r.kickAway).Sub(now))
+	}
+	return wait
 }
 
 // forcedIntent is the minimal answer for waiting player p, when the

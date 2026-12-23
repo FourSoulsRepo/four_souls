@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -83,6 +84,7 @@ func readWait(pingEvery time.Duration) time.Duration { return 2*pingEvery + ping
 var (
 	errTooManySets = engine.NewKey("error.too_many_sets")
 	errConnsFull   = engine.NewKey("error.server_conns")
+	errIPConns     = engine.NewKey("error.ip_conns")
 )
 
 var upgrader = websocket.Upgrader{
@@ -126,32 +128,43 @@ func allowedOrigin(req *http.Request) bool {
 }
 
 // Handler serves the hub over WebSocket at any path it is mounted on.
-// A connection over the hub's maxConns is refused with an error message
-// the app shows, then closed (GR-04).
+// A connection over the hub's maxConns, or over maxIPConns from one
+// address, is refused with an error message the app shows, then closed
+// (GR-04; 35.8).
 func Handler(h *Hub) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		ip := clientIP(req, h.behindProxy)
+		key := ipKey(ip)
 		n := h.conns.Add(1)
 		defer h.conns.Add(-1)
+		perIP := h.ipConns.add(key)
+		defer h.ipConns.done(key)
 		ws, err := upgrader.Upgrade(w, req, nil)
 		if err != nil {
 			return // the upgrader already answered with an error
 		}
 		if h.maxConns > 0 && n > int64(h.maxConns) {
-			refuseConn(h, ws)
+			if !h.connsLogged.Swap(true) {
+				log.Printf("server: %d connections, the max_conns cap: new ones are refused", h.maxConns)
+			}
+			refuseConn(ws, errConnsFull.Msg(engine.N("n", h.maxConns)))
+			return
+		}
+		if h.maxIPConns > 0 && perIP > h.maxIPConns {
+			if perIP == h.maxIPConns+1 { // once each time the address reaches the cap
+				log.Printf("server: %s has %d connections, the ip_conns cap: new ones from it are refused", key, h.maxIPConns) //nolint:gosec // key is a parsed netip.Addr, no free text
+			}
+			refuseConn(ws, errIPConns.Msg(engine.N("n", h.maxIPConns)))
 			return
 		}
 		h.connsLogged.Store(false)
-		serveWS(h, ws)
+		serveWS(h, ws, ip)
 	})
 }
 
-// refuseConn tells a client over the connection cap why, and closes.
-func refuseConn(h *Hub, ws *websocket.Conn) {
+// refuseConn tells a client over a connection cap why (m), and closes.
+func refuseConn(ws *websocket.Conn, m engine.Msg) {
 	defer func() { _ = ws.Close() }() //nolint:errcheck // closing; nothing to do on failure
-	if !h.connsLogged.Swap(true) {
-		log.Printf("server: %d connections, the max_conns cap: new ones are refused", h.maxConns)
-	}
-	m := errConnsFull.Msg(engine.N("n", h.maxConns))
 	msg, err := protocol.Encode(protocol.TypeError, 0, protocol.Error{Code: protocol.ErrServerFull, Message: m.String(), Text: &m})
 	if err != nil {
 		return
@@ -175,15 +188,16 @@ type wsConn struct {
 	out   chan []byte
 	once  sync.Once
 	close chan struct{}
-	local bool // the peer is on this computer
+	local bool       // the peer is on this computer
+	ip    netip.Addr // the client's address (clientIP)
 	wmu   sync.Mutex
 	// pingEvery is read once per connection, so a test may change the
 	// package var between connections.
 	pingEvery time.Duration
 }
 
-func serveWS(h *Hub, ws *websocket.Conn) {
-	c := &wsConn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, sendQueue), close: make(chan struct{}), local: loopback(ws.RemoteAddr()), pingEvery: pingEvery}
+func serveWS(h *Hub, ws *websocket.Conn, ip netip.Addr) {
+	c := &wsConn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, sendQueue), close: make(chan struct{}), local: loopback(ws.RemoteAddr()), ip: ip, pingEvery: pingEvery}
 	// A silent socket is closed after helloWait; once it speaks, each
 	// message and pong gives it readWait more (GR-04). Errors of
 	// SetReadDeadline show in the next read. The handlers run on this
@@ -277,6 +291,9 @@ func (c *wsConn) Send(msg []byte) bool {
 
 // Local reports whether the peer is on this computer.
 func (c *wsConn) Local() bool { return c.local }
+
+// IP is the client's address, as per-IP limits count it.
+func (c *wsConn) IP() netip.Addr { return c.ip }
 
 // loopback reports whether a is a loopback address.
 func loopback(a net.Addr) bool {

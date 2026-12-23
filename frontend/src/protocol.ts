@@ -240,7 +240,8 @@ export interface Saved {
 export interface Notice {
   kind: string;
   game?: string;
-  // reason of game_idle: 'empty' (nobody connected) or 'long' (24 hours).
+  // reason of game_idle: 'empty' (nobody connected), 'long' (24 hours)
+  // or 'lobby' (the table's game did not start in time, GR-07).
   reason?: string;
 }
 

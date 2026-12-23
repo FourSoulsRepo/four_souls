@@ -37,7 +37,7 @@ export function noticeText(n: Notice): { title: string; text: string } {
     case 'game_idle':
       return {
         title: t('notice.game_idle.title'),
-        text: n.reason === 'long' ? t('notice.game_idle.long') : t('notice.game_idle.idle'),
+        text: idleText(n.reason),
       };
     case 'game_ended':
       return {
@@ -52,6 +52,18 @@ export function noticeText(n: Notice): { title: string; text: string } {
     default:
       return { title: t('notice.title'), text: n.kind };
   }
+}
+
+// idleText is why an idle limit ended the game: 24 hours, a table that
+// never started (GR-07), or nobody connected.
+function idleText(reason?: string): string {
+  if (reason === 'long') {
+    return t('notice.game_idle.long');
+  }
+  if (reason === 'lobby') {
+    return t('notice.game_idle.lobby');
+  }
+  return t('notice.game_idle.idle');
 }
 
 // endsGame: after this notice the game is gone; the app shows the

@@ -21,6 +21,7 @@ describe('notices (N-20)', () => {
     expect(noticeText({ kind: 'game_lost' }).text).toContain('start a new one');
     expect(noticeText({ kind: 'game_idle', reason: 'long' }).text).toContain('24 hours');
     expect(noticeText({ kind: 'game_idle', reason: 'empty' }).text).toContain('Nobody played');
+    expect(noticeText({ kind: 'game_idle', reason: 'lobby' }).text).toContain('did not start'); // GR-07
     expect(noticeText({ kind: 'game_ended' }).text).toContain('The host ended');
     expect(noticeText({ kind: 'game_broken' }).text).toContain('cannot go on');
   });

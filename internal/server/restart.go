@@ -245,6 +245,7 @@ func (h *Hub) restoreFile(f *restartFile) {
 func (h *Hub) restoreTable(f *restartFile) {
 	t := &table{n: f.N, id: f.Game, host: f.Host, sets: f.Sets, opts: f.Options, password: f.Password, seats: make([]tableSeat, len(f.Seats))}
 	t.emptySince = f.Saved // the downtime counts (N-20)
+	t.born = h.now()       // the unready limit starts again (GR-07)
 	for i, s := range f.Seats {
 		switch {
 		case s.Bot == "":

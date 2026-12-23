@@ -85,6 +85,21 @@ type Config struct {
 	// the server is full and is closed (GR-04). 0: no cap. The default
 	// fits the smallest setup, 1 CPU and 1 GB (defaultMaxConns).
 	MaxConns int `json:"max_conns"`
+	// BehindProxy reads the client address of per-IP limits from the
+	// last X-Forwarded-For entry when the peer is a private, loopback
+	// or link-local address: a reverse proxy such as Caddy in the same
+	// compose (clientIP; owner answer 4 of step 35). Off: the socket's
+	// address.
+	BehindProxy bool `json:"behind_proxy"`
+	// IPConns caps one address's open connections (defaultIPConns);
+	// IPTables its open lobby tables (defaultIPTables, GR-07). 0: no
+	// cap. A client on this computer has no per-IP limit (ipKey).
+	IPConns  int `json:"ip_conns"`
+	IPTables int `json:"ip_tables"`
+	// TableMinutes closes a lobby table whose game has not started that
+	// many minutes after it opened (GR-07). 0: never. The app's host
+	// sets 0: only its own player opens tables there.
+	TableMinutes int `json:"table_minutes"`
 }
 
 // defaultMaxConns is Config.MaxConns by default. A connection that
@@ -137,7 +152,7 @@ func botLevels(mode string) ([]string, bool) {
 
 // DefaultConfig is used for settings the flags and file leave out.
 func DefaultConfig() Config {
-	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns}
+	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns, IPConns: defaultIPConns, IPTables: defaultIPTables, TableMinutes: defaultTableMinutes}
 }
 
 // LoadConfig reads a JSON config file over the defaults.
@@ -172,6 +187,10 @@ func (c Config) Check() error {
 		return errors.New("server: max_games is 0 (no cap) or more")
 	case c.MaxConns < 0:
 		return errors.New("server: max_conns is 0 (no cap) or more")
+	case c.IPConns < 0 || c.IPTables < 0:
+		return errors.New("server: ip_conns and ip_tables are 0 (no cap) or more")
+	case c.TableMinutes < 0:
+		return errors.New("server: table_minutes is 0 (never) or more")
 	case c.Name != "" && !validName(c.Name):
 		return fmt.Errorf("server: name must be 1–%d characters, without control characters", protocol.MaxServerName)
 	}
@@ -232,6 +251,8 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	hub.gameLimit = time.Duration(cfg.GameHours) * time.Hour
 	hub.maxGames = cfg.MaxGames
 	hub.maxConns = cfg.MaxConns
+	hub.behindProxy, hub.maxIPConns, hub.maxIPTables = cfg.BehindProxy, cfg.IPConns, cfg.IPTables
+	hub.tableLimit = time.Duration(cfg.TableMinutes) * time.Minute
 	if cfg.KeepGames && cfg.Saves != "" {
 		hub.restart = filepath.Join(cfg.Saves, restartFolder)
 	}

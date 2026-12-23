@@ -742,39 +742,104 @@ func TestBotLevel(t *testing.T) {
 // cancelled ctx ends the wait; other levels need no slot. The hub has
 // max(1, GOMAXPROCS/2) slots.
 func TestThinkSlot(t *testing.T) {
-	if n := cap(NewHub().thinkSlots); n != thinkLimit() || n < 1 {
+	if n := NewHub().thinkSlots.free; n != thinkLimit() || n < 1 {
 		t.Fatalf("hub slots %d, limit %d", n, thinkLimit())
 	}
 	ctx := context.Background()
-	slots := make(chan struct{}, 1)
+	slots := newThinkShare(1)
+	room := new(int)
 	hard := botai.Input{Level: botai.Hard, Budget: botai.Budget{Time: time.Second}}
-	in, release, ok := thinkSlot(ctx, slots, hard, time.Millisecond)
-	if !ok || in.Level != botai.Hard || len(slots) != 1 {
-		t.Fatalf("free slot: %+v %v, %d taken", in, ok, len(slots))
+	in, release, ok := thinkSlot(ctx, slots, room, hard, time.Millisecond)
+	if !ok || in.Level != botai.Hard || slots.free != 0 {
+		t.Fatalf("free slot: %+v %v, %d free", in, ok, slots.free)
 	}
 	start := time.Now()
-	in, release2, ok := thinkSlot(ctx, slots, hard, 20*time.Millisecond)
+	in, release2, ok := thinkSlot(ctx, slots, room, hard, 20*time.Millisecond)
 	if !ok || in.Level != botai.Standard || in.Budget != (botai.Budget{}) || time.Since(start) < 20*time.Millisecond {
 		t.Errorf("no slot: %+v %v after %v", in, ok, time.Since(start))
 	}
 	release2()
-	if len(slots) != 1 {
+	if slots.free != 0 {
 		t.Error("a standard move gave back a slot it never took")
 	}
 	cctx, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, _, ok := thinkSlot(cctx, slots, hard, time.Hour); ok {
+	if _, _, ok := thinkSlot(cctx, slots, room, hard, time.Hour); ok {
 		t.Error("a cancelled wait went on")
 	}
-	if in, _, ok := thinkSlot(ctx, slots, botai.Input{Level: botai.Standard}, time.Hour); !ok || in.Level != botai.Standard {
+	if in, _, ok := thinkSlot(ctx, slots, room, botai.Input{Level: botai.Standard}, time.Hour); !ok || in.Level != botai.Standard {
 		t.Error("standard waited for a slot")
 	}
 	release()
-	if len(slots) != 0 {
-		t.Error("the slot was not given back")
+	if slots.free != 1 || len(slots.turn) != 0 || len(slots.waits) != 0 {
+		t.Errorf("the slot was not given back: %d free, %d rooms waiting", slots.free, len(slots.turn))
 	}
-	if in, _, ok := thinkSlot(ctx, nil, hard, time.Hour); !ok || in.Level != botai.Hard {
+	if in, _, ok := thinkSlot(ctx, nil, room, hard, time.Hour); !ok || in.Level != botai.Hard {
 		t.Error("no limit: hard waited")
+	}
+}
+
+// TestThinkShareTakesTurns: with one slot (1 CPU), room A with three
+// hard bots queues three moves, then room B one; the slot goes A, B, A,
+// A: B's bot does not wait behind all of A's (GR-08, owner answer 7 of
+// step 35: think time shared fairly between rooms).
+func TestThinkShareTakesTurns(t *testing.T) {
+	share := newThinkShare(1)
+	ctx := context.Background()
+	if !share.take(ctx, "busy", time.Second) {
+		t.Fatal("the free slot was not taken")
+	}
+	got := make(chan string, 4)
+	queue := func(room, name string) {
+		n := len(share.waits[room])
+		go func() {
+			if share.take(ctx, room, time.Minute) {
+				got <- name
+			}
+		}()
+		for { // wait until it queued, so the order is known
+			share.mu.Lock()
+			queued := len(share.waits[room]) > n
+			share.mu.Unlock()
+			if queued {
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	queue("A", "A1")
+	queue("A", "A2")
+	queue("A", "A3")
+	queue("B", "B1")
+	var order []string
+	for range 4 {
+		share.give() // the move that thinks ends; the next goes
+		order = append(order, <-got)
+	}
+	if want := []string{"A1", "B1", "A2", "A3"}; !slices.Equal(order, want) {
+		t.Errorf("slot order %v, want %v", order, want)
+	}
+	share.give()
+	if share.free != 1 {
+		t.Errorf("%d free after every move ended, want 1", share.free)
+	}
+}
+
+// TestThinkShareTimeout: a move whose wait runs out leaves the queue;
+// the slot it did not get goes to the next room, or back to free.
+func TestThinkShareTimeout(t *testing.T) {
+	share := newThinkShare(1)
+	ctx := context.Background()
+	share.take(ctx, "A", time.Second)
+	if share.take(ctx, "B", 5*time.Millisecond) {
+		t.Fatal("a slot came while A held the only one")
+	}
+	if len(share.turn) != 0 || len(share.waits) != 0 {
+		t.Fatalf("the timed-out move stays queued: %v", share.turn)
+	}
+	share.give()
+	if share.free != 1 {
+		t.Errorf("%d free, want 1", share.free)
 	}
 }
 

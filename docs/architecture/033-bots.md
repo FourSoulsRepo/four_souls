@@ -338,6 +338,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       1. Flag `-bot_think`: the hard budget per move, default 1.5 s (Decision 9.8); ENV `FOUR_SOULS_BOT_THINK`, config `bot_think`, a Go duration from 100 ms to 10 s; any other value stops the start (23.10).
       2. The app's own server always uses the default.
       3. One limit for the whole hub (`thinkSlots`); standard thinks without a slot.
+      4. Rooms take turns at the slots (35.8, GR-08): a freed slot goes to the room that waited longest (`thinkShare`).
    3. A waiting thinker still answers before the response timer.
       1. A hard thinker that gets no slot within its budget plays that move as standard (23.10): it answers in about twice the budget, far under the shortest response timer (60 s).
    4. Load test: `cmd/server_load` gets tables with bots (23.10).

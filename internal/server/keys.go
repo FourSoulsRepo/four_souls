@@ -75,4 +75,7 @@ var (
 	errTeamsSeats          = engine.NewKey("error.teams_seats")
 	errTutorialsOff        = engine.NewKey("error.tutorials_off")
 	errNoTutorial          = engine.NewKey("error.no_tutorial")
+	errKickWait            = engine.NewKey("error.kick_wait")
+	errPasswordWait        = engine.NewKey("error.password_wait")
+	errIPTables            = engine.NewKey("error.ip_tables")
 )

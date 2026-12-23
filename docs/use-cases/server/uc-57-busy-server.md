@@ -44,6 +44,13 @@
 * **4f. A web page of another site tries the server's WebSocket:** it is refused.
 * **4g. An HTTP keep-alive socket stays idle for 60 s:** the server closes it.
 * **2c. A nickname holds an invisible or bidi format character:** it is refused as a bad name. Emoji keep theirs; a nickname saved before this rule loses them when the app starts.
+* **1e. One address opens more than 32 connections (`-ip_conns`):** the new one hears why and closes.
+  * Behind Caddy (compose, `-behind_proxy`) the address is the player's, not Caddy's.
+* **2d. One address has 3 open tables (`-ip_tables`):** a fourth create or load is refused.
+* **2e. A table's game has not started 30 minutes after it opened (`-table_minutes`):** the table closes.
+  * Its players read "The game did not start in time, so its table closed." and see the lobby.
+* **4h. One room's hard bots and another's want the one think slot:** the rooms take turns, one move each.
+* **4i. A LAN probe from a public address reaches the app's host:** it gets no answer; at most 10 answers go out a second.
 
 ## Postconditions
 

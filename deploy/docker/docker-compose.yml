@@ -26,6 +26,14 @@ services:
       FOUR_SOULS_GAME_HOURS: ${FOUR_SOULS_GAME_HOURS:-}
       FOUR_SOULS_BOTS: ${FOUR_SOULS_BOTS:-}
       FOUR_SOULS_BOT_THINK: ${FOUR_SOULS_BOT_THINK:-}
+      FOUR_SOULS_IP_CONNS: ${FOUR_SOULS_IP_CONNS:-}
+      FOUR_SOULS_IP_TABLES: ${FOUR_SOULS_IP_TABLES:-}
+      FOUR_SOULS_TABLE_MINUTES: ${FOUR_SOULS_TABLE_MINUTES:-}
+      # Every player comes through Caddy: per-IP limits read the
+      # client's address from the X-Forwarded-For that Caddy sets
+      # (ADR 018, item 13). A peer outside the Docker network is never
+      # trusted with it.
+      FOUR_SOULS_BEHIND_PROXY: "true"
       # About 75% of SERVER_MEMORY (Dockerfile has the reasons).
       GOMEMLIMIT: ${GOMEMLIMIT:-768MiB}
       GOGC: ${GOGC:-200}
@@ -39,6 +47,9 @@ services:
       - data:/data
     # Only Caddy reaches it. To let players also join without HTTPS
     # (ws:// on 4774), uncomment and open the port in the firewall.
+    # Docker's own port proxy may then show such a player as the
+    # Docker gateway, a private address; their X-Forwarded-For would
+    # count, so they could pick the address per-IP limits see.
     # ports:
     #   - "4774:4774"
     healthcheck:

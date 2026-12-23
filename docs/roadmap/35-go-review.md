@@ -454,7 +454,7 @@ Three stages, cheapest first:
 3. Done when:
    1. A benchmark of `list()` with 200 saves, before and after.
 
-### [ ] 35.8 Abuse limits (GR-06, GR-07, GR-08, GR-11, GR-12, GR-21)
+### [x] 35.8 Abuse limits (GR-06, GR-07, GR-08, GR-11, GR-12, GR-21)
 
 1. Goal: one player cannot lock others out or take the CPU.
 2. Tasks:
@@ -466,6 +466,13 @@ Three stages, cheapest first:
    6. `behind_proxy` and per-IP connection caps (owner answer 4).
 3. Done when:
    1. Each limit has a test; new limits get a use case and ADR 018 items.
+4. Done (2026-12-23).
+   1. `-behind_proxy` (compose on): last `X-Forwarded-For` entry from a private peer only.
+   2. `-ip_conns` 32, `-ip_tables` 3, `-table_minutes` 30 (the app's host 0).
+   3. Passwords: 5 free, then 5 s, from 20 a minute; per address and per table.
+   4. Kick vote after 30 s away; hard thinkers take turns by room (`thinkShare`).
+   5. LAN: LAN sources only, 10 answers a second, read-error backoff.
+   6. ADR 018 items 13 to 19, ADR 009 item 9, ADR 033 17.2.4; UC-04, UC-07, UC-57; wiki.
 
 ### [ ] 35.9 Container CPU and GC (GR-36, GR-40, GR-50)
 

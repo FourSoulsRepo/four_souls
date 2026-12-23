@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/binary"
 	"log"
+	"net/netip"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -38,6 +39,12 @@ type localConn interface {
 	Local() bool
 }
 
+// ipConn is a Conn that knows its client's address (clientIP); a Conn
+// without it has none, and no per-IP limit holds for it.
+type ipConn interface {
+	IP() netip.Addr
+}
+
 // Client is a connection's handle on the server. The transport passes
 // every message it reads to Receive and calls Leave when the connection
 // ends. Messages go to the lobby until the client's game starts, then
@@ -47,6 +54,9 @@ type Client struct {
 	conn  Conn
 	room  atomic.Pointer[Room]
 	local bool // the client runs on this computer
+	// ip is what per-IP limits count the client as (ipKey); the zero
+	// Addr has none.
+	ip netip.Addr
 
 	// Owned by the hub goroutine.
 	hello bool
@@ -137,6 +147,10 @@ type table struct {
 	// password is needed to join; "" means none (N-14). Never sent,
 	// logged, recorded or saved; only a restart file keeps it (N-20).
 	password string
+	// ip is the address that opened the table, for the per-IP table cap
+	// (GR-07); born is when it opened here, for the unready limit.
+	ip   netip.Addr
+	born time.Time
 }
 
 type tableSeat struct {
@@ -209,9 +223,9 @@ type Hub struct {
 	// botPlayouts caps a hard move's playouts in every room (0: none);
 	// tests set it (Room.botPlayouts).
 	botPlayouts int
-	// thinkSlots holds one token per hard bot thinking now, in every
-	// room: at most thinkLimit at once (Decision 17.2).
-	thinkSlots chan struct{}
+	// thinkSlots lets at most thinkLimit hard bots think at once, in
+	// every room, and rooms take turns at it (Decision 17.2; GR-08).
+	thinkSlots *thinkShare
 	// worldFor stands in for world.For in every room when set: a test
 	// checks where the bots think (Room.worldFor; 19.282).
 	worldFor func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
@@ -255,11 +269,28 @@ type Hub struct {
 	// running holds the ids of the rooms whose goroutine runs, for a
 	// shutdown that runs out of time to name them (GR-25). Any goroutine.
 	running sync.Map
+
+	// Per-IP limits (35.8). behindProxy reads the client address from
+	// X-Forwarded-For (clientIP). maxIPConns caps one address's open
+	// connections (ipConns counts them; the HTTP handler reads these);
+	// maxIPTables its open lobby tables. 0: no cap.
+	behindProxy bool
+	maxIPConns  int
+	ipConns     ipCount
+	maxIPTables int
+	// tableLimit closes a lobby table whose game has not started that
+	// long after it opened (GR-07). 0: never.
+	tableLimit time.Duration
+	// guesses are the wrong passwords per address and table (GR-06).
+	guesses guesses
+	// kickAway is how long a seat must be away before a kick vote
+	// opens (GR-11); tests set 0.
+	kickAway time.Duration
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
 func NewHub() *Hub {
-	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: make(chan struct{}, thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery}
+	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: newThinkShare(thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery, kickAway: kickAwayDefault}
 }
 
 // Connect adds a connection; its first message must be hello.
@@ -267,6 +298,9 @@ func (h *Hub) Connect(conn Conn) *Client {
 	c := &Client{hub: h, conn: conn, seat: -1}
 	if l, ok := conn.(localConn); ok {
 		c.local = l.Local()
+	}
+	if a, ok := conn.(ipConn); ok {
+		c.ip = ipKey(a.IP())
 	}
 	h.send(hubRequest{client: c, join: true})
 	return c
@@ -475,6 +509,25 @@ func (h *Hub) full(c *Client, env protocol.Envelope) bool {
 	return true
 }
 
+// ipFull refuses a new table when c's address has maxIPTables lobby
+// tables open already (GR-07). It reports whether it refused.
+func (h *Hub) ipFull(c *Client, env protocol.Envelope) bool {
+	if h.maxIPTables <= 0 || !c.ip.IsValid() {
+		return false
+	}
+	n := 0
+	for _, t := range h.tables {
+		if t.ip == c.ip {
+			n++
+		}
+	}
+	if n < h.maxIPTables {
+		return false
+	}
+	c.fail(env.ID, protocol.ErrServerFull, errIPTables.Msg(engine.N("n", h.maxIPTables)))
+	return true
+}
+
 // mayCreate reports whether c may open a game here (N-17).
 func (h *Hub) mayCreate(c *Client) bool { return !h.hostOnly || c.local }
 
@@ -543,10 +596,13 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadSetup, errPasswordLong.Msg(engine.N("n", protocol.MaxPassword)))
 		return
 	}
+	if h.ipFull(c, env) {
+		return
+	}
 	h.seq++
 	t := &table{
 		n: h.seq, id: "g" + strconv.Itoa(h.seq), host: c.name, sets: m.Sets, opts: opts,
-		seats: make([]tableSeat, m.Seats), password: m.Password,
+		seats: make([]tableSeat, m.Seats), password: m.Password, ip: c.ip, born: h.now(),
 	}
 	h.tables = append(h.tables, t)
 	h.sit(c, t, 0)
@@ -616,12 +672,7 @@ func (h *Hub) join(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrMissingSets, errMissingSets.Msg(engine.Str("sets", missing)))
 		return
 	}
-	if t.password != "" && subtle.ConstantTimeCompare([]byte(m.Password), []byte(t.password)) != 1 {
-		reason := errPasswordWrong
-		if m.Password == "" {
-			reason = errPasswordNeeded
-		}
-		c.fail(env.ID, protocol.ErrPassword, reason.Msg())
+	if t.password != "" && !h.passwordOK(c, env, t, m.Password) {
 		return
 	}
 	free := slices.IndexFunc(t.seats, func(s tableSeat) bool { return !s.taken() })
@@ -630,6 +681,28 @@ func (h *Hub) join(c *Client, env protocol.Envelope) {
 		return
 	}
 	h.sit(c, t, free)
+}
+
+// passwordOK checks a join's password for table t, with the backoff
+// for repeated wrong ones (GR-06): a try that comes too soon is refused
+// unchecked. It tells c why when it reports false.
+func (h *Hub) passwordOK(c *Client, env protocol.Envelope, t *table, password string) bool {
+	now := h.now()
+	if d := h.guesses.wait(c.ip, t.id, now); d > 0 {
+		c.fail(env.ID, protocol.ErrPassword, errPasswordWait.Msg(engine.N("s", seconds(d))))
+		return false
+	}
+	if subtle.ConstantTimeCompare([]byte(password), []byte(t.password)) == 1 {
+		return true
+	}
+	reason := errPasswordWrong
+	if password == "" {
+		reason = errPasswordNeeded // no guess: the app asks for it
+	} else {
+		h.guesses.fail(c.ip, t.id, now)
+	}
+	c.fail(env.ID, protocol.ErrPassword, reason.Msg())
+	return false
 }
 
 func (h *Hub) sit(c *Client, t *table, i int) {
@@ -867,6 +940,7 @@ func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
 	room.second, room.hub, room.saves, room.botThink, room.thinkSlots = h.second, h, h.saves, h.botThink, h.thinkSlots
 	room.botPlayouts, room.worldFor = h.botPlayouts, h.worldFor
 	room.presenceOn = h.presence
+	room.kickAway = h.kickAway
 	room.recDir = h.records
 	room.recInfo = recordInfo{game: id, server: h.name, sets: sets, cards: h.cards}
 	room.n, room.host = n, host
