@@ -2266,7 +2266,7 @@ test('a buy previews its cost on the cents counter while hovered (20.11)', async
   // The treasure deck's top costs the base price whatever the deal.
   await active.locator('[data-zone="deck-treasure"] .card').hover();
   await expect(coins.locator('.cents-cost')).toHaveText('−10');
-  await expect(coins.getByRole('status', { name: 'Costs 10 cents' })).toBeVisible();
+  await expect(coins.getByRole('status', { name: tr('table.cents_cost', { n: 10 }) })).toBeVisible();
   await shot(active, 'cents-cost-preview');
   await active.mouse.move(5, 5);
   await expect(coins.locator('.cents-cost')).toHaveCount(0);

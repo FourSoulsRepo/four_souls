@@ -21,13 +21,14 @@ describe('t', () => {
     expect(t('settings.save')).toBe('Save');
   });
 
-  // Russian has the menus only (12.12): a line ru.json lacks is English (LO-06).
-  it('reads Russian and falls back to English for a missing line', () => {
+  // ru.json has every line now; the English fallback for a missing
+  // line (LO-06) is tested on test tables in locale.test.ts.
+  it('reads Russian', () => {
     setCardLanguages(['en', 'ru']);
     setLanguage('ru');
     expect(language()).toBe('ru');
     expect(t('settings.save')).toBe('Сохранить');
-    expect(t('lobby.join')).toBe('Join');
+    expect(t('lobby.join')).toBe('Войти');
   });
 });
 
