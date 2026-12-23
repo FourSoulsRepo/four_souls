@@ -2,11 +2,14 @@ package server
 
 import (
 	"bytes"
+	"compress/flate"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
@@ -40,6 +43,103 @@ func asksFirst(g *engine.Game, p engine.PlayerID) bool {
 	return w.Kind == engine.PromptChoose && w.Player == p && (g.Activating != nil || w.Purpose == engine.ChooseCopyAbility)
 }
 
+// checkpointEvery is how many live steps pass between checkpoints: a
+// rollback replays at most this many (EV-47). On the M4 a rollback at
+// step 4,000 took under 2 ms, where a replay from the start took 16.
+const checkpointEvery = 256
+
+// checkpoint is the game's state after live step at, kept so a
+// rollback replays from it, not from the base (EV-47). It is taken at a
+// clean state only (no nested ask), so it loads without a replay of
+// its own. state is the Save, deflated: about 61 KB at step 4,000 goes
+// to about 9.5 KB.
+type checkpoint struct {
+	at    int
+	state []byte
+}
+
+// mayTarget: the intent may make a rollback target: not a lone pass or
+// throw, and no answer to what the play before it asks (isTarget).
+func mayTarget(live []liveStep, in engine.Intent) bool {
+	if in.Kind == engine.IntentPass || in.Kind == engine.IntentThrow {
+		return false
+	}
+	return len(live) == 0 || !live[len(live)-1].asks
+}
+
+// noteFull keeps the whole state's checksum on the latest live step
+// when the next intent in may be a target: a rollback to before that
+// target ends its replay there, and the replay checks the whole state
+// (EV-15). g is the game before in. About 36 µs a sum on the M4 at
+// step 4,000; only about one step in eight comes before a target, so
+// most steps pay nothing.
+func noteFull(live []liveStep, g *engine.Game, in engine.Intent) {
+	if len(live) == 0 || !mayTarget(live, in) {
+		return
+	}
+	full, err := g.Checksum()
+	if err != nil {
+		return // the replay then checks the chain only, as before
+	}
+	live[len(live)-1].rec.Full = full
+}
+
+// beforeStep runs before the room applies in: see noteFull.
+func (r *Room) beforeStep(in engine.Intent) {
+	if r.base != nil {
+		noteFull(r.live, r.game, in)
+	}
+}
+
+// deflaters reuse flate writers: a new one allocates about 800 KB.
+var deflaters = sync.Pool{New: func() any {
+	w, _ := flate.NewWriter(nil, flate.BestSpeed) //nolint:errcheck // BestSpeed is a valid level
+	return w
+}}
+
+// deflate packs a checkpoint's state; inflate unpacks it.
+func deflate(state []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	w, ok := deflaters.Get().(*flate.Writer)
+	if !ok {
+		return nil, errors.New("checkpoint: no flate writer")
+	}
+	defer deflaters.Put(w)
+	w.Reset(&buf)
+	if _, err := w.Write(state); err != nil {
+		return nil, fmt.Errorf("checkpoint: %w", err)
+	}
+	if err := w.Close(); err != nil {
+		return nil, fmt.Errorf("checkpoint: %w", err)
+	}
+	return bytes.Clone(buf.Bytes()), nil // no spare room is kept
+}
+
+func inflate(packed []byte) ([]byte, error) {
+	state, err := io.ReadAll(flate.NewReader(bytes.NewReader(packed)))
+	if err != nil {
+		return nil, fmt.Errorf("checkpoint: %w", err)
+	}
+	return state, nil
+}
+
+// checkpointAt keeps g's state as a checkpoint after live step at, if g
+// is at a clean state; false: not now, try the next step.
+func checkpointAt(g *engine.Game, at int) (checkpoint, bool) {
+	if g.NestedAsk() {
+		return checkpoint{}, false
+	}
+	state, err := g.Save()
+	if err == nil {
+		state, err = deflate(state)
+	}
+	if err != nil {
+		log.Printf("server: rollback checkpoint at step %d: %v", at, err)
+		return checkpoint{}, false
+	}
+	return checkpoint{at: at, state: state}, true
+}
+
 // nextLive is the live step st makes after the live steps so far; g is
 // the game after it.
 func nextLive(live []liveStep, n int, st engine.StepRecord, g *engine.Game, barrier bool) liveStep {
@@ -59,6 +159,7 @@ func nextLive(live []liveStep, n int, st engine.StepRecord, g *engine.Game, barr
 // back. A game without a rollback mode keeps no base.
 func (r *Room) setBase() {
 	r.base, r.baseStep, r.live = nil, r.step, nil
+	r.checks, r.sinceCheck = nil, 0
 	if r.opts.Rollback == "" || r.game == nil {
 		return
 	}
@@ -73,10 +174,61 @@ func (r *Room) setBase() {
 // keepLive adds an applied step to the live steps. Its number is r.steps:
 // a rollback takes a number too, so the server's step numbers and the
 // record's stay the same.
+//
+// Every checkpointEvery steps it keeps a checkpoint (EV-47); Soft then
+// moves the base up to what it can still reach (EV-68).
 func (r *Room) keepLive(st engine.StepRecord) {
-	if r.base != nil {
-		r.live = append(r.live, nextLive(r.live, r.steps, st, r.game, false))
+	if r.base == nil {
+		return
 	}
+	r.live = append(r.live, nextLive(r.live, r.steps, st, r.game, false))
+	r.sinceCheck++
+	if r.sinceCheck >= checkpointEvery {
+		if c, ok := checkpointAt(r.game, r.steps); ok {
+			r.checks, r.sinceCheck = append(r.checks, c), 0
+		}
+	}
+	if r.opts.Rollback == protocol.RollbackSoft {
+		r.rebase()
+	}
+}
+
+// rebase moves a Soft game's base up to the latest checkpoint before
+// the first step it may still roll back to (item 3.1). The live steps
+// up to it, and the older checkpoints, can never be reached again: a
+// barrier blocks them (EV-68). Soft so keeps at most about
+// checkpointEvery steps it cannot undo, not the whole game.
+func (r *Room) rebase() {
+	from := r.rollbackFrom()
+	k := -1
+	for j, c := range r.checks {
+		if c.at < from {
+			k = j
+		}
+	}
+	if k < 0 {
+		return
+	}
+	state, err := inflate(r.checks[k].state)
+	if err != nil {
+		log.Printf("server: rollback base of %s: %v", r.recInfo.game, err)
+		return
+	}
+	at := r.checks[k].at
+	r.base, r.baseStep = bytes.Clone(state), at // no spare room is kept
+	r.live = dropFront(r.live, slices.IndexFunc(r.live, func(s liveStep) bool { return s.n > at }))
+	r.checks = dropFront(r.checks, k+1)
+}
+
+// dropFront drops the first n items (all when n < 0) in place, so
+// the dropped ones are not kept alive behind the slice.
+func dropFront[T any](s []T, n int) []T {
+	if n < 0 {
+		n = len(s)
+	}
+	m := copy(s, s[n:])
+	clear(s[m:])
+	return s[:m]
 }
 
 // keepHistory puts the base and the live steps into a restart file
@@ -109,13 +261,31 @@ func (r *Room) restoreHistory(f *restartFile) {
 		r.cut = r.step // a file without the history (before 17.5)
 		return
 	}
-	live, err := r.replayKept(f)
+	live, checks, err := r.replayKept(f)
 	if err != nil {
 		log.Printf("server: rollback history of %s ends at the restart: %v", f.Game, err)
 		r.cut = r.step
 		return
 	}
-	r.base, r.baseStep, r.live = f.Base, f.BaseStep, live
+	r.base, r.baseStep, r.live, r.checks = f.Base, f.BaseStep, live, checks
+	r.sinceCheck = r.stepsSinceCheck()
+	if r.opts.Rollback == protocol.RollbackSoft {
+		r.rebase()
+	}
+}
+
+// stepsSinceCheck counts the live steps after the latest checkpoint, or
+// after the base when there is none.
+func (r *Room) stepsSinceCheck() int {
+	at := r.baseStep
+	if len(r.checks) > 0 {
+		at = r.checks[len(r.checks)-1].at
+	}
+	n := 0
+	for i := len(r.live) - 1; i >= 0 && r.live[i].n > at; i-- {
+		n++
+	}
+	return n
 }
 
 // replayKept resumes the kept base on this engine and applies the kept
@@ -124,31 +294,42 @@ func (r *Room) restoreHistory(f *restartFile) {
 // final bytes decide. The live steps take this engine's checksums, so
 // a later rollback checks against them. A step stays a barrier if it
 // was one, or is one now. Which steps answer a play is found again.
-func (r *Room) replayKept(f *restartFile) ([]liveStep, error) {
+//
+// The replay also takes the whole-state sums and the checkpoints the
+// game had (EV-15, EV-47); none of them is kept in the file.
+func (r *Room) replayKept(f *restartFile) ([]liveStep, []checkpoint, error) {
 	g, err := engine.Resume(f.Base, f.Meaning, r.setup.Sets...)
 	if err != nil {
-		return nil, fmt.Errorf("the base: %w", err)
+		return nil, nil, fmt.Errorf("the base: %w", err)
 	}
 	live := make([]liveStep, len(f.Live))
+	var checks []checkpoint
+	since := 0
 	for i, k := range f.Live {
 		var in engine.Intent
 		if jerr := json.Unmarshal(k.Intent, &in); jerr != nil {
-			return nil, fmt.Errorf("live step %d: %w", k.N, jerr)
+			return nil, nil, fmt.Errorf("live step %d: %w", k.N, jerr)
 		}
+		noteFull(live[:i], g, in)
 		st, serr := g.Step(in)
 		if serr != nil {
-			return nil, fmt.Errorf("live step %d: %w", k.N, serr)
+			return nil, nil, fmt.Errorf("live step %d: %w", k.N, serr)
 		}
 		live[i] = nextLive(live[:i], k.N, st, g, k.Barrier)
+		if since++; since >= checkpointEvery {
+			if c, ok := checkpointAt(g, k.N); ok {
+				checks, since = append(checks, c), 0
+			}
+		}
 	}
 	state, err := g.Save()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !bytes.Equal(state, f.State) {
-		return nil, errors.New("the live steps replay to another state")
+		return nil, nil, errors.New("the live steps replay to another state")
 	}
-	return live, nil
+	return live, checks, nil
 }
 
 // softVote is an open Soft vote (ADR 020, item 5). The game waits
@@ -424,11 +605,7 @@ func (r *Room) voteView() *protocol.RollbackVote {
 // back, alone in Godmode or by a vote in Soft.
 func (r *Room) rollBackTo(seat, i int) error {
 	target := r.live[i].n
-	steps := make([]engine.StepRecord, i)
-	for j, s := range r.live[:i] {
-		steps[j] = s.rec
-	}
-	g, err := engine.ReplayFrom(r.base, steps, r.setup.Sets...)
+	g, err := r.rebuild(i)
 	if err != nil {
 		// A replay that differs leaves the game as it is (item 7.4).
 		log.Printf("server: rollback of %s to before step %d: %v", r.recInfo.game, target, err)
@@ -436,6 +613,9 @@ func (r *Room) rollBackTo(seat, i int) error {
 	}
 	undid := len(r.live) - i
 	r.game, r.live = g, r.live[:i]
+	// The checkpoints after undone steps go with them.
+	r.checks = slices.DeleteFunc(r.checks, func(c checkpoint) bool { return c.at >= target })
+	r.sinceCheck = r.stepsSinceCheck()
 	r.resetMemory() // the undone steps stay in no memory (ADR 033, Decision 19.12)
 	// The rollback takes the next number: no step number repeats, and
 	// every client sees a new step (item 8.1).
@@ -462,4 +642,52 @@ func (r *Room) rollBackTo(seat, i int) error {
 		r.after(nil, false)
 	}
 	return nil
+}
+
+// replayPlan is how rollBackTo rebuilds the game before live step i:
+// the state to load, the latest checkpoint before the target or else
+// the base, and the live steps from it to the target (EV-47). Only the
+// last step with a whole-state sum keeps it: the replay checks the
+// state it ends in, not one sum per step (EV-15).
+func (r *Room) replayPlan(i int) ([]byte, []engine.StepRecord, error) {
+	target := r.live[i].n
+	state, at := r.base, r.baseStep
+	for j := len(r.checks) - 1; j >= 0; j-- {
+		if r.checks[j].at < target {
+			s, err := inflate(r.checks[j].state)
+			if err != nil {
+				return nil, nil, err
+			}
+			state, at = s, r.checks[j].at
+			break
+		}
+	}
+	from := slices.IndexFunc(r.live[:i], func(s liveStep) bool { return s.n > at })
+	if from < 0 {
+		from = i
+	}
+	steps := make([]engine.StepRecord, i-from)
+	full := false
+	for j := len(steps) - 1; j >= 0; j-- {
+		steps[j] = r.live[from+j].rec
+		if steps[j].Full != 0 && !full {
+			full = true
+			continue
+		}
+		steps[j].Full = 0
+	}
+	return state, steps, nil
+}
+
+// rebuild replays the game to before live step i (item 7.3).
+func (r *Room) rebuild(i int) (*engine.Game, error) {
+	state, steps, err := r.replayPlan(i)
+	if err != nil {
+		return nil, err
+	}
+	g, err := engine.ReplayFrom(state, steps, r.setup.Sets...)
+	if err != nil {
+		return nil, fmt.Errorf("replay: %w", err)
+	}
+	return g, nil
 }

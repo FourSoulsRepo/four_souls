@@ -24,6 +24,7 @@ type recordInfo struct {
 // apply applies an intent and appends it to the record (RP-01, RP-03),
 // with the judge view after it (ADR 031).
 func (r *Room) apply(in engine.Intent) ([]engine.Event, error) {
+	r.beforeStep(in) // a whole-state sum before a possible rollback target (EV-15)
 	st, err := r.game.Step(in)
 	if err != nil {
 		// A refused step changes nothing, but a panic may leave the

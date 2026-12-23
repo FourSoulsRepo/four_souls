@@ -131,6 +131,12 @@ type Room struct {
 	rolled   *protocol.Rollback // the rollback the next broadcast tells
 	// cut is the step where a server restart cut the history (item 10.6).
 	cut int
+
+	// checks are the checkpoints after the base, oldest first; sinceCheck
+	// counts the live steps since the latest (EV-47).
+	checks     []checkpoint
+	sinceCheck int
+
 	// The open Soft vote (item 5), its timer's number, and the end of
 	// a vote the next broadcast tells.
 	rbVote  *softVote
