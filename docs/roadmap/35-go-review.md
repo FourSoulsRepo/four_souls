@@ -295,9 +295,12 @@ Three stages, cheapest first:
 3. Crash checkpoint: yes, about once a minute (question 5).
    1. Each running room writes its restart file with an atomic write.
    2. It is deleted only on a clean end.
-4. Per-IP limits (question 6): not answered yet.
-   1. Behind Caddy every client has the proxy's IP; a per-IP cap needs a trusted proxy setting.
-   2. 35.3 does the global cap and the hello deadline now; per-IP limits wait.
+4. Per-IP limits use the client IP from Caddy's `X-Forwarded-For` (question 6).
+   1. One on/off setting, `behind_proxy`, off by default; the compose file turns it on.
+   2. The header is read only from private peer addresses (the Docker network).
+   3. The last entry counts: the one Caddy added.
+   4. A public peer is never trusted, even with port 4774 open.
+   5. 35.3 does the global cap and the hello deadline; per-IP limits are in 35.8.
 5. Saves: deleted after 30 days (own flag); at most 10 saves per player token, oldest first (question 4).
 6. A kick vote opens only after the seat has been away 30 s (question 7).
 7. Hard bots: think time is shared fairly between rooms (question 8).
@@ -425,8 +428,9 @@ Three stages, cheapest first:
 
 1. Goal: one player cannot lock others out or take the CPU.
 2. Tasks:
-   1. Password failure backoff per table.
+   1. Password failure backoff per table and per IP.
    2. Per-IP table cap; close an unready table after N minutes.
+   3. `behind_proxy` and per-IP connection caps (owner answer 4).
    3. Hard-bot limit or think share (question 8).
    4. Kick minimum away time (question 7).
    5. LAN answers only private sources, at a rate limit; backoff on read errors.
