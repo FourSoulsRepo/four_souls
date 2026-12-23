@@ -110,6 +110,8 @@ Use option 3.
 15. A kick vote opens only after the seat was away 30 s (35.8, GR-11; owner answer 6).
    1. A kick kicks every away seat, so each must be away 30 s.
    2. Too soon: `error.kick_wait`; the app shows it as any refused vote.
+   3. `kick_seconds` sets the wait (`-kick_seconds`, ENV); 30 by default, 0 at once.
+   4. The e2e server uses 2 s, so `pause.spec.ts` need not wait 30 s.
 16. Hard bots share the think slots fairly between rooms (35.8, GR-08; owner answer 7).
    1. ADR 033, Decision 17.2.4.
 17. LAN answers only LAN sources, at a rate (35.8; ADR 009, item 9).

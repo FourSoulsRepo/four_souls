@@ -132,6 +132,7 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	ipConns := fs.Int("ip_conns", def.IPConns, "most open connections from one address; 0 no cap")
 	ipTables := fs.Int("ip_tables", def.IPTables, "most open lobby tables from one address; 0 no cap")
 	tableMinutes := fs.Int("table_minutes", def.TableMinutes, "close a lobby table whose game has not started after this many minutes; 0 never")
+	kickSeconds := fs.Int("kick_seconds", def.KickSeconds, "seconds a player must be away before the others may vote to go on without them; 0 at once")
 	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
 	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
 	trace := tracing.Flags(fs)
@@ -209,6 +210,8 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 			cfg.IPTables = *ipTables
 		case "table_minutes":
 			cfg.TableMinutes = *tableMinutes
+		case "kick_seconds":
+			cfg.KickSeconds = *kickSeconds
 		}
 	})
 	return cfg, *trace, cfg.Check()

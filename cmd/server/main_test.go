@@ -418,3 +418,31 @@ func TestParseAbuseLimits(t *testing.T) {
 		t.Errorf("ENV %+v, %v", cfg, err)
 	}
 }
+
+// TestParseKickSeconds: a seat must be away 30 s before a kick vote
+// opens (owner answer 6 of step 35); a flag, ENV or the config file
+// changes it; 0 kicks at once; a negative one is refused.
+func TestParseKickSeconds(t *testing.T) {
+	cfg, err := parse(nil)
+	if err != nil || cfg.KickSeconds != 30 {
+		t.Fatalf("default %d, %v", cfg.KickSeconds, err)
+	}
+	cfg, err = parse([]string{"-kick_seconds", "0"})
+	if err != nil || cfg.KickSeconds != 0 {
+		t.Errorf("flag %d, %v", cfg.KickSeconds, err)
+	}
+	if _, perr := parse([]string{"-kick_seconds", "-1"}); perr == nil {
+		t.Error("-kick_seconds -1 accepted")
+	}
+	path := filepath.Join(t.TempDir(), "server.json")
+	if werr := os.WriteFile(path, []byte(`{"kick_seconds": 60}`), 0o600); werr != nil {
+		t.Fatal(werr)
+	}
+	if cfg, err = parse([]string{"-config", path}); err != nil || cfg.KickSeconds != 60 {
+		t.Errorf("config %d, %v", cfg.KickSeconds, err)
+	}
+	t.Setenv("FOUR_SOULS_KICK_SECONDS", "5")
+	if cfg, err = parse(nil); err != nil || cfg.KickSeconds != 5 {
+		t.Errorf("ENV %d, %v", cfg.KickSeconds, err)
+	}
+}

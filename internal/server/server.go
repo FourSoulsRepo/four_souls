@@ -100,6 +100,9 @@ type Config struct {
 	// many minutes after it opened (GR-07). 0: never. The app's host
 	// sets 0: only its own player opens tables there.
 	TableMinutes int `json:"table_minutes"`
+	// KickSeconds is how long a seat must be away before the others may
+	// vote to go on without it (GR-11, owner answer 6: 30). 0: at once.
+	KickSeconds int `json:"kick_seconds"`
 }
 
 // defaultMaxConns is Config.MaxConns by default. A connection that
@@ -152,7 +155,7 @@ func botLevels(mode string) ([]string, bool) {
 
 // DefaultConfig is used for settings the flags and file leave out.
 func DefaultConfig() Config {
-	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns, IPConns: defaultIPConns, IPTables: defaultIPTables, TableMinutes: defaultTableMinutes}
+	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns, IPConns: defaultIPConns, IPTables: defaultIPTables, TableMinutes: defaultTableMinutes, KickSeconds: int(kickAwayDefault / time.Second)}
 }
 
 // LoadConfig reads a JSON config file over the defaults.
@@ -191,6 +194,8 @@ func (c Config) Check() error {
 		return errors.New("server: ip_conns and ip_tables are 0 (no cap) or more")
 	case c.TableMinutes < 0:
 		return errors.New("server: table_minutes is 0 (never) or more")
+	case c.KickSeconds < 0:
+		return errors.New("server: kick_seconds is 0 (at once) or more")
 	case c.Name != "" && !validName(c.Name):
 		return fmt.Errorf("server: name must be 1–%d characters, without control characters", protocol.MaxServerName)
 	}
@@ -253,6 +258,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	hub.maxConns = cfg.MaxConns
 	hub.behindProxy, hub.maxIPConns, hub.maxIPTables = cfg.BehindProxy, cfg.IPConns, cfg.IPTables
 	hub.tableLimit = time.Duration(cfg.TableMinutes) * time.Minute
+	hub.kickAway = time.Duration(cfg.KickSeconds) * time.Second
 	if cfg.KeepGames && cfg.Saves != "" {
 		hub.restart = filepath.Join(cfg.Saves, restartFolder)
 	}
