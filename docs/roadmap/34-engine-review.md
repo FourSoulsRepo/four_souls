@@ -2,7 +2,7 @@
 
 Goal: the rules engine is safe against bad input, tested where it is weak, and cheap on a 1 CPU, 1 GB server.
 
-Ideas: PR-01 (keep it simple); decision: ADR 047 (engine repo).
+Ideas: PR-01 (keep it simple); decisions: ADR 047 (engine repo), ADR 048 (input safety).
 
 Order: 34.1 first; then 34.2 to 34.4; then the rest in the order listed.
 
@@ -197,6 +197,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    1. Records play forever: fields are only added.
 7. One sub-step per agent, one at a time (CLAUDE.md 5.21).
 8. Branch: `step-34-engine-review` in the game repo.
+9. Engine work: branch `step-34-engine-review` in `pkg/rules_engine`.
+   1. One commit per sub-step; `mise run check` there passes first.
+   2. Rebase onto engine `main`, then `git merge --ff-only` into local `main`.
+   3. No push without the owner's go-ahead.
+   4. No AI tool named in engine commits (engine CLAUDE.md 4.9).
+10. The game repo bumps the submodule only after the engine push (CLAUDE.md 5.27.4).
+    1. Game-repo code that needs no new engine API is committed as usual.
+11. ADR 048 is the design for 34.2 to 34.5.
 
 ## Open questions
 
@@ -221,32 +229,37 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
 
 ### [ ] 34.2 Canonical intents (EV-01)
 
-1. Goal: an intent carries only the fields its kind uses.
+1. Goal: an intent carries only the fields its kind uses (ADR 048, Decision 1).
 2. Tasks:
-   1. `check` refuses unused `Objects`, `Choice`, `Amount`, or `Apply` clears them.
-   2. The stored intent (`since`, `StepRecord`) is the clean one.
+   1. List the used fields per kind from `check` and `apply`.
+   2. `Apply` clears the rest first; the caller's value is not changed.
+   3. The save log, chain and `StepRecord` get the clean intent.
+   4. Document it in `Apply`'s comment and `docs/wiki/Rules-engine.md`.
 3. Done when:
-   1. A test: Pass with 1,000 objects is refused or stored bare.
-   2. Fuzz property: accepted intent equals its clean form.
+   1. A test per kind: junk `Objects`, `Choice`, `Amount` are cleared in `StepRecord`.
+   2. A test: the cleared intent behaves as the bare one (same checksum).
 
 ### [ ] 34.3 Panic safety (EV-02, EV-03, EV-05)
 
 1. Goal: an engine bug ends one room at most, never the server.
 2. Tasks:
-   1. `Step` recovers, restores the state before the step, returns an internal error with the stack.
-   2. The room logs seed and step, like `logBotPanic`, and refuses the intent.
-   3. Lower `maxRunSteps`; return the error instead of a panic.
-   4. Compute the step hash before committing (EV-05).
+   1. `Apply` recovers; returns `*InternalError` (ADR 048, Decision 2).
+   2. It restores the state before the step from the save log.
+   3. No save log: the game is broken; later `Apply` calls return `ErrBroken`.
+   4. Measure the sims' largest run loop; set `maxRunSteps` (Decision 3).
+   5. `Step` computes the chain before it commits anything (EV-05).
+   6. Server: a room recovers and logs, like `logBotPanic` (Decision 4).
 3. Done when:
-   1. A test card that panics: `Step` errors, the checksum is unchanged, play goes on.
-   2. A server test: other rooms survive.
+   1. A test card that panics: `Apply` errors, `Save()` bytes are unchanged, play goes on.
+   2. A test with tracking off: the game is broken and says so.
+   3. A server test: a panicking apply leaves the room and the hub running.
 
 ### [ ] 34.4 Load validation and invariants (EV-08, EV-09, EV-07)
 
 1. Goal: a broken save is refused at `Load`, never a panic later.
 2. Tasks:
-   1. `CheckInvariants` gets the missing checks and never panics itself.
-   2. `Load` and `Resume` run it; 2 to 4 players.
+   1. `CheckInvariants` gets the missing checks and never panics itself (ADR 048, Decision 5).
+   2. `Load` and `Resume` run it after any replay; 2 to 4 players.
    3. A table test breaks each invariant once and expects its error.
    4. `NewGame` refuses duplicate characters.
 3. Done when:
@@ -256,12 +269,12 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
 
 1. Goal: a rules change cannot ship without a `Version` bump.
 2. Tasks:
-   1. RNG known-answer test: first `Intn` values for a fixed seed.
+   1. RNG known-answer test: first `Intn` values for a fixed seed (ADR 048, Decision 6).
    2. Golden file: chain and full checksum after N steps per seed and set mix, with `Version`.
    3. The test fails when checksums change and `Version` does not.
    4. Run the golden test on js/wasm in engine CI.
-   5. Bump `Version` for the changes since 0.5.15.
-   6. `CanReplay`: as the owner decides.
+   5. Bump `Version` for the changes since 0.5.15, 34.2 to 34.4 included.
+   6. `CanReplay` waits for the owner (EV-12); not in this sub-step.
 3. Done when:
    1. A rules change without a bump fails `mise run check`.
 
