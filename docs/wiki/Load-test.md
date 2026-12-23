@@ -93,6 +93,24 @@ So one core holds 3 hard tables with every response far under 100 ms, but no roo
 
 Hard bots think for their whole budget on every move, so three hard tables keep one core busy for the whole game. On a 1-CPU host that also serves a website, prefer `-bots standard`, or a shorter `-bot_think`.
 
+Measured on 2026-12-23 in a 1 CPU, 1 GB container (34.18). Apple M4, Docker Desktop's Linux VM (arm64, 2 CPUs), no other job on the machine. The server of that day, built as a release builds it (`-tags embed`), ran in `alpine:3.24.2` with `--cpus 1 --memory 1g --memory-swap 1g` and the Dockerfile's `GOMEMLIMIT=768MiB GOGC=200`. Go set `GOMAXPROCS` to 2 by itself: under a CPU limit below 2 it takes 2, and the container's quota still allows one core. Same tables as above, 8 minutes each, `-seed 1`; GC from `GODEBUG=gctrace=1`, memory and CPU from the container's cgroup:
+
+| | 3 hard tables | 20 standard tables |
+|---|---|---|
+| Response median / p99 / max | 0.6 / 2.9 / 4.7 ms | 1.9 / 11 / 20 ms |
+| Room requests over 100 ms (server log) | none | none |
+| Longest bot move | not logged (no room request over 100 ms) | not logged (no room request over 100 ms) |
+| Bot turn median / max | 44 s / 1 min 50 s | 21 s / 1 min 21 s |
+| Peak memory (RSS / cgroup peak) | 35 / 25 MB | 62 / 57 MB |
+| GC | 71 221 runs, 3% of the CPU; pauses median 0.04 ms, max 30 ms | 1291 runs, 0% of the CPU; 0.25 s of pauses, max 7 ms |
+| Server's share of the core | 100% (throttled 90 s of 480) | 21% |
+| Hard moves played as standard (no slot) | not counted by the server | – |
+| OOM kills, errors, notices, reconnects | none | none |
+
+The same with `GOGC=100`: standard 3236 GC runs, 49 MB RSS, response p99 12 ms; hard 141 516 GC runs, 7% of the CPU, bot turn median 51 s.
+
+So the 1 CPU, 1 GB container holds both loads with every response under 25 ms and no OOM. Memory stays under 65 MB, far below `GOMEMLIMIT`, so the limit only guards against many more rooms. `GOGC=200` halves the GC runs against the default and gives the hard bots back about 4% of the core. The hard pauses over 10 ms are the container's CPU quota stopping the process in the middle of a GC, not GC work.
+
 ## Things to know
 
 * A bot ends its turn after 500 steps of it, as a player would. A game that still does not end fails, and the error names its turn and step.
