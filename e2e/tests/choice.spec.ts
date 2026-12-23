@@ -148,6 +148,32 @@ test('after The Moon\'s pick no look window repeats the cards; the history keeps
   await expect(active.getByRole('dialog', { name: tr('look.title') })).toHaveCount(0);
 });
 
+test('Friendly Sack shows its 3 cards in the choice only, with no look window (19.306)', async ({ browser }) => {
+  const who = names(['Eli', 'Fay']);
+  // The pages offer Requiem (?requiem), so they can continue a game
+  // with Friendly Sack's set; the deal stays the Base Game's.
+  const pages = await startGame(browser, who, {
+    url: `${fast()}&requiem`,
+    setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
+  });
+  await activePage(pages, click);
+  await saveAndContinue(pages, who.join(', '), 'bomb', 'friendly_sack', false, { r: 'Requiem' });
+  const active = await activePage(pages, click);
+  const item = active.getByRole('button', { name: cardName('friendly_sack'), exact: true }).first();
+  await click(active, item);
+  await click(active, active.getByRole('menu').getByRole('menuitem', { name: tr('actions.use') }));
+  const text = 'card.friendly_sack.put_which_card_in_your';
+  await passUntil(pages, active, text);
+  // The card text: "Look at the top 3 cards of the loot deck. Put one
+  // in your hand": the choice shows the 3 cards it looks at.
+  const dialog = active.getByRole('dialog', { name: tr(text) });
+  await expect(dialog.locator('.choice-option')).toHaveCount(3);
+  // The look's events came: the history tells each card looked at.
+  await expect.poll(async () => (await history(active)).filter((l) => l.startsWith(tr('history.look.you', { card: '' }))).length).toBe(3);
+  await shot(active, '19.306-friendly-sack-choice');
+  await expect(active.getByRole('dialog', { name: tr('look.title') })).toHaveCount(0);
+});
+
 test('The Moon deals its cards from the loot deck; a pick sends them back; others see backs (20.18)', async ({ browser }) => {
   const who = names(['Cye', 'Dov']);
   // Animations on: the deal and the flight back are the test.

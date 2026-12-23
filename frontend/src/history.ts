@@ -1064,8 +1064,9 @@ export interface Looked {
 
 // lookedAt is the cards this viewer looks at in one update's events,
 // for the look dialog (V-07). A card looked at twice in one update
-// shows once (19.13). shown are the cards a choice showed just before:
-// they are not shown again (19.130); the history still tells the look.
+// shows once (19.13). shown are the cards a choice showed just before,
+// or shows with the look (19.306): they are not shown again (19.130);
+// the history still tells the look.
 export function lookedAt(events: GameEvent[], you: number, shown: ReadonlySet<string> = new Set()): Looked[] {
   const seen = new Set<number>();
   return events.flatMap((e) => {

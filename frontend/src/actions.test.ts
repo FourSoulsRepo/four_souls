@@ -13,6 +13,7 @@ import {
   Purpose,
   sameTarget,
   shownByChoice,
+  shownByChoices,
 } from './actions';
 import type { Msg, Update } from './protocol';
 
@@ -439,6 +440,24 @@ describe('shownByChoice', () => {
     expect(shownByChoice(u, 1).size).toBe(0);
     expect(shownByChoice(update({}, []), 0).size).toBe(0);
     expect(shownByChoice(null, 0).size).toBe(0);
+  });
+});
+
+describe('shownByChoices', () => {
+  // Friendly Sack: "Look at the top 3 cards of the loot deck. Put one in
+  // your hand": the look and the choice about the same cards come in one
+  // update, so the choice already shows them (19.306).
+  it('adds the cards of the choice that comes with the look (19.306)', () => {
+    const last = update({}, []);
+    const u = update({ waiting: { kind: PromptKind.choose, player: 0, purpose: Purpose.answer, options: [card('a_dime'), card('bomb'), card('pills')] } }, []);
+    expect([...shownByChoices(last, u, 0)].sort()).toEqual(['a_dime', 'bomb', 'pills']);
+    // Another player's choice shows this viewer nothing.
+    expect(shownByChoices(last, u, 1).size).toBe(0);
+  });
+
+  it('keeps the cards the last choice showed (19.130)', () => {
+    const last = update({ waiting: { kind: PromptKind.choose, player: 0, purpose: Purpose.answer, options: [card('a_dime')] } }, []);
+    expect([...shownByChoices(last, update({}, []), 0)]).toEqual(['a_dime']);
   });
 });
 

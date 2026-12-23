@@ -66,6 +66,10 @@
   * After The Moon's pick, the chooser's other cards slide under the deck.
   * Also XII. The Hanged Man and Sack Head, one deck at a time.
   * Also effects that reveal cards and put the rest on the bottom.
+* **2f. A look and a choice at once (19.306):** e.g. Friendly Sack.
+  * The card looks at the cards, then asks about them, in one step.
+  * Only the choice shows them; no "You look at" dialog opens.
+  * The history keeps "You look at <card>" for each.
 
 ## Postconditions
 
