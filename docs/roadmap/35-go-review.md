@@ -472,7 +472,7 @@ Three stages, cheapest first:
    3. Passwords: 5 free, then 5 s, from 20 a minute; per address and per table.
    4. Kick vote after 30 s away; hard thinkers take turns by room (`thinkShare`).
    5. LAN: LAN sources only, 10 answers a second, read-error backoff.
-   6. ADR 018 items 13 to 19, ADR 009 item 9, ADR 033 17.2.4; UC-04, UC-07, UC-57; wiki.
+   6. ADR 018 items 11 to 17, ADR 009 item 9, ADR 033 17.2.4; UC-04, UC-07, UC-57; wiki.
 
 ### [ ] 35.9 Container CPU and GC (GR-36, GR-40, GR-50)
 
@@ -602,7 +602,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Each target ran 60 s with no crasher; timings in `runs.tsv`.
 
-### [ ] 35.19 Server release artifact (GR-83, GR-87)
+### [x] 35.19 Server release artifact (GR-83, GR-87)
 
 1. Goal: operators get the dedicated server without the app (stage 1).
 2. Tasks:
@@ -611,6 +611,18 @@ Three stages, cheapest first:
    3. A server `NOTICE` with only what the server links.
 3. Done when:
    1. A tagged release publishes the image; the wiki shows how to run it.
+4. Done (2026-12-23):
+   1. `-version` prints `app X, rules engine Y`, exits 0; `FOUR_SOULS_VERSION` is ignored.
+   2. `release/server.sh` runs the universal binary: a broken `-X` stamp fails CI and release.
+   3. `server-image.yml`: on a published release, the release's Linux archives into GHCR.
+   4. One `deploy/docker/Dockerfile`: CI replaces its download stage (`--build-context`).
+   5. amd64 and arm64 pushed by digest, one tag; `:latest` only for a full release.
+   6. Not at the tag: a draft never gets an image (ADR 018 item 18).
+   7. `release/SERVER-NOTICE` ships as the server's `NOTICE`, also in the image.
+   8. Tests: `TestVersionFlag`, `TestVersionEnvIgnored`, `TestServerNoticeListsEveryModule`.
+   9. Workflow checked with actionlint and a local registry push; not run on GitHub.
+   10. Owner: make the GHCR package public after its first push.
+   11. UC-02 1g, 1h; wiki Server-in-Docker, Compose, Releases, VPS options.
 
 ### [ ] 35.20 Server module (GR-81, GR-82, GR-84, GR-85, GR-86, GR-88)
 

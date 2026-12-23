@@ -1,11 +1,14 @@
 # Four Souls dedicated server from the latest GitHub release (8.19).
 #
+# The release also publishes this image, ready to run (35.19):
+#   docker run ... ghcr.io/foursoulsrepo/four-souls-server:0.3.2
+#
 # This file builds no source code. Put it and build.sh in an empty
 # folder, then:
 #
 #   ./build.sh                     # image four-souls-server:0.3.2
 #   docker run -d --name four-souls --restart unless-stopped \
-#     --memory 1g --cpus 1 \
+#     --stop-timeout 15 --memory 1g --cpus 1 \
 #     -p 4774:4774 -v four-souls-data:/data four-souls-server:0.3.2
 #
 # Update: run ./build.sh again. It passes the newest version, so Docker
@@ -14,6 +17,9 @@
 # kept: add --no-cache to fetch the latest again.
 #
 # A fixed release instead of the latest: ./build.sh 0.3.1
+# The release workflow (server-image.yml) replaces the download stage
+# with the release's own unpacked archive (--build-context download=…),
+# so its image holds the very binary of the archive.
 # The image shows its version in its label and in the server's first
 # log line ("app 0.3.2").
 # Settings: FOUR_SOULS_* ENV variables, e.g. -e FOUR_SOULS_NAME=Basement
@@ -40,17 +46,23 @@ RUN set -eu; \
     fi; \
     wget -q -O /tmp/server.tar.gz "$url"; \
     tar -xzf /tmp/server.tar.gz -C /tmp; \
-    install -m 755 "/tmp/$name/four_souls_server" /four_souls_server
+    install -m 755 "/tmp/$name/four_souls_server" /four_souls_server; \
+    install -m 644 "/tmp/$name/LICENSE" "/tmp/$name/NOTICE" /
 
 FROM alpine:${ALPINE}
 ARG VERSION=latest
 LABEL org.opencontainers.image.title="Four Souls server" \
-    org.opencontainers.image.version="${VERSION}"
+    org.opencontainers.image.version="${VERSION}" \
+    org.opencontainers.image.source="https://github.com/FourSoulsRepo/four_souls" \
+    org.opencontainers.image.licenses="MIT"
 RUN addgroup -S four-souls \
     && adduser -S -D -H -G four-souls -h /data four-souls \
     && mkdir -p /data \
     && chown four-souls:four-souls /data
 COPY --from=download /four_souls_server /usr/local/bin/four_souls_server
+# The server's licenses (GR-87), e.g.
+#   docker run --rm --entrypoint cat <image> /usr/share/doc/four-souls-server/NOTICE
+COPY --from=download /LICENSE /NOTICE /usr/share/doc/four-souls-server/
 ENV FOUR_SOULS_PORT=4774 \
     FOUR_SOULS_RECORDS=/data/records \
     FOUR_SOULS_SAVES=/data/saves
@@ -74,6 +86,7 @@ USER four-souls
 # /healthz answers 200 while the server's lobby answers.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -q -O /dev/null "http://127.0.0.1:${FOUR_SOULS_PORT}/healthz" || exit 1
-# SIGTERM (docker stop) closes every game cleanly, within 10 seconds.
+# SIGTERM (docker stop) closes every game cleanly, within 10 seconds;
+# docker run --stop-timeout 15 gives it that time before a kill.
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["four_souls_server"]

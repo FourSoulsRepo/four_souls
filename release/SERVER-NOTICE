@@ -1,0 +1,50 @@
+THIRD-PARTY NOTICES (dedicated server)
+
+This is the NOTICE of the dedicated server archives and image. It lists
+only what the server binary links (GR-87); the app's NOTICE, in the app
+archives and the repository, lists the rest.
+
+The LICENSE file (MIT) covers only the material authored by the copyright
+holder. The items below belong to other people and keep their own terms.
+
+This file is updated in the same change that adds, removes or upgrades any
+module the server links. A test (cmd/server) fails while a module of
+`go list -deps ./cmd/server` is missing here.
+
+--------------------------------------------------------------------------
+The Binding of Isaac: Four Souls — game rules, card names and texts
+--------------------------------------------------------------------------
+The Binding of Isaac: Four Souls is designed by Edmund McMillen and
+published by Maestro Media (first edition: Studio71).
+Card names, card texts and rules belong to their owners. The server
+carries the card texts; it has no card images, fonts or sounds.
+
+This project is an unofficial, free, fan-made game. It is not affiliated
+with, endorsed by or sponsored by Edmund McMillen, Maestro Media or
+Studio71, and claims no ownership of their material. If the rights holders
+object to its use here, it will be removed.
+
+Buy the physical game: https://foursouls.com
+
+--------------------------------------------------------------------------
+Go modules linked into the server
+--------------------------------------------------------------------------
+This project (MIT, LICENSE):
+
+  github.com/FourSoulsRepo/four_souls       MIT
+  github.com/FourSoulsRepo/rules_engine     MIT  (the rules engine)
+  github.com/FourSoulsRepo/card_db          MIT  (card texts; see above)
+  github.com/FourSoulsRepo/record           MIT  (match records)
+
+Third party:
+
+  github.com/gorilla/websocket              BSD-2-Clause
+  Go runtime and standard library           BSD-3-Clause
+
+--------------------------------------------------------------------------
+Container image (ghcr.io/foursoulsrepo/four-souls-server)
+--------------------------------------------------------------------------
+The image adds its base image to the server binary:
+
+  Alpine Linux base image (alpine)          MIT and others per package;
+                                            BusyBox GPL-2.0, musl MIT

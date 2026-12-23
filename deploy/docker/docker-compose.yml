@@ -16,6 +16,9 @@ services:
     build: .
     # Tagged latest by build.sh, which also tags the app version.
     image: four-souls-server:latest
+    # Or the release's own image, with no Dockerfile or build.sh (35.19):
+    # remove "build: ." above and use this image line instead.
+    # image: ghcr.io/foursoulsrepo/four-souls-server:0.3.2
     restart: unless-stopped
     # Empty values count as unset: the server's defaults stay.
     environment:
@@ -31,7 +34,7 @@ services:
       FOUR_SOULS_TABLE_MINUTES: ${FOUR_SOULS_TABLE_MINUTES:-}
       # Every player comes through Caddy: per-IP limits read the
       # client's address from the X-Forwarded-For that Caddy sets
-      # (ADR 018, item 13). A peer outside the Docker network is never
+      # (ADR 018, item 11). A peer outside the Docker network is never
       # trusted with it.
       FOUR_SOULS_BEHIND_PROXY: "true"
       # About 75% of SERVER_MEMORY (Dockerfile has the reasons).

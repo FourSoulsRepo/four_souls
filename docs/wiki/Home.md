@@ -20,7 +20,7 @@ Pick your group: players, people who run a game server, translators, or develope
 
 * [Dedicated server on a VPS](Dedicated-server-on-a-VPS) — rent a server and host games for friends.
 * [Server as a systemd service](Server-as-a-systemd-service) — the server binary, started by systemd.
-* [Server in Docker](Server-in-Docker) — one Dockerfile builds the latest release.
+* [Server in Docker](Server-in-Docker) — the release image from GHCR, or one Dockerfile builds it.
 * [Server with Docker Compose and Caddy](Server-with-Docker-Compose-and-Caddy) — HTTPS on your domain.
 * [Server from a local build](Server-from-a-local-build) — your own binary in the Docker setup.
 * [Load test](Load-test) — play whole games against your server and see how much it takes.

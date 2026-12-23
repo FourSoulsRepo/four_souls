@@ -164,7 +164,9 @@ Server setups in deploy/ (not shipped)
 --------------------------------------------------------------------------
 Pulled by Docker on the operator's machine when the image is built or
 the compose file is started; nothing of them is in this repository or
-in the release archives.
+in the release archives. The server image of each release on GHCR
+(ghcr.io/foursoulsrepo/four-souls-server) ships the Alpine base; its
+NOTICE is release/SERVER-NOTICE, as in the server archives.
 
   Alpine Linux base image (alpine)          MIT and others per package;
                                             BusyBox GPL-2.0, musl MIT

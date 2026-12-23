@@ -88,6 +88,7 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
+| `-version` | none | | print `app <version>, rules engine <version>` and exit; starts no server |
 
 ```json
 {"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30}

@@ -91,7 +91,8 @@ jobs:
         run: mise exec -- npm run build
 
   # The release server archives (8.17); Linux binaries must be static,
-  # so they run on Alpine (the Dockerfile).
+  # so they run on Alpine (the Dockerfile). release/server.sh builds them
+  # as the release does and fails unless -version shows VERSION (GR-83).
   server:
     name: Server archives
     needs: [go, go-lint]

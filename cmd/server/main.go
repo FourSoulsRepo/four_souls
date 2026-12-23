@@ -53,6 +53,9 @@ func stopSignals() (context.Context, context.CancelFunc) {
 // ends.
 func run(ctx context.Context, args []string, out io.Writer) (err error) {
 	cfg, trace, err := parseAll(args)
+	if errors.Is(err, errShowVersion) {
+		return printVersion(out)
+	}
 	if err != nil {
 		return err
 	}
@@ -95,6 +98,10 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 // envPrefix starts the ENV variable of every flag (N-19).
 const envPrefix = "FOUR_SOULS_"
 
+// errShowVersion is parseAll's answer to -version: run prints the
+// versions and exits 0 (GR-83).
+var errShowVersion = errors.New("show version")
+
 // parse reads the arguments into the server's config; see parseAll.
 func parse(args []string) (server.Config, error) {
 	cfg, _, err := parseAll(args)
@@ -128,10 +135,15 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
 	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
 	trace := tracing.Flags(fs)
+	showVersion := fs.Bool("version", false, "print the app and rules engine versions and exit")
 	// ENV is set like a flag before the flags, so a flag wins. An empty
 	// value counts as unset, as compose passes one for a blank setting.
 	var envErr error
 	fs.VisitAll(func(f *flag.Flag) {
+		// FOUR_SOULS_VERSION never turns the server into a one-shot.
+		if f.Name == "version" {
+			return
+		}
 		key := envPrefix + strings.ToUpper(f.Name)
 		if v := os.Getenv(key); v != "" && envErr == nil {
 			if err := fs.Set(f.Name, v); err != nil {
@@ -144,6 +156,9 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	}
 	if err := fs.Parse(args); err != nil {
 		return def, tracing.Options{}, fmt.Errorf("flags: %w", err)
+	}
+	if *showVersion {
+		return def, tracing.Options{}, errShowVersion
 	}
 	cfg := def
 	if *config != "" {
@@ -197,6 +212,16 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 		}
 	})
 	return cfg, *trace, cfg.Check()
+}
+
+// printVersion writes the versions line of the banner, alone. The
+// release script and CI check it shows the stamped version (GR-83).
+func printVersion(w io.Writer) error {
+	v := version.Get()
+	if _, err := fmt.Fprintf(w, "app %s, rules engine %s\n", v.App, v.Engine); err != nil {
+		return fmt.Errorf("print version: %w", err)
+	}
+	return nil
 }
 
 // printBanner writes the fan-game notice and the versions (L-02).

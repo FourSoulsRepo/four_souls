@@ -22,6 +22,16 @@ curl -fsSLO "$base/Caddyfile"
 curl -fsSL -o .env "$base/.env.example"
 ```
 
+### The ready image instead
+
+The release image `ghcr.io/foursoulsrepo/four-souls-server` ([Server in Docker](Server-in-Docker#ready-image)) needs no `Dockerfile` or `build.sh`. In `docker-compose.yml`, under `server`, remove the line `build: .` and set the image:
+
+```yaml
+    image: ghcr.io/foursoulsrepo/four-souls-server:0.3.2
+```
+
+Then skip `./build.sh` in steps 3 and Updating; to update, change the version there, then `docker compose pull server && docker compose up -d`.
+
 ## 2. Configure
 
 Edit `.env`: set `DOMAIN` to your domain, and optionally the server's name and other settings. An empty value keeps the default.
