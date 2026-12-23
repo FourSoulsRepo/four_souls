@@ -107,6 +107,7 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 	gameHours := fs.Int("game_hours", def.GameHours, "end a game this many hours after it started; 0 never")
 	bots := fs.String("bots", def.Bots, "bot levels a host may seat: off, standard (no hard bots) or all")
 	botThink := fs.String("bot_think", def.BotThink, "a hard bot's time to think a move, 100ms to 10s")
+	maxGames := fs.Int("max_games", def.MaxGames, "most tables and games at once; a new one over it is refused; 0 no cap")
 	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
 	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
 	trace := tracing.Flags(fs)
@@ -160,6 +161,8 @@ func parseAll(args []string) (server.Config, tracing.Options, error) {
 			cfg.Bots = *bots
 		case "bot_think":
 			cfg.BotThink = *botThink
+		case "max_games":
+			cfg.MaxGames = *maxGames
 		case "test_seeds":
 			cfg.TestSeeds = *testSeeds
 		case "test_tutorials":

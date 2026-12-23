@@ -329,6 +329,7 @@ func (r *Room) handle(req request) {
 	case protocol.TypeIntent:
 		r.intent(c, env)
 	case protocol.TypeResync:
+		c.resyncAt.CompareAndSwap(r, nil) // a new one may wait again
 		r.update(c, nil, r.viewBase())
 	case protocol.TypeBan:
 		r.ban(c, env)

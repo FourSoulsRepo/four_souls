@@ -29,6 +29,12 @@
 * **4a. The bug happens again:** only the first one logs its stack.
   * Later ones log one line each.
 * **1a. Another game on the same server:** it plays on.
+* **1b. The bug hits in the lobby, as a host creates a game:** the same.
+  * The host sees the internal error; no table opens.
+  * The lobby goes on; the host may try again.
+* **1c. The bug hits as the server brings back a kept game after a restart:**
+  * That game ends; its players hear it when they come back.
+  * Every other kept game comes back.
 
 ## Postconditions
 

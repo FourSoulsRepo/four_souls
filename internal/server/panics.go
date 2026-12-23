@@ -77,3 +77,35 @@ func (r *Room) endBroken() {
 	log.Printf("server: game %s: an engine bug broke the game; it ends", n.Game)
 	r.endWith(n)
 }
+
+// The hub's goroutine guards itself the same way: a panic there, as in
+// the trial deal of a create (checkOptions) or the engine's Resume of a
+// kept game, costs that request, never the process (34.3).
+
+// safely runs one piece of the hub's work. A panic in it is logged; the
+// client that asked, if any, gets the internal error. It reports whether
+// f panicked.
+func (h *Hub) safely(c *Client, what string, f func()) (panicked bool) {
+	defer func() {
+		if v := recover(); v != nil {
+			panicked = true
+			h.logPanic(what, v, debug.Stack())
+			if c != nil {
+				c.fail(0, protocol.ErrInternal, errInternal.Msg())
+			}
+		}
+	}()
+	f()
+	return false
+}
+
+// logPanic logs a panic of the hub's goroutine: the first with its
+// stack, later ones one line each, as Room.logPanic. Hub goroutine only.
+func (h *Hub) logPanic(what string, v any, stack []byte) {
+	if !h.stackLogged {
+		h.stackLogged = true
+		log.Printf("server: lobby: panic in %s: %v\n%s", what, v, stack)
+		return
+	}
+	log.Printf("server: lobby: panic in %s: %v", what, v)
+}

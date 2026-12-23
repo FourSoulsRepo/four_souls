@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"log"
@@ -54,15 +55,33 @@ type Client struct {
 
 	// Owned by the room goroutine.
 	seat int
+
+	// resyncAt is the room a resync of this client waits at, or nil: a
+	// resync while one waits is dropped, as it would send the same view
+	// (EV-71). The room clears it when it answers.
+	resyncAt atomic.Pointer[Room]
 }
 
 // Receive hands a message from the client to the lobby or its room.
 func (c *Client) Receive(msg []byte) {
 	if r := c.room.Load(); r != nil {
+		if isResync(msg) && c.resyncAt.Swap(r) == r {
+			return // one is waiting already
+		}
 		r.send(request{client: c, msg: msg})
 		return
 	}
 	c.hub.send(hubRequest{client: c, msg: msg})
+}
+
+// isResync reports whether msg is a resync request. Most messages never
+// get past the quick look for the type's name.
+func isResync(msg []byte) bool {
+	if !bytes.Contains(msg, []byte(`"`+protocol.TypeResync+`"`)) {
+		return false
+	}
+	env, err := protocol.Decode(msg)
+	return err == nil && env.Type == protocol.TypeResync
 }
 
 // Leave tells the server the connection is gone.
@@ -194,6 +213,13 @@ type Hub struct {
 	// now and limitTick drive the limits; tests use a fake clock.
 	now       func() time.Time
 	limitTick time.Duration
+	// maxGames caps the tables and games on this server at once; a create
+	// or load over it is refused (EV-70). 0: no cap.
+	maxGames int
+	// fullLogged is set while the cap holds, so a full server logs it once.
+	fullLogged bool
+	// stackLogged is set once a panic of the hub logged its stack.
+	stackLogged bool
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
@@ -234,17 +260,19 @@ func (h *Hub) Run(ctx context.Context) {
 	}
 	tick := time.NewTicker(h.limitTick)
 	defer tick.Stop()
+	// Each piece of work runs safely: a panic costs it, not the server
+	// (ADR 048, Decision 4; 34.3).
 	for {
 		select {
 		case <-ctx.Done():
 			if h.restart != "" {
-				h.keepTables()
+				h.safely(nil, "the keep", h.keepTables)
 			}
 			return
 		case req := <-h.in:
-			h.handle(req)
+			h.safely(req.client, "a request", func() { h.handle(req) })
 		case <-tick.C:
-			h.checkTables()
+			h.safely(nil, "the table check", h.checkTables)
 		}
 	}
 }
@@ -380,6 +408,23 @@ func (h *Hub) tableSeat(token string) (*table, int) {
 	return nil, -1
 }
 
+// full refuses a new table when the server runs maxGames tables and
+// games already (EV-70). A finished game still counts until it closes:
+// it holds its memory until then. It reports whether it refused.
+func (h *Hub) full(c *Client, env protocol.Envelope) bool {
+	n := len(h.tables) + len(h.games)
+	if h.maxGames <= 0 || n < h.maxGames {
+		h.fullLogged = false
+		return false
+	}
+	if !h.fullLogged {
+		h.fullLogged = true
+		log.Printf("server: %d tables and games, the max_games cap: new ones are refused", n)
+	}
+	c.fail(env.ID, protocol.ErrServerFull, errServerFull.Msg(engine.N("n", h.maxGames)))
+	return true
+}
+
 // mayCreate reports whether c may open a game here (N-17).
 func (h *Hub) mayCreate(c *Client) bool { return !h.hostOnly || c.local }
 
@@ -396,6 +441,9 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 	}
 	if c.table != nil {
 		c.fail(env.ID, protocol.ErrAtTable, errAtTable.Msg())
+		return
+	}
+	if h.full(c, env) {
 		return
 	}
 	if m.Options != nil && m.Options.Tutorial != "" {

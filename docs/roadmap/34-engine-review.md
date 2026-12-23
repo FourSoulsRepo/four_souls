@@ -294,6 +294,7 @@ All answered above (2026-12-23); kept for the record.
    3. Sims: the longest run loop was 32 steps; `maxRunSteps` is 10,000.
    4. Server: `internal/server/panics.go`; a broken game ends with the `game_broken` notice (UC-56).
    5. Follow-up: a panic on the hub's own goroutine (`NewGame`, `Resume`) still ends the process.
+   6. Follow-up done (2026-12-23): `Hub.safely`; a kept game whose restore panics is lost (UC-56).
 
 ### [x] 34.4 Load validation and invariants (EV-08, EV-09, EV-07)
 
@@ -564,5 +565,8 @@ All answered above (2026-12-23); kept for the record.
    1. Rollback sets `Full` (34.6); checkpoints (34.14, EV-47).
    2. Bots and tools copy with `Snapshot()`; `cmd/bot_values` uses `PlaceQuietly`.
    3. Engine left: delete `enginetest.PlaceFromDeck`; move card tests off `PutOnDeck`.
+7. Task 4 done (2026-12-23): ADR 018 items 8 and 9; UC-57.
+   1. `-max_games`, 100 by default; over it `server_full`.
+   2. Each connection: 50 messages at once, then 20 a second; resyncs coalesce.
 
 

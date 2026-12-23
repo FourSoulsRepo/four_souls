@@ -168,6 +168,10 @@ func engineSetup(seed uint64, players int, codes []string, o protocol.Options) e
 	return s
 }
 
+// trialGame is engine.NewGame for checkOptions' trial deal, on the hub's
+// goroutine; a test makes it panic (34.3).
+var trialGame = engine.NewGame
+
 // checkOptions fills in defaults and checks the detailed setup against
 // the card sets and the number of players. The challenge must have
 // passed checkChallenge.
@@ -226,7 +230,7 @@ func checkOptions(o *protocol.Options, codes []string, players int) error {
 	}
 	// Any card of the sets may be banned (GS-13); a trial deal shows the
 	// decks still fill the slots, and a challenge sets itself up.
-	g, _, err := engine.NewGame(engineSetup(0, players, codes, *o))
+	g, _, err := trialGame(engineSetup(0, players, codes, *o))
 	if err != nil {
 		return err
 	}

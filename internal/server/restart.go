@@ -172,17 +172,33 @@ func (h *Hub) keepTables() {
 
 // restore brings back the tables and games of the restart files. Their
 // seats wait for their players' tokens.
+//
+// A file whose restore panics, as an engine bug in Resume, is lost like
+// one the engine refuses; the others still come back (34.3).
 func (h *Hub) restore() {
 	for _, f := range readRestarts(h.restart) {
 		h.seq = max(h.seq, f.N)
-		switch f.Kind {
-		case keptTable:
-			h.restoreTable(f)
-		case keptSetup, keptGame:
-			h.restoreRoom(f)
-		default:
-			log.Printf("server: restart file %s: kind %q", f.Game, f.Kind)
+		if h.safely(nil, "the restore of "+f.Game, func() { h.restoreFile(f) }) {
+			h.safely(nil, "the loss of "+f.Game, func() { h.lose(f, errRestorePanic) })
 		}
+	}
+}
+
+// errRestorePanic is why a kept game whose restore panicked is lost; the
+// panic itself is logged with its stack.
+var errRestorePanic = errors.New("its restore panicked")
+
+// resumeGame is engine.Resume; a test makes it panic (34.3).
+var resumeGame = engine.Resume
+
+func (h *Hub) restoreFile(f *restartFile) {
+	switch f.Kind {
+	case keptTable:
+		h.restoreTable(f)
+	case keptSetup, keptGame:
+		h.restoreRoom(f)
+	default:
+		log.Printf("server: restart file %s: kind %q", f.Game, f.Kind)
 	}
 }
 
@@ -213,7 +229,7 @@ func (h *Hub) restoreRoom(f *restartFile) {
 	var g *engine.Game
 	if f.Kind == keptGame {
 		var err error
-		if g, err = engine.Resume(f.State, f.Meaning, gameSets(f.Sets, f.Options)...); err != nil {
+		if g, err = resumeGame(f.State, f.Meaning, gameSets(f.Sets, f.Options)...); err != nil {
 			h.lose(f, err)
 			return
 		}

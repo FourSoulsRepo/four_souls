@@ -2142,6 +2142,10 @@
     "text": "The server says: {error}",
     "note": "Error from the server, shown in the lobby or on the table. A problem without words of its own; error is the server's own words, in English."
   },
+  "error.server_full": {
+    "text": "This server already runs as many games as it can ({n}). Try again later.",
+    "note": "Error from the server, shown in the lobby. Creating or loading a game on a server at its cap of tables and games. n: the cap, a number."
+  },
   "error.server_outdated": {
     "text": "The server is older than this app. Ask the host to update.",
     "note": "Status line when the server speaks an older protocol."

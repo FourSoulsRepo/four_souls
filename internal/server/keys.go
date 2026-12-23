@@ -59,6 +59,7 @@ var (
 	errRollbackVoteOpen    = engine.NewKey("error.rollback.vote_open")
 	errRollbackVoteWait    = engine.NewKey("error.rollback.vote_wait")
 	errRoomFull            = engine.NewKey("error.room_full")
+	errServerFull          = engine.NewKey("error.server_full")
 	errSaveVersion         = engine.NewKey("error.save_version")
 	errSeatedActs          = engine.NewKey("error.seated_acts")
 	errSeats               = engine.NewKey("error.bad_seats")

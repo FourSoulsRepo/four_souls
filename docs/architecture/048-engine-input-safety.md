@@ -68,6 +68,9 @@ Use options 1, 3, 6 and 7.
    2. It logs the seed, the step count and the stack, like `logBotPanic`.
    3. It answers the client with an internal error; the room goes on.
    4. An `*InternalError` from the engine is logged the same way.
+   5. The hub's goroutine recovers the same way (34.3 follow-up).
+      1. A panicking request gets the internal error; the hub goes on.
+      2. A kept game whose restore panics is lost; the others come back.
 5. Load validation
    1. `CheckInvariants` never panics, on any state.
    2. It checks seat and object id ranges everywhere it reads them.

@@ -325,6 +325,7 @@
   "error.save_version",
   "error.seated_acts",
   "error.server",
+  "error.server_full",
   "error.setting_value",
   "error.sit_first",
   "error.started",

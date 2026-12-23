@@ -646,9 +646,10 @@ const (
 	ErrSaveVersion    = "save_version" // the save is from another engine version
 	ErrNotInSave      = "not_in_save"  // the player did not play the saved game
 	ErrBadCard        = "bad_card"
-	ErrPassword       = "password" // missing or wrong game password (N-14)
-	ErrRollback       = "rollback" // the rollback is not allowed now (ADR 020)
-	ErrInternal       = "internal" // a server or engine bug; the message says no more (ADR 048, Decision 4)
+	ErrPassword       = "password"    // missing or wrong game password (N-14)
+	ErrRollback       = "rollback"    // the rollback is not allowed now (ADR 020)
+	ErrInternal       = "internal"    // a server or engine bug; the message says no more (ADR 048, Decision 4)
+	ErrServerFull     = "server_full" // the server runs as many games as it may (EV-70)
 )
 
 // Error reports a problem with a message. Rule is the rules ID when the

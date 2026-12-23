@@ -29,6 +29,40 @@ const batchBytes = 64 << 10
 // drops one after 60 s by default. A var so tests can shorten it.
 var pingEvery = 30 * time.Second
 
+// A client's messages are paced by a token bucket per connection
+// (EV-71): msgBurst at once, then msgRate a second. The app sends far
+// fewer: a presence at most every 0.25 s, an intent or an explain per
+// click, a resync after a refusal or a reconnect. A connection over the
+// limit is read more slowly, so nothing it sent is lost; TCP slows its
+// sender. Vars so tests can change them.
+var (
+	msgRate  = 20.0
+	msgBurst = 50.0
+)
+
+// bucket is a token bucket: up to burst tokens, rate more a second.
+type bucket struct {
+	rate, burst, tokens float64
+	last                time.Time
+}
+
+func newBucket(rate, burst float64, now time.Time) bucket {
+	return bucket{rate: rate, burst: burst, tokens: burst, last: now}
+}
+
+// take spends a token and returns how long to wait before the message
+// it pays for may go on: 0 while tokens are left. A wait leaves a debt
+// that the time waited pays back.
+func (b *bucket) take(now time.Time) time.Duration {
+	b.tokens = min(b.burst, b.tokens+now.Sub(b.last).Seconds()*b.rate)
+	b.last = now
+	b.tokens--
+	if b.tokens >= 0 {
+		return 0
+	}
+	return time.Duration(-b.tokens / b.rate * float64(time.Second))
+}
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
 	WriteBufferSize: 4096,
@@ -72,6 +106,8 @@ func serveWS(h *Hub, ws *websocket.Conn) {
 	defer client.Leave()
 	defer c.Close()
 	ws.SetReadLimit(protocol.MaxClientMessage)
+	limit := newBucket(msgRate, msgBurst, time.Now())
+	paced := false
 	for {
 		typ, msg, err := ws.ReadMessage()
 		if err != nil {
@@ -80,9 +116,31 @@ func serveWS(h *Hub, ws *websocket.Conn) {
 			}
 			return
 		}
+		if d := limit.take(time.Now()); d > 0 {
+			if !paced {
+				paced = true // once per connection
+				log.Printf("server: a client at %s sends over %g messages a second; its reads are paced (EV-71)", ws.RemoteAddr(), msgRate)
+			}
+			if !c.wait(d) {
+				return
+			}
+		}
 		if typ == websocket.TextMessage {
 			client.Receive(msg)
 		}
+	}
+}
+
+// wait waits d, or less when the connection closes; it reports whether
+// the connection is still open.
+func (c *wsConn) wait(d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return true
+	case <-c.close:
+		return false
 	}
 }
 
