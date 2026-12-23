@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
+	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
@@ -154,6 +156,37 @@ func TestNames(t *testing.T) {
 	}
 	if got := UniqueName("Ann", []string{"Ann", "Ann (2)"}); got != "Ann (3)" {
 		t.Errorf("UniqueName = %q", got)
+	}
+}
+
+// TestNamesRefuseFormatChars: invisible and bidi format characters (Cf)
+// make two names look the same, so a name holding one is refused
+// (GR-13). A server name follows the same rule.
+func TestNamesRefuseFormatChars(t *testing.T) {
+	for _, bad := range []string{"Ann\u200b", "\u202eAnn", "A\u200dnn", "Ann\ufeff", "Ann\u2066"} {
+		if _, ok := CleanName(bad); ok {
+			t.Errorf("CleanName(%q) accepted a format character", bad)
+		}
+		if _, ok := CleanServerName(bad); ok {
+			t.Errorf("CleanServerName(%q) accepted a format character", bad)
+		}
+	}
+}
+
+// TestUniqueNameWithinMaxName: a taken name of MaxName characters gets
+// its number and still fits MaxName, so it passes CleanName (GR-13).
+func TestUniqueNameWithinMaxName(t *testing.T) {
+	long := strings.Repeat("Я", MaxName)
+	taken := []string{long}
+	for range 12 { // past " (9)" to the wider " (10)"
+		got := UniqueName(long, taken)
+		if n := utf8.RuneCountInString(got); n > MaxName {
+			t.Fatalf("UniqueName = %q, %d characters; the most is %d", got, n, MaxName)
+		}
+		if _, ok := CleanName(got); !ok || slices.Contains(taken, got) {
+			t.Fatalf("UniqueName = %q: not a clean, free name", got)
+		}
+		taken = append(taken, got)
 	}
 }
 

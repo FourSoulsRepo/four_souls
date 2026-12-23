@@ -489,6 +489,11 @@ type Create struct {
 // MaxPassword is the longest game password, in bytes.
 const MaxPassword = 64
 
+// MaxSets is the most set codes a hello or a create may list. The
+// server refuses more before it loops over them (GR-03); the app knows
+// far fewer sets.
+const MaxSets = 64
+
 // Picking modes (GS-01).
 const (
 	PickRandom = "random" // each player gets a random character
@@ -741,8 +746,10 @@ func CleanServerName(name string) (string, bool) {
 	return cleanText(name, MaxServerName)
 }
 
-// cleanText trims name and checks it has 1 to most characters and no
-// control characters.
+// cleanText trims name and checks it has 1 to most characters, no
+// control characters and no format characters (Cf): those are
+// invisible or turn the text around, so "Ann" and "Ann\u200b" would
+// look the same (GR-13).
 func cleanText(name string, most int) (string, bool) {
 	name = strings.TrimSpace(name)
 	n := utf8.RuneCountInString(name)
@@ -750,7 +757,7 @@ func cleanText(name string, most int) (string, bool) {
 		return "", false
 	}
 	for _, r := range name {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
 			return "", false
 		}
 	}
@@ -776,13 +783,20 @@ func CleanDice(id string) string {
 }
 
 // UniqueName makes name differ from the taken ones: "Ann", then "Ann (2)".
+// The result stays within MaxName characters: a long name is cut to
+// make room for its number (GR-13).
 func UniqueName(name string, taken []string) string {
 	free := func(s string) bool { return !slices.Contains(taken, s) }
 	if free(name) {
 		return name
 	}
 	for i := 2; ; i++ {
-		if s := name + " (" + strconv.Itoa(i) + ")"; free(s) {
+		suffix := " (" + strconv.Itoa(i) + ")"
+		base := []rune(name)
+		if keep := MaxName - len(suffix); len(base) > keep {
+			base = base[:max(keep, 0)]
+		}
+		if s := strings.TrimSpace(string(base)) + suffix; free(s) {
 			return s
 		}
 	}

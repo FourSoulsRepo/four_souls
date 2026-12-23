@@ -356,3 +356,29 @@ func TestParseMaxGames(t *testing.T) {
 		t.Errorf("FOUR_SOULS_MAX_GAMES=12: %d, %v", cfg.MaxGames, err)
 	}
 }
+
+// TestParseMaxConns: the connection cap (GR-04) is 1,000 by default; a
+// flag, ENV or the config file sets it, 0 turns it off, a negative one
+// is refused.
+func TestParseMaxConns(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.MaxConns != 1000 {
+		t.Fatalf("default %+v, %v", cfg.MaxConns, err)
+	}
+	if cfg, err := parse([]string{"-max_conns", "0"}); err != nil || cfg.MaxConns != 0 {
+		t.Errorf("-max_conns 0: %d, %v", cfg.MaxConns, err)
+	}
+	if _, err := parse([]string{"-max_conns", "-1"}); err == nil {
+		t.Error("-max_conns -1 accepted")
+	}
+	path := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(path, []byte(`{"max_conns": 300}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := parse([]string{"-config", path}); err != nil || cfg.MaxConns != 300 {
+		t.Errorf("config max_conns 300: %d, %v", cfg.MaxConns, err)
+	}
+	t.Setenv("FOUR_SOULS_MAX_CONNS", "12")
+	if cfg, err := parse(nil); err != nil || cfg.MaxConns != 12 {
+		t.Errorf("FOUR_SOULS_MAX_CONNS=12: %d, %v", cfg.MaxConns, err)
+	}
+}

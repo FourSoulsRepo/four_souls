@@ -79,7 +79,17 @@ type Config struct {
 	// it is refused (EV-70). 0: no cap. The default fits the smallest
 	// setup, 1 CPU and 1 GB (defaultMaxGames).
 	MaxGames int `json:"max_games"`
+	// MaxConns caps the open WebSocket connections; one over it hears
+	// the server is full and is closed (GR-04). 0: no cap. The default
+	// fits the smallest setup, 1 CPU and 1 GB (defaultMaxConns).
+	MaxConns int `json:"max_conns"`
 }
+
+// defaultMaxConns is Config.MaxConns by default. A connection that
+// waits in the lobby holds about 40 KB (35.1, GR-04): 1,000 take about
+// 40 MB. That is 10 a game at defaultMaxGames: players, players coming
+// back and the lobby.
+const defaultMaxConns = 1000
 
 // defaultMaxGames is Config.MaxGames by default. A room with rollback
 // holds about 3.8 MB and its record writer about 0.73 MB (34.1, EV-69):
@@ -125,7 +135,7 @@ func botLevels(mode string) ([]string, bool) {
 
 // DefaultConfig is used for settings the flags and file leave out.
 func DefaultConfig() Config {
-	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames}
+	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns}
 }
 
 // LoadConfig reads a JSON config file over the defaults.
@@ -158,6 +168,8 @@ func (c Config) Check() error {
 		return errors.New("server: empty_minutes and game_hours are 0 or more")
 	case c.MaxGames < 0:
 		return errors.New("server: max_games is 0 (no cap) or more")
+	case c.MaxConns < 0:
+		return errors.New("server: max_conns is 0 (no cap) or more")
 	case c.Name != "" && !validName(c.Name):
 		return fmt.Errorf("server: name must be 1–%d characters, without control characters", protocol.MaxServerName)
 	}
@@ -217,6 +229,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	hub.emptyLimit = time.Duration(cfg.EmptyMinutes) * time.Minute
 	hub.gameLimit = time.Duration(cfg.GameHours) * time.Hour
 	hub.maxGames = cfg.MaxGames
+	hub.maxConns = cfg.MaxConns
 	if cfg.KeepGames && cfg.Saves != "" {
 		hub.restart = filepath.Join(cfg.Saves, restartFolder)
 	}
@@ -249,13 +262,28 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 		help := helpHandler(hub.name, cfg.Port)
 		mux.Handle("/", help)
 		if webLn != nil {
-			s.web = &http.Server{Handler: help, ReadHeaderTimeout: 10 * time.Second}
+			s.web = newHTTPServer(help)
 			go func() { _ = s.web.Serve(webLn) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
 		}
 	}
-	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	s.http = newHTTPServer(mux)
 	go func() { _ = s.http.Serve(ln) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
 	return s, nil
+}
+
+// HTTP limits of both servers (GR-09). A keep-alive socket with no
+// request is closed after httpIdle; headers are capped at httpHeaders.
+// No read or write timeout: a WebSocket leaves the server's care once
+// upgraded, but a slow /record download must not be cut. Vars so tests
+// can shorten them.
+var (
+	httpIdle    = 60 * time.Second
+	httpHeaders = 16 << 10
+)
+
+// newHTTPServer is an HTTP server for h with the limits above.
+func newHTTPServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: httpIdle, MaxHeaderBytes: httpHeaders}
 }
 
 // Addr is the address the server listens on.

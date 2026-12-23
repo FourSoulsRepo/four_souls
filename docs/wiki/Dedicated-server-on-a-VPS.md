@@ -80,12 +80,13 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-bots` | `FOUR_SOULS_BOTS` | `all` | bot levels a host may seat: `off`, `standard` (no hard bots: they think longer and cost CPU) or `all`; the app hides the others |
 | `-bot_think` | `FOUR_SOULS_BOT_THINK` | `1.5s` | a hard bot's time to think a move, `100ms` to `10s`; less saves CPU and plays weaker. At most half the CPU cores think for hard bots at once (at least one); a hard bot that waits longer than this plays that move as a standard bot |
 | `-max_games` | `FOUR_SOULS_MAX_GAMES` | 100 | most tables and games at once; a new game over it is refused ("This server already runs as many games as it can"); 0 no cap. 100 fits 1 GB of memory (see [below](#memory-and-cpu)) |
+| `-max_conns` | `FOUR_SOULS_MAX_CONNS` | 1000 | most open connections at once; a new one over it hears "This server already has as many players connected as it can" and is closed; 0 no cap. 1000 lobby connections take about 40 MB |
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
 
 ```json
-{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100}
+{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000}
 ```
 
 `-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
@@ -131,6 +132,10 @@ Games nobody plays do not live forever: one with no player connected for `empty_
 
 * The game has no accounts. Anyone who knows the address can connect; share it only with your friends.
 * A client that sends more than 20 messages a second (50 at once) is read more slowly; the app never sends that many. The log names its address once. `-max_games` keeps one person from opening games until the memory runs out.
+* `-max_conns` caps the open connections. A socket that says nothing for 10 s after it opens is closed, and so is one that answers no ping for 75 s (a player whose network went away). Pings from a client are paced like its messages.
+* A web page of another site cannot use the server's WebSocket: a browser sends its address as the Origin, and the server refuses it. The app, tools without a browser, and pages on the same computer or the server's own host may connect.
+* An idle HTTP keep-alive socket closes after 60 s; request headers are capped at 16 KB. Record downloads have no time limit.
+* Per-IP limits are not there yet: behind Caddy every client has Caddy's address.
 * The plain setups do not encrypt traffic (ADR 006). The HTTPS setup does: Caddy serves `wss://` (ADR 017).
 * Keep the VPS updated (`apt update && apt upgrade` on Debian or Ubuntu), log in with SSH keys, and do not run the server as root. Every setup here runs it as its own user.
 * Without a domain, for encryption put the VPS into the same Tailscale or ZeroTier network as the players, and do not open port 4774 to the internet at all.

@@ -65,6 +65,19 @@ Use option 3.
    1. A burst of 50 first; then a message over it waits.
    2. Nothing is dropped but a resync while one waits.
    3. The first wait logs one line for the connection.
+10. Each connection is cheap and cannot hold the server (35.3).
+   1. `-max_conns`, `FOUR_SOULS_MAX_CONNS`; 1,000 by default; 0 no cap.
+   2. 1,000 lobby connections take about 40 MB.
+   3. Over it a client gets `server_full` (`error.server_conns`), then a close.
+   4. A socket silent for 10 s after it opens is closed.
+   5. After its first message, 75 s without a message or pong closes it.
+   6. Pings pay the message bucket of item 9.
+   7. A hello or create lists at most 64 sets; a hello keeps the known ones.
+   8. HTTP: idle keep-alive closed after 60 s; headers up to 16 KB.
+   9. No HTTP read or write timeout: `/record` downloads are not cut.
+   10. The WebSocket refuses a page from another site (403).
+   11. Allowed: no Origin, `null`, the Wails app, loopback pages, the server's own host.
+   12. Per-IP caps wait for the trusted-proxy question (35, owner answer 4).
 
 ## Consequences
 

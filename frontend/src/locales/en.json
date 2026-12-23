@@ -2142,6 +2142,10 @@
     "text": "The server says: {error}",
     "note": "Error from the server, shown in the lobby or on the table. A problem without words of its own; error is the server's own words, in English."
   },
+  "error.server_conns": {
+    "text": "This server already has as many players connected as it can ({n}). Try again later.",
+    "note": "Error from the server, shown in the join screen. Connecting to a server at its cap of open connections. n: the cap, a number."
+  },
   "error.server_full": {
     "text": "This server already runs as many games as it can ({n}). Try again later.",
     "note": "Error from the server, shown in the lobby. Creating or loading a game on a server at its cap of tables and games. n: the cap, a number."
@@ -2189,6 +2193,10 @@
   "error.test_seed": {
     "text": "This server does not let a game choose its own deal.",
     "note": "Error from the server, shown in the lobby. A new game asked for a fixed seed (its deal), which only a test server allows."
+  },
+  "error.too_many_sets": {
+    "text": "Too many card sets: a server takes at most {n}.",
+    "note": "Error from the server. The app listed more card sets than a server takes. n: the most sets, a number."
   },
   "error.tutorials_off": {
     "text": "This server does not run tutorials.",

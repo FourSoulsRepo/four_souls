@@ -31,6 +31,19 @@
 * **4b. A client asks for the same view again and again (resync):**
   * While one such request waits, the others are dropped.
 * **1b. A restart brings back more kept games than the cap:** all of them come back.
+* **1c. The server has as many connections as `-max_conns` (1,000 by default):**
+  * A new client sees "This server already has as many players connected as it can (1000). Try again later."
+  * The connection closes; everyone connected plays on.
+  * The server log says once that the cap holds.
+* **1d. A socket says nothing for 10 s after it opens:** the server closes it.
+* **4c. A peer goes silent (network gone, no close):**
+  * After 75 s without a message or a pong the server closes it.
+  * The player's seat waits for their return as after any drop (N-08).
+* **4d. A client floods pings:** they are paced like messages; it gets few pongs.
+* **4e. A hello or create lists more than 64 card sets:** it is refused.
+* **4f. A web page of another site tries the server's WebSocket:** it is refused.
+* **4g. An HTTP keep-alive socket stays idle for 60 s:** the server closes it.
+* **2c. A nickname holds an invisible or bidi format character:** it is refused as a bad name.
 
 ## Postconditions
 

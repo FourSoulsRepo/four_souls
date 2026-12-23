@@ -236,6 +236,14 @@ type Hub struct {
 	// mail holds the rooms' requests: a room never blocks on the hub
 	// (post; GR-16).
 	mail mailbox[hubRequest]
+
+	// maxConns caps the open WebSocket connections; one over it is
+	// refused before it says hello (GR-04). 0: no cap. conns counts
+	// them; connsLogged is set while the cap holds. The HTTP handler
+	// reads these, not the hub goroutine.
+	maxConns    int
+	conns       atomic.Int64
+	connsLogged atomic.Bool
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
@@ -375,7 +383,11 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadName, errBadName.Msg(engine.N("n", protocol.MaxName)))
 		return
 	}
-	c.hello, c.name, c.sets, c.dice = true, name, m.Sets, protocol.CleanDice(m.Dice)
+	if len(m.Sets) > protocol.MaxSets { // before any loop over them (GR-03)
+		c.fail(env.ID, protocol.ErrBadMessage, errTooManySets.Msg(engine.N("n", protocol.MaxSets)))
+		return
+	}
+	c.hello, c.name, c.sets, c.dice = true, name, knownSets(m.Sets), protocol.CleanDice(m.Dice)
 	v := version.Get()
 	welcome := protocol.Welcome{Protocol: protocol.Version, App: v.App, Engine: v.Engine, Seat: -1, Create: h.mayCreate(c), Presence: h.presence, Name: h.name, Bots: h.bots}
 	if m.Token != "" {
@@ -479,6 +491,10 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 	}
 	if m.Seats < 2 || m.Seats > 4 {
 		c.fail(env.ID, protocol.ErrBadSetup, errSeats.Msg())
+		return
+	}
+	if len(m.Sets) > protocol.MaxSets { // before any loop over them (GR-03)
+		c.fail(env.ID, protocol.ErrBadSetup, errTooManySets.Msg(engine.N("n", protocol.MaxSets)))
 		return
 	}
 	m.Sets = withBaseGame(m.Sets)
@@ -1053,6 +1069,19 @@ func setsOf(codes []string) []engine.CardSet {
 	for _, code := range codes {
 		if set, ok := cards.Find(code); ok {
 			out = append(out, set)
+		}
+	}
+	return out
+}
+
+// knownSets keeps the codes of sets this server knows. Only those can be
+// in a game here, and a connection keeps no strings it never uses
+// (GR-04).
+func knownSets(codes []string) []string {
+	var out []string
+	for _, code := range codes {
+		if set, ok := cards.Find(code); ok && !slices.Contains(out, set.Code) {
+			out = append(out, set.Code)
 		}
 	}
 	return out

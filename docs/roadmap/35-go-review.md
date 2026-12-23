@@ -368,7 +368,7 @@ Three stages, cheapest first:
    3. Token-only claims and per-client lists; `nameClaims` is `HostOnly`.
    4. A save keeps no table password; token-only claims cover it.
 
-### [ ] 35.3 Connection hygiene (GR-03, GR-04, GR-05, GR-09, GR-10, GR-13)
+### [x] 35.3 Connection hygiene (GR-03, GR-04, GR-05, GR-09, GR-10, GR-13)
 
 1. Goal: a socket costs little and cannot hold the server.
 2. Tasks:
@@ -379,6 +379,10 @@ Three stages, cheapest first:
    5. Refuse Cf characters in names.
 3. Done when:
    1. Tests cover a silent socket, a fat hello, a ping flood and an idle HTTP socket.
+4. Done (2026-12-23).
+   1. `-max_conns` 1,000; hello deadline 10 s; read deadline 75 s, renewed by pongs.
+   2. Origin allow-list; `null` is allowed, as WebKitGTK is not checked.
+   3. Tests: `internal/server/conn_limits_test.go`.
 
 ### [x] 35.4 Hub and room handoff (GR-15, GR-16, GR-17, GR-19, GR-22)
 

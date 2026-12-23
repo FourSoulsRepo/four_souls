@@ -2,15 +2,19 @@ package server
 
 import (
 	"encoding/binary"
+	"errors"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
 // sendQueue is how many messages wait for a slow client before it is
@@ -63,23 +67,103 @@ func (b *bucket) take(now time.Time) time.Duration {
 	return time.Duration(-b.tokens / b.rate * float64(time.Second))
 }
 
+// helloWait is how long a new connection may stay silent: a socket that
+// sends nothing in that time is closed (GR-04). The app says hello at
+// once. A var so tests can shorten it.
+var helloWait = 10 * time.Second
+
+// readWait is how long a connection may send nothing after its first
+// message. The server pings every pingEvery and a client answers each
+// ping with a pong, so two missed pings mean the peer is gone (GR-04):
+// 75 s by default, so a half-open peer no longer stays for minutes.
+func readWait(pingEvery time.Duration) time.Duration { return 2*pingEvery + pingEvery/2 }
+
+// Errors of the connection itself, before the hub sees it (GR-03,
+// GR-04). The other keys are in keys.go.
+var (
+	errTooManySets = engine.NewKey("error.too_many_sets")
+	errConnsFull   = engine.NewKey("error.server_conns")
+)
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
 	WriteBufferSize: 4096,
-	// LAN trust (ADR 006): any page may connect; a browser client is
-	// served from elsewhere later.
-	CheckOrigin: func(*http.Request) bool { return true },
+	CheckOrigin:     allowedOrigin,
+}
+
+// allowedOrigin reports whether a WebSocket's Origin may connect
+// (GR-10). The app's pages and tools may; a web page on another site,
+// open in the host's browser, may not drive the host's server as a
+// local client. Allowed:
+//   - no Origin: the Go clients and tools, which are not browsers;
+//   - "null": a webview may send it for the app's own scheme (WebKitGTK
+//     is not checked); a sandboxed frame sends it too;
+//   - the Wails app: wails://wails on macOS and Linux,
+//     http://wails.localhost on Windows, with a port in dev builds;
+//   - a page on this computer: localhost, *.localhost or a loopback IP,
+//     as wails dev, Vite and the e2e tests serve it;
+//   - a page from this server's own host.
+func allowedOrigin(req *http.Request) bool {
+	origin := req.Header.Get("Origin")
+	if origin == "" || origin == "null" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	host := u.Hostname()
+	switch {
+	case u.Scheme == "wails":
+		return true
+	case host == "localhost" || strings.HasSuffix(host, ".localhost"):
+		return true
+	case strings.EqualFold(u.Host, req.Host):
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // Handler serves the hub over WebSocket at any path it is mounted on.
+// A connection over the hub's maxConns is refused with an error message
+// the app shows, then closed (GR-04).
 func Handler(h *Hub) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		n := h.conns.Add(1)
+		defer h.conns.Add(-1)
 		ws, err := upgrader.Upgrade(w, req, nil)
 		if err != nil {
 			return // the upgrader already answered with an error
 		}
+		if h.maxConns > 0 && n > int64(h.maxConns) {
+			refuseConn(h, ws)
+			return
+		}
+		h.connsLogged.Store(false)
 		serveWS(h, ws)
 	})
+}
+
+// refuseConn tells a client over the connection cap why, and closes.
+func refuseConn(h *Hub, ws *websocket.Conn) {
+	defer func() { _ = ws.Close() }() //nolint:errcheck // closing; nothing to do on failure
+	if !h.connsLogged.Swap(true) {
+		log.Printf("server: %d connections, the max_conns cap: new ones are refused", h.maxConns)
+	}
+	m := errConnsFull.Msg(engine.N("n", h.maxConns))
+	msg, err := protocol.Encode(protocol.TypeError, 0, protocol.Error{Code: protocol.ErrServerFull, Message: m.String(), Text: &m})
+	if err != nil {
+		return
+	}
+	deadline := time.Now().Add(writeWait)
+	closing := websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "server full")
+	// The client may be gone; a failed write leaves nothing to do.
+	_ = errors.Join( //nolint:errcheck // see above
+		ws.SetWriteDeadline(deadline),
+		ws.WriteMessage(websocket.TextMessage, msg),
+		ws.WriteControl(websocket.CloseMessage, closing, deadline),
+	)
 }
 
 // wsConn is a Conn over one WebSocket: a queue and a writer goroutine.
@@ -100,14 +184,47 @@ type wsConn struct {
 
 func serveWS(h *Hub, ws *websocket.Conn) {
 	c := &wsConn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, sendQueue), close: make(chan struct{}), local: loopback(ws.RemoteAddr()), pingEvery: pingEvery}
-	ws.SetPingHandler(c.pong)
+	// A silent socket is closed after helloWait; once it speaks, each
+	// message and pong gives it readWait more (GR-04). Errors of
+	// SetReadDeadline show in the next read. The handlers run on this
+	// goroutine, inside ReadMessage, so spoke needs no lock.
+	_ = ws.SetReadDeadline(time.Now().Add(helloWait)) //nolint:errcheck // see above
+	idle := readWait(c.pingEvery)
+	spoke := false
+	// Pings and pongs pay the same bucket as messages, so a ping flood
+	// is read slowly and gets one pong per paid ping (GR-05).
+	limit := newBucket(msgRate, msgBurst, time.Now())
+	paced := false
+	pace := func() bool {
+		if d := limit.take(time.Now()); d > 0 {
+			if !paced {
+				paced = true // once per connection
+				log.Printf("server: a client at %s sends over %g messages a second; its reads are paced (EV-71)", ws.RemoteAddr(), msgRate)
+			}
+			return c.wait(d)
+		}
+		return true
+	}
+	ws.SetPingHandler(func(data string) error {
+		if !pace() {
+			return net.ErrClosed
+		}
+		return c.pong(data)
+	})
+	ws.SetPongHandler(func(string) error {
+		if !pace() {
+			return net.ErrClosed
+		}
+		if !spoke {
+			return nil // a pong is no hello
+		}
+		return ws.SetReadDeadline(time.Now().Add(idle))
+	})
 	go c.write()
 	client := h.Connect(c)
 	defer client.Leave()
 	defer c.Close()
 	ws.SetReadLimit(protocol.MaxClientMessage)
-	limit := newBucket(msgRate, msgBurst, time.Now())
-	paced := false
 	for {
 		typ, msg, err := ws.ReadMessage()
 		if err != nil {
@@ -116,14 +233,12 @@ func serveWS(h *Hub, ws *websocket.Conn) {
 			}
 			return
 		}
-		if d := limit.take(time.Now()); d > 0 {
-			if !paced {
-				paced = true // once per connection
-				log.Printf("server: a client at %s sends over %g messages a second; its reads are paced (EV-71)", ws.RemoteAddr(), msgRate)
-			}
-			if !c.wait(d) {
-				return
-			}
+		if !pace() {
+			return
+		}
+		spoke = true
+		if err := ws.SetReadDeadline(time.Now().Add(idle)); err != nil {
+			return
 		}
 		if typ == websocket.TextMessage {
 			client.Receive(msg)
