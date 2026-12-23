@@ -543,7 +543,7 @@ All answered above (2026-12-23); kept for the record.
    3. Dead code removed; `Game.PlaceQuietly` for quiet placements.
    4. Left: `PutOnDeck` and `enginetest.PlaceFromDeck` forwards; `cmd/bot_values` switches later.
 
-### [ ] 34.18 Server and deployment (EV-67 to EV-71, EV-04)
+### [x] 34.18 Server and deployment (EV-67 to EV-71, EV-04)
 
 1. Goal: the server fits a 1 CPU, 1 GB container.
 2. Tasks:
@@ -568,5 +568,12 @@ All answered above (2026-12-23); kept for the record.
 7. Task 4 done (2026-12-23): ADR 018 items 8 and 9; UC-57.
    1. `-max_games`, 100 by default; over it `server_full`.
    2. Each connection: 50 messages at once, then 20 a second; resyncs coalesce.
+8. Load test done (2026-12-23): 1 CPU, 1 GB container, `GOMEMLIMIT=768MiB GOGC=200`.
+   1. 20 standard tables: p99 11 ms, peak 62 MB, GC 0% of the CPU; no OOM.
+   2. 3 hard tables: p99 2.9 ms, peak 35 MB, GC 3%; the core is full, as before.
+   3. `GOGC=200` halves GC runs against 100; `GOMEMLIMIT` never came into play.
+   4. Open: Go sets `GOMAXPROCS` to 2 under a 1 CPU limit; hard tables got throttled.
+   5. Results: wiki `Load-test.md`.
+
 
 
