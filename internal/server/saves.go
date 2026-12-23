@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -105,6 +106,36 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 
 func savePath(dir, game string) string { return filepath.Join(dir, game+saveExt) }
 
+// lastGameN is the highest game number n of the files "g<n>.…" in dir:
+// saves, restart files and lost restart files. 0: none (GR-23).
+func lastGameN(dir string) int {
+	if dir == "" {
+		return 0
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	last := 0
+	for _, e := range entries {
+		id, _, _ := strings.Cut(e.Name(), ".")
+		if n, ok := gameN(id); ok {
+			last = max(last, n)
+		}
+	}
+	return last
+}
+
+// gameN is the number of a game id "g<n>" as the hub makes them.
+func gameN(id string) (int, bool) {
+	digits, ok := strings.CutPrefix(id, "g")
+	if !ok || digits == "" || digits[0] == '0' || strings.Trim(digits, "0123456789") != "" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(digits)
+	return n, err == nil
+}
+
 // readSave reads a saved game by ID.
 func readSave(dir, id string) (*saveFile, error) {
 	if id == "" || strings.ContainsAny(id, `/\.`) {
@@ -121,8 +152,15 @@ func readSave(dir, id string) (*saveFile, error) {
 	return &f, nil
 }
 
+// listedSave is a saved game's row in the lobby, and its players'
+// tokens: on a dedicated server only they see the row (GR-02).
+type listedSave struct {
+	info   protocol.SaveInfo
+	tokens []string
+}
+
 // listSaves describes the saved games for the lobby.
-func listSaves(dir string) []protocol.SaveInfo {
+func listSaves(dir string) []listedSave {
 	if dir == "" {
 		return nil
 	}
@@ -130,7 +168,7 @@ func listSaves(dir string) []protocol.SaveInfo {
 	if err != nil {
 		return nil
 	}
-	var out []protocol.SaveInfo
+	var out []listedSave
 	for _, e := range entries {
 		id, ok := strings.CutSuffix(e.Name(), saveExt)
 		if !ok {
@@ -140,20 +178,24 @@ func listSaves(dir string) []protocol.SaveInfo {
 		if err != nil {
 			continue
 		}
-		info := protocol.SaveInfo{ID: id, Saved: f.Saved.UnixMilli(), Engine: f.Engine}
-		for _, s := range f.Seats {
-			info.Seats = append(info.Seats, s.Name)
+		s := listedSave{info: protocol.SaveInfo{ID: id, Saved: f.Saved.UnixMilli(), Engine: f.Engine}}
+		for _, seat := range f.Seats {
+			s.info.Seats = append(s.info.Seats, seat.Name)
+			if seat.Token != "" { // a bot's seat has none
+				s.tokens = append(s.tokens, seat.Token)
+			}
 		}
-		if len(info.Seats) > 0 {
-			info.Host = info.Seats[0]
+		if len(s.info.Seats) > 0 {
+			s.info.Host = s.info.Seats[0]
 		}
-		out = append(out, info)
+		out = append(out, s)
 	}
 	return out
 }
 
 // load opens a saved game's table: its seats wait for their players,
-// who come back by token, or by nickname (N-11).
+// who come back by token, or on the app's host by nickname (N-11,
+// GR-02).
 func (h *Hub) load(c *Client, env protocol.Envelope) {
 	var m protocol.Load
 	if err := env.Unpack(&m); err != nil {
@@ -166,6 +208,13 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	}
 	if slices.ContainsFunc(h.tables, func(t *table) bool { return t.loaded != nil && t.loaded.Game == m.Save }) {
 		h.joinLoaded(c, env, m.Save)
+		return
+	}
+	if slices.ContainsFunc(h.tables, func(t *table) bool { return t.id == m.Save }) ||
+		slices.ContainsFunc(h.games, func(g started) bool { return g.info.ID == m.Save }) {
+		// Its game goes on already, or its save was not removed: one id,
+		// one game (GR-23).
+		c.fail(env.ID, protocol.ErrStarted, errStarted.Msg())
 		return
 	}
 	if !h.mayCreate(c) {
@@ -201,7 +250,7 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 			t.seats[i] = tableSeat{name: s.Name, bot: s.Bot, botN: s.BotN, ready: true}
 		}
 	}
-	i := t.claim(c)
+	i := t.claim(c, h.nameClaims())
 	if i < 0 {
 		c.fail(env.ID, protocol.ErrNotInSave, errNotInSave.Msg())
 		return
@@ -218,7 +267,7 @@ func (h *Hub) joinLoaded(c *Client, env protocol.Envelope, id string) {
 		c.fail(env.ID, protocol.ErrMissingSets, errMissingSets.Msg(engine.Str("sets", missing)))
 		return
 	}
-	seat := t.claim(c)
+	seat := t.claim(c, h.nameClaims())
 	if seat < 0 {
 		c.fail(env.ID, protocol.ErrNotInSave, errNoSeatInSave.Msg())
 		return
@@ -234,14 +283,17 @@ func (h *Hub) seatLoaded(c *Client, t *table, i int) {
 	h.lobbyChanged()
 }
 
-// claim finds the seat of a saved game that is c's: its token, or else
-// a free seat with c's nickname. A bot's seat is never anyone's, not
-// even a player's called "Bot 1". -1: none.
-func (t *table) claim(c *Client) int {
+// claim finds the seat of a saved game that is c's: its token, or else,
+// with byName, a free seat with c's nickname (Hub.nameClaims). A bot's
+// seat is never anyone's, not even a player's called "Bot 1". -1: none.
+func (t *table) claim(c *Client, byName bool) int {
 	for i, s := range t.seats {
-		if s.client == nil && s.bot == "" && s.token == c.token {
+		if s.client == nil && s.bot == "" && s.token != "" && s.token == c.token {
 			return i
 		}
+	}
+	if !byName {
+		return -1
 	}
 	for i, s := range t.seats {
 		if s.client == nil && s.bot == "" && s.name == c.name {

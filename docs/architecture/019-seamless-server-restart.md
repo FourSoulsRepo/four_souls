@@ -89,6 +89,11 @@ Use option 1.
    6. Players get `notice` `game_idle` with reason `empty` or `long`.
    7. Players away then hear it when they come back, within 30 minutes.
    8. 0 turns a limit off; flags, ENV, and the config file set them.
+10. Game ids over restarts (35.2, GR-23)
+   1. Ids are `g<n>`; `n` goes on after the highest one on disk.
+   2. The hub reads the names of saves, restart files and `.lost` files.
+   3. So a new game never takes the id of an earlier run's save.
+   4. A save whose id a table or game here holds does not load: `started`.
 
 ## Consequences
 

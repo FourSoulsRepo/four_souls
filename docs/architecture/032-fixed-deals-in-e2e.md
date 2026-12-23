@@ -48,7 +48,7 @@ Use option 1.
    2. `startGame` sends a seed by default.
    3. The seed is a hash of the test's title path: stable, unique per test.
    4. An option `seed` overrides it.
-   5. `seed: 0` asks for a clock seed.
+   5. `seed: 0` asks for a random seed (`crypto/rand` since 35.2).
 3. Random deals stay only where finding surprises is the point.
    1. `games.spec.ts` (`mise run e2e-games`) uses `seed: 0` or `GAME_SEED`.
    2. Fuzz and `mise run sims` are unchanged.

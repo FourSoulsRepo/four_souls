@@ -352,7 +352,7 @@ Three stages, cheapest first:
    1. Every finding has an ID, a place and its evidence.
 4. Done (2026-12-23).
 
-### [ ] 35.2 Seed and saved games (GR-01, GR-02, GR-23)
+### [x] 35.2 Seed and saved games (GR-01, GR-02, GR-23)
 
 1. Goal: no player can learn the deal or take someone else's save.
 2. Tasks:
@@ -362,6 +362,11 @@ Three stages, cheapest first:
    4. The app's hosted server keeps the nickname fallback.
 3. Done when:
    1. The probes for seed search, takeover and id clash are regression tests.
+4. Done (2026-12-23).
+   1. Seeds from `crypto/rand`; setup, seats and bots derive from the seed.
+   2. Ids go on after the highest `g<n>` on disk; a clashing load is `started`.
+   3. Token-only claims and per-client lists; `nameClaims` is `HostOnly`.
+   4. A save keeps no table password; token-only claims cover it.
 
 ### [ ] 35.3 Connection hygiene (GR-03, GR-04, GR-05, GR-09, GR-10, GR-13)
 

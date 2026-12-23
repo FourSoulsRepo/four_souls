@@ -14,9 +14,11 @@ import (
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
 )
 
-// writeSave puts a saved game of a fresh 2-player game into dir.
-func writeSave(t *testing.T, dir, id, engineVersion string) {
+// writeSave puts a saved game of a fresh 2-player game into dir, for
+// Ann and Bob; it returns their seat tokens.
+func writeSave(t *testing.T, dir, id, engineVersion string) (ann, bob string) {
 	t.Helper()
+	ann, bob = newToken(), newToken()
 	g, _, err := engine.NewGame(engine.Setup{Seed: 5, Players: 2, Sets: []engine.CardSet{b2.Set}, BonusSouls: true})
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +29,7 @@ func writeSave(t *testing.T, dir, id, engineVersion string) {
 	}
 	f := saveFile{
 		Format: saveFormat, Engine: engineVersion, Game: id, Sets: []string{"b2"},
-		Seats: []savedSeat{{Name: "Ann", Token: newToken()}, {Name: "Bob", Token: newToken()}}, State: state,
+		Seats: []savedSeat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}, State: state,
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
@@ -39,6 +41,7 @@ func writeSave(t *testing.T, dir, id, engineVersion string) {
 	if err := os.WriteFile(filepath.Join(dir, id+saveExt), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	return ann, bob
 }
 
 func startHubWithSaves(t *testing.T, saves string) *Hub {
@@ -51,17 +54,20 @@ func startHubWithSaves(t *testing.T, saves string) *Hub {
 	return h
 }
 
+// TestLoadChecks: a dedicated server loads a save only for its players,
+// by their seat tokens (GR-02, owner answer 1): a player lists only the
+// saves they hold a seat in, and a nickname alone claims nothing.
 func TestLoadChecks(t *testing.T) {
 	dir := t.TempDir()
-	writeSave(t, dir, "g1", engine.Version)
+	annToken, bobToken := writeSave(t, dir, "g1", engine.Version)
 	writeSave(t, dir, "g2", "0.0.0-older")
 	h := startHubWithSaves(t, dir)
 
-	ann, _ := arrive(t, h, "Ann", "")
+	ann, _ := arrive(t, h, "Ann", annToken)
 	var games protocol.Games
 	ann.next(protocol.TypeGames, &games)
-	if len(games.Saves) != 2 {
-		t.Fatalf("saves %+v", games.Saves)
+	if len(games.Saves) != 1 || games.Saves[0].ID != "g1" {
+		t.Fatalf("Ann's saves %+v, want only g1", games.Saves)
 	}
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g2"})
 	if code := ann.failure(); code != protocol.ErrSaveVersion {
@@ -72,25 +78,49 @@ func TestLoadChecks(t *testing.T) {
 		t.Errorf("a path: %s", code)
 	}
 	cy, _ := arrive(t, h, "Cy", "")
+	games = protocol.Games{} // an empty list leaves the saves out
+	cy.next(protocol.TypeGames, &games)
+	if len(games.Saves) != 0 {
+		t.Errorf("a stranger lists saves %+v", games.Saves)
+	}
 	cy.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 	if code := cy.failure(); code != protocol.ErrNotInSave {
 		t.Errorf("a stranger: %s", code)
 	}
+	// A nickname is no seat on a dedicated server.
+	fakeBob, _ := arrive(t, h, "Bob", "")
+	fakeBob.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
+	if code := fakeBob.failure(); code != protocol.ErrNotInSave {
+		t.Errorf("a stranger called Bob: %s", code)
+	}
 
-	// Ann's app lost its token: she comes back by nickname.
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 	var tb protocol.Table
 	ann.next(protocol.TypeTable, &tb)
 	if tb.You != 0 || tb.Loaded != "g1" || tb.Seats[1].Name != "Bob" || tb.Seats[1].Connected {
 		t.Fatalf("table %+v", tb)
 	}
+	// The loaded table is no row of a stranger's list either.
+	cy.say(protocol.TypeList, struct{}{})
+	games = protocol.Games{}
+	cy.next(protocol.TypeGames, &games)
+	if len(games.Games) != 0 || len(games.Saves) != 0 {
+		t.Errorf("a stranger lists %+v", games)
+	}
 	cy.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
 	if code := cy.failure(); code != protocol.ErrNotInSave {
 		t.Errorf("a stranger joins: %s", code)
 	}
-	bob, _ := arrive(t, h, "Bob", "")
-	bob.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
+	fakeBob.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
+	if code := fakeBob.failure(); code != protocol.ErrNotInSave {
+		t.Errorf("a stranger called Bob joins: %s", code)
+	}
+	// Bob's token takes him back to his seat of the open table at once.
+	bob, w := arrive(t, h, "Bob", bobToken)
 	bob.next(protocol.TypeTable, &tb)
+	if w.Seat != 1 || tb.You != 1 {
+		t.Errorf("Bob back at seat %d, table seat %d; want 1", w.Seat, tb.You)
+	}
 	ann.say(protocol.TypeReady, protocol.Ready{Ready: true})
 	bob.say(protocol.TypeReady, protocol.Ready{Ready: true})
 	var u protocol.Update
@@ -100,6 +130,63 @@ func TestLoadChecks(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "g1"+saveExt)); !os.IsNotExist(err) {
 		t.Error("the save was not removed once the game went on")
+	}
+}
+
+// TestSaveTakeoverRefused is the 35.1 probe (GR-02) as a test: on a
+// dedicated server strangers who say hello as the save's players, Ann
+// and Bob, see no save, get no seat, and the save stays on disk.
+func TestSaveTakeoverRefused(t *testing.T) {
+	dir := t.TempDir()
+	writeSave(t, dir, "g7", engine.Version)
+	h := startHubWithSaves(t, dir)
+	for _, name := range []string{"Spy", "Ann", "Bob"} {
+		p, _ := arrive(t, h, name, "") // not their tokens
+		var games protocol.Games
+		p.next(protocol.TypeGames, &games)
+		if len(games.Saves) != 0 {
+			t.Errorf("%s lists saves %+v", name, games.Saves)
+		}
+		p.say(protocol.TypeLoad, protocol.Load{Save: "g7"})
+		if code := p.failure(); code != protocol.ErrNotInSave {
+			t.Errorf("%s loads g7: %s, want %s", name, code, protocol.ErrNotInSave)
+		}
+	}
+	if _, err := os.Stat(savePath(dir, "g7")); err != nil {
+		t.Errorf("the save is gone: %v", err)
+	}
+}
+
+// TestNameClaimsOnAppHost: the app's own host keeps the nickname
+// fallback (owner answer 1.3, N-11): every save is listed, and a friend
+// whose app lost the token comes back by nickname. Only the host opens
+// a save there (N-17).
+func TestNameClaimsOnAppHost(t *testing.T) {
+	dir := t.TempDir()
+	writeSave(t, dir, "g1", engine.Version)
+	h := NewHub()
+	h.saves, h.hostOnly = dir, true
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Run(ctx)
+
+	ann, _ := arriveLocal(t, h, "Ann")
+	var games protocol.Games
+	ann.next(protocol.TypeGames, &games)
+	if len(games.Saves) != 1 {
+		t.Fatalf("the host's saves %+v", games.Saves)
+	}
+	ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
+	var tb protocol.Table
+	ann.next(protocol.TypeTable, &tb)
+	if tb.You != 0 {
+		t.Fatalf("the host's seat %d", tb.You)
+	}
+	bob, _ := arrive(t, h, "Bob", "")
+	bob.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
+	bob.next(protocol.TypeTable, &tb)
+	if tb.You != 1 {
+		t.Errorf("Bob's seat %d", tb.You)
 	}
 }
 

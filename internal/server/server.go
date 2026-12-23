@@ -30,7 +30,7 @@ type Config struct {
 	Retention int    `json:"retention"` // days to keep records; 0 keeps them
 	Saves     string `json:"saves"`     // folder for saved games (N-11)
 	// Seed makes game seeds reproducible: game n gets Seed+n. 0 seeds
-	// from the clock. For tests and bug reports.
+	// from crypto/rand (GR-01). For tests and bug reports.
 	Seed uint64 `json:"seed,omitempty"`
 	// TestSeeds lets a create choose its game's seed (options.seed,
 	// ADR 032). Only the e2e test server sets it, by flag or ENV: a

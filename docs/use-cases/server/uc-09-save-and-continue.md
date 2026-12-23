@@ -10,9 +10,9 @@
 
 1. The host saves the game, at any moment, even with the stack open.
 2. The server writes the save; every player gets "saved" and is back in the lobby.
-3. Another day, the lobby lists the save with its players' nicknames.
+3. Another day, the lobby lists the save with its players' nicknames, to its players.
 4. One of its players loads it; a table opens with the saved seats.
-5. Each player takes their seat back: by token, or by nickname.
+5. Each player takes their seat back by token; on the app's host also by nickname.
 6. When every seat is back and ready, the game goes on exactly as saved.
 7. The match record goes on in the same file.
 
@@ -35,6 +35,17 @@
 * **6a. Random seats or 2 vs 2:** the saved seats stay (19.253).
   * No new shuffle, no new team order.
   * Each player gets back their own seat, hand and team.
+* **3a. On a dedicated server (GR-02):** a client lists only saves it holds a seat token in.
+  * A loaded save's table is listed only to its players too.
+  * The app's host lists every save to everyone (N-11).
+* **5c. On a dedicated server, a nickname alone:** refused with `not_in_save`.
+  * Only the seat's token claims it; anyone may open a save there.
+  * On the app's host only the host opens a save; friends may come back by nickname.
+* **4f. A table or game here has the save's id already:** refused with `started` (GR-23).
+* **2a. Game ids (GR-23):** a new game never takes an earlier run's id.
+  * So a save never overwrites another game's save.
+* **4g. A saved password table:** the save keeps no password.
+  * On a dedicated server only its players' tokens claim its seats.
 
 ## Postconditions
 

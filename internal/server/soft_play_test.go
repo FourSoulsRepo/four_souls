@@ -30,10 +30,11 @@ func modeTable(t *testing.T, mode string, setup engine.SituationSetup) (*driver,
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
+	annToken, bobToken := newToken(), newToken() // a dedicated server claims by token (GR-02)
 	f := saveFile{
 		Format: saveFormat, Engine: engine.Version, Game: "g1", Sets: []string{"b2"},
 		Options: protocol.Options{Rollback: mode},
-		Seats:   []savedSeat{{Name: "Ann", Token: newToken()}, {Name: "Bob", Token: newToken()}}, State: state,
+		Seats:   []savedSeat{{Name: "Ann", Token: annToken}, {Name: "Bob", Token: bobToken}}, State: state,
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
@@ -43,10 +44,10 @@ func modeTable(t *testing.T, mode string, setup engine.SituationSetup) (*driver,
 		t.Fatal(err)
 	}
 	h := startHubWithSaves(t, dir)
-	ann, _ := arrive(t, h, "Ann", "")
+	ann, _ := arrive(t, h, "Ann", annToken)
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 	ann.next(protocol.TypeTable, nil)
-	bob, _ := arrive(t, h, "Bob", "")
+	bob, _ := arrive(t, h, "Bob", bobToken)
 	bob.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
 	bob.next(protocol.TypeTable, nil)
 	ann.say(protocol.TypeReady, protocol.Ready{Ready: true})

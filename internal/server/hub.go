@@ -3,7 +3,9 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/binary"
 	"log"
 	"runtime/debug"
 	"slices"
@@ -255,6 +257,9 @@ func (h *Hub) Run(ctx context.Context) {
 			c.conn.Close()
 		}
 	}()
+	// Game ids go on after the highest one on disk, so a new game never
+	// takes the id of a save or a restart file of an earlier run (GR-23).
+	h.seq = max(h.seq, lastGameN(h.saves), lastGameN(h.restart))
 	if h.restart != "" {
 		h.restore()
 	}
@@ -314,7 +319,7 @@ func (h *Hub) handle(req hubRequest) {
 	case protocol.TypeHello:
 		h.hello(c, env)
 	case protocol.TypeList:
-		c.send(protocol.TypeGames, env.ID, h.list())
+		c.send(protocol.TypeGames, env.ID, h.listOf(c))
 	case protocol.TypeCreate:
 		h.create(c, env)
 	case protocol.TypeJoin:
@@ -388,7 +393,7 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 	}
 	welcome.Token = c.token
 	c.send(protocol.TypeWelcome, env.ID, welcome)
-	c.send(protocol.TypeGames, 0, h.list())
+	c.send(protocol.TypeGames, 0, h.listOf(c))
 	h.tellLost(c)
 }
 
@@ -898,21 +903,41 @@ func (h *Hub) tableChanged(t *table) {
 
 // lobbyChanged sends the game list to everyone in the lobby.
 func (h *Hub) lobbyChanged() {
-	list := h.list()
+	all, owners := h.listAll()
 	for _, c := range h.clients {
 		if c.hello && c.table == nil && c.room.Load() == nil {
-			c.send(protocol.TypeGames, 0, list)
+			c.send(protocol.TypeGames, 0, h.listFor(c, all, owners))
 		}
 	}
 }
 
+// list is the whole game list, as LAN discovery on the app's host
+// answers it.
 func (h *Hub) list() protocol.Games {
+	all, _ := h.listAll()
+	return all
+}
+
+// listOf is the game list c may see.
+func (h *Hub) listOf(c *Client) protocol.Games {
+	all, owners := h.listAll()
+	return h.listFor(c, all, owners)
+}
+
+// listAll is the whole game list: every table, game and save. owners
+// are the seat tokens of each saved game by id, a save on disk or its
+// loaded table; a bot's seat has none.
+func (h *Hub) listAll() (protocol.Games, map[string][]string) {
 	out := protocol.Games{Games: []protocol.GameInfo{}}
+	owners := map[string][]string{}
 	for _, t := range h.tables {
 		taken := 0
 		for _, s := range t.seats {
 			if s.taken() {
 				taken++
+			}
+			if t.loaded != nil && s.token != "" {
+				owners[t.id] = append(owners[t.id], s.token)
 			}
 		}
 		info := gameInfo(t.id, t.host, len(t.seats), taken, t.sets, t.opts)
@@ -924,9 +949,44 @@ func (h *Hub) list() protocol.Games {
 			out.Games = append(out.Games, g.info)
 		}
 	}
-	out.Saves = listSaves(h.saves)
+	for _, s := range listSaves(h.saves) {
+		out.Saves = append(out.Saves, s.info)
+		owners[s.info.ID] = append(owners[s.info.ID], s.tokens...)
+	}
+	return out, owners
+}
+
+// listFor is the part of the whole list c may see. On a dedicated
+// server a saved game is its players' only (GR-02): c sees a save, or
+// its loaded table, only with a seat token of it. The app's host shows
+// every row; its friends come back by nickname (N-11).
+func (h *Hub) listFor(c *Client, all protocol.Games, owners map[string][]string) protocol.Games {
+	if h.nameClaims() {
+		return all
+	}
+	mine := func(id string) bool {
+		tokens, saved := owners[id]
+		return !saved || slices.Contains(tokens, c.token)
+	}
+	out := protocol.Games{Games: []protocol.GameInfo{}}
+	for _, g := range all.Games {
+		if mine(g.ID) {
+			out.Games = append(out.Games, g)
+		}
+	}
+	for _, s := range all.Saves {
+		if mine(s.ID) {
+			out.Saves = append(out.Saves, s)
+		}
+	}
 	return out
 }
+
+// nameClaims reports whether a saved game's seat may be claimed by
+// nickname when the token is lost (N-11): only on the app's host, where
+// only the host itself opens a save (HostOnly). A dedicated server lets
+// anyone open one, so there a seat answers to its token only (GR-02).
+func (h *Hub) nameClaims() bool { return h.hostOnly }
 
 // gameInfo is a started game's row in the game list; it names its
 // rollback mode, its challenge and its teams (ADR 020, 028, 040).
@@ -947,8 +1007,16 @@ func lacks(have, need []string) string {
 	return ""
 }
 
-// seed is a new game's seed; the engine itself never reads the clock.
-func seed() uint64 { return uint64(time.Now().UnixNano()) } //nolint:gosec // a game seed, not a secret
+// seed is a new game's seed, from crypto/rand: it decides every hidden
+// card and roll, so no player may guess it (GR-01). The clock was
+// guessable to the millisecond. The engine itself never reads the clock.
+func seed() uint64 {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err) // crypto/rand does not fail on supported systems
+	}
+	return binary.LittleEndian.Uint64(b[:])
+}
 
 // setsOf looks up card sets by code; the codes were checked already.
 func setsOf(codes []string) []engine.CardSet {

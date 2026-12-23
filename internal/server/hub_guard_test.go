@@ -153,7 +153,7 @@ func TestMaxGames(t *testing.T) {
 	}{
 		{protocol.TypeCreate, protocol.Create{Seats: 2}},
 		{protocol.TypeCreate, protocol.Create{Seats: 2, Options: &protocol.Options{Tutorial: "controls"}}},
-		{protocol.TypeLoad, protocol.Load{Save: "g1"}},
+		{protocol.TypeLoad, protocol.Load{Save: "g9"}}, // g1 runs: one id, one game (GR-23)
 	} {
 		cy.say(m.typ, m.data)
 		var er protocol.Error
