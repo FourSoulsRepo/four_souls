@@ -33,7 +33,7 @@ This step never closes; new reports are appended.
 
 | ID | Group                                    | System     | Items                                                  | Count |
 |----|------------------------------------------|------------|--------------------------------------------------------|-------|
-| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291, 19.297, 19.298, 19.299, 19.300 | 64 |
+| A  | Rules: a card or rule coded wrong        | Engine     | 19.22, 19.23, 19.25, 19.27, 19.36, 19.46, 19.60, 19.61, 19.62, 19.64, 19.65, 19.66, 19.92, 19.94, 19.95, 19.97, 19.104, 19.105, 19.144, 19.150, 19.151, 19.110, 19.195, 19.222, 19.223, 19.225, 19.226, 19.233, 19.236, 19.237, 19.238, 19.241, 19.242, 19.243, 19.256, 19.258, 19.259, 19.260, 19.261, 19.262, 19.263, 19.264, 19.265, 19.266, 19.267, 19.268, 19.270, 19.271, 19.272, 19.273, 19.274, 19.283, 19.284, 19.285, 19.286, 19.287, 19.288, 19.289, 19.290, 19.291, 19.297, 19.298, 19.299, 19.300, 19.308 | 65 |
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
@@ -45,7 +45,7 @@ This step never closes; new reports are appended.
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296 | 41 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
-| L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129                                          | 2     |
+| L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129, 19.309                                  | 3     |
 | M  | Go test setup: the code was right        | Go tests   | 19.68, 19.245, 19.282                                  | 3     |
 | N  | A missing control: no way to do it       | Server     | 19.84                                                  | 1     |
 | O  | Reconnect: old connection state kept     | Client     | 19.78, 19.86, 19.190                                   | 3     |
@@ -56,7 +56,7 @@ This step never closes; new reports are appended.
 | U  | Save and load: a running effect lost     | Engine     | 19.143                                                 | 1     |
 | V  | Flow: an extra step the player must take | Client     | 19.149, 19.250, 19.251                                 | 3     |
 | W  | Undo and redo: replay differs            | Engine     | 19.177                                                 | 1     |
-| X  | Bots: a bot or its driver wrong          | Bots       | 19.199, 19.204, 19.205, 19.206, 19.207, 19.208, 19.209, 19.210, 19.211, 19.212, 19.213, 19.214, 19.215, 19.216, 19.221 | 15 |
+| X  | Bots: a bot or its driver wrong          | Bots       | 19.199, 19.204, 19.205, 19.206, 19.207, 19.208, 19.209, 19.210, 19.211, 19.212, 19.213, 19.214, 19.215, 19.216, 19.221, 19.307 | 16 |
 | Y  | A left game: its step state kept         | Client     | 19.227                                                 | 1     |
 | Z  | Situation runner: a check checks nothing | Go tests   | 19.234                                                 | 1     |
 | AA | Situation setup: a start-of-turn duty lost | Engine   | 19.235                                                 | 1     |
@@ -10015,3 +10015,75 @@ Totals by system (285 items):
    5. Looks with no question: More Options, XXI The World.
    6. X-Ray Vision: a hand, then a deck question; other cards, so its window stays.
    7. The client: `lookedAt` has one caller, the store; the fix covers any card.
+
+### [x] 19.307 An imagined world can name an ability the dealt loot card lacks
+
+1. Goal: a bot's imagined world never panics on a hidden loot card being played.
+2. Report (agent, 2026-12-23)
+   1. Found by 34.4's new ability check in `TestImagineKeepsTheView`.
+3. Cause (the code)
+   1. 19.221's `relabelHidden` renames `Activating.Ability.Card` to the dealt card.
+   2. It keeps the old ability index.
+   3. A dealt trinket with no ability (e.g. Rib of Greed) gives an ability that does not exist.
+   4. `finishActivation` in that world then panics.
+4. Tasks:
+   1. Set the index from the dealt card's loot ability.
+   2. No such ability: swap with the first hidden card of the same pool that has one.
+   3. Nothing leaks: everyone sees the card has a loot ability.
+5. Done when:
+   1. `TestImagineKeepsTheView` passes with the ability check of 34.4.
+6. Done (2026-12-23)
+   1. `dealActivatedLoot` (`pkg/rules_engine/imagine.go`), engine commit 21bd6da.
+   2. Copied tap abilities (`CopiesTapOnPlay`) are left as they are.
+7. Places checked (2026-12-23, the code)
+   1. `relabelHidden`: the only place that renames a card under a running ability.
+
+### [x] 19.308 "You deal combat damage" fires for the active player, not the dealer
+
+1. Goal: "each time you deal combat damage" fires for the player who dealt it.
+2. Report (engine review EV-56, 2026-12-23)
+   1. The trigger has four definitions in r, fsp2, g2 and cardkit.
+   2. Owner: "you" is who dealt the damage (2026-12-23, House, from R-ATK-21).
+3. Cause (the code)
+   1. `cards/r/common.go:366`: the dealer (`e.By`); right.
+   2. `cards/fsp2/common.go:196`, `cards/g2/common.go:185`: the active player.
+   3. `cards/cardkit/kit.go:489` (`WhenYouDealCombatDamage`): the active player.
+   4. They differ on extra attack rolls (R-ATK-21): a helper deals combat damage.
+   5. The Wiz reads "each time you deal combat damage", with no "to a monster".
+   6. Its code counts only damage to a monster.
+4. Tasks:
+   1. One shared trigger in cardkit, by the dealer; delete the set copies.
+   2. "To a monster" cards: only damage to a monster, never to an attacked player.
+   3. The Wiz: any combat damage it deals, to a monster or a player (R-ATK-20).
+   4. Check every card that triggers on combat damage, in every set (5.24).
+5. Done when:
+   1. Situation files: a helper's combat damage fires the helper's card, not the active player's.
+   2. The Wiz fires on combat damage to an attacked player.
+6. Done (2026-12-23)
+   1. `cardkit/triggers.go`: one rule by the dealer, in two forms.
+   2. Abel, Brimstone, Soy Milk, Mom's Knife: "to a monster"; The Wiz, Book of Virtues: any.
+   3. `DamageAnotherThanEvent` leaves out a damaged player too.
+   4. Situation files: Sisters Vis with Soy Milk and Mom's Knife, Backstabber with The Wiz, Abel on a player.
+7. Places checked (2026-12-23, the code)
+   1. Every card triggering on combat damage in b2, r, g2, fsp2 (34.16 report).
+   2. Cards keyed on their own object or on the damaged player: unchanged.
+
+### [x] 19.309 "The attacking player" means the active player on a helper's roll
+
+1. Goal: on a helper's attack roll, "the attacking player" is that helper.
+2. Report (owner, 2026-12-23)
+   1. Owner: the attacking player is the roller (House, from R-ATK-21; as 19.308).
+3. Cause (the code)
+   1. Lust, Parabite, Knight and Mushroom read the active player.
+   2. Helpers of R-ATK-21 roll their own attack rolls and deal their own combat damage.
+4. Tasks:
+   1. One shared way to name the attacking player of a roll or its damage.
+   2. Every card with "the attacking player" in every set uses it (5.24).
+5. Done when:
+   1. Situation files: a helper's roll against each card affects the helper.
+   2. The active player's own roll still affects the active player.
+6. Closed (2026-12-23): not a bug; the engine follows an official ruling.
+   1. S-OFF Attacking: players an ability tells to roll "aren't the attacking player".
+   2. Q-87 (The Revenant) settled the same words from it: the active player.
+   3. Owner (2026-12-23): follow the official rule; answer 6 is withdrawn.
+   4. The engine is unchanged; a branch with the change was dropped.

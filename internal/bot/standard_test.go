@@ -601,7 +601,7 @@ func TestTeamScore(t *testing.T) {
 	if boss == 0 {
 		t.Fatal("no final boss")
 	}
-	g.Object(boss).Damage++
+	g.Object(boss).Extra().Damage++
 	if got := Score(g, 0); math.Abs(got-base-wBossHP) > 1e-9 {
 		t.Errorf("a boss HP less: %v, want %v", got-base, wBossHP)
 	}

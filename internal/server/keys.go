@@ -19,6 +19,7 @@ var (
 	errHostEnds            = engine.NewKey("error.host_ends")
 	errHostLoads           = engine.NewKey("error.host_loads")
 	errHostSaves           = engine.NewKey("error.host_saves")
+	errInternal            = engine.NewKey("error.internal")
 	errMissingSets         = engine.NewKey("error.missing_sets")
 	errNoBanPhase          = engine.NewKey("error.no_ban_phase")
 	errNoChallenge         = engine.NewKey("error.no_challenge")

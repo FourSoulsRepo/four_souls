@@ -210,7 +210,34 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
     1. Game-repo code that needs no new engine API is committed as usual.
 11. ADR 048 is the design for 34.2 to 34.5.
 
+## Owner answers (2026-12-23)
+
+1. Gift limit (EV-04): at most 3 ¢ offers per player in one turn step.
+2. Dead code goes, `CanReplay` too (EV-12).
+   1. All matches are in the new format; old formats are not supported (ADR 049).
+3. Combat damage (EV-56): "you" is the player who dealt it (House, from R-ATK-21).
+   1. "To a monster" means only a monster, never an attacked player.
+   2. Logged as 19.308; fixed in 34.16.
+4. Object size and checksum format (34.15): do both (ADR 050).
+5. Messages move to their own Go package in the engine repo (34.17); 34.16 is done too.
+6. "The attacking player" on a helper's roll is the helper, the roller (House, R-ATK-21).
+   1. Lust, Parabite, Knight, Mushroom and every card with the same words; logged as 19.309.
+   2. Withdrawn (owner, 2026-12-23): S-OFF says a helper is not the attacking player (Q-87).
+   3. The active player stays; 19.309 closed as "not a bug".
+7. The gift limit counts declined offers, not all offers (replaces answer 1).
+   1. A player whose offers were declined 3 times in a turn can't offer ¢ again.
+   2. The count resets after each end step; the amount has no limit.
+8. The owner pushes the engine himself.
+
 ## Open questions
+
+All answered above (2026-12-23); kept for the record.
+
+1. **Owner:** "the attacking player" on monster cards when a helper rolls (R-ATK-21).
+   1. Lust, Parabite, Knight, Mushroom still mean the active player.
+   2. Should a helper's hit count as the helper's, as for "you deal" (19.308)?
+2. **Owner:** "turn step" for the gift limit: the engine's steps (two in the start phase), or the three phases?
+
 
 1. **Owner:** gift limit (EV-04): one offer per giver and receiver per priority hold, or a cap per turn?
 2. **Owner:** `CanReplay` (EV-12): delete it and fix ADR 014, or make it refuse any other version?
@@ -243,7 +270,7 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    1. A test per kind: junk `Objects`, `Choice`, `Amount` are cleared in `StepRecord`.
    2. A test: the cleared intent behaves as the bare one (same checksum).
 
-### [ ] 34.3 Panic safety (EV-02, EV-03, EV-05)
+### [x] 34.3 Panic safety (EV-02, EV-03, EV-05)
 
 1. Goal: an engine bug ends one room at most, never the server.
 2. Tasks:
@@ -257,8 +284,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    1. A test card that panics: `Apply` errors, `Save()` bytes are unchanged, play goes on.
    2. A test with tracking off: the game is broken and says so.
    3. A server test: a panicking apply leaves the room and the hub running.
+4. Done (2026-12-23)
+   1. Engine: `panic.go`, `*InternalError`, `ErrBroken`; restore from the save log.
+   2. The save log also keeps the unsaved side state (`maxHP`, forced rolls and picks).
+   3. Sims: the longest run loop was 32 steps; `maxRunSteps` is 10,000.
+   4. Server: `internal/server/panics.go`; a broken game ends with the `game_broken` notice (UC-56).
+   5. Follow-up: a panic on the hub's own goroutine (`NewGame`, `Resume`) still ends the process.
 
-### [ ] 34.4 Load validation and invariants (EV-08, EV-09, EV-07)
+### [x] 34.4 Load validation and invariants (EV-08, EV-09, EV-07)
 
 1. Goal: a broken save is refused at `Load`, never a panic later.
 2. Tasks:
@@ -268,8 +301,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    4. `NewGame` refuses duplicate characters.
 3. Done when:
    1. Every probe case from EV-08 returns an error.
+4. Done (2026-12-23)
+   1. `ErrInvalidState`; `CheckInvariants` walks every id, seat and card by type.
+   2. EV-07: a character goes to at most as many seats as it has copies (R-SETUP-07).
+   3. Dropped: "object 0 not in play"; situation tables put a character there.
+   4. Found and fixed 19.307 (an imagined world's loot ability).
+   5. Left: a stack trigger's `event_player` of -1 still panics in card code; 34.3 recovers it.
 
-### [ ] 34.5 Version discipline (EV-10, EV-11, EV-18, EV-12)
+### [x] 34.5 Version discipline (EV-10, EV-11, EV-18, EV-12)
 
 1. Goal: a rules change cannot ship without a `Version` bump.
 2. Tasks:
@@ -281,8 +320,12 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    6. `CanReplay` waits for the owner (EV-12); not in this sub-step.
 3. Done when:
    1. A rules change without a bump fails `mise run check`.
+4. Done (2026-12-23)
+   1. `Version` 0.5.16; `TestRNGKnownAnswer`; `TestGolden` with eight games in `cards/testdata/golden.json`.
+   2. `mise run check` runs `wasm-test`; node 26 is an engine tool now.
+   3. Task 6 (`CanReplay`) waits for the owner (EV-12).
 
-### [ ] 34.6 Save and replay gaps (EV-13, EV-14, EV-15, EV-16)
+### [x] 34.6 Save and replay gaps (EV-13, EV-14, EV-15, EV-16)
 
 1. Goal: a load or replay that diverges is caught.
 2. Tasks:
@@ -293,8 +336,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
 3. Done when:
    1. The forced-roll probe passes.
    2. Tests for each check failing on a changed state.
+4. Done (2026-12-23)
+   1. Forced dice and picks are saved beside the state (`forced_rolls`, `forced_picks`).
+   2. A nested-ask save keeps `sum`; `Load` refuses a replay that differs (`ErrIncompatible`).
+   3. `StepRecord.Full`: a replay checks the whole state after that step.
+   4. `run()` refreshes the max HP cache on a prompt; `CheckInvariants` checks it.
+   5. Follow-up (game repo): rollback sets `Full` per step (`nextLive`); one checksum a step.
 
-### [ ] 34.7 Leak checks (EV-19, EV-20, EV-21, EV-22)
+### [x] 34.7 Leak checks (EV-19, EV-20, EV-21, EV-22)
 
 1. Goal: hidden cards are checked with the real sets, in the whole view.
 2. Tasks:
@@ -303,8 +352,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    3. One shared who-sees helper for `ViewFor` and `Imagine`.
 3. Done when:
    1. The check runs with all sets and fails on a planted leak.
+4. Done (2026-12-23)
+   1. `enginetest.LeakWatch`: every view and filtered event, every viewer, after each step.
+   2. Runs in `playFuzz`, `playSets` and the sims; sims take about 2.5 times longer (EV-40).
+   3. No leak found; `FilterEvents` unchanged.
+   4. Open: Imagine's `seenBy` misses cards named in prompt options (Joker, Red Key, The Rainmaker).
+   5. Open: spectators get a reveal only in the prompt text, never in an event.
 
-### [ ] 34.8 New fuzz targets (EV-23 to EV-31)
+### [x] 34.8 New fuzz targets (EV-23 to EV-31)
 
 1. Goal: fuzzing reaches hostile input, loads, situations, teams and gifts.
 2. Tasks:
@@ -318,8 +373,15 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    8. A separate byte for the answering player.
 3. Done when:
    1. `mise run fuzz` runs the new targets; `Fuzzing.md` lists them.
+4. Done (2026-12-23)
+   1. `FuzzHostile`, `FuzzLoadState`, `FuzzSituation`, `FuzzSituationSets`.
+   2. `FuzzSets` plays 2 vs 2 and giving ¢ from flag bits; team wins are checked.
+   3. A flag sets `WinSouls = 2`: 48 of 60 inputs end a game, against 10 before.
+   4. Clone and Resume checked every K steps; replay and undo on a quarter of inputs.
+   5. Fixed a leak-check false positive: an unset id beside a shown one.
+   6. No engine bug found.
 
-### [ ] 34.9 Card test gaps (EV-32 to EV-39)
+### [x] 34.9 Card test gaps (EV-32 to EV-39)
 
 1. Goal: every roll result, marker range and printed number has a test.
 2. Tasks:
@@ -332,8 +394,17 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    7. Log Q-27 (skipped test) in the roadmap.
 3. Done when:
    1. The listed branches are covered by asserting tests.
+4. Done (2026-12-23)
+   1. 96 situation files for 52 cards: every printed roll result runs once.
+   2. Marker range ends; `TestCardNumbersArePrinted` for b2, g2, fsp2, r.
+   3. `BuildTable` refuses negative ¢ and damage; situations check invariants each step.
+   4. A negative answer means a question with no options; the guards stay.
+   5. No card bug found.
+   6. Open: `StartChallenge` leaves a half-started challenge when its setup fails.
+   7. Open: `CheckInvariants` cannot see damage above max HP (`PlayerHP` clamps).
+   8. Open: Q-27 test (`golden_trinket_bum_test.go`) is a bare skip.
 
-### [ ] 34.10 Benchmarks
+### [x] 34.10 Benchmarks
 
 1. Goal: measure before any performance change.
 2. Tasks:
@@ -344,8 +415,12 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    5. Record a baseline in `docs/wiki/`.
 3. Done when:
    1. `mise run bench` (or similar) prints them.
+4. Done (2026-12-23)
+   1. `mise run bench`; baseline in the engine wiki `Benchmarks.md`.
+   2. `BenchmarkServerEngine`: about 105 µs and 302 allocations a step (loaded M4).
+   3. `TestHeapPerGame`: under 2 MB a game; 1,025 KB after 2,000 steps.
 
-### [ ] 34.11 View cost (EV-40, EV-41, EV-42, EV-50)
+### [x] 34.11 View cost (EV-40, EV-41, EV-42, EV-50)
 
 1. Goal: one view build per action, statics collected once.
 2. Tasks:
@@ -355,8 +430,14 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    4. Stat maps become arrays.
 3. Done when:
    1. `BenchmarkServerEngine` is at least 3 times faster; view tests pass.
+4. Done (2026-12-23)
+   1. Engine: statics are listed once per `ViewBase`; one next-roll copy per view.
+   2. `ViewBase` about 3 times faster (207 to 72 µs, loaded M4); views byte-identical over 284k steps.
+   3. Server: one `ViewBase` per game state (`Room.viewBase`), shared by record, bots, broadcast, presence.
+   4. A whole server action is only 1.3 to 1.8 times faster; the rest is 34.12 to 34.15.
+   5. Follow-up: measure on a quiet machine or the target VPS.
 
-### [ ] 34.12 Card index and lookups (EV-45, EV-46)
+### [x] 34.12 Card index and lookups (EV-45, EV-46)
 
 1. Goal: card data shared by every game; lookups without copies.
 2. Tasks:
@@ -364,8 +445,13 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    2. Internal lookups return `*CardDef`.
 3. Done when:
    1. A fresh game's heap drops by about 40%.
+4. Done (2026-12-23)
+   1. One card index per set list, cached under a mutex (32 at most).
+   2. Internal lookups return `*CardDef`; the exported `Def` still returns a value.
+   3. Fresh game heap 731 to 322 KB; `BenchmarkServerEngine` 51 to 31 µs a step.
+   4. `TestHeapPerGame` bound lowered to 1 MB.
 
-### [ ] 34.13 Step allocations (EV-44, EV-48, EV-49)
+### [x] 34.13 Step allocations (EV-44, EV-48, EV-49)
 
 1. Goal: fewer allocations per step.
 2. Tasks:
@@ -375,8 +461,13 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    4. Skip `checkMaxHP` when nothing changed max HP.
 3. Done when:
    1. `BenchmarkApply` allocations drop; sims pass.
+4. Done (2026-12-23)
+   1. Triggers indexed by event kind; no new slices per event.
+   2. Refusal text formatted only when read; `Apply` fills `Reason`.
+   3. `checkMaxHP` on stack buffers; a repeat check after an unchanged one is skipped.
+   4. `BenchmarkApply`: 58.7 to 7.3 allocations a step.
 
-### [ ] 34.14 Save log and clones (EV-52, EV-53, EV-47)
+### [x] 34.14 Save log and clones (EV-52, EV-53, EV-47)
 
 1. Goal: clone and save cost stay flat over a long game.
 2. Tasks:
@@ -386,28 +477,50 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    4. Rollback keeps checkpoints, so a replay is short.
 3. Done when:
    1. `Clone` at step 4,000 costs about what it costs at step 0.
+4. Done (2026-12-23)
+   1. The save origin moves forward every 256 clean steps; the log stays short.
+   2. `Game.Snapshot()`: a copy without the save log, for previews and bots.
+   3. A clone's objects get room for 32 more.
+   4. Clone at step 4,000: 81 to 44 µs, 677 to 432 KB; objects still grow (34.15).
+   5. Follow-up (game repo): `internal/world/world.go` uses `Snapshot()`.
+   6. Follow-up (game repo): rollback keeps a checkpoint every 256 steps (EV-47).
 
-### [ ] 34.15 Object size and checksum format (EV-51, EV-43, EV-54)
+### [x] 34.15 Object size and checksum format (EV-51, EV-43, EV-54)
 
-1. Goal: decide whether to change object layout and hashing.
+1. Goal: compact objects and binary checksums (ADR 050).
 2. Tasks:
-   1. An ADR per change, after the owner's answers.
-   2. Measure hard-bot allocation and server GC before and after.
+   1. Measure which `Object` fields real games set; split hot and rare.
+   2. Rare fields behind one pointer; `Clone` deep-copies it when set.
+   3. A hand-written binary hasher for `Checksum` and the chain.
+   4. A reflection test fails when a `Game` field is not hashed.
+   5. Bump `Version` and `StateMeaning`; regenerate `TestGolden`.
+   6. Measure `mise run bench` and hard-bot allocation before and after.
 3. Done when:
-   1. ADRs Accepted or Deprecated; code follows the Accepted ones.
+   1. `BenchmarkStep` near `BenchmarkApply`; `Clone` bytes down by half or more.
+4. Done (2026-12-23)
+   1. Checksums: hand-written FNV encoder, varints; `Checksum` 520 to 65 µs, no allocation.
+   2. `Step` costs 1.13 times `Apply`, down from 1.95.
+   3. `Object` 344 to 96 bytes; rare fields in `ObjectExtra`, nil when unused.
+   4. Clone bytes down 66 to 69%; a hard-bot move 85 to 49 MB; fresh game heap 115 KB.
+   5. `ViewBase` about 5 to 7% slower (one pointer hop); accepted.
+   6. `Version` 0.5.19, `StateMeaning` 6.
 
-### [ ] 34.16 Shared card blocks (EV-56, EV-57, EV-62, EV-63, EV-64)
+### [x] 34.16 Shared card blocks (EV-56, EV-57, EV-62, EV-63, EV-64)
 
 1. Goal: one definition for each shared effect.
 2. Tasks:
-   1. One combat-damage trigger in cardkit, by the rule source.
+   1. One combat-damage trigger in cardkit, by the dealer (19.308, owner answer 3).
    2. Move the copied helpers into cardkit; rename one `centsEqualToRoll`.
    3. `Ctx.As(p)` and `Game.AddBoost` replace the hand copies.
    4. Split `kit.go` by topic; an asserting test per block.
 3. Done when:
    1. No copied helper is left in the sets (AST check).
+4. Done (2026-12-23)
+   1. 19.308: `WhenYouDealCombatDamage` and `WhenYouDealCombatDamageToAMonster`, by the dealer.
+   2. Copied helpers moved into cardkit; no copies left across sets (AST check).
+   3. `Ctx.As`, `Game.AddBoost`; `kit.go` split into topic files.
 
-### [ ] 34.17 Cleanups (EV-58, EV-60, EV-61, EV-65, EV-66, EV-59)
+### [x] 34.17 Cleanups (EV-58, EV-60, EV-61, EV-65, EV-66, EV-59)
 
 1. Goal: less code, same behavior.
 2. Tasks:
@@ -415,9 +528,15 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    2. Delete the dead code; keep `ActionKind` numbers in saved state.
    3. Keep one of each twin.
    4. A doc rule: new single-card state goes into counters or marks.
-   5. The message package, if the owner agrees.
+   5. Messages move to their own package, `rules_engine/msg` (owner answer 5).
+   6. `CanReplay`, its version gates and old-format code go (ADR 049).
 3. Done when:
    1. `deadcode` lists nothing from the review.
+4. Done (2026-12-23)
+   1. `rules_engine/msg` package; root keeps type aliases.
+   2. `CanReplay` and version gates removed (ADR 049).
+   3. Dead code removed; `Game.PlaceQuietly` for quiet placements.
+   4. Left: `PutOnDeck` and `enginetest.PlaceFromDeck` forwards; `cmd/bot_values` switches later.
 
 ### [ ] 34.18 Server and deployment (EV-67 to EV-71, EV-04)
 
@@ -427,6 +546,9 @@ That is `Step`, two view builds, and per seat `Allowed`, `BlockedTurn`, `ViewFor
    2. Rollback re-bases at a barrier or after N steps.
    3. A cheaper record writer.
    4. A room cap and a per-connection message rate limit.
-   5. The gift limit, as the owner decides.
+   5. The gift limit: at most 3 ¢ offers per player in one turn step (owner answer 1).
 3. Done when:
    1. The load test runs in a 1 CPU, 1 GB container; GC count is recorded.
+4. Task 1 done (2026-12-23): `GOMEMLIMIT`, `GOGC`, limits; ADR 018 item 7.
+   1. Not yet: the load test in a 1 CPU, 1 GB container.
+

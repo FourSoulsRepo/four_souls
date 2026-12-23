@@ -167,12 +167,14 @@ test('Boss Rush!: the attack button names both bosses, both framed (19.241)', as
   const active = await activePage(pages, click);
   // The turn as Boss Rush! leaves it with a boss in each of two slots:
   // "The active player must make an additional attack on one of them
-  // this turn." One more attack, owed on Monstro or Widow (19.241).
+  // this turn." One more attack, owed on Monstro or Gurdy (19.241).
+  // Both are Base Game bosses: a save may only name cards of the game's
+  // sets, or it is refused at load (ADR 048, Decision 5).
   let bosses: number[] = [];
   await saveEditContinue(pages, names.join(', '), (game) => {
     editSave(game, (save) => {
       const { state } = save as unknown as BossSave;
-      bosses = ['monstro', 'widow'].map((card, i) => {
+      bosses = ['monstro', 'gurdy'].map((card, i) => {
         const top = state.monsters[i]?.cards.at(-1);
         const obj = top === undefined ? undefined : state.objects[top];
         if (top === undefined || !obj) {
@@ -183,13 +185,13 @@ test('Boss Rush!: the attack button names both bosses, both framed (19.241)', as
       });
       state.turn.attacks += 1;
       // The duty names the bosses' cards (owner, 2026-11-24).
-      state.turn.must_attack_one_of_cards = ['monstro', 'widow'];
+      state.turn.must_attack_one_of_cards = ['monstro', 'gurdy'];
     });
   });
   const button = turnAction(active, 'Attack');
   await expect(button).toHaveClass(/\bmust\b/);
   // Either boss will do: the tooltip names both.
-  const either = tr('banner.either', { a: cardName('monstro'), b: cardName('widow') });
+  const either = tr('banner.either', { a: cardName('monstro'), b: cardName('gurdy') });
   await expect(button).toHaveAttribute('title', tip(tr('banner.must_attack', { target: either })));
   // The turn can't end before it (R-ATK-03).
   expect(await canEndTurn(active)).toBe(false);

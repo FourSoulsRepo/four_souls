@@ -452,6 +452,8 @@ const (
 	NoticeIdle = "game_idle"
 	// NoticeEnded: the host ended the game (19.84).
 	NoticeEnded = "game_ended"
+	// NoticeBroken: an engine bug broke the game; it ended (ADR 048, Decision 4).
+	NoticeBroken = "game_broken"
 )
 
 // Why a game ran into an idle limit (NoticeIdle).
@@ -646,6 +648,7 @@ const (
 	ErrBadCard        = "bad_card"
 	ErrPassword       = "password" // missing or wrong game password (N-14)
 	ErrRollback       = "rollback" // the rollback is not allowed now (ADR 020)
+	ErrInternal       = "internal" // a server or engine bug; the message says no more (ADR 048, Decision 4)
 )
 
 // Error reports a problem with a message. Rule is the rules ID when the

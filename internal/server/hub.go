@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"crypto/subtle"
+	"log"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"sync"
@@ -775,6 +777,14 @@ func (h *Hub) run(room *Room, info protocol.GameInfo) {
 	h.rooms.Add(1)
 	go func() {
 		defer h.rooms.Done()
+		// The room recovers its own panics (Room.safely); this is the
+		// last guard, so a bug there still costs one room, not the
+		// server (ADR 048, Decision 4).
+		defer func() {
+			if v := recover(); v != nil {
+				log.Printf("server: game %s: the room stopped on a panic: %v\n%s", info.ID, v, debug.Stack())
+			}
+		}()
 		room.Run(h.ctx)
 	}()
 	h.lobbyChanged()

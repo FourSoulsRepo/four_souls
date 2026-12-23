@@ -100,6 +100,8 @@ Use options 1, 3, 6 and 7.
 2. A golden test misses a rules change that its seeded games never reach.
 3. Every rules change now also rewrites `golden.json`.
 4. After a recovered panic the same move panics again; players must pick another.
+5. A restart file saved at a nested ask before 34.6 fails `Resume` once.
+   1. Its write-back now carries the replay's checksum (`sum`).
 
 ### Neutral
 

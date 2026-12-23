@@ -201,7 +201,7 @@ func (r *Room) remember(events []engine.Event) {
 	if r.memory == nil {
 		return
 	}
-	base := r.game.ViewBase()
+	base := r.viewBase()
 	for i, m := range r.memory {
 		if m == nil {
 			continue
@@ -491,6 +491,9 @@ func (r *Room) botMove(a *botAnswer) {
 			r.after(events, true)
 			return
 		}
+		if r.broken {
+			return // the game ends (endBroken)
+		}
 		log.Printf("server: game %s: %s: the engine refused %+v: %v; the fallback move goes", r.recInfo.game, name, in, err)
 	case errors.Is(a.err, errBotOff):
 		// Logged once when it was switched off.
@@ -503,6 +506,9 @@ func (r *Room) botMove(a *botAnswer) {
 		if err == nil {
 			r.after(events, true)
 			return
+		}
+		if r.broken {
+			return // the game ends (endBroken)
 		}
 		// Allowed gave what the engine refuses: an engine bug.
 		log.Printf("server: game %s: engine bug: seed %d, step %d: %s's allowed %+v was refused: %v", r.recInfo.game, r.setup.Seed, r.step, name, in, err)

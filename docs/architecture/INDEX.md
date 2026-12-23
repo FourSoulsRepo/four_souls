@@ -50,3 +50,5 @@
 | [046](046-magic-marker-numbers.md) | Magic Marker changes every printed number | Accepted |
 | [047](047-engine-repo.md) | The rules engine in its own repo | Accepted |
 | [048](048-engine-input-safety.md) | Engine input safety | Accepted |
+| [049](049-engine-keeps-no-old-formats.md) | The engine keeps no old formats | Accepted |
+| [050](050-compact-objects-and-binary-checksums.md) | Compact objects and binary checksums | Accepted |

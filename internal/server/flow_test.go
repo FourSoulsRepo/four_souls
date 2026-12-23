@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math/rand/v2"
+	"slices"
 	"testing"
 	"time"
 
@@ -287,7 +288,16 @@ func TestStartEventsNameCain(t *testing.T) {
 // their starting items at the same time (20.22).
 func twoEdens(t *testing.T) *engine.Game {
 	t.Helper()
-	g, _, err := engine.NewGame(engine.Setup{Seed: 1, Players: 3, Sets: []engine.CardSet{b2.Set}, Characters: []engine.CardRef{"eden", "isaac", "eden"}})
+	// Two seats get Eden only if the game has two copies of it (R-SETUP-07,
+	// EV-07); the base game has one, so this game has a second.
+	set := b2.Set
+	set.Cards = slices.Clone(b2.Set.Cards)
+	for i := range set.Cards {
+		if set.Cards[i].Ref == "eden" {
+			set.Cards[i].Copies = 2
+		}
+	}
+	g, _, err := engine.NewGame(engine.Setup{Seed: 1, Players: 3, Sets: []engine.CardSet{set}, Characters: []engine.CardRef{"eden", "isaac", "eden"}})
 	if err != nil {
 		t.Fatal(err)
 	}

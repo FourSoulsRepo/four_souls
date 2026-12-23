@@ -57,3 +57,4 @@
 | UC-53 | Give ¢ to another player | `rules_engine`, `frontend` | Implemented | [app/uc-53-give-cents-to-another-player.md](app/uc-53-give-cents-to-another-player.md) |
 | UC-54 | Play 2 vs 2 | `frontend`, `internal/settings`, `internal/server`, `bindings/records` | Implemented | [app/uc-54-play-2-vs-2.md](app/uc-54-play-2-vs-2.md) |
 | UC-55 | Play the controls tutorial | `frontend`, `bindings/host`, `internal/tutorial` | Implemented | [app/uc-55-play-the-controls-tutorial.md](app/uc-55-play-the-controls-tutorial.md) |
+| UC-56 | A game survives an engine bug | `internal/server`, `rules_engine`, `frontend` | Implemented | [server/uc-56-survive-an-engine-bug.md](server/uc-56-survive-an-engine-bug.md) |
