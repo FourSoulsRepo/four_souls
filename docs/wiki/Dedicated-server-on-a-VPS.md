@@ -91,6 +91,25 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 
 `GET /healthz` answers `ok` while the server runs; the Docker setups use it as their healthcheck.
 
+## Memory and CPU
+
+Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A game takes about 1 MB, a room with its rollback history about 4 MB; with bots, CPU runs out long before memory (see [Load test](Load-test)).
+
+The server is written in Go, and Go does not see a container's or a service's memory limit by itself. Two variables tell it:
+
+* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks (a hard bot's move makes about 94 MB of garbage) and files the system caches.
+* `GOGC`: how often Go collects garbage. The setups use `200`, half as often as Go's default `100`, since bots make a lot of garbage. A higher value saves a little CPU but uses more memory; past a few hundred, `GOMEMLIMIT` decides anyway.
+
+The CPU needs no variable: Go reads a container's CPU limit by itself. The server's first lines show the cores it uses (`GOMAXPROCS 1` with one CPU).
+
+| Setup | Memory the server may use | `GOMEMLIMIT` | `GOGC` | Change it in |
+|---|---|---|---|---|
+| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `200` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
+| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `200` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
+| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `200` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
+
+For a bigger box, raise the limit and `GOMEMLIMIT` together; e.g. 2 GB and `1536MiB`. Keep `GOMEMLIMIT` under the limit: above it, the system kills the server before Go tries to free memory, and a kill ends the running games (see [Updating](#updating)).
+
 ## Updating
 
 When the game gets a new release, players update their apps and you update the server; each setup page says how.

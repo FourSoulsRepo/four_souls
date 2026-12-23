@@ -23,6 +23,7 @@ chmod +x build.sh
 
 ```sh
 docker run -d --name four-souls --restart unless-stopped \
+  --memory 1g --memory-swap 1g --cpus 1 \
   -p 4774:4774 -v four-souls-data:/data \
   -e FOUR_SOULS_NAME=Basement \
   four-souls-server:0.3.2
@@ -41,6 +42,12 @@ Players check it the same way: **Play → Online**, then the server's address.
 
 ![The Online screen, with a server that answers](images/screen-online-status.png)
 
+## Memory
+
+The image is sized for a container of 1 CPU and 1 GB: `--memory 1g --memory-swap 1g --cpus 1` above, and the image sets `GOMEMLIMIT=768MiB` (about 75% of 1 GB) and `GOGC=200`. Why: [Memory and CPU](Dedicated-server-on-a-VPS#memory-and-cpu).
+
+For a bigger container, change the limit and `GOMEMLIMIT` together, e.g. `--memory 2g --memory-swap 2g -e GOMEMLIMIT=1536MiB`. Without `--memory`, keep the image's `GOMEMLIMIT` under the memory the machine can spare.
+
 ## Updating
 
 Run `./build.sh` again. It builds the newest release; the download happens again only when that release is new (otherwise the build finishes at once from its cache). Then replace the container with the new version tag; the volume keeps the data:
@@ -50,6 +57,7 @@ cd ~/four-souls
 ./build.sh
 docker stop four-souls && docker rm four-souls
 docker run -d --name four-souls --restart unless-stopped \
+  --memory 1g --memory-swap 1g --cpus 1 \
   -p 4774:4774 -v four-souls-data:/data \
   -e FOUR_SOULS_NAME=Basement \
   four-souls-server:0.3.2             # the tag build.sh printed

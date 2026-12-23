@@ -15,6 +15,16 @@ Group=four-souls
 WorkingDirectory=/var/lib/four-souls
 Environment=FOUR_SOULS_RECORDS=/var/lib/four-souls/records
 Environment=FOUR_SOULS_SAVES=/var/lib/four-souls/saves
+# Memory, sized for a 1 CPU, 1 GB VPS (34.18): the system keeps about
+# 250 MB, the server may take 768 MB (MemoryMax). Go does not read
+# MemoryMax; GOMEMLIMIT, about 75% of it, tells Go its goal. GOGC=200
+# runs the GC half as often as the default; reasons in the Dockerfile.
+# A bigger box: GOMEMLIMIT and GOGC in /etc/four-souls.env (it wins),
+# MemoryMax with "systemctl edit four-souls".
+Environment=GOMEMLIMIT=576MiB
+Environment=GOGC=200
+MemoryMax=768M
+MemorySwapMax=0
 EnvironmentFile=-/etc/four-souls.env
 ExecStart=/usr/local/bin/four_souls_server
 Restart=on-failure

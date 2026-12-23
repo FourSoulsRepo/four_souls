@@ -5,6 +5,7 @@
 #
 #   ./build.sh                     # image four-souls-server:0.3.2
 #   docker run -d --name four-souls --restart unless-stopped \
+#     --memory 1g --cpus 1 \
 #     -p 4774:4774 -v four-souls-data:/data four-souls-server:0.3.2
 #
 # Update: run ./build.sh again. It passes the newest version, so Docker
@@ -53,6 +54,19 @@ COPY --from=download /four_souls_server /usr/local/bin/four_souls_server
 ENV FOUR_SOULS_PORT=4774 \
     FOUR_SOULS_RECORDS=/data/records \
     FOUR_SOULS_SAVES=/data/saves
+# Memory, sized for a container of 1 CPU and 1 GB (34.18, EV-67).
+# Go does not read the container's memory limit; GOMEMLIMIT tells it.
+# Set it to about 75% of the limit (docker run -m): 768MiB for 1g,
+# 1536MiB for 2g. The rest covers a hard bot's move (about 94 MB of
+# garbage) and the files the kernel caches for the container.
+# GOGC=200 runs the GC about half as often as the default 100; bots make
+# the most garbage. The heap may grow to three times its live part, so
+# GOGC decides up to about 250 MB live (some 60 rooms with rollback at
+# about 3.8 MB each); above that, GOMEMLIMIT does. A higher GOGC hands
+# that point to the limit sooner and gained little (7% at 400, 18.16).
+# The CPU needs nothing: Go reads the container's --cpus by itself.
+ENV GOMEMLIMIT=768MiB \
+    GOGC=200
 WORKDIR /data
 VOLUME /data
 EXPOSE 4774

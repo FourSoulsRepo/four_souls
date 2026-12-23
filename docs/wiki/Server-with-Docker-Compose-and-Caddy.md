@@ -39,6 +39,18 @@ FOUR_SOULS_BOT_THINK=
 
 Another `FOUR_SOULS_*` setting from the Options table goes into `.env` and into the `environment` list of `server` in `docker-compose.yml`.
 
+### Memory
+
+The server container gets 1 CPU and 1 GB without swap, and Go aims at 768 MiB (about 75% of it). Why: [Memory and CPU](Dedicated-server-on-a-VPS#memory-and-cpu). For a bigger VPS, set these in `.env` together:
+
+```sh
+SERVER_CPUS=2
+SERVER_MEMORY=2g
+GOMEMLIMIT=1536MiB
+```
+
+Caddy has no limit; it needs some 30–50 MB besides the server.
+
 ## 3. Start
 
 ```sh

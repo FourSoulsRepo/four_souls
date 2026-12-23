@@ -26,6 +26,15 @@ services:
       FOUR_SOULS_GAME_HOURS: ${FOUR_SOULS_GAME_HOURS:-}
       FOUR_SOULS_BOTS: ${FOUR_SOULS_BOTS:-}
       FOUR_SOULS_BOT_THINK: ${FOUR_SOULS_BOT_THINK:-}
+      # About 75% of SERVER_MEMORY (Dockerfile has the reasons).
+      GOMEMLIMIT: ${GOMEMLIMIT:-768MiB}
+      GOGC: ${GOGC:-200}
+    # Sized for 1 CPU and 1 GB (34.18); change both in .env for a bigger box.
+    # Go reads cpus by itself; memory needs GOMEMLIMIT above.
+    cpus: ${SERVER_CPUS:-1}
+    mem_limit: ${SERVER_MEMORY:-1g}
+    # No swap: a Go heap in swap stalls every GC.
+    memswap_limit: ${SERVER_MEMORY:-1g}
     volumes:
       - data:/data
     # Only Caddy reaches it. To let players also join without HTTPS
