@@ -67,10 +67,17 @@ type Client struct {
 // Receive hands a message from the client to the lobby or its room.
 func (c *Client) Receive(msg []byte) {
 	if r := c.room.Load(); r != nil {
-		if isResync(msg) && c.resyncAt.Swap(r) == r {
+		resync := isResync(msg)
+		if resync && c.resyncAt.Swap(r) == r {
 			return // one is waiting already
 		}
 		r.send(request{client: c, msg: msg})
+		if resync && r.isShut() {
+			// Nobody answers it now: the mark must not keep an ended
+			// room in memory (GR-22). Room.shut clears its clients'
+			// marks after done closes; this covers the rest.
+			c.resyncAt.CompareAndSwap(r, nil)
+		}
 		return
 	}
 	c.hub.send(hubRequest{client: c, msg: msg})
@@ -86,7 +93,12 @@ func isResync(msg []byte) bool {
 	return err == nil && env.Type == protocol.TypeResync
 }
 
-// Leave tells the server the connection is gone.
+// Leave tells the server the connection is gone. The room it reads
+// hears it straight away, after the client's own messages; the hub
+// hears it too and passes it on to the room it reads then (disconnect).
+// That second leave covers a room the client got after this read: a
+// game that started, or a hello's attach the hub had not posted yet
+// (GR-15). A room drops a client once; the other leave changes nothing.
 func (c *Client) Leave() {
 	if r := c.room.Load(); r != nil {
 		r.send(request{client: c, leave: true})
@@ -152,8 +164,6 @@ type hubRequest struct {
 	msg    []byte
 	join   bool
 	leave  bool
-	find   string     // a started game by ID, for a record download
-	reply  chan *Room // the answer to find
 	run    func(*Hub) // runs in the hub goroutine
 }
 
@@ -222,6 +232,10 @@ type Hub struct {
 	fullLogged bool
 	// stackLogged is set once a panic of the hub logged its stack.
 	stackLogged bool
+
+	// mail holds the rooms' requests: a room never blocks on the hub
+	// (post; GR-16).
+	mail mailbox[hubRequest]
 }
 
 // NewHub makes a lobby with the card sets the engine knows.
@@ -246,12 +260,21 @@ func (h *Hub) send(req hubRequest) {
 	}
 }
 
+// post queues a request from a room's goroutine. It never blocks, so a
+// room never waits on a full hub queue while the hub waits on it
+// (GR-16); a room's requests keep their order. After the hub stops it
+// drops them.
+func (h *Hub) post(req hubRequest) {
+	h.mail.put(req)
+}
+
 // Run handles the lobby until ctx ends; then it waits for the rooms and
 // closes every connection.
 func (h *Hub) Run(ctx context.Context) {
 	h.ctx = ctx
 	defer func() {
 		close(h.done)
+		h.mail.close()
 		h.rooms.Wait()
 		for _, c := range h.clients {
 			c.conn.Close()
@@ -276,6 +299,10 @@ func (h *Hub) Run(ctx context.Context) {
 			return
 		case req := <-h.in:
 			h.safely(req.client, "a request", func() { h.handle(req) })
+		case <-h.mail.wait():
+			for _, req := range h.mail.take() {
+				h.safely(nil, "a room's request", func() { h.handle(req) })
+			}
 		case <-tick.C:
 			h.safely(nil, "the table check", h.checkTables)
 		}
@@ -285,16 +312,6 @@ func (h *Hub) Run(ctx context.Context) {
 func (h *Hub) handle(req hubRequest) {
 	if req.run != nil {
 		req.run(h)
-		return
-	}
-	if req.reply != nil {
-		var room *Room
-		for _, g := range h.games {
-			if g.info.ID == req.find {
-				room = g.room
-			}
-		}
-		req.reply <- room
 		return
 	}
 	c := req.client
@@ -382,7 +399,12 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 				welcome.Token, welcome.Seat = m.Token, g.room.seatOf(m.Token)
 				c.send(protocol.TypeWelcome, env.ID, welcome)
 				c.room.Store(g.room)
-				g.room.send(request{client: c, attach: m.Token, dice: c.dice})
+				if !g.room.post(request{client: c, attach: m.Token, dice: c.dice}) {
+					// The room stopped and the hub has not heard yet:
+					// the app reconnects and finds the lobby.
+					c.room.CompareAndSwap(g.room, nil)
+					c.conn.Close()
+				}
 				return
 			}
 		}
@@ -836,6 +858,7 @@ func (h *Hub) run(room *Room, info protocol.GameInfo) {
 		defer func() {
 			if v := recover(); v != nil {
 				log.Printf("server: game %s: the room stopped on a panic: %v\n%s", info.ID, v, debug.Stack())
+				room.died() // off the list; its players back to the lobby (GR-17)
 			}
 		}()
 		room.Run(h.ctx)
@@ -874,8 +897,14 @@ func (h *Hub) leaveTable(c *Client) {
 	h.tableChanged(t)
 }
 
-// disconnect forgets a connection. In the lobby its seat is freed.
+// disconnect forgets a connection. In the lobby its seat is freed; in
+// a game the room hears it (GR-15). The leave goes after any attach the
+// hub posted for c, as both go through the room's mailbox in the hub's
+// order; so a leave never overtakes the attach of the same client.
 func (h *Hub) disconnect(c *Client) {
+	if r := c.room.Load(); r != nil {
+		r.post(request{client: c, leave: true})
+	}
 	h.leaveTable(c)
 	h.clients = slices.DeleteFunc(h.clients, func(x *Client) bool { return x == c })
 	h.lobbyChanged()

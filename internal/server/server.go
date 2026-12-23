@@ -235,7 +235,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 		if a, ok := ln.Addr().(*net.TCPAddr); ok {
 			port = a.Port // the real one when cfg.Port is 0
 		}
-		if err := lan.Listen(ctx, port, lanGames(hub, port)); err != nil {
+		if err := lan.Listen(ctx, port, lanGames(ctx, hub, port)); err != nil {
 			log.Printf("server: LAN discovery is off: %v", err) // joining by address still works
 		}
 	}
@@ -349,26 +349,25 @@ func cardTexts() []record.Card {
 	return out
 }
 
+// lanWait is how many hub seconds a LAN probe waits for the lobby.
+const lanWait = 1
+
 // lanGames answers a LAN probe with the games here: the waiting ones,
 // and the started ones, so a player who held a seat finds the game
 // again (15.97). A finished game is left out; none means no answer
 // (ADR 009).
-func lanGames(hub *Hub, port int) func() (lan.Answer, bool) {
+func lanGames(ctx context.Context, hub *Hub, port int) func() (lan.Answer, bool) {
 	id := newToken()
 	return func() (lan.Answer, bool) {
-		reply := make(chan []lan.Game, 1)
-		hub.send(hubRequest{run: func(h *Hub) {
+		// A lobby that does not answer in time gets no answer out:
+		// the probe goes unanswered, as from a stopped server (GR-19).
+		games, _ := ask(ctx, hub, lanWait, func(h *Hub) []lan.Game { //nolint:errcheck // no answer is the answer
 			var out []lan.Game
 			for _, g := range h.list().Games { // a finished game is not listed
 				out = append(out, lan.Game{ID: g.ID, Host: g.Host, Seats: g.Seats, Taken: g.Taken, Locked: g.Locked, Started: g.Started})
 			}
-			reply <- out
-		}})
-		var games []lan.Game
-		select {
-		case games = <-reply:
-		case <-hub.done:
-		}
+			return out
+		})
 		v := version.Get()
 		return lan.Answer{ID: id, Protocol: protocol.Version, App: v.App, Port: port, Games: games}, len(games) > 0
 	}

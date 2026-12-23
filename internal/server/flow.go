@@ -43,7 +43,7 @@ func (r *Room) after(events []engine.Event, applied bool) {
 	if r.game.Over {
 		r.closeRecord(true)
 		if !r.over.Swap(true) && r.hub != nil { // after the close: a download reads the whole record
-			r.hub.send(hubRequest{run: (*Hub).lobbyChanged}) // the lobby drops it (19.166)
+			r.hub.post(hubRequest{run: (*Hub).lobbyChanged}) // the lobby drops it (19.166)
 		}
 	}
 }

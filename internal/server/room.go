@@ -12,6 +12,7 @@ import (
 	mrand "math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -68,6 +69,11 @@ type Room struct {
 	seats   []roomSeat
 	clients []*Client
 	tokens  []string // read by the hub; fixed when the room is made
+
+	// mail holds the hub's requests, attaches and leaves: the hub never
+	// blocks on a room (post; GR-16). shut closes it and done, once.
+	mail     mailbox[request]
+	shutOnce sync.Once
 
 	// second is one second of the ban and response timers; tests shorten it.
 	second time.Duration
@@ -212,12 +218,72 @@ func (r *Room) seatOf(token string) int {
 	return slices.Index(r.tokens, token)
 }
 
-// send passes a request to the room unless it has stopped.
-func (r *Room) send(req request) {
+// send passes a request to the room unless it has stopped. It reports
+// whether the room was still running.
+func (r *Room) send(req request) bool {
 	select {
 	case r.in <- req:
+		return true
 	case <-r.done:
+		return false
 	}
+}
+
+// isShut reports whether the room has stopped taking requests.
+func (r *Room) isShut() bool {
+	select {
+	case <-r.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// post queues a request from the hub's goroutine. It never blocks, so
+// the hub never waits on a full room queue while the room waits on it
+// (GR-16). The hub's requests keep their order: an attach, then a leave
+// of the same client. It reports false once the room has stopped.
+func (r *Room) post(req request) bool {
+	return r.mail.put(req)
+}
+
+// shut stops the room taking requests, once: done closes, the mailbox
+// too. A client whose attach still waited there gets its connection
+// closed: the app reconnects and finds the lobby. No client of the room
+// keeps a resync waiting at it, or the room stays in memory (GR-22).
+// Room goroutine only.
+func (r *Room) shut() {
+	r.shutOnce.Do(func() {
+		close(r.done)
+		for _, req := range r.mail.close() {
+			if req.attach != "" {
+				req.client.room.CompareAndSwap(r, nil)
+				req.client.resyncAt.CompareAndSwap(r, nil)
+				req.client.conn.Close()
+			}
+		}
+		for _, c := range r.clients {
+			c.resyncAt.CompareAndSwap(r, nil)
+		}
+	})
+}
+
+// died cleans up after a panic the room's last guard caught (GR-17):
+// the room stops taking requests, leaves the game list, and its players
+// hear the game broke and go back to the lobby. Room goroutine only, as
+// the room's own Run is over.
+func (r *Room) died() {
+	r.safely(nil, "the cleanup", func() {
+		r.shut()
+		if r.handedBack {
+			return // the hub has its request already
+		}
+		n := protocol.Notice{Kind: protocol.NoticeBroken, Game: r.recInfo.game}
+		r.backToLobby()
+		for _, c := range r.clients {
+			c.send(protocol.TypeNotice, 0, n)
+		}
+	})
 }
 
 // Run starts the setup or the game, then handles requests until ctx
@@ -226,7 +292,7 @@ func (r *Room) Run(ctx context.Context) {
 	defer func() {
 		r.stopThinkers()
 		r.closeRecord(false)
-		close(r.done)
+		r.shut()
 		if r.stopped {
 			r.backToLobby()
 			return
@@ -272,6 +338,13 @@ func (r *Room) Run(ctx context.Context) {
 			r.safely(req.client, what, func() { r.handle(req) })
 			r.endBroken()
 			r.logStall(what, start)
+		case <-r.mail.wait():
+			start := time.Now()
+			for _, req := range r.mail.take() {
+				r.safely(req.client, "a lobby request", func() { r.handle(req) })
+				r.endBroken()
+			}
+			r.logStall("a lobby request", start)
 		case <-tick.C:
 			start := time.Now()
 			r.safely(nil, "the limit check", r.checkLimits)
@@ -592,7 +665,7 @@ func (r *Room) backToLobby() {
 	if r.hub == nil {
 		return
 	}
-	r.hub.send(hubRequest{run: func(h *Hub) {
+	r.hub.post(hubRequest{run: func(h *Hub) {
 		h.games = slices.DeleteFunc(h.games, func(g started) bool { return g.room == r })
 		h.lobbyChanged()
 	}})

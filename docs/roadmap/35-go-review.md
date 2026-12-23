@@ -380,7 +380,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Tests cover a silent socket, a fat hello, a ping flood and an idle HTTP socket.
 
-### [ ] 35.4 Hub and room handoff (GR-15, GR-16, GR-17, GR-19, GR-22)
+### [x] 35.4 Hub and room handoff (GR-15, GR-16, GR-17, GR-19, GR-22)
 
 1. Goal: hub and rooms never wait on each other; no ghost seats.
 2. Tasks:
@@ -390,6 +390,10 @@ Three stages, cheapest first:
    4. `/record` and LAN probes ask the hub with a timeout.
 3. Done when:
    1. The leave-during-start and full-queues probes are regression tests.
+4. Done (2026-12-23).
+   1. Mailboxes each way; the hub passes a leave on (ADR 053).
+   2. A room that died is cleaned up (ADR 048, Decision 4.6).
+   3. `ask` with a timeout for `/record`, LAN and the other HTTP askers.
 
 ### [ ] 35.5 Shutdown and crash safety (GR-24, GR-25, GR-27, GR-18, GR-20)
 

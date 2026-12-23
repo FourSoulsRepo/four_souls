@@ -109,16 +109,26 @@ func recordPath(dir, game string, seats []roomSeat, now time.Time) string {
 	return filepath.Join(dir, record.FileName(now, game, names))
 }
 
+// recordWait is how many hub seconds /record waits for the lobby.
+const recordWait = 2
+
+// findGame is the room of the started game with this ID, or nil.
+func (h *Hub) findGame(id string) *Room {
+	for _, g := range h.games {
+		if g.info.ID == id {
+			return g.room
+		}
+	}
+	return nil
+}
+
 // downloadRecord serves a finished game's record to one of its players
 // (RP-05): GET /record?game=g1&token=….
 func (h *Hub) downloadRecord(w http.ResponseWriter, req *http.Request) {
 	game, token := req.URL.Query().Get("game"), req.URL.Query().Get("token")
-	reply := make(chan *Room, 1)
-	h.send(hubRequest{find: game, reply: reply})
-	var room *Room
-	select {
-	case room = <-reply:
-	case <-h.done:
+	room, ok := askHub(h, w, req, recordWait, func(h *Hub) *Room { return h.findGame(game) })
+	if !ok {
+		return
 	}
 	switch {
 	case room == nil:

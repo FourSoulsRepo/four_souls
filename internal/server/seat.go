@@ -1,7 +1,9 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"math/rand/v2"
 	"net/http"
 	"time"
@@ -69,24 +71,52 @@ func (h *Hub) seat(w http.ResponseWriter, req *http.Request) {
 // at most wait hub seconds; else it answers 503 itself and returns
 // false, as it does when the server stops or the client is gone.
 func askHub[T any](h *Hub, w http.ResponseWriter, req *http.Request, wait int, run func(*Hub) T) (T, bool) {
+	v, err := ask(req.Context(), h, wait, run)
+	switch {
+	case err == nil:
+		return v, true
+	case errors.Is(err, errHubStopped):
+		http.Error(w, "server stopping", http.StatusServiceUnavailable)
+	case req.Context().Err() != nil:
+		// the client is gone: nobody reads an answer
+	default:
+		http.Error(w, "lobby not answering", http.StatusServiceUnavailable)
+	}
+	return v, false
+}
+
+// errHubStopped and errHubBusy say why ask got no answer.
+var (
+	errHubStopped = errors.New("server: the lobby stopped")
+	errHubBusy    = errors.New("server: the lobby is not answering")
+)
+
+// ask runs run on the hub goroutine and returns its answer. It gives up
+// after wait hub seconds (errHubBusy), when the hub stops
+// (errHubStopped) or when ctx ends (its error), so a stalled hub never
+// pins the caller (GR-19). Every caller outside the hub's own goroutines
+// asks this way; never from the hub or a room goroutine.
+func ask[T any](ctx context.Context, h *Hub, wait int, run func(*Hub) T) (T, error) {
 	var none T
-	reply := make(chan T, 1)
+	reply := make(chan T, 1) // the hub never blocks on a caller that gave up
 	timeout := time.NewTimer(time.Duration(wait) * h.second)
 	defer timeout.Stop()
 	select {
 	case h.in <- hubRequest{run: func(h *Hub) { reply <- run(h) }}:
-		select {
-		case v := <-reply:
-			return v, true
-		case <-timeout.C:
-		}
 	case <-h.done:
-		http.Error(w, "server stopping", http.StatusServiceUnavailable)
-		return none, false
+		return none, errHubStopped
 	case <-timeout.C:
-	case <-req.Context().Done():
-		return none, false
+		return none, errHubBusy
+	case <-ctx.Done():
+		return none, ctx.Err()
 	}
-	http.Error(w, "lobby not answering", http.StatusServiceUnavailable)
-	return none, false
+	// The hub took it: it answers unless run panics (Hub.safely).
+	select {
+	case v := <-reply:
+		return v, nil
+	case <-timeout.C:
+		return none, errHubBusy
+	case <-ctx.Done():
+		return none, ctx.Err()
+	}
 }

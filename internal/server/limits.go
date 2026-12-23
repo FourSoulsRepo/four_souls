@@ -76,7 +76,7 @@ func (r *Room) endWith(n protocol.Notice) {
 		}
 	}
 	if r.hub != nil {
-		r.hub.send(hubRequest{run: func(h *Hub) { h.remember(n, away) }})
+		r.hub.post(hubRequest{run: func(h *Hub) { h.remember(n, away) }})
 	}
 	r.stopped = true // Run ends the record and sends everyone to the lobby
 }
