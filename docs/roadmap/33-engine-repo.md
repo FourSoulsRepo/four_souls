@@ -155,7 +155,7 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
 3. Done when:
    1. A search for the moved page slugs finds only engine repo links.
 
-### 33.8 Final check [ ]
+### 33.8 Final check [x]
 
 1. Goal: both repos are green and consistent.
 2. Tasks:
@@ -164,3 +164,9 @@ Order: 33.1; 33.2; then 33.3 to 33.5 in parallel; 33.6; 33.7; 33.8 last.
    3. Engine CI and game CI pass on GitHub.
 3. Done when:
    1. Both CI runs are green; the owner reviews.
+4. Done (2026-12-23)
+   1. Engine `176a26fd` pushed; engine CI green on `23aeea6b` (an empty commit on it).
+   2. Game: `mise run lint`, `frontend`, `e2e` pass (784 passed).
+   3. Game branch pushed; CI green but the macOS app jobs and server archives.
+   4. Those waited for a GitHub macOS runner.
+   5. The owner counted CI as passed (owner, 2026-12-23).

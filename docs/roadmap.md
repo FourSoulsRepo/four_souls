@@ -35,7 +35,7 @@ Each step ends in something that runs and is tested.
 | 29 | Russian card texts | Base Game V2 cards in Russian, read off the Russian images | 16, 18 | Done |
 | 30 | Controls tutorial | A set-up 2-player game shows a table player the app's controls | 8, 23 | Done |
 | 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
-| 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | In progress |
+| 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
