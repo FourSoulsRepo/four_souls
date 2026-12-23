@@ -70,6 +70,14 @@
 * **6c. Esc in a game (19.252):** the same as **Back**: the game menu.
   * Nothing is saved; typed changes are dropped.
   * A second Esc closes the game menu; the game goes on.
+* **4b. A field of the wrong type (GR-53):** only that setting gets its default.
+  * Every other setting in the file is kept.
+* **4c. A file that is not JSON (GR-53):** the next save copies it to `settings.json.bad`.
+  * Then it writes the new settings.
+* **4d. Settings from a newer app (GR-62):** keys this app does not know are kept on save.
+  * A downgrade, then an upgrade, keeps the newer settings.
+* **4e. Saves at the same time (GR-52):** they run one at a time.
+  * None fails; the file is always whole.
 
 ## Postconditions
 

@@ -19,7 +19,8 @@ var (
 	errSettingValue = engine.NewKey("error.setting_value")
 )
 
-// Prefs loads and saves the settings file.
+// Prefs loads and saves the settings file. Parallel calls are safe:
+// settings.Save takes one at a time (GR-52).
 type Prefs struct {
 	file string // the settings file
 }

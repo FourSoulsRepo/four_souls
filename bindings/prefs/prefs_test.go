@@ -39,3 +39,24 @@ func TestSaveSettingsMessages(t *testing.T) {
 		}
 	}
 }
+
+// TestParallelSaveSettings: the frontend may send saves that overlap
+// (GR-52); each binding call succeeds and the last file is whole.
+func TestParallelSaveSettings(t *testing.T) {
+	p := New(filepath.Join(t.TempDir(), "settings.json"))
+	errs := make(chan error, 16)
+	for i := range cap(errs) {
+		go func() {
+			_, err := p.SaveSettings(settings.Settings{Nickname: "Ann", Volume: i})
+			errs <- err
+		}()
+	}
+	for range cap(errs) {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := p.Settings().Nickname; got != "Ann" {
+		t.Fatalf("nickname %q, want Ann", got)
+	}
+}

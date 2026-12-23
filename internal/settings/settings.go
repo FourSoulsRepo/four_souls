@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +12,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
+	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 )
 
@@ -66,7 +69,9 @@ type RecentServer struct {
 	Name string `json:"name"`
 }
 
-// UnmarshalJSON also reads a bare address, as older files keep them.
+// UnmarshalJSON also reads a bare address, as older files keep them. A
+// field of the wrong type is left empty and the rest is kept (GR-53):
+// an error here would stop the whole file's decode.
 func (r *RecentServer) UnmarshalJSON(data []byte) error {
 	var address string
 	if json.Unmarshal(data, &address) == nil {
@@ -75,11 +80,19 @@ func (r *RecentServer) UnmarshalJSON(data []byte) error {
 	}
 	type plain RecentServer
 	var p plain
-	if err := json.Unmarshal(data, &p); err != nil {
+	if err := json.Unmarshal(data, &p); err != nil && !typeError(err) {
 		return fmt.Errorf("recent server: %w", err)
 	}
 	*r = RecentServer(p)
 	return nil
+}
+
+// typeError reports a JSON value of the wrong type for its field. The
+// decoder skips such a field, keeps its default, and still fills every
+// other field before it returns the error.
+func typeError(err error) bool {
+	var te *json.UnmarshalTypeError
+	return errors.As(err, &te)
 }
 
 // HostSetup is a remembered host screen.
@@ -264,9 +277,10 @@ func (s *Settings) choices() []struct {
 	}{{&s.Animation, Speeds}, {&s.Dice, Dice}}
 }
 
-// Load reads the settings. A missing or broken file gives the defaults.
-// Recent is never nil, so the frontend always gets a list; an unknown
-// choice reads as its default.
+// Load reads the settings. A missing file, or one that is not JSON,
+// gives the defaults; a field of the wrong type reads as its default
+// and the others are kept (GR-53). Recent is never nil, so the frontend
+// always gets a list; an unknown choice reads as its default.
 func Load(path string) Settings {
 	def := Settings{Recent: []RecentServer{}, Animation: Speeds[0], Dice: Dice[0], Volume: MaxVolume, Scale: DefaultScale}
 	data, err := os.ReadFile(path) //nolint:gosec // the app names the file
@@ -274,12 +288,17 @@ func Load(path string) Settings {
 		return def
 	}
 	s := def
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := json.Unmarshal(data, &s); err != nil && !typeError(err) {
 		return def
 	}
-	if s.Recent == nil {
-		s.Recent = []RecentServer{}
+	recent := []RecentServer{}
+	for _, r := range s.Recent {
+		// A wrong-typed entry decodes empty; it names no server.
+		if r.Address != "" {
+			recent = append(recent, r)
+		}
 	}
+	s.Recent = recent
 	s.Nickname = loadedNickname(s.Nickname)
 	s.Host = s.Host.clean()
 	s.Rejoin = s.Rejoin.clean()
@@ -321,8 +340,19 @@ func loadedNickname(name string) string {
 	return ""
 }
 
+// saving lets one Save at a time read and replace a settings file:
+// Wails runs each binding call in its own goroutine (GR-52).
+var saving sync.Mutex
+
+// retired are keys an older app wrote that this one dropped on purpose;
+// Save does not keep them as unknown keys.
+var retired = []string{"theme"} // ST-07: the app has one theme
+
 // Save checks and writes the settings, and returns what was stored.
-// The file is replaced in one step, so a crash never leaves half of it.
+// The file is replaced in one step (internal/atomicfile), so a crash or
+// a parallel Save never leaves half of it. Keys the file has that this
+// app does not know, e.g. from a newer app, are kept (GR-62). A file
+// that is not a JSON object is first copied to path+".bad" (GR-53).
 func Save(path string, s Settings) (Settings, error) {
 	if s.Nickname != "" {
 		name, ok := protocol.CleanName(s.Nickname)
@@ -367,21 +397,63 @@ func Save(path string, s Settings) (Settings, error) {
 	s.Host = s.Host.clean()
 	s.Rejoin = s.Rejoin.clean()
 	s.LanAddress = cleanAddress(s.LanAddress)
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
+	if err := write(path, s); err != nil {
 		return Settings{}, fmt.Errorf("settings: %w", err)
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		return Settings{}, fmt.Errorf("settings: %w", err)
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return Settings{}, fmt.Errorf("settings: %w", err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return Settings{}, errors.Join(fmt.Errorf("settings: %w", err), os.Remove(tmp))
 	}
 	return s, nil
+}
+
+// write stores s at path, with the unknown keys of the file there now.
+func write(path string, s Settings) error {
+	known, err := json.Marshal(s)
+	if err != nil {
+		return err //nolint:wrapcheck // Save wraps it
+	}
+	var fields map[string]json.RawMessage
+	if err = json.Unmarshal(known, &fields); err != nil {
+		return err //nolint:wrapcheck // Save wraps it
+	}
+	if err = os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err //nolint:wrapcheck // Save wraps it
+	}
+	saving.Lock()
+	defer saving.Unlock()
+	old, err := oldFields(path)
+	if err != nil {
+		return err
+	}
+	for key, value := range old {
+		if _, ok := fields[key]; !ok && !slices.Contains(retired, key) {
+			fields[key] = value
+		}
+	}
+	data, err := json.MarshalIndent(fields, "", "  ")
+	if err != nil {
+		return err //nolint:wrapcheck // Save wraps it
+	}
+	return atomicfile.Write(path, data, 0o600) //nolint:wrapcheck // Save wraps it
+}
+
+// oldFields reads the top-level keys of the file at path; a missing or
+// empty file has none. A file that is not a JSON object is copied to
+// path+".bad" first, so a hand edit gone wrong is not lost.
+func oldFields(path string) (map[string]json.RawMessage, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // the app names the file
+	none := map[string]json.RawMessage{}
+	if errors.Is(err, os.ErrNotExist) {
+		return none, nil
+	}
+	if err != nil {
+		return nil, err //nolint:wrapcheck // Save wraps it
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return none, nil
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return nil, atomicfile.Write(path+".bad", data, 0o600) //nolint:wrapcheck // Save wraps it
+	}
+	return fields, nil
 }
 
 // cleanAddress trims a typed address; one too long is dropped.

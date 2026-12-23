@@ -1,10 +1,12 @@
 package settings
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -431,5 +433,136 @@ func TestOldNicknameStillSaves(t *testing.T) {
 	s.Volume = 10
 	if _, err := Save(path, s); err != nil {
 		t.Fatalf("save after load: %v", err)
+	}
+}
+
+// TestParallelSaves: Wails runs each binding call in its own goroutine,
+// so saves may overlap. None fails and the file is whole JSON after
+// every round (GR-52: 600 of 800 saves failed, 83 of 300 rounds left a
+// broken file).
+func TestParallelSaves(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "settings.json")
+	names := []string{"Ann", "Bob", "Cat", "Dan"}
+	for round := range 50 {
+		errs := make(chan error, len(names))
+		for i, name := range names {
+			go func() {
+				s := Load(path)
+				s.Nickname = name
+				for range i * 3 {
+					s.Recent = append(s.Recent, RecentServer{Address: strings.Repeat("a", 40)})
+				}
+				_, err := Save(path, s)
+				errs <- err
+			}()
+		}
+		for range names {
+			if err := <-errs; err != nil {
+				t.Fatalf("round %d: %v", round, err)
+			}
+		}
+		data, err := os.ReadFile(path) //nolint:gosec // the test names the file
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s Settings
+		if err := json.Unmarshal(data, &s); err != nil {
+			t.Fatalf("round %d: broken file: %v\n%s", round, err, data)
+		}
+		if !slices.Contains(names, s.Nickname) {
+			t.Fatalf("round %d: nickname %q, want one of %v", round, s.Nickname, names)
+		}
+	}
+	list, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 {
+		t.Errorf("folder holds %d files, want only settings.json: %v", len(list), list)
+	}
+}
+
+// TestWrongTypeKeepsTheRest: one field of the wrong type reads as its
+// default; every other field is kept (GR-53: "volume":"50" lost the
+// nickname). The same holds inside the host setup and the recent list.
+func TestWrongTypeKeepsTheRest(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	file := `{"nickname":"Oleg","volume":"50","fullscreen":true,
+		"host":{"seats":"3","detailed":true},
+		"recent":[{"address":"10.0.0.2","name":5},7,"10.0.0.3"]}`
+	if err := os.WriteFile(path, []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := Load(path)
+	if got.Nickname != "Oleg" || !got.Fullscreen {
+		t.Errorf("nickname %q, fullscreen %v; want Oleg, true", got.Nickname, got.Fullscreen)
+	}
+	if got.Volume != MaxVolume {
+		t.Errorf("volume %d, want the default %d", got.Volume, MaxVolume)
+	}
+	if got.Host.Seats != 0 || !got.Host.Detailed {
+		t.Errorf("host %+v, want seats unset and detailed kept", got.Host)
+	}
+	// The entry 7 names no server, so it is dropped.
+	want := []RecentServer{{Address: "10.0.0.2"}, {Address: "10.0.0.3"}}
+	if !reflect.DeepEqual(got.Recent, want) {
+		t.Errorf("recent %+v, want %+v", got.Recent, want)
+	}
+}
+
+// TestBrokenFileKeptAsBad: a file that is not JSON gives the defaults;
+// the next Save copies it to settings.json.bad before it replaces it
+// (GR-53), so a hand edit gone wrong can still be fixed.
+func TestBrokenFileKeptAsBad(t *testing.T) {
+	for _, broken := range []string{`{"nickname":"Ann",`, `["Ann"]`} {
+		path := filepath.Join(t.TempDir(), "settings.json")
+		if err := os.WriteFile(path, []byte(broken), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := Load(path).Nickname; got != "" {
+			t.Errorf("%s: nickname %q, want the default", broken, got)
+		}
+		if _, err := Save(path, Settings{Nickname: "Bob"}); err != nil {
+			t.Fatalf("%s: %v", broken, err)
+		}
+		bad, err := os.ReadFile(path + ".bad") //nolint:gosec // the test names the file
+		if err != nil || string(bad) != broken {
+			t.Errorf("%s: .bad holds %q, %v; want the broken file", broken, bad, err)
+		}
+		if got := Load(path).Nickname; got != "Bob" {
+			t.Errorf("%s: nickname %q after the save, want Bob", broken, got)
+		}
+	}
+}
+
+// TestUnknownKeyKept: a key from a newer app survives this app's Load
+// and Save, so a downgrade loses no setting (GR-62). A known key keeps
+// the saved value.
+func TestUnknownKeyKept(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	file := `{"nickname":"Ann","card_size":{"w":3,"h":4},"volume":20}`
+	if err := os.WriteFile(path, []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := Load(path)
+	s.Volume = 60
+	if _, err := Save(path, s); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // the test names the file
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	var size map[string]int
+	if err := json.Unmarshal(fields["card_size"], &size); err != nil || size["w"] != 3 || size["h"] != 4 {
+		t.Errorf("card_size %s, %v; want it kept", fields["card_size"], err)
+	}
+	if got := Load(path); got.Nickname != "Ann" || got.Volume != 60 {
+		t.Errorf("nickname %q, volume %d; want Ann, 60", got.Nickname, got.Volume)
 	}
 }

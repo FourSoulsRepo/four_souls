@@ -501,7 +501,7 @@ Three stages, cheapest first:
 3. Done when:
    1. The heap probes show the drop.
 
-### [ ] 35.13 Settings (GR-52, GR-53, GR-62)
+### [x] 35.13 Settings (GR-52, GR-53, GR-62)
 
 1. Goal: settings survive parallel saves, bad fields and downgrades.
 2. Tasks:
@@ -510,6 +510,12 @@ Three stages, cheapest first:
    3. Keep unknown keys on save.
 3. Done when:
    1. Tests for parallel saves, a wrong-typed field and an unknown key.
+4. Done (2026-12-23):
+   1. One lock in `internal/settings` for every `Save`; the file goes through `atomicfile`.
+   2. A wrong-typed field reads as its default; the rest is kept.
+   3. A file that is not a JSON object is copied to `settings.json.bad` on the next save.
+   4. Unknown top-level keys are kept on save; the retired `theme` is still dropped.
+   5. Tests: `TestParallelSaves`, `TestWrongTypeKeepsTheRest`, `TestBrokenFileKeptAsBad`, `TestUnknownKeyKept`, `TestParallelSaveSettings`.
 
 ### [ ] 35.14 Updater (GR-54, GR-55, GR-56, GR-57, GR-58)
 
