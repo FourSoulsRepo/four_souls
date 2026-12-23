@@ -429,7 +429,7 @@ function fakeRecord(name: string, started: string, players: string[], more: Part
 const fakeRecords = [
   fakeRecord('2026-11-16-200000-g3_Ann_Bo', '2026-11-16T20:00:00Z', ['Ann', 'Bo'], { steps: 12 }),
   fakeRecord('2026-11-15-180000-g2_Ann_Bo_Cy', '2026-11-15T18:00:00Z', ['Ann', 'Bo', 'Cy'], { finished: true, winners: [1], steps: 840 }),
-  fakeRecord('2026-10-01-120000-g1_Ann_Bo', '2026-10-01T12:00:00Z', ['Ann', 'Bo'], { finished: true, winners: [0], steps: 500, why: 'before_replays' }),
+  fakeRecord('2026-10-01-120000-g1_Ann_Bo', '', [], { started: 0, why: 'unreadable' }),
   fakeRecord('from-the-future', '', [], { started: 0, why: 'newer' }),
 ];
 

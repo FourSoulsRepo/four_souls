@@ -7,8 +7,6 @@ import { teamName, teamWin, type TeamWin } from './teams';
 // whyText says why a record can't be watched; '' when it can.
 export function whyText(why: RecordWhy): string {
   switch (why) {
-    case 'before_replays':
-      return t('error.record_before_replays');
     case 'newer':
       return t('error.record_newer');
     case 'unreadable':

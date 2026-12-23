@@ -116,12 +116,22 @@ func writeFormat(t *testing.T, n int) []byte {
 	return buf.Bytes()
 }
 
-// TestFormats: format 1 still reads, with no views; a newer format is
-// refused as ErrNewer, which is an ErrFormat too (ADR 031, 1.6).
+// TestFormats: format 1 is refused like any unknown file (step 34,
+// owner answer 9); a newer format is refused as ErrNewer, which is an
+// ErrFormat too (ADR 031, 1.6).
 func TestFormats(t *testing.T) {
-	rec, err := Read(bytes.NewReader(writeFormat(t, 1)))
-	if err != nil || rec.Header.Format != 1 || len(rec.Steps) != 1 || rec.Steps[0].View != nil {
-		t.Errorf("format 1: %+v, %v", rec, err)
+	for _, brief := range []bool{false, true} {
+		read := Read
+		if brief {
+			read = ReadBrief
+		}
+		if _, err := read(bytes.NewReader(writeFormat(t, 1))); !errors.Is(err, ErrFormat) || errors.Is(err, ErrNewer) {
+			t.Errorf("format 1 (brief %v): %v", brief, err)
+		}
+	}
+	rec, err := Read(bytes.NewReader(writeFormat(t, Format)))
+	if err != nil || rec.Header.Format != Format || len(rec.Steps) != 1 {
+		t.Errorf("format %d: %+v, %v", Format, rec, err)
 	}
 	if _, err := Read(bytes.NewReader(writeFormat(t, Format+1))); !errors.Is(err, ErrNewer) || !errors.Is(err, ErrFormat) {
 		t.Errorf("a newer format: %v", err)
@@ -466,10 +476,10 @@ func TestBotSeats(t *testing.T) {
 		t.Errorf("the old reader got %+v", old)
 	}
 
-	// A record of format 1, before views and bots: no bot fields anywhere.
+	// A record of format 2 from before bots: no bot fields anywhere.
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
-	lines := `{"kind":"header","format":1,"app":"0.9.0","engine":"0.9.0","protocol":6,"game":"g1","started":"2026-10-10T12:00:00Z","setup":{"seed":42,"players":2,"sets":["b2"],"bonus_souls":true},"seats":[{"seat":0,"name":"Ann"},{"seat":1,"name":"Bo"}]}` + "\n" +
+	lines := `{"kind":"header","format":2,"app":"0.9.0","engine":"0.9.0","protocol":6,"game":"g1","started":"2026-10-10T12:00:00Z","setup":{"seed":42,"players":2,"sets":["b2"],"bonus_souls":true},"seats":[{"seat":0,"name":"Ann"},{"seat":1,"name":"Bo"}]}` + "\n" +
 		`{"kind":"end","ended":"2026-10-10T13:00:00Z","finished":false}` + "\n"
 	if _, werr := gz.Write([]byte(lines)); werr != nil {
 		t.Fatal(werr)

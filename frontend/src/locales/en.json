@@ -2058,10 +2058,6 @@
     "text": "This app speaks protocol {app}; the server speaks {server}.",
     "note": "Error from the server, shown in the lobby or on the table. Versions differ; the app shows its own line for it. app, server: protocol numbers."
   },
-  "error.record_before_replays": {
-    "text": "made before replays; it can't be watched",
-    "note": "Error shown to the player, and the reason on the Records screen: a record from an app version older than replays."
-  },
   "error.record_newer": {
     "text": "made by a newer app; update the app to watch it",
     "note": "Error shown to the player, and the reason on the Records screen: a record a newer version of the app made."

@@ -84,8 +84,9 @@ func raw(t *testing.T, n int, step record.Step) []byte {
 	return buf.Bytes()
 }
 
-// TestRefused: format 1 was made before replays; a newer format needs
-// a newer app; a step without a view cannot play (ADR 031, 1.5, 1.6).
+// TestRefused: format 1 is not read (step 34, owner answer 9); a newer
+// format needs a newer app; a step without a view cannot play (ADR 031,
+// 1.6).
 func TestRefused(t *testing.T) {
 	step := record.Step{Intent: json.RawMessage(`{}`), Events: json.RawMessage(`[]`)}
 	withView := step
@@ -94,7 +95,7 @@ func TestRefused(t *testing.T) {
 		data []byte
 		want error
 	}{
-		"format 1":     {raw(t, 1, step), ErrBeforeReplays},
+		"format 1":     {raw(t, 1, step), record.ErrFormat},
 		"newer format": {raw(t, record.Format+1, withView), ErrNewer},
 		"no view":      {raw(t, record.Format, step), ErrNoView},
 		"not a record": {[]byte("hello"), record.ErrFormat},

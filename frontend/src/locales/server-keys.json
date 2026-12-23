@@ -305,7 +305,6 @@
   "error.password_wrong",
   "error.paused",
   "error.protocol",
-  "error.record_before_replays",
   "error.record_newer",
   "error.record_not_a_record",
   "error.record_unreadable",

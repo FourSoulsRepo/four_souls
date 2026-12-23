@@ -634,7 +634,6 @@
   "error.password_wrong": "неверный пароль",
   "error.paused": "Игра ждёт вышедшего игрока.",
   "error.protocol": "Протокол приложения: {app}; протокол сервера: {server}.",
-  "error.record_before_replays": "сделана до появления повторов; её нельзя посмотреть",
   "error.record_newer": "сделана более новым приложением; обновите приложение, чтобы её посмотреть",
   "error.record_not_a_record": "не файл записи",
   "error.record_unreadable": "не запись, или файл повреждён",

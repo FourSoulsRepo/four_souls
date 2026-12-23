@@ -59,6 +59,7 @@ Use options 1 and 5.
    18. Its card set is not among `sets`; the challenge brings it.
    19. A lost challenge ends finished with no `winners`.
    20. Format 2: each `step` also holds the judge view after it (ADR 031).
+       1. Format 1 is no longer read; such a file is unreadable (34, owner 2026-12-23).
    21. A bot's seat says `bot` (its level) and `bot_n` (its number); a human's leaves both out (ADR 033).
        1. The format stays 2: a reader that does not know them skips them; an older record has none.
    22. The setup says `give_cents` when players could give ¢ (ADR 041).

@@ -48,8 +48,8 @@ Use option 1.
    2. Each `step` line also holds `view`: the judge view after it.
    3. The judge view holds every hand, never deck order or RNG.
    4. The server writes the protocol encoder's JSON, as clients read it.
-   5. Format 1 records cannot be watched.
-      1. The records screen says they were made before replays.
+   5. Format 1 records are not read (34, owner 2026-12-23).
+      1. The records screen lists them as unreadable.
    6. A record of a newer format than the app's says "update the app".
 2. Playing a record
    1. The player reads the header, seats, cards and live steps.

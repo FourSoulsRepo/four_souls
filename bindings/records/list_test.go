@@ -73,7 +73,8 @@ func writeFormat(t *testing.T, path string, n int) {
 }
 
 // TestList: newest first, with players, winners and live steps; a
-// format 1, a newer and a broken record say why they can't play.
+// newer and a broken record say why they can't play; format 1 is
+// unreadable (step 34, owner answer 9).
 func TestList(t *testing.T) {
 	dir := t.TempDir()
 	day := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
@@ -104,9 +105,9 @@ func TestList(t *testing.T) {
 	want := []string{
 		"going.fsrec  [Ann Bo] false 2 []",
 		"won.fsrec  [Ann Bo] true 4 [1]",
-		"old.fsrec before_replays [Ann Bo] false 1 []",
 		"broken.fsrec unreadable [] false 0 []",
 		"new.fsrec newer [] false 0 []",
+		"old.fsrec unreadable [] false 0 []",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("list:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -221,7 +222,7 @@ func TestOpen(t *testing.T) {
 		key   string
 		cause error
 	}{
-		"old":    {"error.record_before_replays", replay.ErrBeforeReplays},
+		"old":    {"error.record_unreadable", record.ErrFormat},
 		"new":    {"error.record_newer", replay.ErrNewer},
 		"noview": {"error.record_unreadable", replay.ErrNoView},
 		"broken": {"error.record_unreadable", record.ErrFormat},

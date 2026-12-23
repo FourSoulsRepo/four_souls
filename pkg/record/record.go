@@ -26,9 +26,9 @@ import (
 // in every step (ADR 031).
 const Format = 2
 
-// oldestFormat is the oldest format Read reads: format 1 has no views,
-// but tests still replay it through the engine.
-const oldestFormat = 1
+// oldestFormat is the oldest format Read reads. Format 1 kept no views
+// and is refused like any other unknown file (step 34, owner answer 9).
+const oldestFormat = 2
 
 // Ext is the file extension of records (RP-09).
 const Ext = ".fsrec"
@@ -104,7 +104,7 @@ type Step struct {
 	Intent   json.RawMessage `json:"intent"`
 	Events   json.RawMessage `json:"events"`
 	Checksum uint64          `json:"checksum"`
-	View     json.RawMessage `json:"view,omitempty"` // none in format 1
+	View     json.RawMessage `json:"view,omitempty"`
 }
 
 // Rollback undid the live steps from step To on (ADR 020, item 9).
