@@ -151,6 +151,7 @@ One intent, with auto passes and 4 seat updates (`GOMAXPROCS=1`):
 | GR-44 | L | `BenchmarkEncodeRealUpdate` never reports `bytes/update` | `server/bench_test.go:74-76` | `ResetTimer` after `ReportMetric` drops it. Confirmed |
 | GR-45 | L | Socket writes copy every frame into a batch buffer | `server/ws.go:226-268` | `flush` 17.6% of live CPU, mostly the syscall. Suspected that the copy matters |
 | GR-46 | L | Each `server.Start` reloads the card data; an `os.Root` is never closed | `server/server.go:332-333`; `internal/assets/cards.go:41` | About 5 ms, 8.2 MB allocated, 3.1 MB live. Also runs for the tutorial server. Confirmed |
+| GR-99 | M | With one P (`GOMAXPROCS=1`, e.g. a 1-vCPU VPS) network replies wait about 10 ms while a hard bot thinks | `internal/bot/hard.go` `runtime.Gosched` per playout | 35.9 container runs: median reply 0.6 ms with 2 Ps, 5 to 10 ms with 1. Go 1.27 `findRunnable` takes the global queue before netpoll. Suspected cause |
 
 ### E. Memory
 
@@ -719,7 +720,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Only after the owner chooses stage 3.
 
-### [ ] 35.22 Follow-ups (GR-89 to GR-98)
+### [ ] 35.22 Follow-ups (GR-89 to GR-99)
 
 1. Goal: the small open points the fix agents found.
 2. Tasks:
@@ -730,5 +731,6 @@ Three stages, cheapest first:
    5. GR-93: `godFrom` in restart files, if the owner agrees (question 21).
    6. GR-95 to GR-97: translated errors; a Cancel button; a PowerShell run in CI on Windows.
    7. GR-98: the app and website builds check their version stamp.
+   8. GR-99: a hard bot lets the scheduler reach netpoll (e.g. a 1 µs park instead of `Gosched`); measure with `GOMAXPROCS=1`.
 3. Done when:
    1. Each item is fixed or parked with a reason.
