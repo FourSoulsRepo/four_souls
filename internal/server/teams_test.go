@@ -84,7 +84,7 @@ func TestTeamsRandomSeats(t *testing.T) {
 			if !slices.Equal(seats, tb.gameSeats(seed)) {
 				t.Fatalf("%s seed %d: the same seed seats differently", mode, seed)
 			}
-			teams := teamsOf(mode)
+			teams := protocol.TeamsOf(mode)
 			per := [2]int{}
 			for _, team := range teams {
 				per[team]++

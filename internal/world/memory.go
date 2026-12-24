@@ -111,6 +111,15 @@ func (m *Memory) Observe(v engine.GameView, events []engine.Event) {
 	s.finish(v)
 }
 
+// ObserveGame is Observe of one applied step of g, as the seat's
+// client gets it: the seat's view from base (Game.ViewBase, built once
+// per step for every seat) and events filtered for the seat. The
+// server and the bot arena both feed memories by it (GR-64).
+func (m *Memory) ObserveGame(g *engine.Game, base engine.ViewBase, events []engine.Event) {
+	v := engine.Viewer{Kind: engine.ViewPlayer, Player: m.seat}
+	m.Observe(g.ViewFor(base, v), engine.FilterEvents(events, v))
+}
+
 // start takes a view with nothing remembered.
 func (m *Memory) start(v engine.GameView) {
 	m.started = true

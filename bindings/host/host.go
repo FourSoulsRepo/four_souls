@@ -111,20 +111,21 @@ func addrInUse(err error) bool {
 // closes too, beside StopTutorial.
 func (h *Host) Stop() (err error) {
 	defer msgerr.Recover("Host.Stop", &err)
-	h.mu.Lock()
-	srv := h.srv
-	h.srv = nil
-	h.mu.Unlock()
-	return shutdown(srv)
+	return h.stop(&h.srv)
 }
 
 // stopLimit is how long a stop waits for the server's games to stop.
 const stopLimit = 10 * time.Second
 
-// shutdown stops srv, if any, within stopLimit. The lock is not held:
-// the friends' and the tutorial server stop side by side, and Info
-// answers meanwhile (GR-25).
-func shutdown(srv *server.Server) error {
+// stop takes the server in slot (h.srv or h.tut) under the lock and
+// stops it, if any, within stopLimit, with the lock not held: the
+// friends' and the tutorial server stop side by side, and Info answers
+// meanwhile (GR-25, GR-67).
+func (h *Host) stop(slot **server.Server) error {
+	h.mu.Lock()
+	srv := *slot
+	*slot = nil
+	h.mu.Unlock()
 	if srv == nil {
 		return nil
 	}
@@ -168,11 +169,7 @@ func (h *Host) StartTutorial() (ti TutorialInfo, err error) {
 // it when the player leaves the tutorial, and when it closes.
 func (h *Host) StopTutorial() (err error) {
 	defer msgerr.Recover("Host.StopTutorial", &err)
-	h.mu.Lock()
-	srv := h.tut
-	h.tut = nil
-	h.mu.Unlock()
-	return shutdown(srv)
+	return h.stop(&h.tut)
 }
 
 // Info reports whether a game is hosted and where.

@@ -207,11 +207,11 @@ type Room struct {
 
 	// bots is the bot seats' state (ADR 033, Decisions 11 – 14).
 	bots botSeats
-	// stackLogged: a panic on the room's goroutine, or one the engine
-	// recovered, already logged its stack (logPanic). broken: an engine
-	// bug broke the game; it ends after the request (endBroken).
-	stackLogged bool
-	broken      bool
+	// panics logs a panic on the room's goroutine, or one the engine
+	// recovered (logPanic). broken: an engine bug broke the game; it
+	// ends after the request (endBroken).
+	panics panicLog
+	broken bool
 
 	// The crash checkpoint (GR-27): the restart file is written every
 	// rc.crashKeep while the game changes; 0: none (no restart
@@ -425,7 +425,7 @@ func (r *Room) handle(req request) {
 	c := req.client
 	env, err := protocol.Decode(req.msg)
 	if err != nil {
-		c.fail(0, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(0, err)
 		return
 	}
 	switch env.Type {
@@ -509,7 +509,7 @@ func (r *Room) intent(c *Client, env protocol.Envelope) {
 	}
 	var m protocol.Intent
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	in := m.Intent

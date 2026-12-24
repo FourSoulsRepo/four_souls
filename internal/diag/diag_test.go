@@ -199,8 +199,8 @@ func TestAudio(t *testing.T) {
 	if len(a.Dirs) != 2 || !a.AutoSink || !slices.Equal(a.Outputs, []string{"alsa"}) || !slices.Equal(a.Decoders, []string{"libav"}) {
 		t.Errorf("audioIn = %+v", a)
 	}
-	if !a.Plays() || len(audioFlags(a)) != 0 {
-		t.Errorf("Plays = %v, flags %q", a.Plays(), audioFlags(a))
+	if f := audioFlags(a); len(f) != 0 { // a sink, an output and a decoder: it plays
+		t.Errorf("flags %q, want none", f)
 	}
 	// The owner's laptop before the fix: libav, no good plugins.
 	noSink := Audio{Dirs: []string{arch}, Outputs: []string{"alsa"}, Decoders: []string{"libav"}}

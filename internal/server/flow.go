@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	botai "github.com/FourSoulsRepo/four_souls/internal/bot"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -82,7 +83,7 @@ func (r *Room) autoIntent() (engine.Intent, bool) {
 func (r *Room) waitTurn(c *Client, env protocol.Envelope) {
 	var m protocol.WaitTurn
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if c.seat < 0 || r.game == nil {
@@ -99,7 +100,7 @@ func (r *Room) waitTurn(c *Client, env protocol.Envelope) {
 func (r *Room) explain(c *Client, env protocol.Envelope) {
 	var m protocol.Explain
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if c.seat < 0 || r.game == nil {
@@ -237,7 +238,7 @@ func (r *Room) resume() {
 func (r *Room) vote(c *Client, env protocol.Envelope) {
 	var m protocol.Vote
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if c.seat < 0 || !r.paused() {
@@ -303,34 +304,9 @@ func (r *Room) kickWait() time.Duration {
 }
 
 // forcedIntent is the minimal answer for waiting player p, when the
-// player is out of time or kicked: pass or end the turn; a discard
-// takes the first cards; a choice takes the first option; an order
-// keeps the cards as they are; a throw throws (15.59). A player who
-// owes an attack can neither pass nor end the turn (R-ATK-03,
-// R-KRAMPUS-13, R-TURN-09): they attack, and the target question
-// then takes its first option too (19.255).
+// player is out of time or kicked: botai.Forced, which the bot arena
+// uses too (GR-64): a pass, the end of the turn, or an owed attack
+// (19.255); the first cards, option or order otherwise.
 func (r *Room) forcedIntent(p engine.PlayerID) (engine.Intent, bool) {
-	w := r.game.PromptFor(p)
-	allowed := r.game.Allowed(p)
-	if len(allowed) == 0 {
-		return engine.Intent{}, false
-	}
-	switch w.Kind {
-	case engine.PromptPriority:
-		for _, kind := range []engine.IntentKind{engine.IntentPass, engine.IntentEndTurn, engine.IntentAttack} {
-			if i := slices.IndexFunc(allowed, func(x engine.Intent) bool { return x.Kind == kind }); i >= 0 {
-				return allowed[i], true
-			}
-		}
-		return engine.Intent{}, false
-	case engine.PromptDiscard:
-		in := allowed[0]
-		in.Objects = in.Objects[:w.Count]
-		return in, true
-	case engine.PromptChoose, engine.PromptOrder, engine.PromptThrow:
-		return allowed[0], true
-	case engine.PromptNone, engine.PromptGameOver:
-		return engine.Intent{}, false
-	}
-	return engine.Intent{}, false
+	return botai.Forced(r.game, p)
 }

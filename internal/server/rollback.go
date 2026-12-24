@@ -106,7 +106,7 @@ func (r *Room) voters(author int) []int {
 func (r *Room) rollback(c *Client, env protocol.Envelope) {
 	var m protocol.RollbackTo
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	switch {
@@ -140,7 +140,7 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 	}
 	if r.opts.Rollback == protocol.RollbackGod {
 		if err := r.rollBackTo(c.seat, i); err != nil {
-			c.fail(env.ID, protocol.ErrRollback, errBadMessage.Msg(engine.Str("error", err.Error())))
+			c.fail(env.ID, protocol.ErrRollback, errMsg(err))
 		}
 		return
 	}
@@ -176,7 +176,7 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 func (r *Room) rollbackVote(c *Client, env protocol.Envelope) {
 	var m protocol.RollbackVoteAnswer
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	switch {

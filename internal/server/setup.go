@@ -115,25 +115,16 @@ func checkTeams(o protocol.Options, seats int) engine.Msg {
 	return engine.Msg{}
 }
 
-// teamsOf is the team of each game seat in a team mode (ADR 040, item
-// 3.5); nil is free-for-all. The start seats the lobby in this order
-// (teamOrder), so game seats always have these teams.
-func teamsOf(mode string) []int {
-	switch mode {
-	case protocol.TeamsAABB:
-		return []int{0, 0, 1, 1}
-	case protocol.TeamsABAB:
-		return []int{0, 1, 0, 1}
-	}
-	return nil
-}
-
-// teamOrder puts a team table's lobby seats in game seat order (ADR
-// 040, item 3): lobby seats 0 and 1 are team A, 2 and 3 team B; A A B B
-// keeps them, A B A B plays 0, 2, 1, 3. Seat 0 stays where it is.
+// teamOrder puts a team table's lobby seats in game seat order
+// (protocol.TeamOrder, ADR 040 item 3). Seat 0 stays where it is.
 func teamOrder(seats []roomSeat, mode string) {
-	if mode == protocol.TeamsABAB && len(seats) == protocol.TeamSeats {
-		seats[1], seats[2] = seats[2], seats[1]
+	order := protocol.TeamOrder(mode)
+	if order == nil || len(seats) != len(order) {
+		return
+	}
+	lobby := slices.Clone(seats)
+	for i, l := range order {
+		seats[i] = lobby[l]
 	}
 }
 
@@ -159,7 +150,7 @@ func engineSetup(seed uint64, players int, codes []string, o protocol.Options) e
 	}
 	s := engine.Setup{
 		Seed: seed, Players: players, Sets: gameSets(codes, o), BonusSouls: !o.NoBonusSouls,
-		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck, Teams: teamsOf(o.Teams),
+		Banned: o.HostBans, DeckRatios: !o.NoDeckRatios, Rooms: o.RoomDeck, Teams: protocol.TeamsOf(o.Teams),
 		GiveCents: !o.NoGiveCents, // R-BARTER-10; the engine turns it off in a challenge
 	}
 	if c, ok := cards.FindChallenge(o.Challenge); ok {
@@ -310,7 +301,7 @@ func (r *Room) ban(c *Client, env protocol.Envelope) {
 	}
 	var b protocol.BanCard
 	if err := env.Unpack(&b); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	i := slices.Index(m.pool, b.Card)
@@ -387,7 +378,7 @@ func (r *Room) pick(c *Client, env protocol.Envelope) {
 	}
 	var p protocol.PickCard
 	if err := env.Unpack(&p); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if !slices.Contains(m.offers[c.seat], p.Card) {

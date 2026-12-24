@@ -57,12 +57,12 @@ awk -F'\t' -v r="$last" '$1 == r {split($3, a, ":"); s[a[1]] += $5} END {for (k 
 
 ## Go tests
 
-`mise run test` runs one `go test` over the packages of every module (`packages` in `mise.toml`), so packages of different modules share the CPUs.
+`mise run test` runs one `go test` over the packages of every module (`packages` in `mise.toml`), so packages of different modules share the CPUs. The root module's folders are named, not `./...`: that would also take the Go file an npm package ships in `frontend/node_modules` (GR-68). A new top-level Go folder goes into `packages` and `root_packages`; `mise run build` and `lint` use them too.
 
 The second, `embed` pass runs only the packages whose test binary changes with `-tags embed`: those that build other files with the tag, and those that import one (`scripts/tag-packages.sh`). Go's test cache keys on the tags, so without that list it would run every changed package twice on the same code. The engine's tests run in its own repo (ADR 047). `mise run vet` does the same. To see the list:
 
 ```sh
-scripts/tag-packages.sh embed "" ./... ./pkg/card_db/... ./pkg/record/...
+scripts/tag-packages.sh embed "" . ./bindings/... ./cmd/... ./internal/... ./pkg/card_db/... ./pkg/record/...
 ```
 
 A new `//go:build embed` file joins the list by itself; nothing to edit.

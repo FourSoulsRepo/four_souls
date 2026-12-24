@@ -7,7 +7,6 @@ import (
 	"log"
 	"math/rand/v2"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -68,9 +67,8 @@ type botSeats struct {
 	// turn; a seat past either limit plays forced answers only (19.210,
 	// 19.211). Room goroutine only.
 	guard botGuard
-	// panicLogged: a bot panic of this room already logged its stack;
-	// later ones log one line (19.211). Any goroutine.
-	panicLogged atomic.Bool
+	// panics logs this room's bot panics (logBotPanic). Any goroutine.
+	panics panicLog
 	// work is the longest time the driver held the room, in
 	// nanoseconds.
 	work atomic.Int64
@@ -236,15 +234,14 @@ func (r *Room) remember(events []engine.Event) {
 func (r *Room) observe(i int, m *world.Memory, base engine.ViewBase, events []engine.Event) {
 	defer func() {
 		if v := recover(); v != nil {
-			logBotPanic(&r.bots.panicLogged, r.recInfo.game, r.setup.Seed, 0, r.step, i, v)
+			logBotPanic(&r.bots.panics, r.recInfo.game, r.setup.Seed, 0, r.step, i, v)
 			if m != nil {
 				m.Reset()
 			}
 			r.notePanic(i)
 		}
 	}()
-	v := engine.Viewer{Kind: engine.ViewPlayer, Player: engine.PlayerID(i)}
-	m.Observe(r.game.ViewFor(base, v), engine.FilterEvents(events, v))
+	m.ObserveGame(r.game, base, events)
 }
 
 // known is what bot seat i remembers now: its memory's Known for a hard
@@ -363,7 +360,7 @@ func (r *Room) think(ctx context.Context, i int) {
 		if err == nil {
 			use, release, ok := thinkSlot(ctx, slots, r, in, wait)
 			if ok {
-				botChoose(ctx, use, a, func(v any) { logBotPanic(&r.bots.panicLogged, game, gameSeed, seed, t.step, i, v) })
+				botChoose(ctx, use, a, func(v any) { logBotPanic(&r.bots.panics, game, gameSeed, seed, t.step, i, v) })
 			}
 			release()
 		}
@@ -391,7 +388,7 @@ func (r *Room) think(ctx context.Context, i int) {
 func (r *Room) botWorlds(i int, seed uint64) (worlds world.Func, err error) {
 	defer func() {
 		if v := recover(); v != nil {
-			logBotPanic(&r.bots.panicLogged, r.recInfo.game, r.setup.Seed, seed, r.step, i, v)
+			logBotPanic(&r.bots.panics, r.recInfo.game, r.setup.Seed, seed, r.step, i, v)
 			r.notePanic(i)
 			worlds, err = nil, fmt.Errorf("server: bot panic: %v", v)
 		}
@@ -419,15 +416,10 @@ func botChoose(ctx context.Context, in botai.Input, a *botAnswer, onPanic func(v
 }
 
 // logBotPanic logs a bot's panic with what replays it: the room's game,
-// its seed, the bot's seed, the step and the seat. The room's first
-// panic logs the stack too; later ones one line, so a bot that panics
-// every move does not flood the log (19.211).
-func logBotPanic(logged *atomic.Bool, game string, gameSeed, botSeed uint64, step, seat int, v any) {
-	if logged.CompareAndSwap(false, true) {
-		log.Printf("server: game %s: bot panic: seed %d, bot seed %d, step %d, seat %d: %v\n%s", game, gameSeed, botSeed, step, seat, v, debug.Stack())
-		return
-	}
-	log.Printf("server: game %s: bot panic: seed %d, bot seed %d, step %d, seat %d: %v", game, gameSeed, botSeed, step, seat, v)
+// its seed, the bot's seed, the step and the seat (panicLog: the
+// room's first bot panic with its stack, 19.211).
+func logBotPanic(logged *panicLog, game string, gameSeed, botSeed uint64, step, seat int, v any) {
+	logged.printf(nil, "server: game %s: bot panic: seed %d, bot seed %d, step %d, seat %d: %v", game, gameSeed, botSeed, step, seat, v)
 }
 
 // notePanic counts a panic of bot seat i; at botPanicLimit the seat
@@ -536,24 +528,10 @@ func (r *Room) botMove(a *botAnswer) {
 }
 
 // botFallbacks are a bot's moves when its own is missing or refused:
-// first the forced answer of the response timer, then each allowed
-// intent. forcedIntent completes a discard; the other allowed intents
-// are complete as they are. Priority's forced answer is a pass, the
-// end of the turn, or an owed attack (19.255). A bot never offers ¢
-// (ADR 041, item 5.1).
+// botai.Fallbacks, the forced answer of the response timer first, then
+// each allowed intent but ¢ offers (19.255, ADR 041 item 5.1).
 func (r *Room) botFallbacks(p engine.PlayerID) []engine.Intent {
-	var out []engine.Intent
-	if in, ok := r.forcedIntent(p); ok {
-		out = append(out, in)
-	}
-	if r.game.PromptFor(p).Kind != engine.PromptDiscard {
-		for _, in := range r.game.Allowed(p) {
-			if in.Kind != engine.IntentGive {
-				out = append(out, in)
-			}
-		}
-	}
-	return out
+	return botai.Fallbacks(r.game, p)
 }
 
 // noteBotWork keeps the longest time the driver held the room: the

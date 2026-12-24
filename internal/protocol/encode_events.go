@@ -6,21 +6,6 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
-// appendEvents writes a list of events; nil is null.
-func appendEvents(b []byte, es []engine.Event) []byte {
-	if es == nil {
-		return append(b, "null"...)
-	}
-	b = append(b, '[')
-	for i, e := range es {
-		if i > 0 {
-			b = append(b, ',')
-		}
-		b = appendEvent(b, e)
-	}
-	return append(b, ']')
-}
-
 // appendEvent writes an event as encoding/json writes it.
 func appendEvent(b []byte, e engine.Event) []byte {
 	b = append(b, `{"kind":`...)

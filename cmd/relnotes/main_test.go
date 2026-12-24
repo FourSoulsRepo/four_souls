@@ -44,8 +44,12 @@ func TestTrialUsesUnreleased(t *testing.T) {
 }
 
 func TestRefuses(t *testing.T) {
-	if _, err := notes([]byte(changelog), "v1.0", "0.1.0"); !errors.Is(err, ErrVersion) {
-		t.Errorf("bad version: err %v", err)
+	// The version is the tag without v (8.2); a trial is -name; no build
+	// suffix and no empty trial name.
+	for _, v := range []string{"v1.0", "v1.2.3", "1.2.3+b", "1.2.3-", "1.2.3-a_b", "1.2"} {
+		if _, err := notes([]byte(changelog), v, "0.1.0"); !errors.Is(err, ErrVersion) {
+			t.Errorf("bad version %q: err %v", v, err)
+		}
 	}
 	if _, err := notes([]byte(changelog), "9.9.9", "0.1.0"); err == nil {
 		t.Error("a release without its changelog section must fail")

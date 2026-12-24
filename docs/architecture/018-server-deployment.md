@@ -163,6 +163,11 @@ Use option 3.
    3. `Config.App` (app and test knobs) has no key; naming one is refused too.
    4. Each key has a flag and an ENV variable of the same name, but `seed`.
    5. One table binds them (`config.Bind`); a test checks both ways (GR-66).
+24. A port that stops serving stops the server (35.17, GR-33).
+   1. Any `Serve` end but Shutdown is logged and sent to `Server.Failed`.
+   2. `cmd/server` then keeps the games, as on SIGTERM, and exits non-zero.
+   3. Docker (`restart: unless-stopped`) or systemd (`Restart=on-failure`) starts it again.
+   4. Compose caps each container's log: `json-file`, 3 files of 10 MB.
 
 ## Consequences
 

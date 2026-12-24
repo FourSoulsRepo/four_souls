@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/bot"
+	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
@@ -379,9 +380,8 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 		}
 		if err != nil {
 			r.Refused = append(r.Refused, fmt.Sprintf("game %d step %d seat %d (%s): %+v: %v", seed, step, p, levels[p], in, err))
-			in = forced(g, p)
-			if events, err = g.Apply(in); err != nil {
-				return fmt.Errorf("arena: game %d step %d: the forced answer %+v: %w", seed, step, in, err)
+			if in, events, err = fallback(g, p); err != nil {
+				return fmt.Errorf("arena: game %d step %d: %w", seed, step, err)
 			}
 		}
 		observe(g, mems, events)
@@ -445,22 +445,23 @@ func playGame(ctx context.Context, m Match, k int, r *Result) error {
 
 // teamSeats is the line-up index of each game seat of a 2 vs 2 game k,
 // and each seat's team (Setup.Teams), as the server seats a team table
-// (ADR 040 item 3): lobby seats 0 and 1 are one team, 2 and 3 the
-// other; "aabb" keeps them, "abab" seats them as 0, 2, 1, 3. The lobby
-// is the line-up, its teams swapped in odd games, so each team plays
-// first and second.
+// (protocol.TeamOrder and TeamsOf, ADR 040 item 3). The lobby is the
+// line-up, its teams swapped in odd games, so each team plays first
+// and second.
 func teamSeats(mode string, k int) (lineup, teams []int, err error) {
 	lobby := []int{0, 1, 2, 3}
 	if k%2 == 1 {
 		lobby = []int{2, 3, 0, 1}
 	}
-	switch mode {
-	case "aabb":
-		return lobby, []int{0, 0, 1, 1}, nil
-	case "abab":
-		return []int{lobby[0], lobby[2], lobby[1], lobby[3]}, []int{0, 1, 0, 1}, nil
+	order := protocol.TeamOrder(mode)
+	if order == nil {
+		return nil, nil, fmt.Errorf("arena: teams %q; want %s or %s", mode, protocol.TeamsAABB, protocol.TeamsABAB)
 	}
-	return nil, nil, fmt.Errorf("arena: teams %q; want aabb or abab", mode)
+	lineup = make([]int, len(order))
+	for i, l := range order {
+		lineup[i] = lobby[l]
+	}
+	return lineup, protocol.TeamsOf(mode), nil
 }
 
 // memories are the seats' memories: one for each hard seat, unless
@@ -480,15 +481,14 @@ func memories(levels []bot.Level, none bool) []*world.Memory {
 func observe(g *engine.Game, mems []*world.Memory, events []engine.Event) {
 	var base engine.ViewBase
 	built := false
-	for i, mem := range mems {
+	for _, mem := range mems {
 		if mem == nil {
 			continue
 		}
 		if !built {
 			base, built = g.ViewBase(), true
 		}
-		v := engine.Viewer{Kind: engine.ViewPlayer, Player: engine.PlayerID(i)}
-		mem.Observe(g.ViewFor(base, v), engine.FilterEvents(events, v))
+		mem.ObserveGame(g, base, events)
 	}
 }
 
@@ -523,17 +523,22 @@ func (r Result) MaxTurns() int {
 	return slices.Max(r.Turns)
 }
 
-// forced is the answer the arena sends for a seat whose bot failed: the
-// first allowed intent, a discard cut to its count (as the server's
-// forced answer, N-07).
-func forced(g *engine.Game, p engine.PlayerID) engine.Intent {
-	allowed := g.Allowed(p)
-	if len(allowed) == 0 {
-		return engine.Intent{Player: p}
+// fallback applies the move the server makes for a bot seat whose move
+// is missing or refused (bot.Fallbacks, GR-64): the forced answer (a
+// pass, the end of the turn or an owed attack, 19.255), then each
+// allowed intent in turn.
+func fallback(g *engine.Game, p engine.PlayerID) (engine.Intent, []engine.Event, error) {
+	var last error
+	for _, in := range bot.Fallbacks(g, p) {
+		in.Player = p
+		events, err := g.Apply(in)
+		if err == nil {
+			return in, events, nil
+		}
+		last = fmt.Errorf("the fallback %+v: %w", in, err)
 	}
-	in := allowed[0]
-	if in.Kind == engine.IntentDiscard {
-		in.Objects = slices.Clone(in.Objects[:g.PromptFor(p).Count])
+	if last == nil {
+		last = fmt.Errorf("seat %d has no fallback move", p)
 	}
-	return in
+	return engine.Intent{}, nil, last
 }

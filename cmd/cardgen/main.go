@@ -12,8 +12,10 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -21,44 +23,71 @@ import (
 	carddb "github.com/FourSoulsRepo/card_db"
 )
 
-// reportFile is where -report writes, relative to the repo root.
+// reportFile is where -report writes by default, relative to the repo
+// root; -report-file picks another file (GR-72).
 const reportFile = "pkg/rules_engine/docs/card-status.md"
 
+// errUsage: neither -set nor -report was given.
+var errUsage = errors.New("give -set or -report")
+
 func main() {
-	set := flag.String("set", "", "write stubs for this set code, e.g. b2")
-	doReport := flag.Bool("report", false, "rewrite "+reportFile)
-	data := flag.String("data", "pkg/card_db", "card_db folder with data/*.json")
-	out := flag.String("out", "pkg/rules_engine/cards", "folder of the set packages")
-	flag.Parse()
-	if *set == "" && !*doReport {
-		flag.Usage()
+	err := run(os.Args[1:], os.Stdout)
+	switch {
+	case errors.Is(err, flag.ErrHelp):
+	case errors.Is(err, errUsage):
+		fmt.Fprintln(os.Stderr, "cardgen:", err)
 		os.Exit(2)
+	case err != nil:
+		log.Fatal(err)
+	}
+}
+
+// run is the command with its arguments: stubs for -set into -out,
+// and the status report of the cards in -out into -report-file.
+func run(args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("cardgen", flag.ContinueOnError)
+	set := fs.String("set", "", "write stubs for this set code, e.g. b2")
+	doReport := fs.Bool("report", false, "rewrite the card status report (-report-file)")
+	data := fs.String("data", "pkg/card_db", "card_db folder with data/*.json")
+	out := fs.String("out", "pkg/rules_engine/cards", "folder of the set packages")
+	reportTo := fs.String("report-file", reportFile, "file -report writes")
+	if err := fs.Parse(args); err != nil {
+		return err //nolint:wrapcheck // flag's own message is printed already
+	}
+	if *set == "" && !*doReport {
+		fs.Usage()
+		return errUsage
 	}
 
 	db, err := carddb.Load(os.DirFS(*data))
 	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("card data: %w", err)
 	}
 	if *set != "" {
 		files, err := generate(db, *set)
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 		dir := filepath.Join(*out, *set)
 		written, kept, err := write(dir, files)
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		fmt.Printf("%s: %d stubs written, %d finished cards kept\n", dir, written, kept)
+		if _, err := fmt.Fprintf(stdout, "%s: %d stubs written, %d finished cards kept\n", dir, written, kept); err != nil {
+			return fmt.Errorf("print: %w", err)
+		}
 	}
 	if *doReport {
 		md, err := report(db, *out)
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
-		if err := os.WriteFile(reportFile, md, 0o600); err != nil {
-			log.Fatal(err)
+		if err := os.WriteFile(*reportTo, md, 0o600); err != nil {
+			return fmt.Errorf("report: %w", err)
 		}
-		fmt.Println("wrote", reportFile)
+		if _, err := fmt.Fprintln(stdout, "wrote", *reportTo); err != nil {
+			return fmt.Errorf("print: %w", err)
+		}
 	}
+	return nil
 }

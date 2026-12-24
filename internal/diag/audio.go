@@ -23,11 +23,6 @@ type Audio struct {
 // Known tells that GStreamer's plugins were found at all.
 func (a Audio) Known() bool { return len(a.Dirs) > 0 }
 
-// Plays tells that WebKitGTK can play the game's sounds.
-func (a Audio) Plays() bool {
-	return a.AutoSink && len(a.Outputs) > 0 && len(a.Decoders) > 0
-}
-
 // gstPlugins names the plugin files the game needs, by what they give.
 var (
 	gstAutoSink = "libgstautodetect.so"

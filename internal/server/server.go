@@ -32,9 +32,6 @@ type Config = config.Config
 // DefaultConfig is used for settings the flags and file leave out.
 func DefaultConfig() Config { return config.Default() }
 
-// LoadConfig reads a JSON config file over the defaults.
-func LoadConfig(path string) (Config, error) { return config.Load(path) }
-
 // Values of Config.Bots.
 const (
 	BotsOff      = config.BotsOff
@@ -52,6 +49,9 @@ type Server struct {
 	webLn  net.Listener
 	cancel context.CancelFunc
 	hub    sync.WaitGroup
+	// failed gets each HTTP server's error when it stops serving for
+	// any reason but Shutdown (GR-33); room for both, so none blocks.
+	failed chan error
 }
 
 // Start listens and runs the lobby and its games until Shutdown or
@@ -80,7 +80,7 @@ func start(ctx context.Context, cfg Config, tune func(*Hub)) (*Server, error) {
 		}
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel}
+	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel, failed: make(chan error, 2)}
 	hub := NewHub()
 	hub.configure(cfg, p)
 	if tune != nil {
@@ -116,13 +116,29 @@ func start(ctx context.Context, cfg Config, tune func(*Hub)) (*Server, error) {
 		mux.Handle("/", help)
 		if webLn != nil {
 			s.web = newHTTPServer(help)
-			go func() { _ = s.web.Serve(webLn) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
+			go s.serve("the help page", s.web, webLn)
 		}
 	}
 	s.http = newHTTPServer(mux)
-	go func() { _ = s.http.Serve(ln) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
+	go s.serve("the game port", s.http, ln)
 	return s, nil
 }
+
+// serve runs srv on ln. Ended by anything but Shutdown, the port is
+// deaf: that is logged and sent to Failed, so a dedicated server stops
+// instead of staying up (GR-33).
+func (s *Server) serve(what string, srv *http.Server, ln net.Listener) {
+	err := srv.Serve(ln)
+	if errors.Is(err, http.ErrServerClosed) {
+		return
+	}
+	log.Printf("server: %s stopped serving: %v", what, err)
+	s.failed <- fmt.Errorf("server: %s: %w", what, err)
+}
+
+// Failed gets an error when the game port or the help page stopped
+// serving while the server runs; it is not closed by Shutdown.
+func (s *Server) Failed() <-chan error { return s.failed }
 
 // configure gives a new hub the server's settings, from cfg and its
 // parsed values p, once: rooms get them from the hub (GR-66).

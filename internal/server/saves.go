@@ -28,7 +28,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	}
 	state, err := r.game.Save()
 	if err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	v := version.Get()
@@ -53,7 +53,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 		if recorded {
 			r.appendRecord(r.path) // the game goes on, and so does its record
 		}
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if r.hub != nil {
@@ -111,7 +111,7 @@ func listSaves(dir string) []listedSave {
 func (h *Hub) load(c *Client, env protocol.Envelope) {
 	var m protocol.Load
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if c.table != nil {
@@ -141,7 +141,7 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 		if h.dropSave(m.Save) { // gone or bad since it was listed
 			h.lobbyChanged()
 		}
-		c.fail(env.ID, protocol.ErrNoSave, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.fail(env.ID, protocol.ErrNoSave, errMsg(err))
 		return
 	}
 	if f.Engine != engine.Version {

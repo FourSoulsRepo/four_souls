@@ -143,6 +143,17 @@ func (c *Client) fail(id int, code string, m engine.Msg) {
 	c.send(protocol.TypeError, id, protocol.Error{Code: code, Message: m.String(), Text: &m})
 }
 
+// failErr answers message id with a bad-message error that carries
+// err's text (GR-67).
+func (c *Client) failErr(id int, err error) {
+	c.fail(id, protocol.ErrBadMessage, errMsg(err))
+}
+
+// errMsg is the bad-message text of err, for an error with its own code.
+func errMsg(err error) engine.Msg {
+	return errBadMessage.Msg(engine.Str("error", err.Error()))
+}
+
 // table is a game in the lobby, before it starts.
 type table struct {
 	loaded *store.Save // the saved game this table continues (N-11)
@@ -238,8 +249,8 @@ type Hub struct {
 	maxGames int
 	// fullLogged is set while the cap holds, so a full server logs it once.
 	fullLogged bool
-	// stackLogged is set once a panic of the hub logged its stack.
-	stackLogged bool
+	// panics logs the hub's panics (logPanic).
+	panics panicLog
 
 	// mail holds the rooms' requests: a room never blocks on the hub
 	// (post; GR-16).
@@ -380,7 +391,7 @@ func (h *Hub) handle(req hubRequest) {
 	c := req.client
 	env, err := protocol.Decode(req.msg)
 	if err != nil {
-		c.fail(0, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(0, err)
 		return
 	}
 	if !c.hello && env.Type != protocol.TypeHello {
@@ -417,7 +428,7 @@ func (h *Hub) handle(req hubRequest) {
 func (h *Hub) hello(c *Client, env protocol.Envelope) {
 	var m protocol.Hello
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if code := protocol.CheckVersion(m.Protocol); code != "" {
@@ -537,7 +548,7 @@ func (h *Hub) mayCreate(c *Client) bool { return !h.hostOnly || c.local }
 func (h *Hub) create(c *Client, env protocol.Envelope) {
 	var m protocol.Create
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if !h.mayCreate(c) {
@@ -591,7 +602,7 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 		return
 	}
 	if err := checkOptions(h.trialGame, &opts, m.Sets, m.Seats); err != nil {
-		c.fail(env.ID, protocol.ErrBadSetup, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.fail(env.ID, protocol.ErrBadSetup, errMsg(err))
 		return
 	}
 	if len(m.Password) > protocol.MaxPassword {
@@ -649,7 +660,7 @@ func (h *Hub) createTutorial(c *Client, env protocol.Envelope, id string) {
 func (h *Hub) join(c *Client, env protocol.Envelope) {
 	var m protocol.Join
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	if c.table != nil {
@@ -724,7 +735,7 @@ func (h *Hub) sit(c *Client, t *table, i int) {
 func (h *Hub) ready(c *Client, env protocol.Envelope) {
 	var m protocol.Ready
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	t := c.table
@@ -758,7 +769,7 @@ func (h *Hub) startIfReady(t *table) {
 func (h *Hub) bot(c *Client, env protocol.Envelope) {
 	var m protocol.Bot
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	t := c.table
@@ -817,7 +828,7 @@ func (h *Hub) bot(c *Client, env protocol.Envelope) {
 func (h *Hub) swap(c *Client, env protocol.Envelope) {
 	var m protocol.Swap
 	if err := env.Unpack(&m); err != nil {
-		c.fail(env.ID, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
+		c.failErr(env.ID, err)
 		return
 	}
 	t := c.table
@@ -894,7 +905,7 @@ func (h *Hub) start(t *table) {
 	if err != nil {
 		for _, s := range t.seats {
 			if s.client != nil { // a bot's seat has none
-				s.client.fail(0, protocol.ErrBadSetup, errBadMessage.Msg(engine.Str("error", err.Error())))
+				s.client.fail(0, protocol.ErrBadSetup, errMsg(err))
 			}
 		}
 		return

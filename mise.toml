@@ -39,7 +39,11 @@ task.run_auto_install = false
 modules = ". ./pkg/card_db ./pkg/record"
 # Their packages, for one go test or go vet call: then the packages of
 # all modules share the CPUs, not one module at a time.
-packages = "./... ./pkg/card_db/... ./pkg/record/..."
+packages = ". ./bindings/... ./cmd/... ./internal/... ./pkg/card_db/... ./pkg/record/..."
+# The root module's packages, named: its ./... would also take the Go
+# file an npm package ships in frontend/node_modules (GR-68). A new
+# top-level Go folder goes here and in packages.
+root_packages = ". ./bindings/... ./cmd/... ./internal/..."
 
 # --- Setup -----------------------------------------------------------
 
@@ -59,7 +63,10 @@ run = 'scripts/setup.sh --check --profile "$PROFILE"'
 [tasks.update-deps]
 description = "Update Go modules and npm packages to their latest versions"
 run = '''
-for m in {{vars.modules}}; do (cd "$m" && go get -t -u ./... && go mod tidy) || exit 1; done
+for m in {{vars.modules}}; do
+	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
+	(cd "$m" && go get -t -u $pk && go mod tidy) || exit 1
+done
 (cd frontend && npx --yes npm-check-updates -u --reject typescript && npm install --no-audit --no-fund)
 (cd e2e && npx --yes npm-check-updates -u && npm install --no-audit --no-fund)
 echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
@@ -112,7 +119,7 @@ if [ -n "$pkgs" ]; then go vet -tags "$TAGS embed" $pkgs; fi
 
 [tasks.build]
 description = "Build every Go module (TAGS)"
-run = 'for m in {{vars.modules}}; do (cd "$m" && go build -tags "$TAGS" ./...) || exit 1; done'
+run = 'go build -tags "$TAGS" {{vars.packages}}'
 
 # The website must always build for the browser (A-09); the engine's
 # own js/wasm build runs in its repo (ADR 047).
@@ -142,9 +149,10 @@ run = "scripts/timed.sh lint mise run _lint"
 hide = true
 run = '''
 for m in {{vars.modules}}; do
+	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
 	(cd "$m" &&
-		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" ./... &&
-		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" ./...) || exit 1
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" $pk &&
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" $pk) || exit 1
 done
 LOCALE= AREA= mise run i18n
 if command -v shellcheck > /dev/null; then

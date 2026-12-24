@@ -114,18 +114,14 @@ type scoring struct {
 	flat bool
 }
 
-// Score is the table g from seat p's side (Decision 7): a win is the
-// top value and a loss the bottom one; else p's own sum less the
-// opponents' average (Decision 7.5). In a 2 vs 2 game the teammate is
-// no opponent: its sum counts for p, and the other team's sums
-// against it (allied, ADR 040 item 7).
-func Score(g *engine.Game, p engine.PlayerID) float64 {
-	return scoreAs(g, p, scoring{})
-}
-
-// scoreAs is Score as a level scores: with sc.lead the opponents count
-// by strength and p's answers still held add their holding value
-// (Decision 7.6). A challenge is scored for the team (teamScore).
+// scoreAs is the table g from seat p's side (Decision 7), as a level
+// scores: a win is the top value and a loss the bottom one; else p's
+// own sum less the opponents' average (Decision 7.5). In a 2 vs 2 game
+// the teammate is no opponent: its sum counts for p, and the other
+// team's sums against it (allied, ADR 040 item 7). With sc.lead the
+// opponents count by strength and p's answers still held add their
+// holding value (Decision 7.6). A challenge is scored for the team
+// (teamScore).
 func scoreAs(g *engine.Game, p engine.PlayerID, sc scoring) float64 {
 	if g.Over {
 		// A team's win names the teammate too (R-WIN-07).

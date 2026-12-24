@@ -6,20 +6,109 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
-// appendCards writes a list of cards. A nil list is null, as encoding/json
-// writes a nil slice; an empty one is [].
-func appendCards(b []byte, cs []engine.CardView) []byte {
-	if cs == nil {
-		return append(b, "null"...)
+// ViewJSON writes a game view as clients read it. The server keeps the
+// judge view of every step in the record with it (ADR 031, 1.4).
+func ViewJSON(v engine.GameView) []byte {
+	return appendView(make([]byte, 0, 4096), v)
+}
+
+// appendView writes the game view as encoding/json writes it. Its lists of
+// players, slots and cards are written by hand; the rest by encoding/json.
+func appendView(b []byte, v engine.GameView) []byte {
+	b = append(b, `{"players":`...)
+	b = appendList(b, v.Players, appendPlayer)
+	b = append(b, `,"shop":`...)
+	b = appendList(b, v.Shop, appendSlot)
+	b = append(b, `,"monsters":`...)
+	b = appendList(b, v.Monsters, appendSlot)
+	b = append(b, `,"deck_sizes":`...)
+	b = appendInts(b, v.DeckSizes[:])
+	if len(v.Rooms) > 0 {
+		b = append(b, `,"rooms":`...)
+		b = appendList(b, v.Rooms, appendSlot)
 	}
-	b = append(b, '[')
-	for i, c := range cs {
-		if i > 0 {
-			b = append(b, ',')
-		}
-		b = appendCard(b, c)
+	if len(v.Bosses) > 0 {
+		b = append(b, `,"bosses":`...)
+		b = appendList(b, v.Bosses, appendSlot)
 	}
-	return append(b, ']')
+	if len(v.Minions) > 0 {
+		b = append(b, `,"minions":`...)
+		b = appendList(b, v.Minions, appendSlot)
+	}
+	b = append(b, `,"discards":`...)
+	b = appendCardPtrs(b, v.Discards[:])
+	b = append(b, `,"discard_sizes":`...)
+	b = appendInts(b, v.DiscardSizes[:])
+	if len(v.BonusSouls) > 0 {
+		b = append(b, `,"bonus_souls":`...)
+		b = appendList(b, v.BonusSouls, appendCard)
+	}
+	b = append(b, `,"stack":`...)
+	b = appendStack(b, v.Stack)
+	b = append(b, `,"turn":`...)
+	b = appendTurn(b, v.Turn)
+	b = append(b, `,"waiting":`...)
+	b = appendPrompt(b, v.Waiting)
+	if v.Over {
+		b = append(b, `,"over":true`...)
+	}
+	if len(v.Winners) > 0 {
+		b = append(b, `,"winners":`...)
+		b = appendIntList(b, v.Winners)
+	}
+	if len(v.Teams) > 0 { // a 2 vs 2 game (ADR 040, item 4.7)
+		b = append(b, `,"teams":`...)
+		b = appendIntList(b, v.Teams)
+	}
+	b = append(b, `,"win_souls":`...)
+	b = strconv.AppendInt(b, int64(v.WinSouls), 10)
+	if v.Revealed != nil {
+		b = append(b, `,"revealed":`...)
+		b = appendCard(b, *v.Revealed)
+	}
+	if v.Subject != nil {
+		b = append(b, `,"subject":`...)
+		b = appendCard(b, *v.Subject)
+	}
+	if len(v.Ordering) > 0 {
+		b = append(b, `,"ordering":`...)
+		b = appendList(b, v.Ordering, appendCard)
+	}
+	if len(v.Options) > 0 {
+		b = append(b, `,"options":`...)
+		b = appendOptions(b, v.Options)
+	}
+	if v.Activating != nil {
+		b = append(b, `,"activating":`...)
+		b = strconv.AppendInt(b, int64(*v.Activating), 10)
+	}
+	if len(v.Modes) > 0 {
+		b = appendMarshaled(b, `,"modes":`, v.Modes)
+	}
+	if len(v.Passed) > 0 {
+		b = append(b, `,"passed":`...)
+		b = appendIntList(b, v.Passed)
+	}
+	if len(v.Responding) > 0 {
+		b = append(b, `,"responding":`...)
+		b = appendIntList(b, v.Responding)
+	}
+	if v.Attack != nil {
+		b = appendMarshaled(b, `,"attack":`, v.Attack)
+	}
+	if v.Buying {
+		b = append(b, `,"buying":true`...)
+	}
+	if v.RandomAttack { // 19.311: never sent before
+		b = append(b, `,"random_attack":true`...)
+	}
+	if v.FirstRoll != nil {
+		b = appendMarshaled(b, `,"first_roll":`, v.FirstRoll)
+	}
+	if v.Challenge != nil {
+		b = appendMarshaled(b, `,"challenge":`, v.Challenge)
+	}
+	return append(b, '}')
 }
 
 // appendPlayer writes a player view as encoding/json writes it.
@@ -40,12 +129,12 @@ func appendPlayer(b []byte, p engine.PlayerView) []byte {
 		b = append(b, `,"dead":true`...)
 	}
 	b = append(b, `,"in_play":`...)
-	b = appendCards(b, p.InPlay)
+	b = appendList(b, p.InPlay, appendCard)
 	b = append(b, `,"hand_size":`...)
 	b = strconv.AppendInt(b, int64(p.HandSize), 10)
 	if len(p.Hand) > 0 {
 		b = append(b, `,"hand":`...)
-		b = appendCards(b, p.Hand)
+		b = appendList(b, p.Hand, appendCard)
 	}
 	b = append(b, `,"loot_plays":`...)
 	b = strconv.AppendInt(b, int64(p.LootPlays), 10)
@@ -86,7 +175,7 @@ func appendSlot(b []byte, s engine.SlotView) []byte {
 			b = append(b, sep)
 		}
 		b = append(b, `"covered":`...)
-		b = appendCards(b, s.Covered)
+		b = appendList(b, s.Covered, appendCard)
 	}
 	return append(b, '}')
 }

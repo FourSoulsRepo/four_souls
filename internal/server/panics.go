@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"runtime/debug"
+	"sync/atomic"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -15,6 +16,27 @@ import (
 // hub go on (ADR 048, Decision 4). The engine recovers its own panics
 // in Apply and returns *engine.InternalError; the room logs that the
 // same way.
+
+// panicLog logs panics of one room, its bots, or the hub: the first
+// with its stack, later ones one line each, so a bug that panics every
+// move does not flood the log (19.211, GR-67). Any goroutine.
+type panicLog struct {
+	stacked atomic.Bool
+}
+
+// printf logs one panic line; the first also gets the stack: stack, or
+// when nil the caller's (debug.Stack).
+func (p *panicLog) printf(stack []byte, format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	if !p.stacked.CompareAndSwap(false, true) {
+		log.Print(line)
+		return
+	}
+	if stack == nil {
+		stack = debug.Stack()
+	}
+	log.Printf("%s\n%s", line, stack)
+}
 
 // safely runs one piece of the room's work. A panic in it is logged;
 // the client that asked, if any, gets the internal error, which tells
@@ -32,15 +54,9 @@ func (r *Room) safely(c *Client, what string, f func()) {
 }
 
 // logPanic logs a panic with what replays it: the game, its seed and
-// the step. The room's first panic logs the stack too; later ones one
-// line, as logBotPanic does (19.211). Room goroutine only.
+// the step (panicLog: the first with its stack). Room goroutine only.
 func (r *Room) logPanic(what string, v any, stack []byte) {
-	if !r.stackLogged {
-		r.stackLogged = true
-		log.Printf("server: game %s: panic in %s: seed %d, step %d: %v\n%s", r.recInfo.game, what, r.setup.Seed, r.step, v, stack)
-		return
-	}
-	log.Printf("server: game %s: panic in %s: seed %d, step %d: %v", r.recInfo.game, what, r.setup.Seed, r.step, v)
+	r.panics.printf(stack, "server: game %s: panic in %s: seed %d, step %d: %v", r.recInfo.game, what, r.setup.Seed, r.step, v)
 }
 
 // engineFailed looks at an error of the engine's Step. A refusal is the
@@ -99,13 +115,8 @@ func (h *Hub) safely(c *Client, what string, f func()) (panicked bool) {
 	return false
 }
 
-// logPanic logs a panic of the hub's goroutine: the first with its
-// stack, later ones one line each, as Room.logPanic. Hub goroutine only.
+// logPanic logs a panic of the hub's goroutine (panicLog: the first
+// with its stack). Hub goroutine only.
 func (h *Hub) logPanic(what string, v any, stack []byte) {
-	if !h.stackLogged {
-		h.stackLogged = true
-		log.Printf("server: lobby: panic in %s: %v\n%s", what, v, stack)
-		return
-	}
-	log.Printf("server: lobby: panic in %s: %v", what, v)
+	h.panics.printf(stack, "server: lobby: panic in %s: %v", what, v)
 }

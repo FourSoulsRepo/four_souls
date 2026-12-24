@@ -277,6 +277,8 @@ cd pkg/rules_engine && go test ./cards/...
 cd ../.. && go run ./cmd/cardgen -report
 ```
 
+`-report` reads the cards in `-out` and writes `pkg/rules_engine/docs/card-status.md`; `-report-file` writes another file instead.
+
 The engine's whole check is its own task: `cd pkg/rules_engine && mise run check` (build, vet, test, lint, wasm). This repo's `mise run test` and `mise run lint` no longer cover the engine.
 
 A test fails while the report is out of date, so commit the regenerated `card-status.md` with the card. Then let the fuzzer try your card with everything else (see [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)):

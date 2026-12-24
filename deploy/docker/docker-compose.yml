@@ -67,6 +67,13 @@ services:
     # On SIGTERM the server keeps its games in /data within a second;
     # the next start goes on with them (N-20).
     stop_grace_period: 15s
+    logging: &logging
+      # Docker keeps logs forever by default; this caps them at 3 files
+      # of 10 MB (GR-33).
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
   caddy:
     image: caddy:2.11.7-alpine
@@ -83,6 +90,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging: *logging
 
 volumes:
   data:

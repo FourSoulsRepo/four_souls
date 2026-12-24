@@ -84,26 +84,32 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 			return fmt.Errorf("print: %w", err)
 		}
 	}
-	<-ctx.Done()
-	// Shutting down gets its own time, after the signal ended ctx.
+	failed := wait(ctx, s.Failed())
+	// Shutting down gets its own time, after the signal ended ctx. A
+	// failed port still keeps the games for the next start.
 	shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	if err = s.Shutdown(shut); err != nil {
-		return err
+	if err = errors.Join(failed, s.Shutdown(shut)); err != nil {
+		return err // main exits non-zero: Docker or systemd restarts it (GR-33)
 	}
 	_, err = fmt.Fprintln(out, "stopped")
 	return err
 }
 
+// wait blocks until ctx ends (a signal: nil) or the server stops
+// serving (its error).
+func wait(ctx context.Context, failed <-chan error) error {
+	select {
+	case <-ctx.Done():
+		return nil
+	case err := <-failed:
+		return err
+	}
+}
+
 // errShowVersion is parseAll's answer to -version: run prints the
 // versions and exits 0 (GR-83).
 var errShowVersion = errors.New("show version")
-
-// parse reads the arguments into the server's config; see parseAll.
-func parse(args []string) (server.Config, error) {
-	cfg, _, err := parseAll(args)
-	return cfg, err
-}
 
 // parseAll reads the config file, if any, then lets ENV and flags override
 // it (config.Bind). It also reads the tracing options (ADR 024).

@@ -139,7 +139,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    2. Weights look at kinds and public numbers only: coins, costs, HP, attack odds.
    3. No card names in the policy.
    4. It ends its turn; it never loops: each playout has a step cap.
-7. Score: one function, `Score(g, p)`, from seat `p`'s side
+7. Score: one function, `scoreAs(g, p, …)`, from seat `p`'s side
    1. A win is the top value; a loss the bottom one.
    2. Then souls, far above everything else.
    3. Then coins, loot cards, items, HP, being alive.

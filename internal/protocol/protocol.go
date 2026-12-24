@@ -562,6 +562,33 @@ const (
 // TeamSeats is the number of seats of a team game (ADR 040, item 1.2).
 const TeamSeats = 4
 
+// TeamsOf is the team of each game seat in a team mode (ADR 040, item
+// 3.5); nil is free-for-all or an unknown mode. Game seats are lobby
+// seats in TeamOrder, so they always have these teams.
+func TeamsOf(mode string) []int {
+	switch mode {
+	case TeamsAABB:
+		return []int{0, 0, 1, 1}
+	case TeamsABAB:
+		return []int{0, 1, 0, 1}
+	}
+	return nil
+}
+
+// TeamOrder is the lobby seat of each game seat in a team mode (ADR
+// 040, item 3): lobby seats 0 and 1 are team A, 2 and 3 team B; A A B B
+// keeps them, A B A B plays 0, 2, 1, 3. Nil is free-for-all or an
+// unknown mode. The server and the bot arena both seat by it (GR-64).
+func TeamOrder(mode string) []int {
+	switch mode {
+	case TeamsAABB:
+		return []int{0, 1, 2, 3}
+	case TeamsABAB:
+		return []int{0, 2, 1, 3}
+	}
+	return nil
+}
+
 // Rollback modes (ADR 020, item 1).
 const (
 	RollbackSoft = "soft" // the other players vote; barriers stop it

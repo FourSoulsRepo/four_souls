@@ -115,10 +115,9 @@ func helpLang(header string) string {
 	type choice struct {
 		lang string
 		q    float64
-		at   int
 	}
 	var picks []choice
-	for i, part := range strings.Split(header, ",") {
+	for _, part := range strings.Split(header, ",") {
 		tag, params, _ := strings.Cut(strings.TrimSpace(part), ";")
 		base, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(tag)), "-")
 		if _, ok := helpTexts[base]; !ok {
@@ -133,7 +132,7 @@ func helpLang(header string) string {
 			q = f
 		}
 		if q > 0 {
-			picks = append(picks, choice{base, q, i})
+			picks = append(picks, choice{base, q})
 		}
 	}
 	if len(picks) == 0 {

@@ -682,7 +682,7 @@ Three stages, cheapest first:
    16. Changed: `TestParseTestSeeds`, `TestParseTestTutorials` now expect the key refused.
 6. Done (2026-12-24): `history`, `store`, `wsconn`, `helppage`, `config` packages; `Room` 78 → 51 fields.
 
-### [ ] 35.17 Cleanups (GR-64, GR-67, GR-68, GR-69, GR-72, GR-33)
+### [x] 35.17 Cleanups (GR-64, GR-67, GR-68, GR-69, GR-72, GR-33)
 
 1. Goal: one copy of each helper; no dead code.
 2. Tasks:
@@ -693,6 +693,26 @@ Three stages, cheapest first:
    5. Compose log rotation; exit when `Serve` fails.
 3. Done when:
    1. `deadcode` shows no new hits.
+4. Done (2026-12-24):
+   1. GR-64: `bot.Forced` and `bot.Fallbacks`; the server and the arena use them.
+   2. The arena's fallback is the server's: pass, end turn, owed attack, then each allowed intent.
+   3. `protocol.TeamOrder` and `TeamsOf` seat both; `Memory.ObserveGame` feeds both memories.
+   4. No refused intent in a short arena run: the fallback did not run, so bot numbers stay.
+   5. GR-67: `Client.failErr` and `errMsg` replace 23 copies; one `panicLog` for room, hub and bots.
+   6. One generic `appendList` replaces four list encoders; same bytes (golden tests).
+   7. `encode_view.go` now holds `appendView` and `ViewJSON`; `encode_update.go` the update.
+   8. `Host.stop(slot)` for Stop and StopTutorial.
+   9. `version.Parse` and `Semver.Compare` for `internal/update` and `cmd/relnotes`.
+   10. update still takes a v and any suffix; relnotes still refuses v, `+build` and an empty `-`.
+   11. GR-68: `packages` and `root_packages` in `mise.toml` name the root folders.
+   12. build, test, vet, lint and update-deps no longer take `frontend/node_modules`.
+   13. GR-69: gone: `bot.Score` (now a test helper), `Audio.Plays`, `cmd/server` `parse` (test helper), `choice.at`, `server.LoadConfig`.
+   14. deadcode now: `assets.FS`, `externalDir` (test-only, not in GR-69; left), and the wasm-only website.
+   15. GR-72: `cardgen -report-file`; default `pkg/rules_engine/docs/card-status.md`.
+   16. GR-33: compose logs: `json-file`, 3 × 10 MB, both services.
+   17. A `Serve` end but Shutdown is logged and sent to `Server.Failed`.
+   18. `cmd/server` then keeps the games and exits non-zero; ADR 018 item 24.
+   19. Tests: `TestForced`, `TestParse`, `TestCompare`, `TestReportFile`, `TestServeFailureReported`, `TestShutdownSendsNoFailure`, `TestWaitServeFailure`; relnotes refusals.
 
 ### [ ] 35.18 Fuzz and sequence tests (GR-73, GR-74, GR-75, GR-76, GR-77, GR-78)
 

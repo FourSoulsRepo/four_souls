@@ -14,7 +14,15 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server"
 )
+
+// parse is parseAll without the tracing options (GR-69: only the
+// tests want that).
+func parse(args []string) (server.Config, error) {
+	cfg, _, err := parseAll(args)
+	return cfg, err
+}
 
 func TestParse(t *testing.T) {
 	cfg, err := parse(nil)

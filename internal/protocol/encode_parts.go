@@ -23,6 +23,22 @@ func closeOptional(b []byte, mark int) []byte {
 	return append(b, '}')
 }
 
+// appendList writes a list with each, one item at a time; nil is
+// null, as encoding/json writes a nil slice; an empty list is [].
+func appendList[T any](b []byte, xs []T, each func([]byte, T) []byte) []byte {
+	if xs == nil {
+		return append(b, "null"...)
+	}
+	b = append(b, '[')
+	for i, x := range xs {
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = each(b, x)
+	}
+	return append(b, ']')
+}
+
 // appendIntList writes a list of numbers; nil is null.
 func appendIntList[T ~int](b []byte, ns []T) []byte {
 	if ns == nil {
