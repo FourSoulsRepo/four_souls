@@ -329,6 +329,11 @@ Three stages, cheapest first:
 17. App and server keep one version number (question 17).
 18. The random hub and room sequence test runs only in `mise run sims` (question 18).
 19. Fuzz: commit hand-picked seeds and crashers under `testdata/fuzz/`; no generated cache (question 19).
+20. The app's own hosted server has no limits at all (question 20, owner 2026-12-24).
+   1. No save expiry or cap (as since 35.7).
+   2. No per-IP caps, password backoff, unready-table close, or connection and game caps.
+   3. Kept: the 30 s kick wait and the idle and game-length limits from before step 35 (not resource limits).
+21. Engine `e69aea3` (`SnapshotInto`) is pushed; CI green (owner, 2026-12-24).
 
 ## Open questions
 
@@ -831,5 +836,7 @@ Three stages, cheapest first:
    7. GR-98: the app and website builds check their version stamp.
    8. GR-99: a hard bot lets the scheduler reach netpoll (e.g. a 1 µs park instead of `Gosched`); measure with `GOMAXPROCS=1`.
    9. GR-100: if the presence test fails again, find why a cleared hover can lag over 5 s under load.
+   10. Owner answer 20: the app's hosted server turns off every step 35 limit (`bindings/host`).
+   11. Owner answer 21: bump the engine to `e69aea3`; bots use `SnapshotInto` (plan in 35.11 Done).
 3. Done when:
    1. Each item is fixed or parked with a reason.
