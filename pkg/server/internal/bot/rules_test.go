@@ -21,9 +21,16 @@ import (
 const enginePath = "github.com/FourSoulsRepo/rules_engine"
 
 // cloneFuncs are the functions that may copy a game (Game.Clone or
-// Game.Snapshot, a call with no arguments). Each copies only a world from Input.World (ADR
-// 030, Decision 4.4); the search of step 23.5 copies in fork.
+// Game.Snapshot, a call with no arguments, or Game.SnapshotInto, with
+// one: isCopy). Each copies only a world from Input.World (ADR 030,
+// Decision 4.4); the search of step 23.5 copies in fork.
 var cloneFuncs = map[string]bool{"fork": true}
+
+// isCopy reports whether a method call of this name and argument count
+// copies a game: Clone() and Snapshot(), or SnapshotInto(dst) (35.22c).
+func isCopy(name string, args int) bool {
+	return (name == "Clone" || name == "Snapshot") && args == 0 || name == "SnapshotInto" && args == 1
+}
 
 // keyFuncs are the functions that may read a card's identity (Card),
 // and only to look it up in the measured table of card values, which is
@@ -55,7 +62,7 @@ var banned = map[string]string{
 //     keyFuncs, to look a card up in the generated table of values), no
 //     string that is a card's ref, and strings only in constants and
 //     error messages;
-//   - it makes no game: Clone and Snapshot only in cloneFuncs, no NewGame, Load or
+//   - it makes no game: Clone, Snapshot, SnapshotInto only in cloneFuncs, no NewGame, Load or
 //     Imagine; no package variable holds a game;
 //   - Input holds no game, only World.
 func TestBotRules(t *testing.T) {
@@ -151,7 +158,7 @@ func checkNames(errorf reporter, fset *token.FileSet, f *ast.File, refs map[stri
 					visit(x.Fun, allowStrings)
 					return false
 				}
-				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Clone" || sel.Sel.Name == "Snapshot") && len(x.Args) == 0 && !cloneFuncs[fn] {
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && isCopy(sel.Sel.Name, len(x.Args)) && !cloneFuncs[fn] {
 					errorf("%s: %s in %s; only %v copy a game, and only a world", fset.Position(x.Pos()), sel.Sel.Name, fn, cloneFuncs)
 				}
 			case *ast.SelectorExpr:
@@ -243,7 +250,7 @@ import (
 )
 var real *engine.Game
 func peek(g *engine.Game) bool {
-	c, _ := g.Clone(); _ = g.Snapshot()
+	c, _ := g.Clone(); _ = g.Snapshot(); _ = g.SnapshotInto(c)
 	return c.Objects[0].Card == engine.CardRef("isaac") || g.Def(0).Ref == "x"
 }
 func tableKey(g *engine.Game) string {
@@ -264,6 +271,7 @@ func tableKey(g *engine.Game) string {
 		"imports github.com/FourSoulsRepo/server",
 		"Clone in peek",
 		"Snapshot in peek",
+		"SnapshotInto in peek",
 		"uses Card:",
 		"uses CardRef:",
 		"uses Ref:",

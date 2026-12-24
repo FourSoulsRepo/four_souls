@@ -939,3 +939,10 @@ Three stages, cheapest first:
    4. Kept: kick wait, idle limits, bots, message pacing, hello wait, HTTP limits, LAN answer rules.
    5. Tests: `TestAppHostNoLimits` (every `Config` field listed as off or kept), `TestAppHostPasswords`, `TestAppServersHaveNoLimits`.
    6. Docs: ADR 018 item 27; UC-57 1f; wiki Client, Server.
+   7. Task 11: engine `e69aea3` (an ancestor of engine `origin/main`); the bot copies into one scratch game.
+   8. `fork(w, scratch)` sets `*scratch = w.SnapshotInto(*scratch)`; hard `search.scratch`, standard `try`, `PlayGain`.
+   9. `ItemPlayout` keeps one new copy (nil scratch); `TestBotRules` counts `SnapshotInto(dst)` as a copy (`isCopy`).
+   10. M4, `-cpu 1`, 6 runs back to back: playout 273 → 191 KB, 290 → 283 µs.
+   11. Hard move 48.3 → 37.1 MB, 35.8 → 34.8 ms; standard move 1.12 → 0.64 MB, 850 → 790 µs.
+   12. `TestValuesFile` passes; `values.json` not regenerated (the copy is the same game).
+   13. Docs: ADR 033 Decision 9.8.3.7; wiki Bots.

@@ -228,6 +228,11 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       4. So 1.5 s gives about 400 – 650 playouts on this core, perhaps half that on a weak server core; "3000 playouts" was wrong. Half of a playout was the engine's `checkMaxHP`; 23.10 computes it in one pass, and its effect waits for the check phase.
       5. A move of 150 playouts allocates 142 – 153 MB in 2.4 – 2.6 million allocations, all garbage when it returns: each playout copies its world (about 240 KB) and the engine allocates as it plays (a playout 0.8 – 1.3 MB). A standard move: 4.9 MB, 79 000 allocations.
       6. Again at the end of line 1 (2026-11-17, after 23.16, machine loaded, `go test -bench . -benchmem`, 3 runs): a playout 2.7 – 2.9 ms, 1.0 MB, 22 000 allocations; a hard move of 150 playouts 0.43 – 0.61 s, 196 – 198 MB, 3.8 – 3.9 million allocations; a standard move 6.7 – 7.5 ms, 2.9 – 3.3 MB, 42 000 – 46 000 allocations. In the arena, 12 games side by side: hard 0.56 s a move at 150 playouts, 0.19 s at 50, 1.67 s at 500; standard 10 – 25 ms.
+      7. Since 35.22c every playout of a move copies into one scratch game (`fork`, `Game.SnapshotInto`; GR-40).
+         1. Standard's candidates and draws share one too; so does a value measure.
+         2. Measured (M4, `-cpu 1`, 6 runs back to back): a playout 273 to 191 KB.
+         3. A hard move of 150 playouts 48.3 to 37.1 MB; a standard move 1.12 to 0.64 MB.
+         4. Time about 2 to 7% less; the allocations stay: the rest is `Imagine` and `Apply`.
    9. `ctx` ends it early; it then answers with the best so far.
       1. It checks `ctx` before each playout and yields the core after each and every 16 steps within one (`runtime.Gosched`, `yieldSteps`): one core holds many tables.
       2. Tests: a cancelled `ctx` answers an allowed intent within 50 ms; with `GOMAXPROCS=1` another goroutine gets the core at least every 20 ms while hard thinks.

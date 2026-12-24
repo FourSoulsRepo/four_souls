@@ -62,11 +62,12 @@ func standardPick(ctx context.Context, w *engine.Game, p engine.PlayerID, allowe
 	sc := scoring{dig: digValue(w), flat: flat}
 	tries := make([][]float64, len(cs))
 	cut := make([]bool, len(cs))
+	var scratch *engine.Game // every candidate's draws copy into it (fork)
 	for i, in := range cs {
 		if err := ctx.Err(); err != nil {
 			return engine.Intent{}, err
 		}
-		t, c, err := try(ctx, w, p, in, draws, sc)
+		t, c, err := try(ctx, w, &scratch, p, in, draws, sc)
 		cut[i] = c
 		switch {
 		case errors.Is(err, errRefused):
@@ -232,8 +233,9 @@ func quietRank(in engine.Intent) int {
 // reseed the copy's dice from draws[d]. A settle that rolled no dice is
 // the only draw. Every candidate meets the same draws, so their scores
 // differ by the move, not by luck. Each settle is scored by
-// settledScore with sc. cut: a settle ended at its cap (settle).
-func try(ctx context.Context, w *engine.Game, p engine.PlayerID, in engine.Intent, draws []uint64, sc scoring) (out []float64, cut bool, err error) {
+// settledScore with sc. cut: a settle ended at its cap (settle). Each
+// draw's copy is made in *scratch (fork).
+func try(ctx context.Context, w *engine.Game, scratch **engine.Game, p engine.PlayerID, in engine.Intent, draws []uint64, sc scoring) (out []float64, cut bool, err error) {
 	var src rand.PCG
 	prng := rand.New(&src) //nolint:gosec // a playout's choices, not security
 	out = make([]float64, 0, len(draws))
@@ -241,7 +243,7 @@ func try(ctx context.Context, w *engine.Game, p engine.PlayerID, in engine.Inten
 		if err := ctx.Err(); err != nil {
 			return nil, false, err
 		}
-		g := fork(w)
+		g := fork(w, scratch)
 		if d > 0 {
 			g.RNG = engine.NewRNG(seed)
 		}
@@ -263,11 +265,17 @@ func try(ctx context.Context, w *engine.Game, p engine.PlayerID, in engine.Inten
 	return out, cut, nil
 }
 
-// fork copies a world: the one place the bot copies a game (Decision
-// 4.4, TestBotRules). A world never saves, so the copy takes no save
-// log (Game.Snapshot, EV-53).
-func fork(w *engine.Game) *engine.Game {
-	return w.Snapshot()
+// fork copies a world into *scratch and returns the copy: the one place
+// the bot copies a game (Decision 4.4, TestBotRules). A world never
+// saves, so the copy takes no save log (Game.Snapshot, EV-53). The copy
+// is written over the last one (Game.SnapshotInto; GR-40, GR-41), so a
+// search of many playouts makes most of them without garbage: a
+// playout's copy is dropped once it is scored, and the bot keeps
+// nothing that points into it. A nil *scratch makes a new copy. The
+// scratch is never a world: SnapshotInto refuses a game into itself.
+func fork(w *engine.Game, scratch **engine.Game) *engine.Game {
+	*scratch = w.SnapshotInto(*scratch)
+	return *scratch
 }
 
 // settle plays g on until the table is quiet: every seat passes, the

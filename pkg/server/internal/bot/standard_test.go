@@ -367,11 +367,12 @@ func TestSettleEnds(t *testing.T) {
 		Players: []engine.SituationPlayer{{Character: "isaac", Hand: []engine.CardRef{"a_nickel"}}, {Character: "cain"}},
 	})
 	p := g.Turn.Active
+	var scratch *engine.Game
 	for _, in := range g.Allowed(p) {
 		if in.Kind != engine.IntentPlayLoot && quietRank(in) != 0 {
 			continue
 		}
-		_, cut, err := try(context.Background(), g, p, in, []uint64{1, 2}, scoring{})
+		_, cut, err := try(context.Background(), g, &scratch, p, in, []uint64{1, 2}, scoring{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -661,13 +662,14 @@ func attackGain(t *testing.T, g *engine.Game, p engine.PlayerID, known engine.Kn
 		if len(attacks) == 0 {
 			t.Fatal("no attack allowed")
 		}
-		base, _, err := try(context.Background(), w, p, end, draws, sc)
+		var scratch *engine.Game
+		base, _, err := try(context.Background(), w, &scratch, p, end, draws, sc)
 		if err != nil {
 			t.Fatal(err)
 		}
 		best := []float64(nil)
 		for _, in := range attacks {
-			s, _, err := try(context.Background(), w, p, in, draws, sc)
+			s, _, err := try(context.Background(), w, &scratch, p, in, draws, sc)
 			if err != nil {
 				t.Fatal(err)
 			}

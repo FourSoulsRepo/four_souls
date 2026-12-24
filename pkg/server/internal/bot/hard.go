@@ -91,6 +91,9 @@ type search struct {
 	// is when it last did (GR-99).
 	park   bool
 	parked time.Time
+	// scratch is the one copy every playout of the move is made in
+	// (fork; GR-40).
+	scratch *engine.Game
 }
 
 // parkEvery is how often a search on one P parks instead of only
@@ -230,7 +233,7 @@ func (s *search) world(w0 *engine.Game) error {
 		if s.stop() {
 			return errStop
 		}
-		score, err := playout(w, s.p, s.cs[c], seed, sc)
+		score, err := playout(w, &s.scratch, s.p, s.cs[c], seed, sc)
 		switch {
 		case errors.Is(err, errRefused):
 			// Every candidate is allowed; a refused one is a bug,
@@ -333,9 +336,10 @@ func rank(d float64) int {
 // played on to the end of the turn by the policy for every seat (a
 // choice of seat p gets the policy's best option, as in a settle), at
 // most playoutSteps, and scored by settledScore (Decision 9.2 – 9.4).
-// seed seeds the policy's choices; the dice are the world's own.
-func playout(w *engine.Game, p engine.PlayerID, in engine.Intent, seed uint64, sc scoring) (float64, error) {
-	g := fork(w)
+// seed seeds the policy's choices; the dice are the world's own. The
+// copy is made in *scratch (fork).
+func playout(w *engine.Game, scratch **engine.Game, p engine.PlayerID, in engine.Intent, seed uint64, sc scoring) (float64, error) {
+	g := fork(w, scratch)
 	ev, err := g.Apply(in)
 	if err != nil {
 		return 0, errors.Join(errRefused, err)

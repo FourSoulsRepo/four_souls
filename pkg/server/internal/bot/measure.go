@@ -56,13 +56,14 @@ func PlayGain(ctx context.Context, world World, p engine.PlayerID, id engine.Obj
 		return 0, false, nil
 	}
 	sc := scoring{dig: digValue(w), flat: true}
-	base, _, err := try(ctx, w, p, nothing, draws, sc)
+	var scratch *engine.Game // every settle of the measure copies into it (fork)
+	base, _, err := try(ctx, w, &scratch, p, nothing, draws, sc)
 	if err != nil {
 		return 0, false, err
 	}
 	best := 0.0
 	for i, in := range plays {
-		t, _, err := try(ctx, w, p, in, draws, sc)
+		t, _, err := try(ctx, w, &scratch, p, in, draws, sc)
 		if err != nil {
 			return 0, false, err
 		}
@@ -89,7 +90,8 @@ func ItemPlayout(world World, p engine.PlayerID, seed uint64) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("bot: world: %w", err)
 	}
-	g := fork(w)
+	var scratch *engine.Game // nil: the one copy is a new one (Snapshot)
+	g := fork(w, &scratch)
 	g.RNG = engine.NewRNG(seed)
 	var src rand.PCG
 	src.Seed(seed, valueStream)

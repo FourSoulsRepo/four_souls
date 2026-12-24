@@ -37,11 +37,12 @@ func BenchmarkPlayout(b *testing.B) {
 		}
 		ps = append(ps, pos{w, p, complete(w, p, allowed[len(allowed)-1], rand.New(rand.NewPCG(1, 1)))}) //nolint:gosec // test moves
 	}
+	var scratch *engine.Game // one copy for all, as a search keeps (fork)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; b.Loop(); i++ {
 		x := ps[i%len(ps)]
-		if _, err := playout(x.w, x.p, x.in, uint64(i), scoring{lead: true}); err != nil { //nolint:gosec // i is small
+		if _, err := playout(x.w, &scratch, x.p, x.in, uint64(i), scoring{lead: true}); err != nil { //nolint:gosec // i is small
 			b.Fatal(err)
 		}
 	}
