@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -52,16 +53,16 @@ func TestGameIDsAfterRestart(t *testing.T) {
 	saves := filepath.Join(dir, "saves")
 	writeSave(t, saves, "g1", engine.Version)
 	writeSave(t, saves, "g3", engine.Version)
-	before, err := os.ReadFile(savePath(saves, "g1"))
+	before, err := os.ReadFile(store.SavePath(saves, "g1"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// A game that could not go on keeps its id in a lost restart file.
-	restart := filepath.Join(dir, restartFolder) // keepingHubWithSaves keeps them there
+	restart := filepath.Join(dir, store.RestartFolder) // keepingHubWithSaves keeps them there
 	if err = os.MkdirAll(restart, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err = os.WriteFile(restartPath(restart, "g7")+lostExt, []byte("{}"), 0o600); err != nil {
+	if err = os.WriteFile(store.RestartPath(restart, "g7")+store.LostExt, []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	h, _ := keepingHubWithSaves(t, dir, saves)
@@ -73,7 +74,7 @@ func TestGameIDsAfterRestart(t *testing.T) {
 	if saved.Save != "g8" {
 		t.Errorf("the new game is %s, want g8: after g1, g3 and the lost g7", saved.Save)
 	}
-	after, err := os.ReadFile(savePath(saves, "g1"))
+	after, err := os.ReadFile(store.SavePath(saves, "g1"))
 	if err != nil || string(after) != string(before) {
 		t.Errorf("the earlier save g1 changed: %v", err)
 	}
@@ -92,18 +93,5 @@ func TestLoadedSaveKeepsItsOwnID(t *testing.T) {
 	p.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 	if code := p.failure(); code != protocol.ErrStarted {
 		t.Errorf("a save of the running game's id: %s, want %s", code, protocol.ErrStarted)
-	}
-}
-
-func TestGameN(t *testing.T) {
-	for id, want := range map[string]int{"g1": 1, "g10": 10, "g120": 120} {
-		if n, ok := gameN(id); !ok || n != want {
-			t.Errorf("gameN(%q) = %d, %v; want %d", id, n, ok, want)
-		}
-	}
-	for _, id := range []string{"", "g", "g0", "g01", "g+1", "g-1", "x1", "g1a", "G1"} {
-		if n, ok := gameN(id); ok {
-			t.Errorf("gameN(%q) = %d, want none", id, n)
-		}
 	}
 }

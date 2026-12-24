@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -219,7 +220,7 @@ func recordsInUse(ctx context.Context, h *Hub) (map[string]bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, dir := range []struct{ path, ext string }{{h.saves, saveExt}, {h.restart, restartExt}} {
+	for _, dir := range []struct{ path, ext string }{{h.saves, store.SaveExt}, {h.restart, store.RestartExt}} {
 		if dir.path == "" {
 			continue
 		}

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
 	"github.com/FourSoulsRepo/rules_engine/enginetest"
@@ -31,16 +32,16 @@ func modeTable(t *testing.T, mode string, setup engine.SituationSetup) (*driver,
 	}
 	dir := t.TempDir()
 	annToken, bobToken := newToken(), newToken() // a dedicated server claims by token (GR-02)
-	f := saveFile{
-		Format: saveFormat, Engine: engine.Version, Game: "g1", Sets: []string{"b2"},
+	f := store.Save{
+		Format: store.Format, Engine: engine.Version, Game: "g1", Sets: []string{"b2"},
 		Options: protocol.Options{Rollback: mode},
-		Seats:   []savedSeat{{Name: "Ann", Token: annToken}, {Name: "Bob", Token: bobToken}}, State: state,
+		Seats:   []store.Seat{{Name: "Ann", Token: annToken}, {Name: "Bob", Token: bobToken}}, State: state,
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "g1"+saveExt), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "g1"+store.SaveExt), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	h := startHubWithSaves(t, dir)

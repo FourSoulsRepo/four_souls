@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -97,7 +98,7 @@ func TestRestoreSurvivesResumePanic(t *testing.T) {
 	restored := make(chan struct{})
 	next.h.send(hubRequest{run: func(*Hub) { close(restored) }}) // the hub restores before it reads requests
 	<-restored
-	lost, err := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*"+restartExt+lostExt))
+	lost, err := filepath.Glob(filepath.Join(dir, "saves", store.RestartFolder, "*"+store.RestartExt+store.LostExt))
 	if err != nil || len(lost) != 1 {
 		t.Fatalf("lost files %v, %v; want one", lost, err)
 	}
@@ -208,30 +209,6 @@ func TestResyncsCoalesce(t *testing.T) {
 	c.Receive(resync)
 	if n := len(other.in); n != 1 {
 		t.Errorf("the new room got %d requests, want the resync", n)
-	}
-}
-
-// TestBucket: a bucket lets burst messages through at once, then one
-// every 1/rate; an idle time refills it up to burst (EV-71).
-func TestBucket(t *testing.T) {
-	t0 := time.Unix(0, 0)
-	b := newBucket(10, 3, t0)
-	for i := range 3 {
-		if d := b.take(t0); d != 0 {
-			t.Fatalf("message %d of the burst waits %v", i+1, d)
-		}
-	}
-	if d := b.take(t0); d != 100*time.Millisecond {
-		t.Errorf("the 4th waits %v, want 100ms", d)
-	}
-	if d := b.take(t0.Add(100 * time.Millisecond)); d != 100*time.Millisecond {
-		t.Errorf("the 5th waits %v, want 100ms after the 4th", d)
-	}
-	if d := b.take(t0.Add(time.Hour)); d != 0 {
-		t.Errorf("after an hour: %v, want none", d)
-	}
-	if b.tokens != 2 {
-		t.Errorf("%v tokens after an hour's refill and one message, want burst less one", b.tokens)
 	}
 }
 

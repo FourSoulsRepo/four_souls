@@ -1,16 +1,12 @@
 package server
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
-	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
 // startSoft starts a Soft game of n players (ADR 020, items 3 to 5).
@@ -257,55 +253,6 @@ func TestSoftBarrierInGame(t *testing.T) {
 	}
 }
 
-// TestSoftBarrierKinds: each event kind the engine calls a barrier
-// moves the first Soft target past its step; every other kind leaves
-// it (ADR 020, item 4). A lone pass or throw is never a target, and a
-// private event is a barrier, but for a hand card put on the loot deck
-// (item 4.22).
-func TestSoftBarrierKinds(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "pkg", "rules_engine", "testdata", "event_kinds.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	attack := engine.Intent{Player: 1, Kind: engine.IntentAttack}
-	room := func(events ...engine.Event) *Room {
-		r := &Room{opts: protocol.Options{Rollback: protocol.RollbackSoft}, base: []byte("{}")}
-		for i, ev := range [][]engine.Event{nil, events} {
-			r.steps = i + 1
-			r.keepLive(engine.StepRecord{Intent: attack, Events: ev})
-		}
-		return r
-	}
-	barriers := 0
-	for _, k := range strings.Fields(string(data)) {
-		r := room(engine.Event{Kind: engine.EventKind(k)})
-		from, want := r.rollbackFrom(), 1
-		if engine.Barrier(engine.Event{Kind: engine.EventKind(k)}) {
-			want = 3
-			barriers++
-		}
-		if from != want || len(allTargets(r)) != 3-want {
-			t.Errorf("%s: from %d, targets %+v", k, from, allTargets(r))
-		}
-	}
-	if barriers == 0 {
-		t.Error("no event kind is a barrier")
-	}
-	if r := room(engine.Event{Kind: engine.EvLooted, Private: true}); r.rollbackFrom() != 3 {
-		t.Error("a private event is no barrier")
-	}
-	if r := room(engine.Event{Kind: engine.EvMovedToDeck, Private: true}); r.rollbackFrom() != 1 {
-		t.Error("a hand card put on the loot deck is a barrier")
-	}
-	for _, k := range []engine.IntentKind{engine.IntentPass, engine.IntentThrow} {
-		r := room()
-		r.live[1].rec.Intent.Kind = k
-		if got := allTargets(r); len(got) != 1 || got[0] != (protocol.RollbackStep{Step: 1, Seat: 1}) {
-			t.Errorf("intent %d: targets %+v", k, got)
-		}
-	}
-}
-
 // TestSoftLeaveEndsVote: a player who leaves pauses the game, and the
 // pause ends the vote; once the game goes on without them, a vote
 // needs a voter who is still there (items 5.4 and 5.7).
@@ -333,17 +280,4 @@ func TestSoftLeaveEndsVote(t *testing.T) {
 	if er.Code != protocol.ErrRollback || er.Message != "error.rollback.no_voters" {
 		t.Errorf("a vote with no voter: %+v", er)
 	}
-}
-
-// allTargets lists every Soft target of the room now, oldest first. The
-// protocol sends only the latest (rollback_last); tests that check the
-// older ones read them here.
-func allTargets(r *Room) []protocol.RollbackStep {
-	var out []protocol.RollbackStep
-	for i := range r.live {
-		if r.isTarget(r.live[i]) {
-			out = append(out, r.targetAt(i))
-		}
-	}
-	return out
 }

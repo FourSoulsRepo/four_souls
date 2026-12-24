@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -53,7 +54,7 @@ func TestShutdownStalledRequest(t *testing.T) {
 	go func() { done <- srv.Shutdown(ctx) }()
 	keptAfter := time.Duration(-1)
 	for time.Since(start) < httpGrace {
-		if files, _ := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*"+restartExt)); len(files) == 1 { //nolint:errcheck // test
+		if files, _ := filepath.Glob(filepath.Join(dir, "saves", store.RestartFolder, "*"+store.RestartExt)); len(files) == 1 { //nolint:errcheck // test
 			keptAfter = time.Since(start)
 			break
 		}

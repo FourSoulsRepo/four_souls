@@ -27,7 +27,7 @@ func viewRoom(t *testing.T) *Room {
 	r.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
 	r.play([]engine.CardRef{"isaac", "cain"})
 	t.Cleanup(func() { r.closeRecord(false) })
-	if r.game == nil || r.base == nil || r.rec == nil {
+	if r.game == nil || !r.hist.On() || r.rec == nil {
 		t.Fatal("no recorded game with a rollback base")
 	}
 	return r

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/record"
 )
 
@@ -21,13 +22,13 @@ import (
 func TestBadRestartFilesLost(t *testing.T) {
 	dir := t.TempDir()
 	ann, bob := newToken(), newToken()
-	seats := []savedSeat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}
-	write := func(f *restartFile, edit func([]byte) []byte) string {
+	seats := []store.Seat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}
+	write := func(f *store.Restart, edit func([]byte) []byte) string {
 		t.Helper()
-		if err := writeRestart(dir, f); err != nil {
+		if err := store.WriteRestart(dir, f); err != nil {
 			t.Fatal(err)
 		}
-		path := restartPath(dir, f.Game)
+		path := store.RestartPath(dir, f.Game)
 		data, err := os.ReadFile(path) //nolint:gosec // test
 		if err != nil {
 			t.Fatal(err)
@@ -42,13 +43,13 @@ func TestBadRestartFilesLost(t *testing.T) {
 		path   string
 		tokens []string // who hears of it
 	}{
-		"cut": {write(&restartFile{saveFile: saveFile{Game: "g1", Seats: seats}, Kind: keptTable, N: 1},
+		"cut": {write(&store.Restart{Save: store.Save{Game: "g1", Seats: seats}, Kind: store.KindTable, N: 1},
 			func(b []byte) []byte { return b[:len(b)/2] }), nil},
-		"format": {write(&restartFile{saveFile: saveFile{Game: "g2", Seats: seats}, Kind: keptTable, N: 2},
+		"format": {write(&store.Restart{Save: store.Save{Game: "g2", Seats: seats}, Kind: store.KindTable, N: 2},
 			func(b []byte) []byte { return bytes.Replace(b, []byte(`"format":1`), []byte(`"format":99`), 1) }), []string{ann, bob}},
-		"kind": {write(&restartFile{saveFile: saveFile{Game: "g3", Seats: seats}, Kind: "future", N: 3}, same), []string{ann, bob}},
+		"kind": {write(&store.Restart{Save: store.Save{Game: "g3", Seats: seats}, Kind: "future", N: 3}, same), []string{ann, bob}},
 		// NewRoom refuses a bot on the host's seat.
-		"room": {write(&restartFile{saveFile: saveFile{Game: "g4", Seats: []savedSeat{{Name: "Bot 1", Bot: "standard", BotN: 1}, {Name: "Bob", Token: bob}}}, Kind: keptSetup, N: 4}, same), []string{bob}},
+		"room": {write(&store.Restart{Save: store.Save{Game: "g4", Seats: []store.Seat{{Name: "Bot 1", Bot: "standard", BotN: 1}, {Name: "Bob", Token: bob}}}, Kind: store.KindSetup, N: 4}, same), []string{bob}},
 	}
 	h := NewHub()
 	h.restart = dir
@@ -57,10 +58,10 @@ func TestBadRestartFilesLost(t *testing.T) {
 		if _, err := os.Stat(c.path); !os.IsNotExist(err) {
 			t.Errorf("%s: the file is still there: %v", name, err)
 		}
-		if _, err := os.Stat(c.path + lostExt); err != nil {
+		if _, err := os.Stat(c.path + store.LostExt); err != nil {
 			t.Errorf("%s: no .lost file: %v", name, err)
 		}
-		game := filepath.Base(c.path[:len(c.path)-len(restartExt)])
+		game := filepath.Base(c.path[:len(c.path)-len(store.RestartExt)])
 		var told []string
 		for _, l := range h.lost {
 			if l.notice.Game == game && l.notice.Kind == protocol.NoticeLost {
@@ -92,7 +93,7 @@ func TestCutSaveListedNowhere(t *testing.T) {
 	dir := t.TempDir()
 	writeSave(t, dir, "g1", "1")
 	writeSave(t, dir, "g2", "1")
-	path := savePath(dir, "g1")
+	path := store.SavePath(dir, "g1")
 	data, err := os.ReadFile(path) //nolint:gosec // test
 	if err != nil {
 		t.Fatal(err)
@@ -105,14 +106,14 @@ func TestCutSaveListedNowhere(t *testing.T) {
 			t.Fatalf("listed %+v; want only g2", l)
 		}
 	}
-	if _, err := os.Stat(path + badExt); err != nil {
+	if _, err := os.Stat(path + store.BadExt); err != nil {
 		t.Errorf("no .bad file: %v", err)
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Errorf("the cut save is still there: %v", err)
 	}
 	// Its id stays taken: a new game never gets it (GR-23).
-	if n := lastGameN(dir); n != 2 {
+	if n := store.LastGameN(dir); n != 2 {
 		t.Errorf("last game number %d; want 2", n)
 	}
 }
@@ -133,7 +134,7 @@ func TestCleanStopThenKill(t *testing.T) {
 	}
 	step := tb.last[0].Step
 	kept := untilCheckpoint(t, dir, step)
-	copyDir(t, filepath.Join(dir, restartFolder), filepath.Join(disk, restartFolder)) // the checkpoint
+	copyDir(t, filepath.Join(dir, store.RestartFolder), filepath.Join(disk, store.RestartFolder)) // the checkpoint
 	for range 4 {
 		tb.act()
 	}
@@ -151,7 +152,7 @@ func TestCleanStopThenKill(t *testing.T) {
 	// stopped record and the old checkpoint.
 	copyDir(t, filepath.Join(dir, "records"), filepath.Join(disk, "records"))
 	recPath := filepath.Join(disk, "records", filepath.Base(kept.Record))
-	editRestart(t, restartPath(filepath.Join(disk, restartFolder), kept.Game), func(data []byte) []byte {
+	editRestart(t, store.RestartPath(filepath.Join(disk, store.RestartFolder), kept.Game), func(data []byte) []byte {
 		from, _ := json.Marshal(kept.Record) //nolint:errcheck,errchkjson // a string
 		to, _ := json.Marshal(recPath)       //nolint:errcheck,errchkjson // a string
 		return bytes.Replace(data, from, to, 1)
@@ -263,7 +264,7 @@ func TestPruneKeepsLiveAndSavedRecords(t *testing.T) {
 	}
 	named := func(file, name string) {
 		t.Helper()
-		data, err := json.Marshal(map[string]any{"format": saveFormat, "game": "g90", "record": filepath.Join(recs, name)})
+		data, err := json.Marshal(map[string]any{"format": store.Format, "game": "g90", "record": filepath.Join(recs, name)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -274,8 +275,8 @@ func TestPruneKeepsLiveAndSavedRecords(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	named(savePath(dir, "g90"), "saved"+record.Ext)
-	named(restartPath(filepath.Join(dir, restartFolder), "g91"), "kept"+record.Ext)
+	named(store.SavePath(dir, "g90"), "saved"+record.Ext)
+	named(store.RestartPath(filepath.Join(dir, store.RestartFolder), "g91"), "kept"+record.Ext)
 	old := time.Now().AddDate(0, 0, -40)
 	paths := append(live, filepath.Join(recs, "saved"+record.Ext), filepath.Join(recs, "kept"+record.Ext), filepath.Join(recs, "orphan"+record.Ext))
 	for _, p := range paths {

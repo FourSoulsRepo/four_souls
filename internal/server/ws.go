@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/binary"
 	"errors"
 	"log"
 	"net"
@@ -15,23 +14,17 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/wsconn"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
 // sendQueue is how many messages wait for a slow client before it is
 // disconnected; it reconnects and resyncs (ADR 006). It holds what a
-// client gets while one write may block (writeWait): in a 4-player game
+// client gets while one write may block (wsconn.WriteWait): in a 4-player game
 // where the three others point all the time and a move comes every
 // 0.3 s, 142 messages in 10 s at most (35.12). Each slot costs 24 bytes
 // up front, so 160, not the old 256 (GR-51).
 const sendQueue = 160
-
-// writeWait bounds one write to a client.
-const writeWait = 10 * time.Second
-
-// batchBytes is how many bytes of queued messages one write sends at
-// most. Each message is still its own frame; the writes are fewer (18.17).
-const batchBytes = 64 << 10
 
 // pingEvery is how often the server pings each connection, so a reverse
 // proxy never sees an idle socket and drops it (19.148, ADR 017). Nginx
@@ -48,29 +41,6 @@ var (
 	msgRate  = 20.0
 	msgBurst = 50.0
 )
-
-// bucket is a token bucket: up to burst tokens, rate more a second.
-type bucket struct {
-	rate, burst, tokens float64
-	last                time.Time
-}
-
-func newBucket(rate, burst float64, now time.Time) bucket {
-	return bucket{rate: rate, burst: burst, tokens: burst, last: now}
-}
-
-// take spends a token and returns how long to wait before the message
-// it pays for may go on: 0 while tokens are left. A wait leaves a debt
-// that the time waited pays back.
-func (b *bucket) take(now time.Time) time.Duration {
-	b.tokens = min(b.burst, b.tokens+now.Sub(b.last).Seconds()*b.rate)
-	b.last = now
-	b.tokens--
-	if b.tokens >= 0 {
-		return 0
-	}
-	return time.Duration(-b.tokens / b.rate * float64(time.Second))
-}
 
 // helloWait is how long a new connection may stay silent: a socket that
 // sends nothing in that time is closed (GR-04). The app says hello at
@@ -92,7 +62,7 @@ var (
 )
 
 // upgrader keeps no write buffer per connection (GR-51): the writer
-// puts its frames on the socket itself (appendFrame, flush), and pings
+// puts its frames on the socket itself (wsconn), and pings
 // and pongs build their own. Only a refused connection's one message
 // takes a buffer, from the pool, and gives it back.
 var upgrader = websocket.Upgrader{
@@ -177,7 +147,7 @@ func refuseConn(ws *websocket.Conn, m engine.Msg) {
 	if err != nil {
 		return
 	}
-	deadline := time.Now().Add(writeWait)
+	deadline := time.Now().Add(wsconn.WriteWait)
 	closing := websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "server full")
 	// The client may be gone; a failed write leaves nothing to do.
 	_ = errors.Join( //nolint:errcheck // see above
@@ -187,223 +157,13 @@ func refuseConn(ws *websocket.Conn, m engine.Msg) {
 	)
 }
 
-// wsConn is a Conn over one WebSocket: a queue and a writer goroutine.
-// The writer puts frames on the socket itself, in batches; pongs take the
-// same lock so the two never interleave (18.17).
-type wsConn struct {
-	ws    *websocket.Conn
-	conn  net.Conn // the socket under ws
-	out   chan []byte
-	once  sync.Once
-	close chan struct{}
-	local bool       // the peer is on this computer
-	ip    netip.Addr // the client's address (clientIP)
-	wmu   sync.Mutex
-	// pingEvery is read once per connection, so a test may change the
-	// package var between connections.
-	pingEvery time.Duration
-}
-
+// serveWS runs one client's connection with the server's limits; the
+// hub gets its messages (wsconn).
 func serveWS(h *Hub, ws *websocket.Conn, ip netip.Addr) {
-	c := &wsConn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, sendQueue), close: make(chan struct{}), local: loopback(ws.RemoteAddr()), ip: ip, pingEvery: pingEvery}
-	// A silent socket is closed after helloWait; once it speaks, each
-	// message and pong gives it readWait more (GR-04). Errors of
-	// SetReadDeadline show in the next read. The handlers run on this
-	// goroutine, inside ReadMessage, so spoke needs no lock.
-	_ = ws.SetReadDeadline(time.Now().Add(helloWait)) //nolint:errcheck // see above
-	idle := readWait(c.pingEvery)
-	spoke := false
-	// Pings and pongs pay the same bucket as messages, so a ping flood
-	// is read slowly and gets one pong per paid ping (GR-05).
-	limit := newBucket(msgRate, msgBurst, time.Now())
-	paced := false
-	pace := func() bool {
-		if d := limit.take(time.Now()); d > 0 {
-			if !paced {
-				paced = true // once per connection
-				log.Printf("server: a client at %s sends over %g messages a second; its reads are paced (EV-71)", ws.RemoteAddr(), msgRate)
-			}
-			return c.wait(d)
-		}
-		return true
+	o := wsconn.Options{
+		Rate: msgRate, Burst: msgBurst, Ping: pingEvery, Queue: sendQueue,
+		HelloWait: helloWait, ReadWait: readWait(pingEvery),
+		ReadLimit: protocol.MaxClientMessage, IP: ip,
 	}
-	ws.SetPingHandler(func(data string) error {
-		if !pace() {
-			return net.ErrClosed
-		}
-		return c.pong(data)
-	})
-	ws.SetPongHandler(func(string) error {
-		if !pace() {
-			return net.ErrClosed
-		}
-		if !spoke {
-			return nil // a pong is no hello
-		}
-		return ws.SetReadDeadline(time.Now().Add(idle))
-	})
-	go c.write()
-	client := h.Connect(c)
-	defer client.Leave()
-	defer c.Close()
-	ws.SetReadLimit(protocol.MaxClientMessage)
-	for {
-		typ, msg, err := ws.ReadMessage()
-		if err != nil {
-			if !websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
-				log.Printf("server: read from a client ended: %v", err) // 18.17: each close has a cause
-			}
-			return
-		}
-		if !pace() {
-			return
-		}
-		spoke = true
-		if err := ws.SetReadDeadline(time.Now().Add(idle)); err != nil {
-			return
-		}
-		if typ == websocket.TextMessage {
-			client.Receive(msg)
-		}
-	}
-}
-
-// wait waits d, or less when the connection closes; it reports whether
-// the connection is still open.
-func (c *wsConn) wait(d time.Duration) bool {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-		return true
-	case <-c.close:
-		return false
-	}
-}
-
-// Send queues a message; a full queue means the client is too slow.
-func (c *wsConn) Send(msg []byte) bool {
-	select {
-	case <-c.close:
-		return false
-	default:
-	}
-	select {
-	case c.out <- msg:
-		return true
-	default:
-		log.Printf("server: a client's send queue is full (%d messages); it is cut off", sendQueue)
-		return false
-	}
-}
-
-// Local reports whether the peer is on this computer.
-func (c *wsConn) Local() bool { return c.local }
-
-// IP is the client's address, as per-IP limits count it.
-func (c *wsConn) IP() netip.Addr { return c.ip }
-
-// loopback reports whether a is a loopback address.
-func loopback(a net.Addr) bool {
-	t, ok := a.(*net.TCPAddr)
-	return ok && t.IP.IsLoopback()
-}
-
-// Close ends the connection once.
-func (c *wsConn) Close() {
-	c.once.Do(func() {
-		close(c.close)
-		_ = c.ws.Close() //nolint:errcheck // closing; nothing to do on failure
-	})
-}
-
-// pong answers a ping. It takes the writer's lock, since both write to
-// the socket.
-func (c *wsConn) pong(data string) error {
-	c.wmu.Lock()
-	defer c.wmu.Unlock()
-	return c.ws.WriteControl(websocket.PongMessage, []byte(data), time.Now().Add(writeWait))
-}
-
-// ping sends a ping control frame under the writer's lock.
-func (c *wsConn) ping() error {
-	c.wmu.Lock()
-	defer c.wmu.Unlock()
-	return c.ws.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeWait))
-}
-
-// write sends the queued messages. It takes every message already queued,
-// up to batchBytes, and sends them in one write. It also pings the client
-// every pingEvery, so an idle connection keeps traffic (19.148).
-func (c *wsConn) write() {
-	var batch []byte
-	ping := time.NewTicker(c.pingEvery)
-	defer ping.Stop()
-	for {
-		select {
-		case <-c.close:
-			return
-		case <-ping.C:
-			if err := c.ping(); err != nil {
-				select {
-				case <-c.close: // closed meanwhile; nothing to report
-				default:
-					log.Printf("server: ping to a client failed: %v", err)
-					c.Close()
-				}
-				return
-			}
-		case msg := <-c.out:
-			batch = appendFrame(batch[:0], msg)
-			batch = c.takeQueued(batch)
-			if err := c.flush(batch); err != nil {
-				c.Close()
-				return
-			}
-		}
-	}
-}
-
-// takeQueued appends the messages waiting in the queue to batch.
-func (c *wsConn) takeQueued(batch []byte) []byte {
-	for len(batch) < batchBytes {
-		select {
-		case msg := <-c.out:
-			batch = appendFrame(batch, msg)
-		default:
-			return batch
-		}
-	}
-	return batch
-}
-
-// flush writes the frames to the socket.
-func (c *wsConn) flush(batch []byte) error {
-	c.wmu.Lock()
-	defer c.wmu.Unlock()
-	if err := c.conn.SetWriteDeadline(time.Now().Add(writeWait)); err != nil {
-		return err
-	}
-	_, err := c.conn.Write(batch)
-	if err != nil {
-		log.Printf("server: write to a client failed: %v", err)
-	}
-	return err
-}
-
-// appendFrame appends msg as one final text frame from the server, not
-// masked (RFC 6455, section 5.2).
-func appendFrame(b, msg []byte) []byte {
-	b = append(b, 0x80|byte(websocket.TextMessage))
-	switch n := len(msg); {
-	case n < 126:
-		b = append(b, byte(n))
-	case n <= 0xffff:
-		b = append(b, 126)
-		b = binary.BigEndian.AppendUint16(b, uint16(n))
-	default:
-		b = append(b, 127)
-		b = binary.BigEndian.AppendUint64(b, uint64(n))
-	}
-	return append(b, msg...)
+	wsconn.Serve(ws, o, func(c wsconn.Conn) wsconn.Peer { return h.Connect(c) })
 }

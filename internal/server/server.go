@@ -20,6 +20,8 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/assets"
 	"github.com/FourSoulsRepo/four_souls/internal/lan"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/helppage"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
 )
@@ -271,7 +273,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	hub.kickAway = time.Duration(cfg.KickSeconds) * time.Second
 	hub.saveDays = cfg.SaveDays
 	if cfg.KeepGames && cfg.Saves != "" {
-		hub.restart = filepath.Join(cfg.Saves, restartFolder)
+		hub.restart = filepath.Join(cfg.Saves, store.RestartFolder)
 	}
 	s.h = hub
 	s.hub.Add(2)
@@ -299,7 +301,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	mux.HandleFunc("/seat", hub.seat)
 	mux.HandleFunc("/status", hub.status)
 	if cfg.HelpPage {
-		help := helpHandler(hub.name, cfg.Port)
+		help := helppage.Handler(hub.name, cfg.Port)
 		mux.Handle("/", help)
 		if webLn != nil {
 			s.web = newHTTPServer(help)

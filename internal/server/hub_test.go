@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"math/rand/v2"
-	"net"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -609,8 +608,13 @@ func TestDedicatedLetsAnyoneCreate(t *testing.T) {
 func TestHostOnlyCreates(t *testing.T) {
 	dir := t.TempDir()
 	writeSave(t, dir, "g1", engine.Version)
-	h := startHubWithSaves(t, dir)
-	h.hostOnly = true // before anyone connects; the hub reads it later
+	// hostOnly is set before Run: the save limits read it at the start
+	// (indexSaves); set after, it raced with Run (found in 35.16).
+	h := NewHub()
+	h.saves, h.hostOnly = dir, true
+	ctx, cancel := context.WithCancel(context.Background())
+	go h.Run(ctx)
+	t.Cleanup(cancel)
 
 	bob, w := arrive(t, h, "Bob", "")
 	if w.Create {
@@ -637,22 +641,6 @@ func TestHostOnlyCreates(t *testing.T) {
 	bob.next(protocol.TypeTable, &tb)
 	if tb.You != 1 {
 		t.Errorf("friend's seat %d", tb.You)
-	}
-}
-
-func TestLoopback(t *testing.T) {
-	for _, c := range []struct {
-		addr net.Addr
-		want bool
-	}{
-		{&net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)}, true},
-		{&net.TCPAddr{IP: net.IPv6loopback}, true},
-		{&net.TCPAddr{IP: net.IPv4(192, 168, 1, 5)}, false},
-		{&net.UnixAddr{Name: "x"}, false},
-	} {
-		if got := loopback(c.addr); got != c.want {
-			t.Errorf("%v: %v", c.addr, got)
-		}
 	}
 }
 

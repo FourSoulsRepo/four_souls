@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
@@ -250,7 +251,7 @@ func TestRestartOldFileIsRollbackBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var f restartFile
+	var f store.Restart
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}

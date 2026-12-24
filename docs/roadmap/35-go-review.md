@@ -651,6 +651,18 @@ Three stages, cheapest first:
    5. Test seams on `Hub` or `Config`, not package variables.
 3. Done when:
    1. `Room` loses its rollback and bot fields; each new package has direct tests.
+4. 35.16a done (2026-12-24): `history`, `store`, `wsconn`, `helppage` under `internal/server/`.
+   1. No behavior, wire or file byte change; ADR 003 item 3.5.
+   2. `history`: `Room.hist` replaces 7 rollback fields; `Room` 78 → 72 fields.
+   3. `rollback.go` 729 → 342 lines: the Soft vote and the room glue stay.
+   4. `store`: save and restart formats, `.bad`, `.lost`, `LastGameN`; the save index stays.
+   5. `wsconn`: `Serve(ws, Options, connect)`, `Conn`, `Peer`; `ws.go` 409 → 169 lines.
+   6. `helppage`: `Handler(name, port)`; `help/` moved with it.
+   7. Moved tests: checkpoints and Soft barriers to `history`; frames, bucket, loopback to `wsconn`.
+   8. New direct tests in each package, incl. pong, hello and read deadlines (GR-74).
+   9. Left for 35.16b: config, `roomConfig`, `request`, `botSeats`.
+   10. Left for 35.16b: the package vars of `ws.go` now reach `wsconn` only in `serveWS`.
+   11. `TestHostOnlyCreates` set `hostOnly` after `Run`: a race with `indexSaves` (35.7); now before.
 
 ### [ ] 35.17 Cleanups (GR-64, GR-67, GR-68, GR-69, GR-72, GR-33)
 

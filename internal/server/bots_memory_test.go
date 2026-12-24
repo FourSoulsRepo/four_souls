@@ -50,7 +50,7 @@ func playMemoryGame(t *testing.T, seed uint64, steps int) int {
 			t.Fatalf("seed %d: seat %d (%q) has memory %v", seed, i, seats[i], m != nil)
 		}
 	}
-	ref, err := engine.Load(r.base, r.setup.Sets...)
+	ref, err := engine.Load(baseOf(r), r.setup.Sets...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,12 +64,12 @@ func playMemoryGame(t *testing.T, seed uint64, steps int) int {
 	done, known := 0, 0
 	check := func() {
 		t.Helper()
-		for ; done < len(r.live); done++ {
-			st, err := ref.Step(r.live[done].rec.Intent)
+		for ; done < len(r.hist.Live()); done++ {
+			st, err := ref.Step(r.hist.Live()[done].Rec.Intent)
 			if err != nil {
 				t.Fatalf("seed %d: the reference refused step %d: %v", seed, done, err)
 			}
-			if st.Checksum != r.live[done].rec.Checksum {
+			if st.Checksum != r.hist.Live()[done].Rec.Checksum {
 				t.Fatalf("seed %d: step %d differs from the room's", seed, done)
 			}
 			feedArena(ref, mems, st.Events)
@@ -146,7 +146,7 @@ func memoryRoom(t *testing.T, seed uint64, seats []string) *Room {
 	r.recInfo.game = "g1"
 	t.Cleanup(r.stopThinkers)
 	r.play(characters(setsOf(codes))[:len(seats)])
-	if r.base == nil {
+	if !r.hist.On() {
 		t.Fatal("the room keeps no base to replay")
 	}
 	return r
@@ -158,9 +158,9 @@ func memoryRoom(t *testing.T, seed uint64, seats []string) *Room {
 func TestBotsMemoryReset(t *testing.T) {
 	r := memoryRoom(t, 3, memorySeats)
 	deadline := time.Now().Add(time.Minute)
-	for wake(t, r); len(r.live) < 60; wake(t, r) {
+	for wake(t, r); len(r.hist.Live()) < 60; wake(t, r) {
 		if time.Now().After(deadline) || r.game.Over {
-			t.Fatalf("only %d steps", len(r.live))
+			t.Fatalf("only %d steps", len(r.hist.Live()))
 		}
 		if !r.playerAnswers() {
 			r.handle(<-r.in)
@@ -172,12 +172,12 @@ func TestBotsMemoryReset(t *testing.T) {
 	r.stopThinkers()
 	// The reference: the restored game, new memories, then the passes
 	// the server made after the rollback.
-	ref, err := engine.Load(r.base, r.setup.Sets...)
+	ref, err := engine.Load(baseOf(r), r.setup.Sets...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, l := range r.live[:10] {
-		if _, err := ref.Step(l.rec.Intent); err != nil {
+	for _, l := range r.hist.Live()[:10] {
+		if _, err := ref.Step(l.Rec.Intent); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -188,8 +188,8 @@ func TestBotsMemoryReset(t *testing.T) {
 		}
 	}
 	feedArena(ref, mems, nil)
-	for _, l := range r.live[10:] {
-		st, err := ref.Step(l.rec.Intent)
+	for _, l := range r.hist.Live()[10:] {
+		st, err := ref.Step(l.Rec.Intent)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -49,6 +49,10 @@ Use options 2, 5 and 7.
    2. `internal/version`: app version, stamped at link time.
    3. `internal/legal`: the fan-game notice.
    4. `internal/assets`: embedded or disk files.
+   5. `internal/server/<name>`: server parts with one job and their own tests.
+      1. `history`, `store`, `wsconn`, `helppage` (35.16).
+      2. Each knows no `Hub` or `Room`; the server imports them.
+      3. They move with the server into `pkg/server` (35.20).
 4. Entry points
    1. `main.go`: the Wails app.
    2. `cmd/server`: the dedicated server.

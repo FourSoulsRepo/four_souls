@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
@@ -146,8 +147,8 @@ func (c *Client) fail(id int, code string, m engine.Msg) {
 
 // table is a game in the lobby, before it starts.
 type table struct {
-	loaded *saveFile // the saved game this table continues (N-11)
-	n      int       // the game's number on this server
+	loaded *store.Save // the saved game this table continues (N-11)
+	n      int         // the game's number on this server
 	id     string
 	host   string
 	sets   []string
@@ -361,7 +362,7 @@ func (h *Hub) Run(ctx context.Context) {
 	}()
 	// Game ids go on after the highest one on disk, so a new game never
 	// takes the id of a save or a restart file of an earlier run (GR-23).
-	h.seq = max(h.seq, lastGameN(h.saves), lastGameN(h.restart))
+	h.seq = max(h.seq, store.LastGameN(h.saves), store.LastGameN(h.restart))
 	if h.restart != "" {
 		h.restore()
 	}

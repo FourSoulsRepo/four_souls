@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
 )
@@ -27,9 +28,9 @@ func writeSave(t testing.TB, dir, id, engineVersion string) (ann, bob string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := saveFile{
-		Format: saveFormat, Engine: engineVersion, Game: id, Sets: []string{"b2"},
-		Seats: []savedSeat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}, State: state,
+	f := store.Save{
+		Format: store.Format, Engine: engineVersion, Game: id, Sets: []string{"b2"},
+		Seats: []store.Seat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}, State: state,
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
@@ -38,7 +39,7 @@ func writeSave(t testing.TB, dir, id, engineVersion string) (ann, bob string) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, id+saveExt), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, id+store.SaveExt), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return ann, bob
@@ -128,7 +129,7 @@ func TestLoadChecks(t *testing.T) {
 	if u.Seats[0].Name != "Ann" || len(u.View.Players) != 2 {
 		t.Fatalf("continued game %+v", u.Seats)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "g1"+saveExt)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "g1"+store.SaveExt)); !os.IsNotExist(err) {
 		t.Error("the save was not removed once the game went on")
 	}
 }
@@ -152,7 +153,7 @@ func TestSaveTakeoverRefused(t *testing.T) {
 			t.Errorf("%s loads g7: %s, want %s", name, code, protocol.ErrNotInSave)
 		}
 	}
-	if _, err := os.Stat(savePath(dir, "g7")); err != nil {
+	if _, err := os.Stat(store.SavePath(dir, "g7")); err != nil {
 		t.Errorf("the save is gone: %v", err)
 	}
 }
@@ -232,11 +233,11 @@ func TestBotsSaveAndLoad(t *testing.T) {
 			ann.say(protocol.TypeIntent, protocol.Intent{Intent: in})
 		}
 	}
-	f, err := readSave(filepath.Join(dir, "saves"), saved)
+	f, err := store.ReadSave(filepath.Join(dir, "saves"), saved)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []savedSeat{{Name: "Ann", Token: f.Seats[0].Token}, {Name: "Bot 1", Bot: protocol.BotStandard, BotN: 1}, {Name: "Bot 2", Bot: protocol.BotHard, BotN: 2}}
+	want := []store.Seat{{Name: "Ann", Token: f.Seats[0].Token}, {Name: "Bot 1", Bot: protocol.BotStandard, BotN: 1}, {Name: "Bot 2", Bot: protocol.BotHard, BotN: 2}}
 	if !slices.Equal(f.Seats, want) || f.Seats[0].Token == "" {
 		t.Fatalf("saved seats %+v, want %+v", f.Seats, want)
 	}
@@ -416,7 +417,7 @@ func TestLoadedRandomSeatsKept(t *testing.T) {
 			players[host].say(protocol.TypeSave, struct{}{})
 			var saved protocol.Saved
 			players[host].next(protocol.TypeSaved, &saved)
-			f, err := readSave(dir, saved.Save)
+			f, err := store.ReadSave(dir, saved.Save)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -430,7 +431,7 @@ func TestLoadedRandomSeatsKept(t *testing.T) {
 				t.Fatalf("saved seats %q, game seats %q", want, got)
 			}
 			shuffleSeats(again, seed)
-			if slices.EqualFunc(again, f.Seats, func(r roomSeat, s savedSeat) bool { return r.name == s.Name }) {
+			if slices.EqualFunc(again, f.Seats, func(r roomSeat, s store.Seat) bool { return r.name == s.Name }) {
 				t.Fatalf("seed %d does not move the saved seats %q; pick another", seed, want)
 			}
 

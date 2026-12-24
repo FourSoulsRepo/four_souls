@@ -30,6 +30,10 @@ internal/msgerr/       player messages out of the bindings (ADR 021)
 internal/protocol/     network messages (never split out)
 internal/replay/       reads a record's live steps and views for the replay player, no engine (ADR 031)
 internal/server/       game rooms and the WebSocket transport (ADR 006)
+internal/server/history/   a game's rollback history: base, live steps, checkpoints (ADR 020)
+internal/server/store/     save and restart files: formats, folders, .bad and .lost (N-11, ADR 019)
+internal/server/wsconn/    one WebSocket: send queue, batched frames, token bucket, deadlines
+internal/server/helppage/  the dedicated server's help page on "/" (N-24)
 internal/settings/     the player's app settings file
 internal/tutorial/     tutorial games: fixed start and scripted seats (ADR 043)
 internal/version/      app version stamped at link time

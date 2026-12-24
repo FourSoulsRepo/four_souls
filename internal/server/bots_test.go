@@ -18,6 +18,7 @@ import (
 
 	botai "github.com/FourSoulsRepo/four_souls/internal/bot"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/history"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -215,7 +216,7 @@ func TestBotsWaitWhilePausedVotingOver(t *testing.T) {
 func TestBotsRollbackThinksAgain(t *testing.T) {
 	r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotHard)
 	botStep := func() int {
-		return slices.IndexFunc(r.live, func(s liveStep) bool { return s.rec.Intent.Player == 1 && r.isTarget(s) })
+		return slices.IndexFunc(r.hist.Live(), func(s history.Step) bool { return s.Rec.Intent.Player == 1 && r.hist.IsTarget(s) })
 	}
 	serveBots(t, r, func() bool { return botStep() >= 0 && thinking(r, 1)() })
 	old := r.thinkers[1]
@@ -230,14 +231,14 @@ func TestBotsRollbackThinksAgain(t *testing.T) {
 	if again == nil || again.id == old.id || again.step != r.step {
 		t.Fatalf("thinker after the rollback %+v; before %+v", again, old)
 	}
-	step, n := r.step, len(r.live)
+	step, n := r.step, len(r.hist.Live())
 	r.handle(request{bot: &botAnswer{seat: 1, id: old.id, step: old.step, intent: engine.Intent{Kind: engine.IntentPass}}})
 	if r.step != step {
 		t.Fatal("the dropped thinker's answer was applied")
 	}
-	serveBots(t, r, func() bool { return len(r.live) > n })
-	if r.live[n].rec.Intent.Player != 1 {
-		t.Fatalf("the first step after the rollback %+v; want the bot's new move", r.live[n].rec.Intent)
+	serveBots(t, r, func() bool { return len(r.hist.Live()) > n })
+	if r.hist.Live()[n].Rec.Intent.Player != 1 {
+		t.Fatalf("the first step after the rollback %+v; want the bot's new move", r.hist.Live()[n].Rec.Intent)
 	}
 }
 
@@ -291,11 +292,11 @@ func TestBotsRefusedIntent(t *testing.T) {
 			t.Fatal("no forced answer")
 		}
 		forced.Player = 1
-		n := len(r.live)
+		n := len(r.hist.Live())
 		a.seat, a.id, a.step = 1, th.id, th.step
 		r.handle(request{bot: &a})
-		if len(r.live) <= n || !intentEqual(r.live[n].rec.Intent, forced) {
-			t.Fatalf("live %d → %d; want the forced answer %+v", n, len(r.live), forced)
+		if len(r.hist.Live()) <= n || !intentEqual(r.hist.Live()[n].Rec.Intent, forced) {
+			t.Fatalf("live %d → %d; want the forced answer %+v", n, len(r.hist.Live()), forced)
 		}
 	}
 	out := buf.String()
@@ -607,8 +608,8 @@ func TestThinkWatch(t *testing.T) {
 			r.drive()
 			botSteps := func() int {
 				n := 0
-				for _, l := range r.live {
-					if l.rec.Intent.Player == 1 {
+				for _, l := range r.hist.Live() {
+					if l.Rec.Intent.Player == 1 {
 						n++
 					}
 				}
@@ -667,10 +668,10 @@ func TestBotsMustAttackFallback(t *testing.T) {
 		th, step := r.thinkers[1], r.step
 		a.seat, a.id, a.step = 1, th.id, th.step
 		r.handle(request{bot: &a})
-		if r.step == step || r.live[len(r.live)-1].rec.Intent.Player != 1 {
+		if r.step == step || r.hist.Live()[len(r.hist.Live())-1].Rec.Intent.Player != 1 {
 			t.Fatalf("no bot step after %+v: the bot stands", a)
 		}
-		if k := r.live[len(r.live)-1].rec.Intent.Kind; k != engine.IntentAttack {
+		if k := r.hist.Live()[len(r.hist.Live())-1].Rec.Intent.Kind; k != engine.IntentAttack {
 			t.Errorf("the fallback move %v, want an attack", k)
 		}
 	}
@@ -702,8 +703,8 @@ func TestBotsPanic(t *testing.T) {
 			r.drive()
 			botSteps := func() int {
 				n := 0
-				for _, l := range r.live {
-					if l.rec.Intent.Player == 1 {
+				for _, l := range r.hist.Live() {
+					if l.Rec.Intent.Player == 1 {
 						n++
 					}
 				}
@@ -916,11 +917,11 @@ func TestBotsTurnCap(t *testing.T) {
 	if !r.botHeld(1) {
 		t.Fatal("the seat is not held at the cap")
 	}
-	from := len(r.live)
+	from := len(r.hist.Live())
 	r.drive()
 	serveBots(t, r, func() bool { return r.game.Turn.Number != turn })
-	for _, l := range r.live[from:] {
-		in := l.rec.Intent
+	for _, l := range r.hist.Live()[from:] {
+		in := l.Rec.Intent
 		// A forced answer may answer a prompt (a choice, a throw, a
 		// discard); it never plays loot, buys or uses an ability.
 		if in.Player == 1 && (in.Kind == engine.IntentPlayLoot || in.Kind == engine.IntentPurchase || in.Kind == engine.IntentActivate) {
@@ -954,8 +955,8 @@ func TestBotsPanicLimit(t *testing.T) {
 	r.drive()
 	botSteps := func() int {
 		n := 0
-		for _, l := range r.live {
-			if l.rec.Intent.Player == 1 {
+		for _, l := range r.hist.Live() {
+			if l.Rec.Intent.Player == 1 {
 				n++
 			}
 		}

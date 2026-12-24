@@ -4,10 +4,10 @@ import (
 	"context"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/FourSoulsRepo/four_souls/internal/server/helppage"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 )
 
@@ -60,7 +60,7 @@ func TestHelpPage(t *testing.T) {
 	}
 	host, port, _ := strings.Cut(srv.Addr(), ":")
 	// The game port is not 4774, so the address carries it (ADR 017 item 4.1).
-	for _, want := range []string{"Basement", version.Get().App, host + ":" + port, releasesURL, "Online"} {
+	for _, want := range []string{"Basement", version.Get().App, host + ":" + port, helppage.ReleasesURL, "Online"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("/ lacks %q", want)
 		}
@@ -98,27 +98,6 @@ func TestHelpPageLanguage(t *testing.T) {
 	}
 }
 
-// TestHelpTexts: every language has the same keys as English, none
-// empty.
-func TestHelpTexts(t *testing.T) {
-	en := helpTexts[helpFallback]
-	if len(en) == 0 {
-		t.Fatal("no English texts")
-	}
-	for lang, texts := range helpTexts {
-		for k := range en {
-			if texts[k] == "" {
-				t.Errorf("%s lacks %s", lang, k)
-			}
-		}
-		for k := range texts {
-			if _, ok := en[k]; !ok {
-				t.Errorf("%s has unknown %s", lang, k)
-			}
-		}
-	}
-}
-
 // TestHelpPageOff: an app's host, without HelpPage, answers 404 on
 // "/" (owner, 2026-12-04: only the dedicated server).
 func TestHelpPageOff(t *testing.T) {
@@ -141,32 +120,6 @@ func TestHelpWebPort(t *testing.T) {
 	for _, path := range []string{"/ws", "/healthz", "/status", "/record", "/seat", "/x"} {
 		if code, _ := get(t, base+path, ""); code != http.StatusNotFound {
 			t.Errorf("%s: %d", path, code)
-		}
-	}
-}
-
-// TestHelpAddress: behind an HTTPS proxy the bare domain; over plain
-// HTTP the host, with the game port unless it is 4774 (ADR 017).
-func TestHelpAddress(t *testing.T) {
-	for _, c := range []struct {
-		host, proto string
-		port        int
-		want        string
-	}{
-		{"games.example.com", "https", 4774, "games.example.com"},
-		{"games.example.com", "https", 5000, "games.example.com"},
-		{"1.2.3.4", "", 4774, "1.2.3.4"},
-		{"1.2.3.4:80", "", 4774, "1.2.3.4"},
-		{"1.2.3.4:4774", "", 4774, "1.2.3.4"},
-		{"1.2.3.4", "", 5000, "1.2.3.4:5000"},
-	} {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
-		req.Host = c.host
-		if c.proto != "" {
-			req.Header.Set("X-Forwarded-Proto", c.proto)
-		}
-		if got := helpAddress(req, c.port); got != c.want {
-			t.Errorf("%s %s %d: %q, want %q", c.host, c.proto, c.port, got, c.want)
 		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 )
 
 // fakeClock is a clock the test moves (N-20).
@@ -155,8 +156,8 @@ func TestNoLimits(t *testing.T) {
 func TestEmptyKeptTableCloses(t *testing.T) {
 	h, clock := startLimitHub(t)
 	h.send(hubRequest{run: func(h *Hub) {
-		f := &restartFile{saveFile: saveFile{Game: "g7", Sets: []string{"b2"}, Saved: clock.Now().Add(-20 * time.Minute)}, Kind: keptTable, N: 7, Host: "Ann"}
-		f.Seats = []savedSeat{{Name: "Ann", Token: newToken()}, {Name: "Bo", Token: newToken()}}
+		f := &store.Restart{Save: store.Save{Game: "g7", Sets: []string{"b2"}, Saved: clock.Now().Add(-20 * time.Minute)}, Kind: store.KindTable, N: 7, Host: "Ann"}
+		f.Seats = []store.Seat{{Name: "Ann", Token: newToken()}, {Name: "Bo", Token: newToken()}}
 		h.restoreTable(f)
 	}})
 	time.Sleep(50 * time.Millisecond)

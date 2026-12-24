@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
@@ -22,7 +23,7 @@ import (
 func crashHub(t *testing.T, dir string, every time.Duration) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records, h.saves = filepath.Join(dir, restartFolder), filepath.Join(dir, "records"), dir
+	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), dir
 	h.crashKeep = every
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
@@ -34,16 +35,16 @@ func crashHub(t *testing.T, dir string, every time.Duration) (*Hub, func()) {
 }
 
 // restartFiles reads dir's restart files; none is nil.
-func restartFiles(dir string) []*restartFile {
-	files, _ := readRestarts(filepath.Join(dir, restartFolder))
+func restartFiles(dir string) []*store.Restart {
+	files, _ := store.ReadRestarts(filepath.Join(dir, store.RestartFolder))
 	return files
 }
 
 // untilCheckpoint waits until dir holds one checkpoint of a game at step.
-func untilCheckpoint(t *testing.T, dir string, step int) *restartFile {
+func untilCheckpoint(t *testing.T, dir string, step int) *store.Restart {
 	t.Helper()
 	for range 500 {
-		if f := restartFiles(dir); len(f) == 1 && f[0].Kind == keptGame && f[0].Step == step {
+		if f := restartFiles(dir); len(f) == 1 && f[0].Kind == store.KindGame && f[0].Step == step {
 			return f[0]
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -99,14 +100,14 @@ func TestCrashKeepsGame(t *testing.T) {
 	}
 
 	// The disk at the crash: this checkpoint, and a record that went on.
-	copyDir(t, filepath.Join(dir, restartFolder), filepath.Join(disk, restartFolder))
+	copyDir(t, filepath.Join(dir, store.RestartFolder), filepath.Join(disk, store.RestartFolder))
 	for range 6 {
 		tb.act()
 	}
 	time.Sleep(1500 * time.Millisecond) // the record flushes every second: the lost steps are on disk
 	copyDir(t, filepath.Join(dir, "records"), filepath.Join(disk, "records"))
 	recPath := filepath.Join(disk, "records", filepath.Base(kept.Record))
-	editRestart(t, restartPath(filepath.Join(disk, restartFolder), kept.Game), func(data []byte) []byte {
+	editRestart(t, store.RestartPath(filepath.Join(disk, store.RestartFolder), kept.Game), func(data []byte) []byte {
 		from, err := json.Marshal(kept.Record)
 		if err != nil {
 			t.Fatal(err)
@@ -170,7 +171,7 @@ func TestCrashCheckpointAndSaves(t *testing.T) {
 	if f := restartFiles(dir); len(f) != 0 {
 		t.Fatalf("after the save: restart files %+v; want none", f)
 	}
-	if _, err := readSave(dir, kept.Game); err != nil {
+	if _, err := store.ReadSave(dir, kept.Game); err != nil {
 		t.Fatalf("the save: %v", err)
 	}
 
@@ -185,14 +186,14 @@ func TestCrashCheckpointAndSaves(t *testing.T) {
 	}
 	other := t.TempDir()
 	tokens := []string{newToken(), newToken()}
-	data, err := json.Marshal(saveFile{
-		Format: saveFormat, Engine: engine.Version, Game: "g7", Sets: []string{"b2"},
-		Seats: []savedSeat{{Name: "Ann", Token: tokens[0]}, {Name: "Bob", Token: tokens[1]}}, State: state,
+	data, err := json.Marshal(store.Save{
+		Format: store.Format, Engine: engine.Version, Game: "g7", Sets: []string{"b2"},
+		Seats: []store.Seat{{Name: "Ann", Token: tokens[0]}, {Name: "Bob", Token: tokens[1]}}, State: state,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(savePath(other, "g7"), data, 0o600); err != nil {
+	if err := os.WriteFile(store.SavePath(other, "g7"), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	h2, _ := crashHub(t, other, time.Hour) // no tick: only the load's own checkpoint
@@ -207,15 +208,15 @@ func TestCrashCheckpointAndSaves(t *testing.T) {
 	}
 	ann.next(protocol.TypeUpdate, nil)
 	for range 100 {
-		if _, err := os.Stat(savePath(other, "g7")); os.IsNotExist(err) {
+		if _, err := os.Stat(store.SavePath(other, "g7")); os.IsNotExist(err) {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if _, err := os.Stat(savePath(other, "g7")); !os.IsNotExist(err) {
+	if _, err := os.Stat(store.SavePath(other, "g7")); !os.IsNotExist(err) {
 		t.Fatalf("the loaded save is still there: %v", err)
 	}
-	if f := restartFiles(other); len(f) != 1 || f[0].Game != "g7" || f[0].Kind != keptGame {
+	if f := restartFiles(other); len(f) != 1 || f[0].Game != "g7" || f[0].Kind != store.KindGame {
 		t.Errorf("after the load: restart files %+v; want the game's checkpoint", f)
 	}
 }
@@ -226,7 +227,7 @@ func TestCrashCheckpointAndSaves(t *testing.T) {
 func BenchmarkCrashKeep(b *testing.B) {
 	dir := b.TempDir()
 	h := NewHub()
-	h.restart, h.records = filepath.Join(dir, restartFolder), filepath.Join(dir, "records")
+	h.restart, h.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
 	setup := engine.Setup{Seed: 11, Players: 2, Sets: []engine.CardSet{b2.Set}, BonusSouls: true, Banned: []engine.CardRef{"blue_baby", "smelter", "portable_slot_machine"}}
 	room, err := NewRoom(setup, protocol.Options{}, []roomSeat{{name: "Ann", token: newToken()}, {name: "Bob", token: newToken()}})
 	if err != nil {

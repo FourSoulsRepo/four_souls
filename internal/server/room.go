@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/history"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -88,8 +90,8 @@ type Room struct {
 	recInfo recordInfo
 	steps   int // applied steps, for the record of a saved game
 	saves   string
-	loaded  *saveFile // the save this room continues, until it starts (GR-47)
-	stopped bool      // saved: the room ends, its players go back to the lobby
+	loaded  *store.Save // the save this room continues, until it starts (GR-47)
+	stopped bool        // saved: the room ends, its players go back to the lobby
 	// handedBack: backToLobby ran. A save or an end hands the players
 	// back before they hear of it, so their next message reaches the
 	// lobby, never this room (19.198).
@@ -116,14 +118,14 @@ type Room struct {
 	presenceOn bool
 
 	// Kept over a server restart (N-20).
-	n         int          // the game's number on the server
-	host      string       // the nickname that opened the table
-	born      time.Time    // when the game left the lobby
-	kept      *restartFile // the restart file this room continues, until it starts (GR-47)
-	setupWait bool         // kept bans and picks start over once all are back
-	notice    string       // told to each returning player once (N-20)
-	noticed   []bool       // by seat
-	grace     time.Time    // no kick vote before it: players come back
+	n         int            // the game's number on the server
+	host      string         // the nickname that opened the table
+	born      time.Time      // when the game left the lobby
+	kept      *store.Restart // the restart file this room continues, until it starts (GR-47)
+	setupWait bool           // kept bans and picks start over once all are back
+	notice    string         // told to each returning player once (N-20)
+	noticed   []bool         // by seat
+	grace     time.Time      // no kick vote before it: players come back
 	// kickAway is how long every away seat must be away before a kick
 	// vote opens (GR-11); 0: at once. From the hub.
 	kickAway time.Duration
@@ -135,25 +137,12 @@ type Room struct {
 	now        func() time.Time
 	limitTick  time.Duration
 
-	// Rollback (ADR 020, item 7): the base state, its step number, and
-	// the live steps since; only when the game's mode allows rollback.
-	base     []byte
-	baseStep int
-	live     []liveStep
-	rolled   *protocol.Rollback // the rollback the next broadcast tells
+	// Rollback (ADR 020, item 7): the history, only when the game's mode
+	// allows rollback, and the rollback the next broadcast tells.
+	hist   history.History
+	rolled *protocol.Rollback
 	// cut is the step where a server restart cut the history (item 10.6).
 	cut int
-	// godFrom is Godmode's first target once a game passed godDepth
-	// live steps; it only moves forward (GR-49). 0: the base's next.
-	godFrom int
-	// overFreed: the game is over and freeOver let go of its history;
-	// updates still name the rollback mode (GR-48).
-	overFreed bool
-
-	// checks are the checkpoints after the base, oldest first; sinceCheck
-	// counts the live steps since the latest (EV-47).
-	checks     []checkpoint
-	sinceCheck int
 
 	// The open Soft vote (item 5), its timer's number, and the end of
 	// a vote the next broadcast tells.
@@ -649,8 +638,8 @@ func (r *Room) updateMsg(c *Client, events []engine.Event, base engine.ViewBase)
 			u.Pause.Grace = r.grace.UnixMilli()
 		}
 	}
-	if r.base != nil || r.overFreed {
-		u.RollbackMode, u.RollbackFrom, u.Rollback, u.RollbackCut = r.opts.Rollback, r.rollbackFrom(), r.rolled, r.cut
+	if r.hist.Shown() {
+		u.RollbackMode, u.RollbackFrom, u.Rollback, u.RollbackCut = r.opts.Rollback, r.hist.From(), r.rolled, r.cut
 		if !r.game.Over {
 			u.RollbackLast = r.lastTarget()
 		}

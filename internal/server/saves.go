@@ -1,59 +1,16 @@
 package server
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
-
-// saveExt is the extension of saved games (N-11).
-const saveExt = ".fssave"
-
-// saveFormat is the saved game format version.
-const saveFormat = 1
-
-// saveFile is an unfinished game kept to continue later (N-11). It
-// holds every hand, so it stays on the server (RP-05).
-type saveFile struct {
-	Format   int              `json:"format"`
-	App      string           `json:"app"`
-	Engine   string           `json:"engine"`
-	Protocol int              `json:"protocol"`
-	Game     string           `json:"game"`
-	Saved    time.Time        `json:"saved"`
-	Sets     []string         `json:"sets"`
-	Options  protocol.Options `json:"options"`
-	Seats    []savedSeat      `json:"seats"`
-	Step     int              `json:"step"`   // the step number to go on from
-	Steps    int              `json:"steps"`  // steps in the record so far
-	Record   string           `json:"record"` // the record file to append to
-	State    json.RawMessage  `json:"state"`  // the engine's Save
-}
-
-type savedSeat struct {
-	Name   string `json:"name"`
-	Token  string `json:"token"`
-	Kicked bool   `json:"kicked,omitempty"` // kept over a restart (N-20)
-	Dice   string `json:"dice,omitempty"`   // kept over a restart (N-20)
-	// Bot and BotN are a bot seat's level and number (ADR 033,
-	// Decision 16.1): a lobby table and a game keep them over a restart,
-	// a saved game until it is loaded (23.7, 23.9). A bot seat has no
-	// token.
-	Bot  string `json:"bot,omitempty"`
-	BotN int    `json:"bot_n,omitempty"`
-}
 
 // save writes the game to the saves folder and stops the room: only
 // the host (seat 1) saves, at any moment of a running game (N-11).
@@ -75,13 +32,13 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 		return
 	}
 	v := version.Get()
-	f := saveFile{
-		Format: saveFormat, App: v.App, Engine: v.Engine, Protocol: protocol.Version,
+	f := store.Save{
+		Format: store.Format, App: v.App, Engine: v.Engine, Protocol: protocol.Version,
 		Game: r.recInfo.game, Saved: time.Now().UTC(), Sets: r.recInfo.sets, Options: r.opts,
 		Step: r.step, Steps: r.steps, State: state,
 	}
 	for _, s := range r.seats {
-		f.Seats = append(f.Seats, savedSeat{Name: s.name, Token: s.token, Bot: s.bot, BotN: s.botN})
+		f.Seats = append(f.Seats, store.Seat{Name: s.name, Token: s.token, Bot: s.bot, BotN: s.botN})
 	}
 	// The record ends before the save names it: a load appends a part to
 	// it, which needs its last part closed. Saved first, a kill or a
@@ -92,7 +49,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	if recorded {
 		f.Record = r.path
 	}
-	if err := r.writeSave(f); err != nil {
+	if err := store.WriteSave(r.saves, &f); err != nil {
 		if recorded {
 			r.appendRecord(r.path) // the game goes on, and so does its record
 		}
@@ -110,79 +67,6 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	r.stopped = true // Run ends; everyone goes back to the lobby
 }
 
-// writeSave writes f to the saves folder, never as a cut file (GR-26).
-func (r *Room) writeSave(f saveFile) error {
-	data, err := json.Marshal(f)
-	if err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	if err := os.MkdirAll(r.saves, 0o750); err != nil {
-		return fmt.Errorf("save: %w", err)
-	}
-	return atomicfile.Write(savePath(r.saves, f.Game), data, 0o600) //nolint:wrapcheck // atomicfile names itself
-}
-
-func savePath(dir, game string) string { return filepath.Join(dir, game+saveExt) }
-
-// badExt is added to a save that is not JSON: cut or broken. Renamed,
-// it is logged once and listed nowhere; the operator keeps it (GR-26).
-const badExt = ".bad"
-
-// lastGameN is the highest game number n of the files "g<n>.…" in dir:
-// saves, restart files and lost restart files. 0: none (GR-23).
-func lastGameN(dir string) int {
-	if dir == "" {
-		return 0
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return 0
-	}
-	last := 0
-	for _, e := range entries {
-		id, _, _ := strings.Cut(e.Name(), ".")
-		if n, ok := gameN(id); ok {
-			last = max(last, n)
-		}
-	}
-	return last
-}
-
-// gameN is the number of a game id "g<n>" as the hub makes them.
-func gameN(id string) (int, bool) {
-	digits, ok := strings.CutPrefix(id, "g")
-	if !ok || digits == "" || digits[0] == '0' || strings.Trim(digits, "0123456789") != "" {
-		return 0, false
-	}
-	n, err := strconv.Atoi(digits)
-	return n, err == nil
-}
-
-// readSave reads a saved game by ID.
-func readSave(dir, id string) (*saveFile, error) {
-	if id == "" || strings.ContainsAny(id, `/\.`) {
-		return nil, errors.New("no such save")
-	}
-	data, err := os.ReadFile(savePath(dir, id)) //nolint:gosec // the ID has no path separators
-	if err != nil {
-		return nil, fmt.Errorf("no such save: %w", err)
-	}
-	var f saveFile
-	if err := json.Unmarshal(data, &f); err != nil {
-		path := savePath(dir, id)
-		log.Printf("server: save %s: %v; it becomes %s", id, err, filepath.Base(path)+badExt)
-		if rerr := os.Rename(path, path+badExt); rerr != nil {
-			log.Printf("server: save %s: %v", id, rerr)
-		}
-		return nil, errors.New("not a save this server can read")
-	}
-	if f.Format != saveFormat {
-		// Another server's format: left as it is, for that server.
-		return nil, errors.New("not a save this server can read")
-	}
-	return &f, nil
-}
-
 // listedSave is a saved game's row in the lobby, and its players'
 // tokens: on a dedicated server only they see the row (GR-02). saved is
 // when it was saved, for the save limits.
@@ -194,7 +78,7 @@ type listedSave struct {
 
 // listedOf is the lobby's row of save f. A save without its time
 // counts from its file's (fileTime).
-func listedOf(f *saveFile, fileTime time.Time) listedSave {
+func listedOf(f *store.Save, fileTime time.Time) listedSave {
 	s := listedSave{info: protocol.SaveInfo{ID: f.Game, Saved: f.Saved.UnixMilli(), Engine: f.Engine}, saved: f.Saved}
 	if s.saved.IsZero() {
 		s.saved = fileTime
@@ -214,29 +98,9 @@ func listedOf(f *saveFile, fileTime time.Time) listedSave {
 // listSaves reads the saved games for the lobby, sorted by id: the
 // hub's save index starts from it (GR-34).
 func listSaves(dir string) []listedSave {
-	if dir == "" {
-		return nil
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
 	var out []listedSave
-	for _, e := range entries {
-		id, ok := strings.CutSuffix(e.Name(), saveExt)
-		if !ok {
-			continue
-		}
-		f, err := readSave(dir, id)
-		if err != nil {
-			continue
-		}
-		var fileTime time.Time
-		if info, err := e.Info(); err == nil {
-			fileTime = info.ModTime()
-		}
-		f.Game = id // the file's name is its id, as a load reads it
-		out = append(out, listedOf(f, fileTime))
+	for _, l := range store.ListSaves(dir) {
+		out = append(out, listedOf(l.Save, l.ModTime))
 	}
 	return out
 }
@@ -272,7 +136,7 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	if h.full(c, env) {
 		return
 	}
-	f, err := readSave(h.saves, m.Save)
+	f, err := store.ReadSave(h.saves, m.Save)
 	if err != nil {
 		if h.dropSave(m.Save) { // gone or bad since it was listed
 			h.lobbyChanged()
@@ -360,7 +224,7 @@ func (t *table) claim(c *Client, byName bool) int {
 // botsAllowed checks a save's bots against the levels this server
 // allows (ADR 033, Decision 17.1): loading seats them, as a host would.
 // Else it gives the refusal.
-func (h *Hub) botsAllowed(seats []savedSeat) (engine.Key, bool) {
+func (h *Hub) botsAllowed(seats []store.Seat) (engine.Key, bool) {
 	for _, s := range seats {
 		switch {
 		case s.Bot == "":
@@ -391,7 +255,7 @@ func (r *Room) resumeLoaded() {
 		r.appendRecord(f.Record)
 	}
 	r.crashKeep(true) // the save goes; a crash from now on keeps the game (GR-27)
-	if err := os.Remove(savePath(r.saves, f.Game)); err != nil {
+	if err := os.Remove(store.SavePath(r.saves, f.Game)); err != nil {
 		log.Printf("server: save %s: %v", f.Game, err)
 	}
 	if r.hub != nil {

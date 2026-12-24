@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 )
 
 // keepingHub runs a hub that keeps its games over a restart in dir's
@@ -20,7 +21,7 @@ import (
 func keepingHub(t *testing.T, dir string) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records = filepath.Join(dir, restartFolder), filepath.Join(dir, "records")
+	h.restart, h.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -41,9 +42,9 @@ func startKept(t *testing.T, dir string, opts protocol.Options) (*driver, func()
 }
 
 // keptFile reads the one restart file kept in dir.
-func keptFile(t *testing.T, dir string) (string, restartFile) {
+func keptFile(t *testing.T, dir string) (string, store.Restart) {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(dir, restartFolder, "*"+restartExt))
+	files, err := filepath.Glob(filepath.Join(dir, store.RestartFolder, "*"+store.RestartExt))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("restart files %v, %v; want one", files, err)
 	}
@@ -51,7 +52,7 @@ func keptFile(t *testing.T, dir string) (string, restartFile) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var f restartFile
+	var f store.Restart
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
@@ -166,12 +167,12 @@ func TestRestartKeepsSoftHistory(t *testing.T) {
 // restart: the kept state is the new base, the game goes on, and every
 // update says where the history was cut (ADR 020, items 10.5 and 10.6).
 func TestRestartCutsChangedHistory(t *testing.T) {
-	edits := map[string]func(*restartFile){
-		"no live steps": func(f *restartFile) { f.Live = nil }, // the base alone is not the kept state
-		"a base that does not resume": func(f *restartFile) {
+	edits := map[string]func(*store.Restart){
+		"no live steps": func(f *store.Restart) { f.Live = nil }, // the base alone is not the kept state
+		"a base that does not resume": func(f *store.Restart) {
 			f.Base = json.RawMessage(`{"sets":["nope"]}`)
 		},
-		"a step that is refused": func(f *restartFile) {
+		"a step that is refused": func(f *store.Restart) {
 			f.Live[0].Intent = json.RawMessage(`{"player":1,"kind":99}`)
 		},
 	}

@@ -1,4 +1,6 @@
-package server
+// Package helppage is the dedicated server's help page (N-24, UC-52):
+// a static page for a browser that opens the server's address.
+package helppage
 
 import (
 	"bytes"
@@ -18,8 +20,8 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 )
 
-// releasesURL is where a player downloads the app (N-24).
-const releasesURL = "https://github.com/FourSoulsRepo/four_souls/releases/latest"
+// ReleasesURL is where a player downloads the app (N-24).
+const ReleasesURL = "https://github.com/FourSoulsRepo/four_souls/releases/latest"
 
 // helpFallback is the page's language when the browser asks for none
 // of helpLangs.
@@ -71,11 +73,10 @@ type helpPage struct {
 	Notice   []legal.Line
 }
 
-// helpHandler serves the help page on the exact path "/" and 404 on
-// every other path (N-24). name is the server's name; port its game
-// port.
-func helpHandler(name string, port int) http.HandlerFunc {
-	return func(w http.ResponseWriter, req *http.Request) {
+// Handler serves the help page on the exact path "/" and 404 on every
+// other path (N-24). name is the server's name; port its game port.
+func Handler(name string, port int) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path != "/" {
 			http.NotFound(w, req)
 			return
@@ -90,7 +91,7 @@ func helpHandler(name string, port int) http.HandlerFunc {
 			Lang: lang, T: helpTexts[lang], Name: name,
 			Address:  helpAddress(req, port),
 			Version:  version.Get().App,
-			Releases: releasesURL,
+			Releases: ReleasesURL,
 			Notice:   legal.Notice,
 		}
 		var b bytes.Buffer
@@ -105,7 +106,7 @@ func helpHandler(name string, port int) http.HandlerFunc {
 		h.Set("Vary", "Accept-Language")
 		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 		_, _ = w.Write(b.Bytes()) //nolint:errcheck // the client may be gone
-	}
+	})
 }
 
 // helpLang picks the page's language from an Accept-Language header:

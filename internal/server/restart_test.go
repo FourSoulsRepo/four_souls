@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -120,7 +121,7 @@ func TestRestartKeepsGame(t *testing.T) {
 	for _, b := range bots {
 		b.expect(protocol.TypeRestarting, nil)
 	}
-	kept, err := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*"+restartExt))
+	kept, err := filepath.Glob(filepath.Join(dir, "saves", store.RestartFolder, "*"+store.RestartExt))
 	if err != nil || len(kept) != 1 {
 		t.Fatalf("restart files %v, %v; want one", kept, err)
 	}
@@ -151,7 +152,7 @@ func TestRestartKeepsGame(t *testing.T) {
 	}
 	// The resumed room keeps its restart file as its crash checkpoint,
 	// rewritten at once with a mark in its record (GR-27).
-	if f, _ := readRestarts(filepath.Join(dir, "saves", restartFolder)); len(f) != 1 || f[0].RecordMark == nil {
+	if f, _ := store.ReadRestarts(filepath.Join(dir, "saves", store.RestartFolder)); len(f) != 1 || f[0].RecordMark == nil {
 		t.Errorf("restart files after the resume %+v; want one checkpoint with a record mark", f)
 	}
 
@@ -180,7 +181,7 @@ func TestRestartKeepsGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A finished game is a clean end: its checkpoint is gone (owner answer 3).
-	if left, _ := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*")); len(left) != 0 { //nolint:errcheck // test
+	if left, _ := filepath.Glob(filepath.Join(dir, "saves", store.RestartFolder, "*")); len(left) != 0 { //nolint:errcheck // test
 		t.Errorf("restart files left: %v", left)
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "records", "*"+record.Ext))
@@ -296,7 +297,7 @@ func TestNoKeepingWithoutTheSetting(t *testing.T) {
 	if err := srv.Shutdown(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(cfg.Saves, restartFolder)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(cfg.Saves, store.RestartFolder)); !os.IsNotExist(err) {
 		t.Errorf("restart folder: %v, want none", err)
 	}
 }
@@ -334,7 +335,7 @@ func stoppedGameWith(t *testing.T, dir string, opts *protocol.Options) ([]*bot, 
 	if err := srv.Shutdown(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	files, err := filepath.Glob(filepath.Join(dir, "saves", restartFolder, "*"+restartExt))
+	files, err := filepath.Glob(filepath.Join(dir, "saves", store.RestartFolder, "*"+store.RestartExt))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("restart files %v, %v; want one", files, err)
 	}
@@ -413,7 +414,7 @@ func TestRestartLostGame(t *testing.T) {
 			t.Errorf("%s: notice %+v, want %q", b.name, n, protocol.NoticeLost)
 		}
 	}
-	if _, err := os.Stat(path + lostExt); err != nil {
+	if _, err := os.Stat(path + store.LostExt); err != nil {
 		t.Errorf("the lost game's file: %v", err)
 	}
 	// Told once: a second hello hears nothing more.
@@ -475,7 +476,7 @@ func botHub(t *testing.T, dir string, second time.Duration) (h *Hub, stop func()
 	// no playout under -race or a loaded machine, so it only passed and
 	// whole games ran out of time (check phase of step 23).
 	h.second, h.seed, h.botThink, h.botPlayouts = second, 21, 10*time.Second, 2
-	h.restart, h.records, h.saves = filepath.Join(dir, restartFolder), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
+	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -516,7 +517,7 @@ func TestBotsRestartMidTurn(t *testing.T) {
 	stop()
 
 	_, f := keptFile(t, dir)
-	if f.Kind != keptGame || len(f.Seats) != 2 {
+	if f.Kind != store.KindGame || len(f.Seats) != 2 {
 		t.Fatalf("restart file %s with %d seats, want a game of two", f.Kind, len(f.Seats))
 	}
 	if s := f.Seats[1]; s.Bot != protocol.BotHard || s.BotN != 1 || s.Name != "Bot 1" || s.Token != "" {

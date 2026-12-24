@@ -14,6 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/history"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/world"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -50,7 +52,7 @@ func TestCardDataOncePerProcess(t *testing.T) {
 
 // TestGodmodeDepth: a Godmode rollback reaches the last 2,000 live
 // steps and no further (owner answer 11, GR-49). Older steps drop at a
-// checkpoint, so the room keeps at most godDepth + checkpointEvery of
+// checkpoint, so the room keeps at most godDepth + history.CheckpointEvery of
 // them; the update never offers a dropped step, and a rollback to one
 // is refused.
 func TestGodmodeDepth(t *testing.T) {
@@ -58,15 +60,15 @@ func TestGodmodeDepth(t *testing.T) {
 		t.Skip("plays a long game")
 	}
 	r := longRoom(t, protocol.RollbackGod, 3500)
-	if len(r.live) < 2000 || len(r.live) > 2000+checkpointEvery {
-		t.Fatalf("%d live steps after 3,500; want 2,000 to %d", len(r.live), 2000+checkpointEvery)
+	if len(r.hist.Live()) < 2000 || len(r.hist.Live()) > 2000+history.CheckpointEvery {
+		t.Fatalf("%d live steps after 3,500; want 2,000 to %d", len(r.hist.Live()), 2000+history.CheckpointEvery)
 	}
-	from := r.rollbackFrom()
-	if want := r.live[len(r.live)-2000].n; from != want { // the 2,000th step back (owner answer 11)
+	from := r.hist.From()
+	if want := r.hist.Live()[len(r.hist.Live())-2000].N; from != want { // the 2,000th step back (owner answer 11)
 		t.Fatalf("rollback from step %d, want %d", from, want)
 	}
-	if r.baseStep >= from {
-		t.Fatalf("the base %d is past the first reachable step %d", r.baseStep, from)
+	if _, base := r.hist.Base(); base >= from {
+		t.Fatalf("the base %d is past the first reachable step %d", base, from)
 	}
 
 	// The update offers only steps a rollback can still reach.
@@ -93,7 +95,7 @@ func TestGodmodeDepth(t *testing.T) {
 		t.Fatalf("a rollback past 2,000 steps: %+v", er)
 	}
 	// The oldest step in the window still rolls back.
-	i := slices.IndexFunc(r.live, func(s liveStep) bool { return s.n == from })
+	i := slices.IndexFunc(r.hist.Live(), func(s history.Step) bool { return s.N == from })
 	if i < 0 {
 		t.Fatalf("step %d is not live", from)
 	}
@@ -101,7 +103,7 @@ func TestGodmodeDepth(t *testing.T) {
 		t.Fatalf("a rollback 2,000 steps back: %v", err)
 	}
 	// Undone steps bring no older one back within reach.
-	if got := r.rollbackFrom(); got != from {
+	if got := r.hist.From(); got != from {
 		t.Errorf("after the rollback: rollback from %d, want still %d", got, from)
 	}
 	if last := r.lastTarget(); last != nil && last.Step < from {
@@ -114,12 +116,12 @@ func TestGodmodeDepth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &restartFile{Meaning: engine.StateMeaning}
+	f := &store.Restart{Meaning: engine.StateMeaning}
 	f.State = state
-	if err = r.keepHistory(f); err != nil {
+	if err = r.hist.Export(f); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Live) > 2000+checkpointEvery {
+	if len(f.Live) > 2000+history.CheckpointEvery {
 		t.Errorf("the restart file keeps %d live steps", len(f.Live))
 	}
 	g, err := engine.Load(state, r.setup.Sets...)
@@ -128,8 +130,8 @@ func TestGodmodeDepth(t *testing.T) {
 	}
 	b := &Room{game: g, setup: r.setup, opts: r.opts, step: r.step, steps: r.steps}
 	b.restoreHistory(f)
-	if b.cut != 0 || b.rollbackFrom() != r.rollbackFrom() {
-		t.Errorf("after a restart: cut %d, rollback from %d, before %d", b.cut, b.rollbackFrom(), r.rollbackFrom())
+	if b.cut != 0 || b.hist.From() != r.hist.From() {
+		t.Errorf("after a restart: cut %d, rollback from %d, before %d", b.cut, b.hist.From(), r.hist.From())
 	}
 }
 
@@ -139,11 +141,11 @@ func TestGodmodeDepth(t *testing.T) {
 func TestOverFreesHistory(t *testing.T) {
 	r := longRoom(t, protocol.RollbackGod, 600)
 	r.memory = make([]*world.Memory, len(r.seats))
-	from := r.rollbackFrom()
+	from := r.hist.From()
 	r.game.Over = true // as the engine sets it at the end
 	r.freeOver()
-	if r.base != nil || r.live != nil || r.checks != nil || r.memory != nil {
-		t.Fatalf("kept: base %d B, %d live steps, %d checkpoints, memory %v", len(r.base), len(r.live), len(r.checks), r.memory != nil)
+	if r.hist.On() || r.hist.Live() != nil || r.hist.Checkpoints() != 0 || r.memory != nil {
+		t.Fatalf("kept: base %v, %d live steps, %d checkpoints, memory %v", r.hist.On(), len(r.hist.Live()), r.hist.Checkpoints(), r.memory != nil)
 	}
 	c := &Client{conn: newMemConn(), seat: 0}
 	r.update(c, nil, r.viewBase())
@@ -286,9 +288,9 @@ func TestResumeDropsFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &restartFile{Kind: keptGame, Meaning: engine.StateMeaning, Step: a.step, Steps: a.steps}
+	f := &store.Restart{Kind: store.KindGame, Meaning: engine.StateMeaning, Step: a.step, Steps: a.steps}
 	f.State = state
-	if err = a.keepHistory(f); err != nil {
+	if err = a.hist.Export(f); err != nil {
 		t.Fatal(err)
 	}
 	g, err := engine.Resume(state, engine.StateMeaning, a.setup.Sets...)
@@ -300,16 +302,16 @@ func TestResumeDropsFile(t *testing.T) {
 	if kept.kept != nil {
 		t.Error("a room resumed after a restart still holds its restart file")
 	}
-	if len(kept.live) == 0 {
+	if len(kept.hist.Live()) == 0 {
 		t.Error("the resumed room lost its rollback history")
 	}
-	setup := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, kept: &restartFile{Kind: keptSetup}}
+	setup := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, kept: &store.Restart{Kind: store.KindSetup}}
 	setup.resumeKept()
 	if setup.kept != nil {
 		t.Error("a room whose bans start over still holds its restart file")
 	}
 	loaded := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, saves: t.TempDir()}
-	loaded.loaded = &saveFile{Game: "g1", Step: a.step, Steps: a.steps, State: state}
+	loaded.loaded = &store.Save{Game: "g1", Step: a.step, Steps: a.steps, State: state}
 	loaded.resumeLoaded()
 	if loaded.loaded != nil || loaded.game == nil {
 		t.Errorf("a loaded room: save kept %v, game %v", loaded.loaded != nil, loaded.game != nil)

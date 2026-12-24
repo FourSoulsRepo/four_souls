@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards/b2"
 	"github.com/FourSoulsRepo/rules_engine/enginetest"
@@ -40,10 +41,10 @@ func TestNestedAskSaveRestartRollback(t *testing.T) {
 		t.Fatal("the save at a nested ask has no steps to replay")
 	}
 	annToken, bobToken := newToken(), newToken() // a dedicated server claims by token (GR-02)
-	f := saveFile{
-		Format: saveFormat, Engine: engine.Version, Game: "g1", Sets: []string{"b2"},
+	f := store.Save{
+		Format: store.Format, Engine: engine.Version, Game: "g1", Sets: []string{"b2"},
 		Options: protocol.Options{Rollback: protocol.RollbackGod},
-		Seats:   []savedSeat{{Name: "Ann", Token: annToken}, {Name: "Bob", Token: bobToken}}, State: state,
+		Seats:   []store.Seat{{Name: "Ann", Token: annToken}, {Name: "Bob", Token: bobToken}}, State: state,
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
@@ -52,7 +53,7 @@ func TestNestedAskSaveRestartRollback(t *testing.T) {
 	if err := os.MkdirAll(saves, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(saves, "g1"+saveExt), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(saves, "g1"+store.SaveExt), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -112,7 +113,7 @@ func TestNestedAskSaveRestartRollback(t *testing.T) {
 func keepingHubWithSaves(t *testing.T, dir, saves string) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records, h.saves = filepath.Join(dir, restartFolder), filepath.Join(dir, "records"), saves
+	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), saves
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()

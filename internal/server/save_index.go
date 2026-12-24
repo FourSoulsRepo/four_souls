@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 )
 
 // The save limits of a dedicated server (owner answer 5 of step 35;
@@ -125,7 +127,7 @@ func (h *Hub) pruneSaves() {
 // record is no longer kept for it: the records' retention may prune it
 // (recordsInUse).
 func (h *Hub) deleteSave(id, why string) {
-	if err := os.Remove(savePath(h.saves, id)); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(store.SavePath(h.saves, id)); err != nil && !os.IsNotExist(err) {
 		log.Printf("server: save %s: %v", id, err)
 		return // still on disk: still listed
 	}

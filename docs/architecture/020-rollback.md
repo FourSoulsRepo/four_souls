@@ -216,7 +216,7 @@ Use options 1, 4, 8, 10, 12 and 15.
     16. `StateMeaning` 3: an older kept state may hold a nested ask.
     17. Such a state loads as the wrong question, so it is refused.
 14. Bounded history (35.12, GR-48, GR-49, owner answer 11)
-    1. Godmode reaches the last 2,000 live steps (`godDepth`).
+    1. Godmode reaches the last 2,000 live steps (`history.GodDepth`).
     2. `rollback_from` names the oldest of them.
     3. A rollback to an older step is refused, as an unknown step.
     4. Older steps drop at a checkpoint: the base moves up, as in Soft (item 7.13).

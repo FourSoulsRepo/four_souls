@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -21,9 +22,9 @@ import (
 // not load.
 func writeSaveAt(t *testing.T, dir, id string, saved time.Time, tokens ...string) {
 	t.Helper()
-	f := saveFile{Format: saveFormat, Engine: engine.Version, Game: id, Saved: saved, Sets: []string{"b2"}, State: json.RawMessage(`{}`)}
+	f := store.Save{Format: store.Format, Engine: engine.Version, Game: id, Saved: saved, Sets: []string{"b2"}, State: json.RawMessage(`{}`)}
 	for _, tok := range tokens {
-		f.Seats = append(f.Seats, savedSeat{Name: "P" + tok[:4], Token: tok})
+		f.Seats = append(f.Seats, store.Seat{Name: "P" + tok[:4], Token: tok})
 	}
 	data, err := json.Marshal(f)
 	if err != nil {
@@ -32,7 +33,7 @@ func writeSaveAt(t *testing.T, dir, id string, saved time.Time, tokens ...string
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(savePath(dir, id), data, 0o600); err != nil {
+	if err := os.WriteFile(store.SavePath(dir, id), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -83,20 +84,20 @@ func TestSaveIndexReadsNoFile(t *testing.T) {
 	if len(games.Saves) != 1 {
 		t.Fatalf("saves %+v, want g1", games.Saves)
 	}
-	if err := os.WriteFile(savePath(dir, "g1"), []byte(`{"format":`), 0o600); err != nil {
+	if err := os.WriteFile(store.SavePath(dir, "g1"), []byte(`{"format":`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	ann.say(protocol.TypeList, struct{}{})
 	games = protocol.Games{}
 	ann.next(protocol.TypeGames, &games)
-	if len(games.Saves) != 1 || exists(savePath(dir, "g1")+badExt) {
+	if len(games.Saves) != 1 || exists(store.SavePath(dir, "g1")+store.BadExt) {
 		t.Fatalf("a list read the folder: saves %+v", games.Saves)
 	}
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 	if code := ann.failure(); code != protocol.ErrNoSave {
 		t.Errorf("a cut save loads: %s", code)
 	}
-	if !exists(savePath(dir, "g1") + badExt) {
+	if !exists(store.SavePath(dir, "g1") + store.BadExt) {
 		t.Error("the cut save is not .bad")
 	}
 	if ids := indexIDs(t, h); len(ids) != 0 {
@@ -135,7 +136,7 @@ func TestSaveIndexFollowsGames(t *testing.T) {
 	}
 	players[0].next(protocol.TypeUpdate, nil)
 	waitFor(t, "out of the index", func() bool { return len(indexIDs(t, h)) == 0 })
-	if exists(savePath(dir, saved.Save)) {
+	if exists(store.SavePath(dir, saved.Save)) {
 		t.Error("the save file stays")
 	}
 }
@@ -158,11 +159,11 @@ func TestSaveRetention(t *testing.T) {
 	}
 	t.Run("dedicated", func(t *testing.T) {
 		h, clock, dir := run(t, defaultSaveDays, false)
-		if ids := indexIDs(t, h); !slices.Equal(ids, []string{"g2"}) || exists(savePath(dir, "g1")) {
-			t.Fatalf("after the start: index %v, g1 on disk %v; want only g2", ids, exists(savePath(dir, "g1")))
+		if ids := indexIDs(t, h); !slices.Equal(ids, []string{"g2"}) || exists(store.SavePath(dir, "g1")) {
+			t.Fatalf("after the start: index %v, g1 on disk %v; want only g2", ids, exists(store.SavePath(dir, "g1")))
 		}
 		clock.Add(2 * day) // g2 is 31 days old now
-		waitFor(t, "g2 deleted", func() bool { return !exists(savePath(dir, "g2")) })
+		waitFor(t, "g2 deleted", func() bool { return !exists(store.SavePath(dir, "g2")) })
 		if ids := indexIDs(t, h); len(ids) != 0 {
 			t.Errorf("index %v", ids)
 		}
@@ -170,7 +171,7 @@ func TestSaveRetention(t *testing.T) {
 	t.Run("in use", func(t *testing.T) {
 		dir := t.TempDir()
 		annToken, _ := writeSave(t, dir, "g1", engine.Version)
-		f, err := readSave(dir, "g1")
+		f, err := store.ReadSave(dir, "g1")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +180,7 @@ func TestSaveRetention(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(savePath(dir, "g1"), data, 0o600); err != nil {
+		if err := os.WriteFile(store.SavePath(dir, "g1"), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 		h, clock := startAbuseHub(t, func(h *Hub) { h.saves, h.saveDays = dir, defaultSaveDays })
@@ -188,7 +189,7 @@ func TestSaveRetention(t *testing.T) {
 		ann.next(protocol.TypeTable, nil)
 		clock.Add(31 * day)
 		time.Sleep(50 * time.Millisecond) // ten checks
-		if !exists(savePath(dir, "g1")) {
+		if !exists(store.SavePath(dir, "g1")) {
 			t.Error("the save of a loaded table was deleted")
 		}
 	})
@@ -226,22 +227,22 @@ func TestSaveCapPerToken(t *testing.T) {
 	h := NewHub()
 	h.saves = dir
 	h.indexSaves()
-	h.tables = []*table{{id: "g1", loaded: &saveFile{Game: "g1"}}} // g1 is in use
+	h.tables = []*table{{id: "g1", loaded: &store.Save{Game: "g1"}}} // g1 is in use
 
 	put := func(id string, saved time.Time, tokens ...string) {
 		writeSaveAt(t, dir, id, saved, tokens...)
-		f, err := readSave(dir, id)
+		f, err := store.ReadSave(dir, id)
 		if err != nil {
 			t.Fatal(err)
 		}
 		h.putSave(listedOf(f, time.Time{}))
 	}
 	put("g11", t0.Add(20*time.Hour), ann, cy) // Ann's 11th: g2 goes, not g1
-	if exists(savePath(dir, "g2")) || !exists(savePath(dir, "g1")) || !exists(savePath(dir, "g11")) {
-		t.Fatalf("after g11: g1 %v, g2 %v, g11 %v; want g2 gone", exists(savePath(dir, "g1")), exists(savePath(dir, "g2")), exists(savePath(dir, "g11")))
+	if exists(store.SavePath(dir, "g2")) || !exists(store.SavePath(dir, "g1")) || !exists(store.SavePath(dir, "g11")) {
+		t.Fatalf("after g11: g1 %v, g2 %v, g11 %v; want g2 gone", exists(store.SavePath(dir, "g1")), exists(store.SavePath(dir, "g2")), exists(store.SavePath(dir, "g11")))
 	}
 	put("g12", t0.Add(21*time.Hour), ann) // next: g3, Bob's too
-	if exists(savePath(dir, "g3")) {
+	if exists(store.SavePath(dir, "g3")) {
 		t.Error("the shared g3 stays over Ann's cap")
 	}
 	put("g12", t0.Add(22*time.Hour), ann) // the same game again
@@ -254,7 +255,7 @@ func TestSaveCapPerToken(t *testing.T) {
 		t.Errorf("index %v, want %v", got, want)
 	}
 	for _, id := range want {
-		if !exists(savePath(dir, id)) {
+		if !exists(store.SavePath(dir, id)) {
 			t.Errorf("%s deleted", id)
 		}
 	}
