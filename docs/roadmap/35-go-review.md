@@ -334,6 +334,12 @@ Three stages, cheapest first:
    2. No per-IP caps, password backoff, unready-table close, or connection and game caps.
    3. Kept: the 30 s kick wait and the idle and game-length limits from before step 35 (not resource limits).
 21. Engine `e69aea3` (`SnapshotInto`) is pushed; CI green (owner, 2026-12-24).
+22. Saves (GR-92): keep the 30-day expiry; add an optional server-wide cap (owner, 2026-12-24).
+   1. A setting `max_saves` (flag, `FOUR_SOULS_MAX_SAVES`, config key); 0, the default, means no cap.
+   2. Over it, the oldest save not in use goes, as the per-token cap does.
+   3. Off on the app's hosted server (answer 20).
+23. Restart files keep no `godFrom` (GR-93, question 21): left as is (owner, 2026-12-24).
+   1. After a restart the engine may have changed; the rollback window is worked out again.
 
 ## Open questions
 
@@ -830,13 +836,15 @@ Three stages, cheapest first:
    1. GR-89: cheap messages that cause broadcasts pay more, or coalesce per room.
    2. GR-90: one load error for "not yours" and "no such save" on a dedicated server.
    3. GR-91: document or detect the direct-port case; maybe refuse `X-Forwarded-For` when 4774 is published.
-   4. GR-92: a global save cap, if the owner wants it.
-   5. GR-93: `godFrom` in restart files, if the owner agrees (question 21).
+   4. GR-92: an optional global save cap (owner answer 22).
+   5. GR-93: closed; restart files keep no `godFrom` (owner answer 23).
    6. GR-95 to GR-97: translated errors; a Cancel button; a PowerShell run in CI on Windows.
    7. GR-98: the app and website builds check their version stamp.
    8. GR-99: a hard bot lets the scheduler reach netpoll (e.g. a 1 µs park instead of `Gosched`); measure with `GOMAXPROCS=1`.
    9. GR-100: if the presence test fails again, find why a cleared hover can lag over 5 s under load.
    10. Owner answer 20: the app's hosted server turns off every step 35 limit (`bindings/host`).
    11. Owner answer 21: bump the engine to `e69aea3`; bots use `SnapshotInto` (plan in 35.11 Done).
+   12. Owner answer 22: an optional `max_saves` setting (GR-92).
+   13. Owner answer 23: GR-93 closed, not a fix.
 3. Done when:
    1. Each item is fixed or parked with a reason.
