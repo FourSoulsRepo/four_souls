@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { backSlot, empty, fromFrame, marksOf, onFrame, presenceFor, same, sendGap, spotAt, spotOf } from './presence';
+import type { Presence } from './protocol';
+import { backSlot, empty, fromFrame, marksOf, onFrame, presenceFor, PresencePacer, same, sendGap, spotAt, spotOf } from './presence';
 
 const hand = [70, 71, 72];
 
@@ -108,5 +109,98 @@ describe('backSlot', () => {
   it('puts a slot past the fanned backs on the last one', () => {
     expect(backSlot(1, 8)).toBe(0);
     expect(backSlot(10, 8)).toBe(7);
+  });
+});
+
+// A clock and timers the test moves by hand, for PresencePacer. The
+// clock starts a while after the page opened, as performance.now()
+// does; at(t) moves it to t ms after that start.
+function pacerRig() {
+  const start = 10_000;
+  let now = start;
+  const timers = new Map<number, { at: number; run: () => void }>();
+  let next = 1;
+  const sent: Omit<Presence, 'seat'>[] = [];
+  const pacer = new PresencePacer(
+    (p) => sent.push(p),
+    () => now,
+    (run, ms) => {
+      timers.set(next, { at: now + ms, run });
+      return next++;
+    },
+    (id) => timers.delete(id),
+  );
+  const advance = (t: number) => {
+    const to = start + t;
+    for (;;) {
+      const due = [...timers.entries()].filter(([, t]) => t.at <= to).sort((a, b) => a[1].at - b[1].at).at(0);
+      if (!due) {
+        break;
+      }
+      timers.delete(due[0]);
+      now = due[1].at;
+      due[1].run();
+    }
+    now = to;
+  };
+  return { pacer, sent, at: advance, pending: () => timers.size };
+}
+
+describe('PresencePacer (20.13, GR-100)', () => {
+  const hover: Omit<Presence, 'seat'> = { at: { object: 7 } };
+  const gap = sendGap(hover);
+
+  it('sends a change at once, a later one at the gap end, the last one only', () => {
+    const { pacer, sent, at } = pacerRig();
+    pacer.flush(() => hover, false);
+    expect(sent).toEqual([hover]);
+    let now: Omit<Presence, 'seat'> = { at: { object: 8 } };
+    at(gap / 4);
+    pacer.flush(() => now, false);
+    now = { at: { object: 9 } };
+    pacer.flush(() => now, false);
+    expect(sent).toHaveLength(1);
+    at(gap);
+    expect(sent).toEqual([hover, { at: { object: 9 } }]);
+  });
+
+  // The bug: a renewal waits for the gap; the hover clears meanwhile.
+  // The last presence always goes (ADR 027 "Other players live"), so
+  // the empty one must reach the others at the gap end.
+  it('sends a cleared hover that met a renewal\'s wait', () => {
+    const { pacer, sent, at } = pacerRig();
+    let now = hover;
+    pacer.flush(() => now, false);
+    at(gap / 4);
+    pacer.flush(() => now, true); // the renew interval, within the gap
+    at(gap / 2);
+    now = {}; // the pointer moves to empty space
+    pacer.flush(() => now, false);
+    at(gap);
+    expect(sent).toEqual([hover, {}]);
+  });
+
+  it('renews a still presence, but never an empty one', () => {
+    const { pacer, sent, at } = pacerRig();
+    pacer.flush(() => hover, false);
+    at(2 * gap);
+    pacer.flush(() => hover, true);
+    expect(sent).toEqual([hover, hover]);
+    at(4 * gap);
+    pacer.flush(() => ({}), false);
+    at(6 * gap);
+    pacer.flush(() => ({}), true);
+    expect(sent).toEqual([hover, hover, {}]);
+  });
+
+  it('stop drops a waiting send and clears what showed', () => {
+    const { pacer, sent, at, pending } = pacerRig();
+    pacer.flush(() => hover, false);
+    pacer.flush(() => ({ at: { object: 8 } }), false);
+    expect(pending()).toBe(1);
+    pacer.stop();
+    expect(pending()).toBe(0);
+    at(gap);
+    expect(sent).toEqual([hover, {}]);
   });
 });

@@ -206,6 +206,7 @@ func TestCheck(t *testing.T) {
 		"table_minutes -1":  func(c *Config) { c.TableMinutes = -1 },
 		"kick_seconds -1":   func(c *Config) { c.KickSeconds = -1 },
 		"save_days -1":      func(c *Config) { c.SaveDays = -1 },
+		"max_saves -1":      func(c *Config) { c.MaxSaves = -1 },
 		"name with a tab":   func(c *Config) { c.Name = "a\tb" },
 		"bots hard":         func(c *Config) { c.Bots = "hard" },
 		"bot_think 50ms":    func(c *Config) { c.BotThink = "50ms" },

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -19,7 +20,13 @@ import (
 // Ann and Bob; it returns their seat tokens.
 func writeSave(t testing.TB, dir, id, engineVersion string) (ann, bob string) {
 	t.Helper()
-	ann, bob = newToken(), newToken()
+	return writeSaveOf(t, dir, id, engineVersion, newToken(), newToken())
+}
+
+// writeSaveOf writes a save as writeSave does, for Ann's and Bob's
+// given tokens.
+func writeSaveOf(t testing.TB, dir, id, engineVersion, ann, bob string) (string, string) {
+	t.Helper()
 	g, _, err := engine.NewGame(engine.Setup{Seed: 5, Players: 2, Sets: []engine.CardSet{b2.Set}, BonusSouls: true})
 	if err != nil {
 		t.Fatal(err)
@@ -62,14 +69,14 @@ func TestLoadChecks(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	annToken, bobToken := writeSave(t, dir, "g1", engine.Version)
-	writeSave(t, dir, "g2", "0.0.0-older")
+	writeSaveOf(t, dir, "g2", "0.0.0-older", annToken, bobToken)
 	h := startHubWithSaves(t, dir)
 
 	ann, _ := arrive(t, h, "Ann", annToken)
 	var games protocol.Games
 	ann.next(protocol.TypeGames, &games)
-	if len(games.Saves) != 1 || games.Saves[0].ID != "g1" {
-		t.Fatalf("Ann's saves %+v, want only g1", games.Saves)
+	if len(games.Saves) != 2 || games.Saves[0].ID != "g1" || games.Saves[1].ID != "g2" {
+		t.Fatalf("Ann's saves %+v, want g1 and g2", games.Saves)
 	}
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g2"})
 	if code := ann.failure(); code != protocol.ErrSaveVersion {
@@ -85,15 +92,25 @@ func TestLoadChecks(t *testing.T) {
 	if len(games.Saves) != 0 {
 		t.Errorf("a stranger lists saves %+v", games.Saves)
 	}
-	cy.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
-	if code := cy.failure(); code != protocol.ErrNotInSave {
-		t.Errorf("a stranger: %s", code)
+	// A save with no seat of theirs is one that is not there (GR-90):
+	// the same answer, byte for byte, as for an id with no save, so a
+	// stranger learns no id. Even its engine version stays hidden.
+	cy.say(protocol.TypeLoad, protocol.Load{Save: "g404"})
+	none := cy.next(protocol.TypeError, nil).Data
+	for _, id := range []string{"g1", "g2"} {
+		cy.say(protocol.TypeLoad, protocol.Load{Save: id})
+		if got := cy.next(protocol.TypeError, nil).Data; string(got) != string(none) {
+			t.Errorf("a stranger loads %s: %s; for no save: %s", id, got, none)
+		}
+	}
+	if !bytes.Contains(none, []byte(protocol.ErrNoSave)) || bytes.Contains(none, []byte(dir)) {
+		t.Errorf("no save: %s, want %s and no folder", none, protocol.ErrNoSave)
 	}
 	// A nickname is no seat on a dedicated server.
 	fakeBob, _ := arrive(t, h, "Bob", "")
 	fakeBob.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
-	if code := fakeBob.failure(); code != protocol.ErrNotInSave {
-		t.Errorf("a stranger called Bob: %s", code)
+	if got := fakeBob.next(protocol.TypeError, nil).Data; string(got) != string(none) {
+		t.Errorf("a stranger called Bob: %s", got)
 	}
 
 	ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
@@ -109,13 +126,19 @@ func TestLoadChecks(t *testing.T) {
 	if len(games.Games) != 0 || len(games.Saves) != 0 {
 		t.Errorf("a stranger lists %+v", games)
 	}
-	cy.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
-	if code := cy.failure(); code != protocol.ErrNotInSave {
-		t.Errorf("a stranger joins: %s", code)
-	}
-	fakeBob.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
-	if code := fakeBob.failure(); code != protocol.ErrNotInSave {
-		t.Errorf("a stranger called Bob joins: %s", code)
+	// Its open table is one that is not there too: a join answers as
+	// for an id with no table (GR-90), and so does a load.
+	cy.say(protocol.TypeJoin, protocol.Join{Game: "g404"})
+	noCode, noKey := cy.refusal()
+	for _, p := range []*player{cy, fakeBob} {
+		p.say(protocol.TypeJoin, protocol.Join{Game: "g1"})
+		if code, key := p.refusal(); code != noCode || key != noKey || code != protocol.ErrNoGame {
+			t.Errorf("a stranger joins: %s %s; for no table: %s %s", code, key, noCode, noKey)
+		}
+		p.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
+		if got := p.next(protocol.TypeError, nil).Data; string(got) != string(none) {
+			t.Errorf("a stranger loads the open table: %s", got)
+		}
 	}
 	// Bob's token takes him back to his seat of the open table at once.
 	bob, w := arrive(t, h, "Bob", bobToken)
@@ -151,8 +174,8 @@ func TestSaveTakeoverRefused(t *testing.T) {
 			t.Errorf("%s lists saves %+v", name, games.Saves)
 		}
 		p.say(protocol.TypeLoad, protocol.Load{Save: "g7"})
-		if code := p.failure(); code != protocol.ErrNotInSave {
-			t.Errorf("%s loads g7: %s, want %s", name, code, protocol.ErrNotInSave)
+		if code := p.failure(); code != protocol.ErrNoSave { // as no save (GR-90)
+			t.Errorf("%s loads g7: %s, want %s", name, code, protocol.ErrNoSave)
 		}
 	}
 	if _, err := os.Stat(store.SavePath(dir, "g7")); err != nil {
@@ -252,7 +275,7 @@ func TestBotsSaveAndLoad(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go strict.Run(ctx)
-	sa, _ := arrive(t, strict, "Ann", "")
+	sa, _ := arrive(t, strict, "Ann", f.Seats[0].Token) // only a player of it hears more than "no save" (GR-90)
 	sa.say(protocol.TypeLoad, protocol.Load{Save: saved})
 	if code, key := sa.refusal(); code != protocol.ErrBadSetup || key != "error.bot_level" {
 		t.Errorf("a hard bot on a server of standard bots: %s %s", code, key)
@@ -261,7 +284,7 @@ func TestBotsSaveAndLoad(t *testing.T) {
 	// "Bot 1" is no player of the save.
 	impostor, _ := arrive(t, h, "Bot 1", "")
 	impostor.say(protocol.TypeLoad, protocol.Load{Save: saved})
-	if code := impostor.failure(); code != protocol.ErrNotInSave {
+	if code := impostor.failure(); code != protocol.ErrNoSave { // as no save (GR-90)
 		t.Errorf("a player called Bot 1 loads: %s", code)
 	}
 
@@ -274,7 +297,7 @@ func TestBotsSaveAndLoad(t *testing.T) {
 		}
 	}
 	impostor.say(protocol.TypeJoin, protocol.Join{Game: tb.Game})
-	if code := impostor.failure(); code != protocol.ErrNotInSave {
+	if code := impostor.failure(); code != protocol.ErrNoGame { // as no table (GR-90)
 		t.Errorf("a player called Bot 1 joins: %s", code)
 	}
 	// A saved game's seats are its own: no bot changes there (Decision 16).

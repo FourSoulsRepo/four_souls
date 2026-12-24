@@ -154,9 +154,16 @@ func (h *Hub) configure(cfg Config, p config.Parsed) {
 	h.maxGames = cfg.MaxGames
 	h.maxConns = cfg.MaxConns
 	h.behindProxy, h.maxIPConns, h.maxIPTables = cfg.BehindProxy, cfg.IPConns, cfg.IPTables
+	if cfg.BehindProxy {
+		h.gateways = defaultGateways()
+		if len(h.gateways) > 0 {
+			log.Printf("server: behind_proxy: X-Forwarded-For counts from private peers, never from the gateway %v (GR-91)", h.gateways)
+		}
+	}
 	h.tableLimit = time.Duration(cfg.TableMinutes) * time.Minute
 	h.rc.kickAway = time.Duration(cfg.KickSeconds) * time.Second
 	h.saveDays = cfg.SaveDays
+	h.maxSaves = cfg.MaxSaves
 	if cfg.App.KeepGames && cfg.Saves != "" {
 		h.restart = filepath.Join(cfg.Saves, store.RestartFolder)
 	}

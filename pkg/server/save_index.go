@@ -31,6 +31,7 @@ const (
 func (h *Hub) indexSaves() {
 	h.savedGames = listSaves(h.rc.saves)
 	h.pruneSaves()
+	h.capTotal("") // the cap may be lower than at the last run
 }
 
 func byID(s listedSave, id string) int { return strings.Compare(s.info.ID, id) }
@@ -44,6 +45,7 @@ func (h *Hub) putSave(s listedSave) {
 		h.savedGames = slices.Insert(h.savedGames, i, s)
 	}
 	h.capSaves(s)
+	h.capTotal(s.info.ID)
 }
 
 // dropSave takes a save off the index: its file is gone, bad, or a game
@@ -97,6 +99,28 @@ func (h *Hub) capSaves(s listedSave) {
 			h.deleteSave(spare[0].info.ID, "its player has more than 10 saves")
 			spare = spare[1:]
 		}
+	}
+}
+
+// capTotal keeps at most maxSaves saves on the server (GR-92, owner
+// answer 22): over it, the oldest go first, as in capSaves. A save in
+// use counts but stays, and so does keep, the newest save. 0: no cap.
+func (h *Hub) capTotal(keep string) {
+	if !h.saveLimits() || h.maxSaves <= 0 || len(h.savedGames) <= h.maxSaves {
+		return
+	}
+	var spare []listedSave
+	for _, x := range h.savedGames {
+		if x.info.ID != keep && !h.saveInUse(x.info.ID) {
+			spare = append(spare, x)
+		}
+	}
+	slices.SortFunc(spare, func(a, b listedSave) int {
+		return cmp.Or(a.saved.Compare(b.saved), strings.Compare(a.info.ID, b.info.ID))
+	})
+	for over := len(h.savedGames) - h.maxSaves; over > 0 && len(spare) > 0; over-- {
+		h.deleteSave(spare[0].info.ID, "the server has more than the max_saves setting")
+		spare = spare[1:]
 	}
 }
 

@@ -33,6 +33,7 @@ services:
       FOUR_SOULS_IP_TABLES: ${FOUR_SOULS_IP_TABLES:-}
       FOUR_SOULS_TABLE_MINUTES: ${FOUR_SOULS_TABLE_MINUTES:-}
       FOUR_SOULS_SAVE_DAYS: ${FOUR_SOULS_SAVE_DAYS:-}
+      FOUR_SOULS_MAX_SAVES: ${FOUR_SOULS_MAX_SAVES:-}
       # Every player comes through Caddy: per-IP limits read the
       # client's address from the X-Forwarded-For that Caddy sets
       # (ADR 018, item 11). A peer outside the Docker network is never
@@ -54,8 +55,9 @@ services:
     # Only Caddy reaches it. To let players also join without HTTPS
     # (ws:// on 4774), uncomment and open the port in the firewall.
     # Docker's own port proxy may then show such a player as the
-    # Docker gateway, a private address; their X-Forwarded-For would
-    # count, so they could pick the address per-IP limits see.
+    # Docker gateway, a private address. The server never trusts the
+    # gateway's X-Forwarded-For (GR-91): such players share its address
+    # for the per-IP limits.
     # ports:
     #   - "4774:4774"
     healthcheck:

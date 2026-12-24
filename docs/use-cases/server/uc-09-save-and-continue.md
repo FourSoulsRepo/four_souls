@@ -20,7 +20,8 @@
 
 * **1a. A player who is not the host saves:** refused with `not_host`.
 * **4a. The save is from another rules engine version:** refused with `save_version`.
-* **4b. Someone who did not play loads or joins it:** refused with `not_in_save`.
+* **4b. Someone who did not play loads or joins it:** refused with `not_in_save` on the app's host.
+  * On a dedicated server: as for an id with no save (`no_save`) or no table (`no_game`); see 4h.
 * **5a. A player leaves the table before the start:** the seat waits for them.
 * **1b. In the app:** the host opens **Menu** in the game, then **Save and leave**.
   * Others see only **Leave game** in their menu.
@@ -38,7 +39,7 @@
 * **3a. On a dedicated server (GR-02):** a client lists only saves it holds a seat token in.
   * A loaded save's table is listed only to its players too.
   * The app's host lists every save to everyone (N-11).
-* **5c. On a dedicated server, a nickname alone:** refused with `not_in_save`.
+* **5c. On a dedicated server, a nickname alone:** refused as for an id with no save (4h).
   * Only the seat's token claims it; anyone may open a save there.
   * On the app's host only the host opens a save; friends may come back by nickname.
 * **4f. A table or game here has the save's id already:** refused with `started` (GR-23).
@@ -58,6 +59,14 @@
 * **2c. A player's 11th save on a dedicated server:** their oldest save is deleted.
   * A save counts for each player in it; a shared one goes for all of them.
   * The new save always stays.
+* **4h. On a dedicated server, a save with no seat of the caller's (GR-90):** the same answer as an id with no save.
+  * `no_save`, "no such save", byte for byte; no engine version or set check first.
+  * A join of its open table answers as for an id with no table (`no_game`).
+  * So a stranger cannot tell which save ids exist.
+* **2d. A save over `max_saves` on a dedicated server (GR-92, owner answer 22 of step 35):** the server's oldest save is deleted.
+  * 0, the default, means no cap; the setting counts every player's saves together.
+  * A save in use and the new save always stay; the log names each deleted save.
+  * The app's host ignores it.
 
 ## Postconditions
 

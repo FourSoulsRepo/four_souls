@@ -231,6 +231,12 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    9. `ctx` ends it early; it then answers with the best so far.
       1. It checks `ctx` before each playout and yields the core after each and every 16 steps within one (`runtime.Gosched`, `yieldSteps`): one core holds many tables.
       2. Tests: a cancelled `ctx` answers an allowed intent within 50 ms; with `GOMAXPROCS=1` another goroutine gets the core at least every 20 ms while hard thinks.
+      3. With `GOMAXPROCS=1` it parks 1 µs every 2 ms instead (`parkEvery`, 35.22a, GR-99).
+         1. A `Gosched` goes to the global run queue, taken before the network poll.
+         2. So replies waited for sysmon's poll, about 10 ms.
+         3. Measured, 1 CPU container, one hard bot, a ping every 2 ms: reply p50 10.8 to 3.1 ms, p99 22.2 to 18.7 ms.
+         4. Playouts about 2% fewer; every 1 ms: p50 1.5 ms, 10% fewer.
+         5. With more Ps nothing changed: parking there cost playouts.
    10. The arena uses the playout count only, so its results repeat.
 10. Lobby and protocol
    1. `Seat` gets `bot` (the level) and `bot_n` (its number, from 1).

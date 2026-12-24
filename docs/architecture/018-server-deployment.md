@@ -87,6 +87,10 @@ Use option 3.
    6. A public peer is never trusted; then the socket's address counts.
    7. IPv6 counts by its /64.
    8. Loopback and unknown addresses have no per-IP limit; the global caps hold.
+   9. A default gateway of the server's computer is never trusted (35.22a, GR-91).
+      1. In a container, Docker's port proxy brings a direct player of a published 4774 from the gateway.
+      2. The gateways come from `/proc/net/route` at the start, and are logged; none off Linux.
+      3. Such players count as one address, the gateway's, for the per-IP caps.
 12. One address holds at most 32 connections (35.8).
    1. `-ip_conns`, `FOUR_SOULS_IP_CONNS`; 0 no cap.
    2. Over it: `server_full` with `error.ip_conns`, then a close.
@@ -137,6 +141,10 @@ Use option 3.
    6. Else one player keeps any number of saves by sharing each with a second token.
    7. A save at an open table or in a running game counts but stays.
    8. The app's host keeps every save: only its own player saves there (N-17).
+   9. `-max_saves`, `FOUR_SOULS_MAX_SAVES`, `max_saves`: all saves together (35.22a, GR-92; owner answer 22).
+      1. 0, the default: no cap.
+      2. Over it the oldest save not in use goes, as in 19.3; the new one stays.
+      3. Checked at each new save and at the start.
 20. Lobby work does not grow with the saves folder (35.7, GR-34).
    1. The hub keeps an index of the saves; a list reads no file.
    2. It reads the folder once, at the start.
@@ -168,6 +176,17 @@ Use option 3.
    2. `pkg/server/cmd/server` then keeps the games, as on SIGTERM, and exits non-zero.
    3. Docker (`restart: unless-stopped`) or systemd (`Restart=on-failure`) starts it again.
    4. Compose caps each container's log: `json-file`, 3 files of 10 MB.
+25. Cheap messages cannot flood a room's other clients (35.22a, GR-89).
+   1. `wait_turn` updates only its sender, unless it passes now.
+   2. It no longer restarts the response timer.
+   3. Votes, rollback ballots and draft picks are broadcast at most every 0.25 s.
+   4. So are table messages of a ready, a bot or a swap.
+   5. The newest state goes when the gap ends; a real step goes at once.
+26. A stranger learns no save id on a dedicated server (35.22a, GR-90).
+   1. A save with no seat of theirs answers as a missing one: `no_save`, "no such save".
+   2. That check comes before the engine version, sets and bots.
+   3. A join of its open table answers as a missing table: `no_game`.
+   4. The app's host keeps its own messages (`not_in_save`, `save_version`).
 
 ## Consequences
 

@@ -114,7 +114,7 @@ func allowedOrigin(req *http.Request) bool {
 // (GR-04; 35.8).
 func Handler(h *Hub) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		ip := clientIP(req, h.behindProxy)
+		ip := clientIP(req, h.behindProxy, h.gateways)
 		key := ipKey(ip)
 		n := h.conns.Add(1)
 		defer h.conns.Add(-1)

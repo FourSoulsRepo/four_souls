@@ -1,9 +1,13 @@
 package server
 
 import (
+	"encoding/binary"
 	"math"
 	"net/http"
 	"net/netip"
+	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -18,15 +22,18 @@ import (
 // proxy on this computer): then it is the last X-Forwarded-For entry,
 // the one the proxy added. Caddy's reverse_proxy ignores a client's own
 // X-Forwarded-For when no trusted_proxies are set, and sends the
-// client's address. A public peer is never trusted. The zero Addr: no
-// address known.
-func clientIP(r *http.Request, behindProxy bool) netip.Addr {
+// client's address. A public peer is never trusted, and neither is a
+// default gateway of this computer (gateways): in a container, a player
+// who comes straight to a published port through Docker's port proxy
+// comes from the network's gateway, never from Caddy (GR-91). The zero
+// Addr: no address known.
+func clientIP(r *http.Request, behindProxy bool, gateways []netip.Addr) netip.Addr {
 	peer, err := netip.ParseAddrPort(r.RemoteAddr)
 	if err != nil {
 		return netip.Addr{}
 	}
 	ip := peer.Addr().Unmap().WithZone("")
-	if !behindProxy || !trustedPeer(ip) {
+	if !behindProxy || !trustedPeer(ip) || slices.Contains(gateways, ip) {
 		return ip
 	}
 	values := r.Header.Values("X-Forwarded-For")
@@ -48,6 +55,48 @@ func clientIP(r *http.Request, behindProxy bool) netip.Addr {
 // an address no stranger on the internet can have.
 func trustedPeer(ip netip.Addr) bool {
 	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()
+}
+
+// routeFile is Linux's IPv4 routing table; other systems have none, and
+// then no gateway is known.
+const routeFile = "/proc/net/route"
+
+// defaultGateways reads this computer's IPv4 default gateways from
+// routeFile; none when it cannot be read (GR-91).
+func defaultGateways() []netip.Addr {
+	data, err := os.ReadFile(routeFile)
+	if err != nil {
+		return nil
+	}
+	return parseGateways(data)
+}
+
+// parseGateways picks the gateways of the default routes from the text
+// of /proc/net/route: destination and mask 0, the gateway flag set. The
+// gateway is hex, in the kernel's (little-endian) byte order.
+func parseGateways(data []byte) []netip.Addr {
+	var out []netip.Addr
+	for line := range strings.Lines(string(data)) {
+		f := strings.Fields(line)
+		if len(f) < 8 || f[1] != "00000000" || f[7] != "00000000" {
+			continue
+		}
+		flags, err := strconv.ParseUint(f[3], 16, 32)
+		if err != nil || flags&0x2 == 0 { // RTF_GATEWAY
+			continue
+		}
+		gw, err := strconv.ParseUint(f[2], 16, 32)
+		if err != nil || gw == 0 {
+			continue
+		}
+		var b [4]byte
+		binary.LittleEndian.PutUint32(b[:], uint32(gw)) //nolint:gosec // parsed with bitSize 32
+		ip := netip.AddrFrom4(b)
+		if !slices.Contains(out, ip) {
+			out = append(out, ip)
+		}
+	}
+	return out
 }
 
 // ipKey is what per-IP limits count ip as: an IPv4 address, or the /64

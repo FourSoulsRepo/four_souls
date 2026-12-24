@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"log"
 	"os"
 	"slices"
@@ -105,6 +106,10 @@ func listSaves(dir string) []listedSave {
 	return out
 }
 
+// errNoSuchSave is the one answer, on a dedicated server, to loading a
+// save that is not there or has no seat of the caller's (GR-90).
+var errNoSuchSave = errors.New("no such save")
+
 // load opens a saved game's table: its seats wait for their players,
 // who come back by token, or on the app's host by nickname (N-11,
 // GR-02).
@@ -118,8 +123,9 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrAtTable, errAtTable.Msg())
 		return
 	}
+	noSave := func() { c.fail(env.ID, protocol.ErrNoSave, errMsg(errNoSuchSave)) }
 	if slices.ContainsFunc(h.tables, func(t *table) bool { return t.loaded != nil && t.loaded.Game == m.Save }) {
-		h.joinLoaded(c, env, m.Save)
+		h.joinLoaded(c, env, m.Save, noSave)
 		return
 	}
 	if slices.ContainsFunc(h.tables, func(t *table) bool { return t.id == m.Save }) ||
@@ -141,7 +147,17 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 		if h.dropSave(m.Save) { // gone or bad since it was listed
 			h.lobbyChanged()
 		}
+		if !h.nameClaims() {
+			err = errNoSuchSave // the file's error names the folder
+		}
 		c.fail(env.ID, protocol.ErrNoSave, errMsg(err))
+		return
+	}
+	if !h.nameClaims() && !slices.ContainsFunc(f.Seats, func(s store.Seat) bool { return s.Bot == "" && s.Token != "" && s.Token == c.token }) {
+		// A save with no seat of the caller's is refused as one that
+		// does not exist, before any check that reads it: its id is no
+		// oracle (GR-90).
+		noSave()
 		return
 	}
 	if f.Engine != engine.Version {
@@ -177,10 +193,17 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	h.seatLoaded(c, t, i)
 }
 
-// joinLoaded seats a player of a saved game at its open table.
-func (h *Hub) joinLoaded(c *Client, env protocol.Envelope, id string) {
+// joinLoaded seats a player of a saved game at its open table. On a
+// dedicated server a caller with no seat there gets missing: the answer
+// to an id that is not there, as the lobby hides the table from them
+// (GR-90).
+func (h *Hub) joinLoaded(c *Client, env protocol.Envelope, id string, missing func()) {
 	i := slices.IndexFunc(h.tables, func(t *table) bool { return t.loaded != nil && t.loaded.Game == id })
 	t := h.tables[i]
+	if !h.nameClaims() && t.claim(c, false) < 0 {
+		missing()
+		return
+	}
 	if missing := lacks(c.sets, t.sets); missing != "" {
 		c.fail(env.ID, protocol.ErrMissingSets, errMissingSets.Msg(engine.Str("sets", missing)))
 		return

@@ -266,6 +266,84 @@ func TestSaveCapPerToken(t *testing.T) {
 	}
 }
 
+// TestSaveCapTotal: with max_saves a dedicated server keeps at most
+// that many saves of all players together (owner answer 22 of step 35):
+// a new save over it deletes the oldest; a save in use and the new one
+// stay. 0 is no cap, and the app's host ignores it (owner answer 20).
+func TestSaveCapTotal(t *testing.T) {
+	t.Parallel()
+	t0 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	ids := func(h *Hub) []string {
+		var got []string
+		for _, s := range h.savedGames {
+			got = append(got, s.info.ID)
+		}
+		return got
+	}
+	run := func(t *testing.T, maxSaves int, hostOnly bool) (*Hub, func(id string, at int)) {
+		t.Helper()
+		dir := t.TempDir()
+		for i, id := range []string{"g1", "g2", "g3"} { // g1 the oldest, each its own player
+			writeSaveAt(t, dir, id, t0.Add(time.Duration(i)*time.Hour), newToken())
+		}
+		h := NewHub()
+		h.rc.saves, h.maxSaves, h.hostOnly = dir, maxSaves, hostOnly
+		h.indexSaves()
+		put := func(id string, at int) {
+			writeSaveAt(t, dir, id, t0.Add(time.Duration(at)*time.Hour), newToken())
+			f, err := store.ReadSave(dir, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h.putSave(listedOf(f, time.Time{}))
+		}
+		return h, put
+	}
+	t.Run("cap reached", func(t *testing.T) {
+		h, put := run(t, 3, false)
+		h.tables = []*table{{id: "g1", loaded: &store.Save{Game: "g1"}}} // g1 is in use
+		put("g4", 10)                                                    // a 4th of 3: g2 goes, not g1
+		if got, want := ids(h), []string{"g1", "g3", "g4"}; !slices.Equal(got, want) {
+			t.Fatalf("index %v, want %v", got, want)
+		}
+		if exists(store.SavePath(h.rc.saves, "g2")) {
+			t.Error("g2 still on disk")
+		}
+		h.tables = nil
+		put("g5", 11) // now g1 is free and the oldest
+		if got, want := ids(h), []string{"g3", "g4", "g5"}; !slices.Equal(got, want) {
+			t.Errorf("index %v, want %v", got, want)
+		}
+	})
+	t.Run("lowered cap at the start", func(t *testing.T) {
+		h, _ := run(t, 2, false)
+		if got, want := ids(h), []string{"g2", "g3"}; !slices.Equal(got, want) {
+			t.Errorf("index %v, want %v", got, want)
+		}
+	})
+	t.Run("the new save stays", func(t *testing.T) {
+		h, put := run(t, 1, false)
+		h.tables = []*table{{id: "g3", loaded: &store.Save{Game: "g3"}}} // the only one left
+		put("g4", 10)
+		if got, want := ids(h), []string{"g3", "g4"}; !slices.Equal(got, want) {
+			t.Errorf("index %v, want %v: the one in use and the new one", got, want)
+		}
+	})
+	for _, c := range []struct {
+		name     string
+		maxSaves int
+		hostOnly bool
+	}{{"max_saves 0", 0, false}, {"app host", 1, true}} {
+		t.Run(c.name, func(t *testing.T) {
+			h, put := run(t, c.maxSaves, c.hostOnly)
+			put("g4", 10)
+			if got, want := ids(h), []string{"g1", "g2", "g3", "g4"}; !slices.Equal(got, want) {
+				t.Errorf("index %v, want every save kept", got)
+			}
+		})
+	}
+}
+
 // rawGames waits for the next games message on p's connection, as its
 // bytes.
 func (p *player) rawGames() []byte {

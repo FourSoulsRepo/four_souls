@@ -219,6 +219,9 @@ type Room struct {
 	// held.
 	crashKept    bool
 	crashKeepKey crashKeepKey
+
+	// cast paces the broadcasts of cheap messages: votes, picks (GR-89).
+	cast pacer
 }
 
 // NewRoom prepares a game for seated players; it starts in Run. The
@@ -350,6 +353,7 @@ func (r *Room) Run(ctx context.Context) {
 			r.timer.Stop()
 		}
 		r.closeVote()
+		r.cast.stop()
 		for _, c := range r.clients {
 			c.conn.Close()
 		}
@@ -538,6 +542,7 @@ func (r *Room) intent(c *Client, env protocol.Envelope) {
 // broadcast sends every client its update; during the setup phase,
 // the setup.
 func (r *Room) broadcast(events []engine.Event) {
+	r.cast.sent(time.Now())
 	if r.game == nil {
 		for _, c := range r.clients {
 			r.update(c, events, engine.ViewBase{})

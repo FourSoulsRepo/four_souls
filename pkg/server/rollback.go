@@ -238,7 +238,7 @@ func (r *Room) tally() {
 	case len(voters)-no < n:
 		r.endVote(protocol.VoteDeclined)
 	default:
-		r.broadcast(nil)
+		r.broadcastSoon() // a ballot may change again and again (GR-89)
 	}
 }
 

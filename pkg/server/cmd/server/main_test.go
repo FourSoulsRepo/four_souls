@@ -483,3 +483,29 @@ func TestParseSaveDays(t *testing.T) {
 		t.Errorf("ENV: %d, %v", cfg.SaveDays, err)
 	}
 }
+
+// TestParseMaxSaves: max_saves is 0, no cap, by default (owner answer
+// 22 of step 35); a flag, ENV or the config file sets it; a negative
+// one is refused.
+func TestParseMaxSaves(t *testing.T) {
+	if cfg, err := parse(nil); err != nil || cfg.MaxSaves != 0 {
+		t.Fatalf("default %d, %v", cfg.MaxSaves, err)
+	}
+	if cfg, err := parse([]string{"-max_saves", "500"}); err != nil || cfg.MaxSaves != 500 {
+		t.Errorf("-max_saves 500: %d, %v", cfg.MaxSaves, err)
+	}
+	if _, err := parse([]string{"-max_saves", "-1"}); err == nil {
+		t.Error("-max_saves -1 accepted")
+	}
+	path := filepath.Join(t.TempDir(), "server.json")
+	if err := os.WriteFile(path, []byte(`{"max_saves": 7}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := parse([]string{"-config", path}); err != nil || cfg.MaxSaves != 7 {
+		t.Errorf("config: %d, %v", cfg.MaxSaves, err)
+	}
+	t.Setenv("FOUR_SOULS_MAX_SAVES", "90")
+	if cfg, err := parse(nil); err != nil || cfg.MaxSaves != 90 {
+		t.Errorf("ENV: %d, %v", cfg.MaxSaves, err)
+	}
+}

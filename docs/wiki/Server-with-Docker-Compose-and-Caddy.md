@@ -80,7 +80,7 @@ Check it from any computer: `https://games.example.com/healthz` answers `ok`. Pl
 * A server whose port stops working logs why and exits with an error; `restart: unless-stopped` starts it again, with its games.
 * Records and saved games live in the `data` volume; Caddy's certificates in `caddy_data`. They survive updates.
 * To let players also join without HTTPS, uncomment `ports` of `server` in `docker-compose.yml` and open port 4774.
-* `docker-compose.yml` sets `FOUR_SOULS_BEHIND_PROXY=true`: per-IP limits count each player's own address, which Caddy passes in `X-Forwarded-For`, not Caddy's. With port 4774 open, Docker's port proxy may show a direct player as the Docker gateway, a private address; such a player could then choose the address their limits count.
+* `docker-compose.yml` sets `FOUR_SOULS_BEHIND_PROXY=true`: per-IP limits count each player's own address, which Caddy passes in `X-Forwarded-For`, not Caddy's. With port 4774 open, Docker's port proxy may show a direct player as the Docker gateway, a private address. The server never trusts the gateway's `X-Forwarded-For`, so such a player cannot choose the address their limits count; all of them share the gateway's address for the per-IP caps.
 
 ## Updating
 

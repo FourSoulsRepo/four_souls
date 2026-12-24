@@ -3,7 +3,7 @@ import { zonesAt, type Point } from '../aim';
 import { feel, followStep } from '../feel';
 import { playerColor } from '../table';
 import { scaleFor } from '../playback';
-import { boardBox, empty, fromFrame, marksOf, onFrame, presenceFor, same, sendGap, spotElement, type Pointing } from '../presence';
+import { boardBox, fromFrame, marksOf, onFrame, presenceFor, PresencePacer, spotElement, type Pointing } from '../presence';
 import type { Presence } from '../protocol';
 import { presenceRenew, useApp } from '../store';
 import { AimArrow } from './Aim';
@@ -18,37 +18,35 @@ import { still } from './lunge';
 // keep it.
 // An attack's pick aims from the attacker too (attack, 20.23).
 export function PresenceSender({ active, hand, attack }: { active: boolean; hand: number[]; attack?: number }) {
-  const sendPresence = useApp((s) => s.sendPresence);
   const source = useApp((s) => s.aiming?.source) ?? attack;
   const held = useApp((s) => s.held ?? undefined);
   const pointingRef = useRef<Pointing & { hand: number[] }>({ active, hand });
   const pointerRef = useRef<Point | null>(null);
-  const lastRef = useRef<Omit<Presence, 'seat'>>({});
-  const sentAtRef = useRef(0);
-  const laterRef = useRef<number | undefined>(undefined);
+  // pacer is made on the first flush; it sends by the store's own
+  // sendPresence, read at each send.
+  const pacerRef = useRef<PresencePacer | null>(null);
   const flushRef = useRef((renew: boolean) => {
-    const at = pointerRef.current;
-    const box = boardBox();
-    const p = presenceFor(
-      pointingRef.current,
-      at ? zonesAt(at.x, at.y) : [],
-      pointingRef.current.hand,
-      at && box ? onFrame(at.x, at.y, box) : undefined,
+    const read = (): Omit<Presence, 'seat'> => {
+      const at = pointerRef.current;
+      const box = boardBox();
+      return presenceFor(
+        pointingRef.current,
+        at ? zonesAt(at.x, at.y) : [],
+        pointingRef.current.hand,
+        at && box ? onFrame(at.x, at.y, box) : undefined,
+      );
+    };
+    pacerRef.current ??= new PresencePacer(
+      (p) => {
+        useApp.getState().sendPresence(p);
+      },
+      () => performance.now(),
+      (run, ms) => window.setTimeout(run, ms),
+      (timer) => {
+        window.clearTimeout(timer);
+      },
     );
-    if (renew ? empty(p) : same(p, lastRef.current)) {
-      return;
-    }
-    const wait = sentAtRef.current + sendGap(p) - performance.now();
-    if (wait > 0) {
-      laterRef.current ??= window.setTimeout(() => {
-        laterRef.current = undefined;
-        flushRef.current(renew);
-      }, wait);
-      return;
-    }
-    sendPresence(p);
-    lastRef.current = p;
-    sentAtRef.current = performance.now();
+    pacerRef.current.flush(read, renew);
   });
   useEffect(() => {
     pointingRef.current = { source, held, active, hand };
@@ -77,12 +75,9 @@ export function PresenceSender({ active, hand, attack }: { active: boolean; hand
       window.removeEventListener('blur', leave);
       document.documentElement.removeEventListener('pointerleave', leave);
       window.clearInterval(renew);
-      window.clearTimeout(laterRef.current);
-      if (!empty(lastRef.current)) {
-        sendPresence({});
-      }
+      pacerRef.current?.stop();
     };
-  }, [sendPresence]);
+  }, []);
   return null;
 }
 

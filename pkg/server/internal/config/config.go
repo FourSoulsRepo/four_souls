@@ -82,6 +82,11 @@ type Config struct {
 	// keeps at most savesPerToken saves per player. The app's host keeps
 	// its own player's saves: neither limit holds there.
 	SaveDays int `json:"save_days"`
+	// MaxSaves caps the saved games of a dedicated server, all players
+	// together (GR-92, owner answer 22 of step 35). A new save over it
+	// deletes the oldest that no table or game uses. 0, the default: no
+	// cap. The app's host ignores it.
+	MaxSaves int `json:"max_saves"`
 
 	// App is what the app's own servers or the e2e test server set; the
 	// config file never shows it (GR-71).
@@ -293,6 +298,8 @@ func (c Config) checkNumbers() error {
 		return errors.New("server: kick_seconds is 0 (at once) or more")
 	case c.SaveDays < 0:
 		return errors.New("server: save_days is 0 (keep saves) or more")
+	case c.MaxSaves < 0:
+		return errors.New("server: max_saves is 0 (no cap) or more")
 	}
 	return nil
 }

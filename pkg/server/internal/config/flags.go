@@ -68,6 +68,7 @@ var settings = []setting{
 	intField("table_minutes", "close a lobby table whose game has not started after this many minutes; 0 never", func(c *Config) *int { return &c.TableMinutes }),
 	intField("kick_seconds", "seconds a player must be away before the others may vote to go on without them; 0 at once", func(c *Config) *int { return &c.KickSeconds }),
 	intField("save_days", "delete a saved game this many days after it was saved; 0 keeps saves", func(c *Config) *int { return &c.SaveDays }),
+	intField("max_saves", "most saved games on the server, all players together; a new one over it deletes the oldest; 0 no cap", func(c *Config) *int { return &c.MaxSaves }),
 	boolField("test_seeds", "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)", func(c *Config) *bool { return &c.App.TestSeeds }),
 	boolField("test_tutorials", "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)", func(c *Config) *bool { return &c.App.Tutorials }),
 }

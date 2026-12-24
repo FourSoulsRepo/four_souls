@@ -172,6 +172,9 @@ type table struct {
 	// (GR-07); born is when it opened here, for the unready limit.
 	ip   netip.Addr
 	born time.Time
+	// cast paces the table messages of cheap changes: ready, a bot, a
+	// swap (GR-89).
+	cast pacer
 }
 
 type tableSeat struct {
@@ -271,8 +274,10 @@ type Hub struct {
 	// Per-IP limits (35.8). behindProxy reads the client address from
 	// X-Forwarded-For (clientIP). maxIPConns caps one address's open
 	// connections (ipConns counts them; the HTTP handler reads these);
-	// maxIPTables its open lobby tables. 0: no cap.
+	// maxIPTables its open lobby tables. 0: no cap. gateways are the
+	// default gateways, never trusted as a proxy (GR-91).
 	behindProxy bool
+	gateways    []netip.Addr
 	maxIPConns  int
 	ipConns     ipCount
 	maxIPTables int
@@ -287,6 +292,9 @@ type Hub struct {
 	// them (owner answer 5 of step 35).
 	savedGames []listedSave
 	saveDays   int
+	// maxSaves caps the saves of everyone together (capTotal); 0: no
+	// cap (GR-92).
+	maxSaves int
 	// lobbyGap is the least time between two lobby broadcasts; within
 	// it a change waits (lobbyDirty) for lobbyWait, and the last state
 	// goes (GR-35). 0: every change goes at once.
@@ -675,18 +683,19 @@ func (h *Hub) join(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrAtTable, errAtTable.Msg())
 		return
 	}
+	noGame := func() { c.fail(env.ID, protocol.ErrNoGame, errNoGame.Msg(engine.Str("game", m.Game))) }
 	i := slices.IndexFunc(h.tables, func(t *table) bool { return t.id == m.Game })
 	if i < 0 {
 		if slices.ContainsFunc(h.games, func(g started) bool { return g.info.ID == m.Game }) {
 			c.fail(env.ID, protocol.ErrStarted, errStarted.Msg())
 		} else {
-			c.fail(env.ID, protocol.ErrNoGame, errNoGame.Msg(engine.Str("game", m.Game)))
+			noGame()
 		}
 		return
 	}
 	t := h.tables[i]
 	if t.loaded != nil {
-		h.joinLoaded(c, env, t.loaded.Game)
+		h.joinLoaded(c, env, t.loaded.Game, noGame)
 		return
 	}
 	if missing := lacks(c.sets, t.sets); missing != "" {
@@ -760,15 +769,32 @@ func (h *Hub) ready(c *Client, env protocol.Envelope) {
 }
 
 // startIfReady starts a table whose every seat is taken and whose every
-// human is ready (ADR 033, Decision 10.7); else it sends the table.
+// human is ready (ADR 033, Decision 10.7); else it sends the table,
+// paced: a ready or a bot may change again and again (GR-89).
 func (h *Hub) startIfReady(t *table) {
 	for _, s := range t.seats {
 		if s.bot == "" && (s.client == nil || !s.ready) {
-			h.tableChanged(t)
+			h.tableSoon(t)
 			return
 		}
 	}
 	h.start(t)
+}
+
+// tableSoon sends the table to everyone at it now, or once the gap
+// since its last table message ends (GR-89). A table that started or
+// closed meanwhile gets none.
+func (h *Hub) tableSoon(t *table) {
+	fire := func() {
+		h.post(hubRequest{run: func(h *Hub) {
+			if t.cast.tick() && slices.Contains(h.tables, t) {
+				h.tableChanged(t)
+			}
+		}})
+	}
+	if t.cast.soon(time.Now(), h.lobbyGap, fire) {
+		h.tableChanged(t)
+	}
 }
 
 // bot seats, changes or takes away a bot (ADR 033, Decision 10.4):
@@ -860,7 +886,7 @@ func (h *Hub) swap(c *Client, env protocol.Envelope) {
 		return
 	}
 	t.seats[m.A], t.seats[m.B] = t.seats[m.B], t.seats[m.A]
-	h.tableChanged(t)
+	h.tableSoon(t)
 }
 
 // botName is a bot seat's name in records and logs; the app shows a
@@ -1040,6 +1066,7 @@ func (h *Hub) disconnect(c *Client) {
 
 // tableChanged sends the table to everyone sitting at it.
 func (h *Hub) tableChanged(t *table) {
+	t.cast.sent(time.Now())
 	h.storeStatus() // a player who reads the table may ask /status next
 	seats := make([]protocol.Seat, len(t.seats))
 	for i, s := range t.seats {

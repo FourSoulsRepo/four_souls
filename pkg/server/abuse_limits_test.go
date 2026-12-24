@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -77,20 +78,25 @@ func TestClientIP(t *testing.T) {
 		{"a bad entry: the peer", "172.18.0.3:5000", []string{"1.2.3.4, unknown"}, true, "172.18.0.3"},
 		{"an IPv4 entry in IPv6 form", "172.18.0.3:5000", []string{"::ffff:198.51.100.1"}, true, "198.51.100.1"},
 		{"an IPv4 peer in IPv6 form", "[::ffff:203.0.113.7]:5000", nil, false, "203.0.113.7"},
+		// Docker's port proxy brings a player of a published port from
+		// the network's gateway: its header never counts (GR-91).
+		{"the gateway is no proxy", "172.18.0.1:5000", []string{"198.51.100.1"}, true, "172.18.0.1"},
+		{"the gateway in IPv6 form", "[::ffff:172.18.0.1]:5000", []string{"198.51.100.1"}, true, "172.18.0.1"},
 	}
+	gateways := []netip.Addr{netip.MustParseAddr("172.18.0.1")}
 	for _, c := range cases {
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 		r.RemoteAddr = c.peer
 		for _, v := range c.xff {
 			r.Header.Add("X-Forwarded-For", v)
 		}
-		if got := clientIP(r, c.proxy); got != netip.MustParseAddr(c.want) {
+		if got := clientIP(r, c.proxy, gateways); got != netip.MustParseAddr(c.want) {
 			t.Errorf("%s: %v, want %s", c.name, got, c.want)
 		}
 	}
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 	r.RemoteAddr = "pipe"
-	if got := clientIP(r, true); got.IsValid() {
+	if got := clientIP(r, true, nil); got.IsValid() {
 		t.Errorf("no address: %v, want none", got)
 	}
 }
@@ -329,5 +335,26 @@ func TestKickVoteWaitsAway(t *testing.T) {
 	u := ann.untilUpdate(func(u protocol.Update) bool { return u.Pause == nil })
 	if !u.Seats[1].Kicked {
 		t.Errorf("after 30 s away the vote did not kick: %+v", u.Seats)
+	}
+}
+
+// TestParseGateways: the default routes' gateways of /proc/net/route,
+// as a Docker container has them (172.18.0.1 is 010012AC in the
+// kernel's byte order); a route that is not the default, or has no
+// gateway, gives none (GR-91).
+func TestParseGateways(t *testing.T) {
+	t.Parallel()
+	table := "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n" +
+		"eth0\t00000000\t010012AC\t0003\t0\t0\t0\t00000000\t0\t0\t0\n" +
+		"eth0\t000012AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n" +
+		"eth1\t00000000\t00000000\t0001\t0\t0\t0\t00000000\t0\t0\t0\n" +
+		"eth2\t00000000\t0100000A\t0003\t0\t0\t100\t00000000\t0\t0\t0\n"
+	got := parseGateways([]byte(table))
+	want := []netip.Addr{netip.MustParseAddr("172.18.0.1"), netip.MustParseAddr("10.0.0.1")}
+	if !slices.Equal(got, want) {
+		t.Errorf("gateways %v, want %v", got, want)
+	}
+	if got := parseGateways([]byte("garbage\n")); len(got) != 0 {
+		t.Errorf("gateways of garbage: %v", got)
 	}
 }

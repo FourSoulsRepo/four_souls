@@ -387,7 +387,7 @@ func (r *Room) pick(c *Client, env protocol.Envelope) {
 	}
 	m.picks[c.seat] = p.Card
 	if slices.Contains(m.picks, "") {
-		r.broadcastSetup()
+		r.broadcastSoon() // a pick may change again and again (GR-89)
 		return
 	}
 	r.play(m.picks)
@@ -424,6 +424,7 @@ func startEvents(events []engine.Event) []engine.Event {
 // broadcastSetup sends every client the setup state.
 // Spectators see the same setup: it is encoded once for all (GR-42).
 func (r *Room) broadcastSetup() {
+	r.cast.sent(time.Now())
 	var spect []byte
 	for _, c := range r.clients {
 		if c.seat >= 0 {

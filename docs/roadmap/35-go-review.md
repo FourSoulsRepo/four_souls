@@ -865,3 +865,31 @@ Three stages, cheapest first:
    14. It checks the symbol path (what broke in 35.20), not the built file: Go's build info holds the flag text.
    15. Tests: `TestLogged`, `TestStartErrors`, `TestSaveRecordDownloadErrors`, `TestRatioError`, `TestCardsError`, `TestCheckStamp`, `TestStampTasks`.
    16. Docs: ADR 029 item 14, ADR 030 item 6; UC-03, UC-08, UC-17, UC-43, UC-45; wiki Client, Releases, Repo-layout.
+5. 35.22a done (2026-12-24): tasks 1, 2, 3, 4, 8, 9 and 12 (GR-89 to GR-92, GR-99, GR-100).
+   1. GR-89: `wait_turn` updates only its sender unless it passes now; no timer restart.
+   2. Also found: a waiting player's `wait_turn` restarted the response timer, so it could hold a game.
+   3. Votes, rollback ballots, picks (room) and ready, bot, swap (table): at most one broadcast per 0.25 s (`pacer`).
+   4. The newest state goes at the gap end; a real step goes at once and cancels a waiting one.
+   5. Checked: intent, resync (EV-71), explain, presence (sampled), ban (one a turn), save, end, lobby (35.7).
+   6. Left: a Soft rollback opener may open and cancel votes; each restarts the response timer.
+   7. GR-90: on a dedicated server a save with no seat of the caller's answers `no_save`, "no such save".
+   8. It comes before the engine, sets and bots checks; a missing file no longer names the folder.
+   9. A stranger's join of a loaded table answers `no_game`, as a missing table; the app's host is unchanged.
+   10. GR-91: the default gateways (`/proc/net/route`) are never trusted with `X-Forwarded-For`; no new setting.
+   11. Docker's port proxy brings published-port players from the gateway; Caddy never comes from it.
+   12. Such players share the gateway's address for per-IP caps; the gateway is logged at start.
+   13. GR-92: `max_saves` (flag, `FOUR_SOULS_MAX_SAVES`, key), 0 by default; oldest unused save goes; off on the app's host.
+   14. GR-99, measured first (1 CPU container, one hard bot, a ping every 2 ms, 3 runs back to back).
+   15. `GOMAXPROCS=1`, `Gosched`: reply p50 10.8 ms, p99 22.2 ms, 3,100 playouts/s.
+   16. A 1 µs park every playout: p50 0.37 ms, but half the playouts; every 1 ms: p50 1.5 ms, 10% fewer.
+   17. Kept: every 2 ms, only with one P: p50 3.1 ms, p99 18.7 ms, about 2% fewer playouts.
+   18. Two Ps: the code is unchanged (`Gosched`); the probe showed p50 9 µs either way.
+   19. GR-100: real cause in the client, `PresenceSender`.
+   20. A renewal that waited for the gap kept its "renew" flag; a cleared hover then joined that wait.
+   21. A renewal skips an empty presence, so the clear never went; the mark stayed until it went stale (5 s).
+   22. Fix: `PresencePacer` in `presence.ts`; the wait is a renewal only if every call that met it was.
+   23. Server side checked: `sampler` keeps the newest one, with no such flag.
+   24. Tests: `TestWaitTurnFloodStaysWithSender`, `TestVoteFloodIsPaced`, `TestReadyFloodIsPaced`, `TestPickFloodIsPaced`.
+   25. Tests: `TestLoadChecks`, `TestSaveTakeoverRefused`, `TestClientIP`, `TestParseGateways`, `TestSaveCapTotal`, `TestParseMaxSaves`.
+   26. Tests: `PresencePacer` (Vitest); the cleared-hover case fails on the old logic.
+   27. Docs: ADR 018 items 11.9, 19.9, 25, 26; ADR 033 item 9.9.3; UC-09; wiki VPS, Compose, Bots; compose, `.env.example`.

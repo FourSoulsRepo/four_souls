@@ -92,6 +92,14 @@ func (r *Room) waitTurn(c *Client, env protocol.Envelope) {
 	}
 	r.seats[c.seat].wait = m.On
 	r.seats[c.seat].waitSeq = r.game.StackSeq
+	// Only the sender's own update shows the wait. Unless the wait
+	// passes for it now, nobody else sees a change, and the response
+	// timer goes on: a flood of them neither reaches the others nor
+	// holds the game (GR-89).
+	if _, ok := r.autoIntent(); !ok {
+		r.update(c, nil, r.viewBase())
+		return
+	}
 	r.after(nil, false)
 }
 
@@ -267,7 +275,7 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 		}
 	}
 	if kicks*2 <= connected {
-		r.broadcast(nil)
+		r.broadcastSoon() // a vote may change again and again (GR-89)
 		return
 	}
 	for _, i := range r.away() {

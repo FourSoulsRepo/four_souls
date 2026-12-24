@@ -48,7 +48,9 @@ func hardPick(ctx context.Context, in Input, w *engine.Game, allowed []engine.In
 		tries: make([][]float64, len(cs)),
 		cap:   in.Budget.Playouts,
 		start: time.Now(),
+		park:  runtime.GOMAXPROCS(0) == 1,
 	}
+	s.parked = s.start
 	if s.cap == 0 && in.Budget.Time == 0 {
 		s.until = s.start.Add(DefaultThink)
 	} else if in.Budget.Time > 0 {
@@ -85,6 +87,34 @@ type search struct {
 	until       time.Time
 	// worlds counts the worlds asked for.
 	worlds int
+	// park: one P (GOMAXPROCS=1), so yield parks now and then; parked
+	// is when it last did (GR-99).
+	park   bool
+	parked time.Time
+}
+
+// parkEvery is how often a search on one P parks instead of only
+// yielding (GR-99). A Gosched goes to the global run queue, which the
+// scheduler takes before it polls the network: on one P, replies then
+// wait for sysmon's poll, about 10 ms. A 1 µs sleep leaves nothing to
+// run, so the network is polled at once. Measured (35.22a, 1 CPU
+// container, one hard bot, a ping every 2 ms): reply p50 10.8 -> 3.1
+// ms, p99 22.2 -> 18.7 ms, playouts about 2% fewer; every 1 ms gave
+// p50 1.5 ms for 10% fewer playouts.
+const parkEvery = 2 * time.Millisecond
+
+// yield lets the room and other games run: one core may hold many
+// tables (Decision 17). With more than one P a Gosched is enough, and
+// parking cost playouts.
+func (s *search) yield() {
+	if s.park {
+		if now := time.Now(); now.Sub(s.parked) >= parkEvery {
+			s.parked = now
+			time.Sleep(time.Microsecond)
+			return
+		}
+	}
+	runtime.Gosched()
 }
 
 // errStop: the budget or ctx ended the search.
@@ -190,7 +220,7 @@ func (s *search) world(w0 *engine.Game) error {
 		if w, err = s.in.World(s.worlds); err != nil {
 			return err
 		}
-		runtime.Gosched()
+		s.yield()
 	}
 	s.worlds++
 	sc := s.sc
@@ -211,9 +241,7 @@ func (s *search) world(w0 *engine.Game) error {
 		}
 		s.tries[c] = append(s.tries[c], score)
 		s.played++
-		// Let the room and other games run: one core may hold many
-		// tables (Decision 17).
-		runtime.Gosched()
+		s.yield()
 	}
 	return nil
 }
