@@ -83,24 +83,32 @@ linters:
         # The engine's own rule (engine-pure, A-09) lives in the engine
         # repo's .golangci.yml; this repo no longer lints it (ADR 047).
         # A bot never sees the real game, nor a card's name (ADR 033,
-        # Decision 4; TestBotRules checks the rest).
+        # Decision 4; TestBotRules checks the rest). The server module's
+        # root ends in $: only that package, not all of pkg/server.
         bot-honest:
           files:
-            - "**/internal/bot/**"
+            - "**/pkg/server/internal/bot/**"
             - "!$test"
           deny:
-            - pkg: github.com/FourSoulsRepo/four_souls/internal/server
+            - pkg: github.com/FourSoulsRepo/server$
               desc: the bot gets games only from Input.World, never the server's
-            - pkg: github.com/FourSoulsRepo/four_souls/internal/world
-              desc: internal/world turns the real game into worlds; the bot gets only the World it returns
+            - pkg: github.com/FourSoulsRepo/server/internal/world
+              desc: pkg/server/internal/world turns the real game into worlds; the bot gets only the World it returns
             - pkg: github.com/FourSoulsRepo/rules_engine/cards
               desc: no card sets and no card names in bot code (rule 5.24)
         # enginetest moves cards by hand, past the rules: for tests and
-        # tools only (ADR 033, Decision 20.5).
+        # tools only (ADR 033, Decision 20.5). The server is its root
+        # package and its own sub-packages (ADR 054). TestDepguardGlobs
+        # checks that each glob here matches a file (GR-82).
         no-enginetest:
           files:
-            - "**/internal/server/**"
-            - "**/internal/bot/**"
+            - "**/pkg/server/*.go"
+            - "**/pkg/server/internal/config/**"
+            - "**/pkg/server/internal/helppage/**"
+            - "**/pkg/server/internal/history/**"
+            - "**/pkg/server/internal/store/**"
+            - "**/pkg/server/internal/wsconn/**"
+            - "**/pkg/server/internal/bot/**"
             - "!$test"
           deny:
             - pkg: github.com/FourSoulsRepo/rules_engine/enginetest

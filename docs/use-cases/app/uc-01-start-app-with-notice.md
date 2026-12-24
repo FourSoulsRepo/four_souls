@@ -1,6 +1,6 @@
 # UC-01: Start the app with the fan-game notice
 
-**Module:** `internal/legal`, `frontend/src/screens/Splash.tsx`, `frontend/src/screens/MainMenu.tsx`, `frontend/src/components/Sky.tsx`
+**Module:** `pkg/server/legal`, `frontend/src/screens/Splash.tsx`, `frontend/src/screens/MainMenu.tsx`, `frontend/src/components/Sky.tsx`
 **Status:** Implemented
 **Actors:** Player
 **Goal:** The player sees that this is an unofficial fan game, then reaches the main menu

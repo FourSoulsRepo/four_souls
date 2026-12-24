@@ -17,6 +17,8 @@ import {
   getSettings,
   getVersions,
   checkSeat,
+  closeRecord,
+  quitApp,
   recordStep,
   saveSettings,
   serverStatus,
@@ -442,6 +444,14 @@ interface AppState extends Session {
   guideSkip: () => void;
   // guideExit is "Exit": the guide ends and the player leaves the game.
   guideExit: () => Promise<void>;
+  // closeAsk is set while the app asks whether to close: friends play
+  // the game it hosts (35.15). Go asks for it as the window closes.
+  closeAsk: boolean;
+  askClose: () => void;
+  // stayOpen keeps the app open; nothing changes.
+  stayOpen: () => void;
+  // closeAnyway stops hosting, so Go no longer asks, and closes the app.
+  closeAnyway: () => Promise<void>;
 }
 
 // Path is a way to play from the main menu's Play group (M-03).
@@ -1449,11 +1459,16 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
     leaveReplay: () => {
+      const handle = get().replay?.summary.handle;
       played++;
       moved++;
       playback.cancel();
       stopPlayback();
       set({ replay: null, cards: withoutRecordCards(get().cards), game: null, jumped: false, screen: 'records', error: '', zoom: null });
+      // Go lets the record's steps go (GR-61).
+      if (handle !== undefined) {
+        void closeRecord(handle).catch(() => undefined);
+      }
     },
     leaveTable: async () => {
       if (get().hosting || get().tutorial) {
@@ -1550,6 +1565,19 @@ export const useApp = create<AppState>()((set, get) => {
     guideExit: async () => {
       set({ guide: null });
       await get().quit();
+    },
+    closeAsk: false,
+    askClose: () => {
+      set({ closeAsk: true });
+    },
+    stayOpen: () => {
+      set({ closeAsk: false });
+    },
+    closeAnyway: async () => {
+      set({ closeAsk: false });
+      // A failed stop still quits: Go stops the server on its way out.
+      await stopHosting().catch(() => undefined);
+      quitApp();
     },
   };
 });

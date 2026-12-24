@@ -28,7 +28,8 @@ address. Records go to ./records, saved games to ./saves.
 
 Every option is a flag, or an ENV variable: FOUR_SOULS_ and the flag's
 name in capitals, e.g. FOUR_SOULS_PORT=4774. Flags win over ENV.
-Run "./four_souls_server -h" for all options.
+Run "./four_souls_server -h" for all options, and
+"./four_souls_server -version" for its version.
 
 Players' apps must speak the same protocol version as the server;
 using the same release is safest.
@@ -41,8 +42,13 @@ The wiki has three ready setups: a systemd service, Docker, and
 Docker Compose with Caddy (HTTPS). Start at the page
 "Dedicated server on a VPS".
 
+Each release is also a Docker image, for amd64 and arm64:
+
+  ghcr.io/foursoulsrepo/four-souls-server:<version>
+
 
 Licenses
 --------
 
-The code is MIT (LICENSE). Third-party items are listed in NOTICE.
+The code is MIT (LICENSE). Third-party items the server uses are
+listed in NOTICE.

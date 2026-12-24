@@ -1,11 +1,11 @@
 # Load test
 
-`cmd/server_load` plays whole games against a running dedicated server and reports how much load it takes. It is a WebSocket client like the app: it sends intents and reads updates (ADR 006). It never changes the server.
+`pkg/server/cmd/server_load` plays whole games against a running dedicated server and reports how much load it takes. It is a WebSocket client like the app: it sends intents and reads updates (ADR 006). It never changes the server.
 
 ## Run it
 
 ```sh
-go run ./cmd/server_load -url ws://game.example.com:4774
+go run ./pkg/server/cmd/server_load -url ws://game.example.com:4774
 ```
 
 Run it against a server you run yourself. The games it opens are real games on that server; they end on their own, or with the server's idle and length limits.
@@ -69,8 +69,8 @@ With `-bots standard` or `-bots hard`, the tool plays only the host's seat; the 
 To see a small public server, give the server one core and a memory limit:
 
 ```sh
-GOMAXPROCS=1 GOMEMLIMIT=512MiB go run ./cmd/server -port 4774
-go run ./cmd/server_load -url ws://127.0.0.1:4774 -bots hard -start 3 -max-games 3 -game-timeout 40m
+GOMAXPROCS=1 GOMEMLIMIT=512MiB go run ./pkg/server/cmd/server -port 4774
+go run ./pkg/server/cmd/server_load -url ws://127.0.0.1:4774 -bots hard -start 3 -max-games 3 -game-timeout 40m
 ```
 
 With one core, only one hard bot thinks at a time. A hard bot that gets no turn to think within its budget (`-bot_think`, 1.5 s) plays that move as a standard bot, so it still answers in about 3 s.
@@ -110,6 +110,22 @@ Measured on 2026-12-23 in a 1 CPU, 1 GB container (34.18). Apple M4, Docker Desk
 The same with `GOGC=100`: standard 3236 GC runs, 49 MB RSS, response p99 12 ms; hard 141 516 GC runs, 7% of the CPU, bot turn median 51 s.
 
 So the 1 CPU, 1 GB container holds both loads with every response under 25 ms and no OOM. Memory stays under 65 MB, far below `GOMEMLIMIT`, so the limit only guards against many more rooms. `GOGC=200` halves the GC runs against the default and gives the hard bots back about 4% of the core. The hard pauses over 10 ms are the container's CPU quota stopping the process in the middle of a GC, not GC work.
+
+### Container CPU and GC (35.9)
+
+Measured on 2026-12-24 in the same 1 CPU, 1 GB container as 34.18: Apple M4, colima's Linux VM (arm64, 2 CPUs, 2 GB), no other job on the machine. The server of that day (with 35.2 to 35.12), built as a release builds it (`-tags embed`, linux/arm64), ran in `alpine:3.24.2` with `--cpus 1 --memory 1g --memory-swap 1g`, `GOMEMLIMIT=768MiB`, `-ip_conns 0 -ip_tables 0` (all tables come from one address). Each run put both loads on the server at once: 20 standard tables and 3 hard tables, 1 client and 3 bots a table, `-seed 1`, 5 minutes (`-game-timeout 5m`, so most games count as failed, as expected). Fourteen runs, back to back, in the order below. GC from `GODEBUG=gctrace=1` (its CPU time over the container's `usage_usec`; the pause is the two stop-the-world phases); throttling from the container's `cpu.stat`; peak RSS is `VmHWM`. "GOMAXPROCS 2 (Go)" means the variable unset.
+
+{t}
+
+Every run: no error, notice, reconnect or OOM kill, no room request over 100 ms; the server used the whole core (298 to 304 s of CPU in 300 s). Bot turn medians (20 to 23 s standard, 38 to 56 s hard) showed no pattern.
+
+So:
+
+* `GOMAXPROCS=1` ends the throttling (3,000 of 3,030 periods down to about 100) and the long GC pauses (30 ms down to 0.1 ms), but every response waits longer: median 4 to 10 ms against 0.6 ms, and p99 14 to 19 ms against 8 to 18 ms. With one P, a hard bot that thinks keeps the run queue full; Go then checks the network only from its 10 ms monitor, so a message waits up to 10 ms. The median also grew with `GOGC`, most likely because each GC cycle gives the scheduler an earlier chance to check.
+* With Go's own 2, the quota pauses the process about 55 s of every 300, but in short bits: the slowest response stayed under 40 ms, the same as with 1.
+* `GOGC` did not change responses. GC took 8% of the CPU at 200, 4% at 400, 2% at 800; peak RSS was 61, 92 to 105 and 154 to 319 MB.
+
+The setups use `GOGC=400` and leave `GOMAXPROCS` to Go (ADR 018, item 22): half the GC work of 200 for about 40 MB more, while 800 saves only 2% more and its peak varied the most.
 
 ## Things to know
 

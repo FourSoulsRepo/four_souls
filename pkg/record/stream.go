@@ -12,6 +12,12 @@ import (
 // window is deflate's window: a match reaches at most this far back.
 const window = 32 << 10
 
+// prime is how much of the flushed bytes a stream keeps to prime the
+// next flush with: half the window. Each flush compresses it again, so
+// it costs CPU; on real lines 16 KB makes the file at most 5% larger
+// than 32 KB and each flush 18% to 30% cheaper (35.10, GR-39).
+const prime = 16 << 10
+
 // maxKept is the most a stream's buffer keeps between flushes; a burst
 // of lines that grew it more gives the memory back.
 const maxKept = 4 * window
@@ -23,13 +29,13 @@ var gzipHeader = []byte{0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255}
 // no compressor between flushes (34.18, EV-69). A gzip.Writer holds
 // about 0.9 MB for its whole life; a room's record lives as long as its
 // game. A stream keeps only the lines not yet flushed and the last
-// window of those flushed. Each flush borrows a pooled compressor,
-// primes it with that window so matches still reach the earlier lines,
+// prime bytes of those flushed. Each flush borrows a pooled compressor,
+// primes it with those bytes so matches still reach the earlier lines,
 // and writes the new lines as sync-flushed deflate blocks. The bytes are
 // one plain gzip part, so every reader reads them as before.
 type stream struct {
 	out     io.Writer
-	buf     []byte // the last flushed bytes (at most window), then the waiting lines
+	buf     []byte // the last flushed bytes (at most prime), then the waiting lines
 	flushed int    // how many bytes at the start of buf were flushed
 	crc     uint32 // of every line flushed
 	size    uint32 // how many bytes were flushed, mod 2³²
@@ -46,6 +52,11 @@ func newStream(out io.Writer) *stream {
 func (s *stream) Write(p []byte) (int, error) {
 	s.buf = append(s.buf, p...)
 	return len(p), nil
+}
+
+// waiting is how many bytes of lines wait for a flush.
+func (s *stream) waiting() int {
+	return len(s.buf) - s.flushed
 }
 
 // Flush writes the waiting lines to the file; the part stays open.
@@ -90,7 +101,7 @@ func (s *stream) deflate(last bool) error {
 		return s.err
 	}
 	s.started = true
-	keep := s.buf[len(s.buf)-min(len(s.buf), window):]
+	keep := s.buf[len(s.buf)-min(len(s.buf), prime):]
 	if cap(s.buf) > maxKept {
 		s.buf = append([]byte(nil), keep...)
 	} else {

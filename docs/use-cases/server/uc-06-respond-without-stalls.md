@@ -1,6 +1,6 @@
 # UC-06: Respond without stalls
 
-**Module:** `internal/server`
+**Module:** `pkg/server`
 **Status:** In progress
 **Actors:** Players
 **Goal:** The game never waits for a player who has nothing to do

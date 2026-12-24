@@ -115,9 +115,15 @@ Use options 1, 4, 8, 10, 12 and 15.
    17. A player who leaves pauses the game; the pause ends the vote.
    18. A vote that ends with no rollback leaves a history row.
    19. A passed vote's `rollback` line names the opener.
+   20. A vote leaves the response timer's deadline alone (35.22, GR-101, owner answer 24).
+       1. Opening or cancelling one never restarts it; the vote keeps its own timeout.
+       2. The timer runs on during the vote; the game still waits (item 5.8).
+       3. A deadline that passes during the vote answers when the vote ends.
+       4. Only a step starts it again: a passed vote, or a pass the vote held back.
+       5. So opening and cancelling in a loop cannot hold the game.
 6. Godmode
    1. Any player rolls back, the author too; no vote.
-   2. A target is any step since the base (item 7), reached press by press (item 12).
+   2. A target is any of the last 2,000 live steps (item 14), reached press by press (item 12).
    3. Barriers do not apply; only the game end does.
    4. Dice: the restored RNG repeats the roll (N-12, item 7).
 7. Base state and replay
@@ -215,6 +221,18 @@ Use options 1, 4, 8, 10, 12 and 15.
     15. One path for all: the host's save, the restart keep, rollback bases.
     16. `StateMeaning` 3: an older kept state may hold a nested ask.
     17. Such a state loads as the wrong question, so it is refused.
+14. Bounded history (35.12, GR-48, GR-49, owner answer 11)
+    1. Godmode reaches the last 2,000 live steps (`history.GodDepth`).
+    2. `rollback_from` names the oldest of them.
+    3. A rollback to an older step is refused, as an unknown step.
+    4. Older steps drop at a checkpoint: the base moves up, as in Soft (item 7.13).
+    5. So a Godmode game keeps at most about 2,256 live steps.
+    6. A restart file keeps the same bound; its replay moves the base again.
+    7. A finished game drops its base, live steps and checkpoints.
+    8. Its later updates still carry `rollback_mode` and the same `rollback_from`.
+    9. The hard bots' memory goes too; a rollback is refused as over.
+    10. The first target only moves forward: an undo brings no older step back.
+    11. A restart file does not keep it; the restart works it out from the live steps.
 
 ## Consequences
 
@@ -231,8 +249,9 @@ Use options 1, 4, 8, 10, 12 and 15.
 1. After a rollback the players know the next rolls and draws.
    1. Soft stops at dice and hidden info, so only Godmode shows them.
    2. Godmode is for trusting tables; that is accepted.
-2. A long Godmode game keeps every step since its base.
+2. A long Godmode game keeps about its last 2,256 steps (item 14).
    1. A rollback still replays at most about 256 steps (item 7.11).
+   2. A step more than 2,000 back can no longer be undone.
 3. A restart with a rules change ends the Godmode history there.
 4. A new event kind must be sorted into the barrier list.
 5. A save at a nested ask replays the game from its last clean state.

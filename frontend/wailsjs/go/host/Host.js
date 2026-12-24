@@ -6,6 +6,10 @@ export function Info() {
   return window['go']['host']['Host']['Info']();
 }
 
+export function OthersPlaying() {
+  return window['go']['host']['Host']['OthersPlaying']();
+}
+
 export function Start() {
   return window['go']['host']['Host']['Start']();
 }

@@ -1,6 +1,6 @@
 # UC-57: A busy server stays up
 
-**Module:** `internal/server`, `cmd/server`, `frontend`
+**Module:** `pkg/server`, `pkg/server/cmd/server`, `frontend`
 **Status:** Implemented
 **Actors:** A player; an operator; the server
 **Goal:** One client or too many games never take the server down
@@ -31,6 +31,30 @@
 * **4b. A client asks for the same view again and again (resync):**
   * While one such request waits, the others are dropped.
 * **1b. A restart brings back more kept games than the cap:** all of them come back.
+* **1c. The server has as many connections as `-max_conns` (1,000 by default):**
+  * A new client sees "This server already has as many players connected as it can (1000). Try again later."
+  * The connection closes; everyone connected plays on.
+  * The server log says once that the cap holds.
+* **1d. A socket says nothing for 10 s after it opens:** the server closes it.
+* **4c. A peer goes silent (network gone, no close):**
+  * After 75 s without a message or a pong the server closes it.
+  * The player's seat waits for their return as after any drop (N-08).
+* **4d. A client floods pings:** they are paced like messages; it gets few pongs.
+* **4e. A hello or create lists more than 64 card sets:** it is refused.
+* **4f. A web page of another site tries the server's WebSocket:** it is refused.
+* **4g. An HTTP keep-alive socket stays idle for 60 s:** the server closes it.
+* **2c. A nickname holds an invisible or bidi format character:** it is refused as a bad name. Emoji keep theirs; a nickname saved before this rule loses them when the app starts.
+* **1e. One address opens more than 32 connections (`-ip_conns`):** the new one hears why and closes.
+  * Behind Caddy (compose, `-behind_proxy`) the address is the player's, not Caddy's.
+* **2d. One address has 3 open tables (`-ip_tables`):** a fourth create or load is refused.
+* **2e. A table's game has not started 30 minutes after it opened (`-table_minutes`):** the table closes.
+  * Its players read "The game did not start in time, so its table closed." and see the lobby.
+* **4h. One room's hard bots and another's want the one think slot:** the rooms take turns, one move each.
+* **4i. A LAN probe from a public address reaches the app's host:** it gets no answer; at most 10 answers go out a second.
+* **1f. The server is the app's own (hosting for friends, or the tutorial):** none of the caps above holds.
+  * No game, connection, per-address or save cap; no table closes unstarted.
+  * Wrong passwords never make a friend wait.
+  * The 30 s kick wait and the idle and game-length limits stay.
 
 ## Postconditions
 

@@ -37,6 +37,7 @@ Each step ends in something that runs and is tested.
 | 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
 | 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
+| 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -82,6 +83,8 @@ Step 32 done (owner, 2026-12-23): on the step 32 branch, after steps 29 to 31.
 Step 33 added (owner, 2026-12-23): the rules engine moves to `FourSoulsRepo/rules_engine` (A-01).
 Step 34 added (owner, 2026-12-23): engine review; findings first, fixes later.
 Step 34 done (owner, 2026-12-23): merged into `main`.
+Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, fixes later.
+Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
 
 ---
 
@@ -488,6 +491,14 @@ Step 34 done (owner, 2026-12-23): merged into `main`.
 2. Angles: stability, KISS, tests, fuzzing, CPU, memory, hostile input, determinism.
 3. Target server: 1 CPU, 1 GB RAM in Docker.
 4. Findings first (`EV-NN` in the step file); fixes later, one sub-step at a time.
+
+## 35. Go review
+
+1. Nine agents review the game repo's Go code, each from one angle (owner, 2026-12-23).
+2. Out of scope: `frontend/` and `pkg/rules_engine`.
+3. Angles: concurrency, lifecycle, hostile input, CPU, memory, KISS, server extraction, tests, desktop app.
+4. Target server: 1 CPU, 1 GB RAM in Docker.
+5. Findings first (`GR-NN` in the step file); fixes later, one sub-step at a time.
 
 ## Future
 

@@ -1,8 +1,8 @@
 // Checks the TS protocol types against Go's golden file
-// (internal/protocol/testdata/golden.jsonl). When Go changes a message,
+// (pkg/server/protocol/testdata/golden.jsonl). When Go changes a message,
 // the golden file changes and this test fails until the types follow.
 import { describe, expect, it } from 'vitest';
-import golden from '../../internal/protocol/testdata/golden.jsonl?raw';
+import golden from '../../pkg/server/protocol/testdata/golden.jsonl?raw';
 import {
   errorText,
   httpBases,

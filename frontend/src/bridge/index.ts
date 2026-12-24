@@ -8,6 +8,7 @@ import type { Difficulty, GameEvent, GameView } from '../protocol';
 import { CardSets as wailsCardSets, Challenges as wailsChallenges, DeckRatios as wailsDeckRatios } from '../../wailsjs/go/setup/Setup';
 import { CheckSeat as wailsCheckSeat, FindGames as wailsFindGames, ServerStatus as wailsServerStatus } from '../../wailsjs/go/join/Join';
 import {
+  Close as wailsCloseRecord,
   Delete as wailsDeleteRecord,
   Export as wailsExportRecord,
   List as wailsListRecords,
@@ -31,6 +32,7 @@ import { diag, settings } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
 import {
   Info as hostInfo,
+  OthersPlaying as hostOthersPlaying,
   Start as hostStart,
   StartTutorial as hostStartTutorial,
   Stop as hostStop,
@@ -38,6 +40,7 @@ import {
 } from '../../wailsjs/go/host/Host';
 import {
   ApplyAndQuit as wailsApplyAndQuit,
+  Cancel as wailsCancelUpdate,
   Check as wailsCheckUpdate,
   Download as wailsDownloadUpdate,
   OpenReleases as wailsOpenReleases,
@@ -332,6 +335,19 @@ export function stopHosting(): Promise<void> {
   return hostStop();
 }
 
+// othersPlaying tells whether friends play the game this app hosts;
+// closing the app then asks first (35.15).
+export function othersPlaying(): Promise<boolean> {
+  return hostOthersPlaying();
+}
+
+// onCloseAsk calls back when Go asks whether to close the app (35.15):
+// the window was closed while friends play the hosted game. It returns
+// the call that stops listening.
+export function onCloseAsk(callback: () => void): () => void {
+  return EventsOn('app:close-ask', callback);
+}
+
 // startTutorialServer runs the app's tutorial server (ADR 043): on
 // 127.0.0.1 only, a free port, no records and no saves. It returns its
 // host:port; a create with the option tutorial starts the game there.
@@ -396,6 +412,8 @@ export interface RecordSummary {
   // turns: where each turn starts, as an index into the steps.
   turns: { number: number; active: number; step: number }[];
   end?: { ended: number; finished: boolean; winners: number[] };
+  // handle names this opening; closeRecord takes it (GR-61).
+  handle: number;
 }
 
 // listRecords lists the records folder, newest first.
@@ -437,6 +455,13 @@ export interface RecordStep {
 export async function recordStep(index: number): Promise<RecordStep> {
   const s = await wailsRecordStep(index);
   return { index: s.index, n: s.n, events: s.events as GameEvent[] | null, view: s.view as GameView };
+}
+
+// closeRecord lets Go forget the record openRecord opened with this
+// handle (GR-61); the player calls it when it leaves the record. A late
+// one leaves a record opened after it open.
+export function closeRecord(handle: number): Promise<void> {
+  return wailsCloseRecord(handle);
 }
 
 // deleteRecord deletes a record file; the screen asks first.
@@ -570,6 +595,12 @@ export async function checkUpdate(): Promise<UpdateStatus> {
 // onUpdateProgress hears how far it is.
 export function downloadUpdate(): Promise<void> {
   return wailsDownloadUpdate();
+}
+
+// cancelUpdate stops a running download, which then rejects with Go's
+// error.update_canceled (GR-96); false when none was running.
+export function cancelUpdate(): Promise<boolean> {
+  return wailsCancelUpdate();
 }
 
 // installUpdate starts the installer and closes the app; the new

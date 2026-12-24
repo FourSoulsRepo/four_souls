@@ -71,6 +71,10 @@ Use options 1, 3, 6 and 7.
    5. The hub's goroutine recovers the same way (34.3 follow-up).
       1. A panicking request gets the internal error; the hub goes on.
       2. A kept game whose restore panics is lost; the others come back.
+   6. A room that dies through the hub's last guard is cleaned up (GR-17, 35.4).
+      1. It leaves the game list, so it counts in no cap.
+      2. Its players hear `game_broken` and go back to the lobby.
+      3. It stops taking requests; a waiting attach closes its connection.
 5. Load validation
    1. `CheckInvariants` never panics, on any state.
    2. It checks seat and object id ranges everywhere it reads them.

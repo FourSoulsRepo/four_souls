@@ -1,6 +1,6 @@
 # UC-07: Reconnect after a lost connection
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** In progress
 **Actors:** A player who lost the connection; the other players
 **Goal:** The player comes back to their seat, or the others go on without them
@@ -60,6 +60,14 @@
 * **2g. A kicked seat owes an attack (19.255):** the server attacks for it at once.
   * It can't pass or end the turn then (R-ATK-03).
   * The target question takes its first option; the game goes on.
+* **2h. A kick vote right after the drop (35.8, GR-11):** it is refused until every away player has been away 30 s.
+  * The player reads "A kick vote opens once the missing player has been away 30 s: in N s."
+  * A vote to wait still counts at once.
+* **2i. The response timer is on (35.22, GR-102):** a pause gives no new time.
+  * The player who must answer and drops keeps their deadline; their time runs while away.
+  * Back after it passed: the server answers for them at once.
+  * Dropping and coming back again and again cannot hold the game.
+  * Another player's drop stops the waiting player's time; it goes on after the pause.
 
 ## Postconditions
 

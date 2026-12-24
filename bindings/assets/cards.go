@@ -9,6 +9,8 @@ import (
 
 	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
+	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
 // CardInfo is what the frontend shows of one card (7.4).
@@ -29,9 +31,15 @@ func (l *cardList) load(fsys fs.FS) ([]CardInfo, error) {
 }
 
 // Cards returns every card the app knows, for the card component.
-func (a *Assets) Cards() ([]CardInfo, error) {
-	return a.cardList.load(a.cardFiles)
+func (a *Assets) Cards() (cards []CardInfo, err error) {
+	defer msgerr.Recover("Assets.Cards", &err)
+	cards, err = a.cardList.load(a.cardFiles)
+	return cards, msgerr.Logged(errCardFiles.Msg(), err)
 }
+
+// errCardFiles is the player's line when the card files can't be read;
+// the client shows it in error.card_data (GR-95).
+var errCardFiles = engine.NewKey("error.card_files")
 
 // imageTypes are the files Middleware serves, with their content types:
 // card images, card backs, dice textures (V-19) and mats are all WebP;

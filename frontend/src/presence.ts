@@ -112,6 +112,64 @@ export function sendGap(p: Omit<Presence, 'seat'>): number {
   return (p.from ? feel.others.aimSample : feel.others.sample) * 1000;
 }
 
+// PresencePacer sends this player's presence on a change, at most every
+// sendGap, and renews a still one (PresenceSender). One that comes
+// within the gap waits for its end and is read again then, so the last
+// one always goes. The wait is a renewal only if every call that met
+// it was: a renewal skips an empty presence, so before 35.22a a cleared
+// hover that met a renewal's wait was never sent, and the others kept
+// the mark until it went stale (GR-100).
+export class PresencePacer {
+  private last: Omit<Presence, 'seat'> = {};
+  private sentAt = 0;
+  private timer: number | undefined;
+  private timerRenews = true;
+
+  constructor(
+    private readonly send: (p: Omit<Presence, 'seat'>) => void,
+    private readonly now: () => number,
+    private readonly later: (run: () => void, ms: number) => number,
+    private readonly cancel: (timer: number) => void,
+  ) {}
+
+  // flush sends what read gives now, or once the gap ends. renew: only
+  // to renew a still presence; an empty one needs no renewal.
+  flush(read: () => Omit<Presence, 'seat'>, renew: boolean): void {
+    const p = read();
+    if (renew ? empty(p) : same(p, this.last)) {
+      return;
+    }
+    const wait = this.sentAt + sendGap(p) - this.now();
+    if (wait > 0) {
+      if (this.timer === undefined) {
+        this.timerRenews = renew;
+        this.timer = this.later(() => {
+          this.timer = undefined;
+          this.flush(read, this.timerRenews);
+        }, wait);
+      } else {
+        this.timerRenews &&= renew;
+      }
+      return;
+    }
+    this.send(p);
+    this.last = p;
+    this.sentAt = this.now();
+  }
+
+  // stop drops a waiting send; a presence that showed something is
+  // cleared for the others.
+  stop(): void {
+    if (this.timer !== undefined) {
+      this.cancel(this.timer);
+      this.timer = undefined;
+    }
+    if (!empty(this.last)) {
+      this.send({});
+    }
+  }
+}
+
 // Mark is how another player's presence marks a spot on this screen:
 // at, the spot their arrow or aiming pointer is over (red); hover, the
 // spot they hover on their turn (a glow in their color; a hand slot

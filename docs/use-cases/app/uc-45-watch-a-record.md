@@ -39,6 +39,7 @@
    1. Play and Step forward turn off.
 10. The player presses **Back to records** or Esc.
     1. The Records screen lists the records again.
+    2. The app lets the record go; its steps leave memory (GR-61).
 11. The player presses **Show hands** to turn it off.
     1. Every hand shows as card backs, as an opponent's hand live.
     2. Effects show no hidden card's face, e.g. a looted card.
@@ -80,6 +81,7 @@
   * It shows as a text card: the record's name, type and words (RP-10).
   * The app's own data wins for cards it knows.
   * The app forgets the record's cards when the replay closes.
+* **\*c. No record is open, or a step outside it:** a line in the player's language (GR-95).
 
 ## Postconditions
 

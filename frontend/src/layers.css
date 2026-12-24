@@ -4,6 +4,7 @@
    (layers.test.ts) fails when the two disagree. */
 
 :root {
+  --z-close-ask: 150;
   --z-aim-why: 140;
   --z-aim: 130;
   --z-game-menu: 125;

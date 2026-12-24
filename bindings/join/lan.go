@@ -3,8 +3,8 @@ package join
 import (
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/lan"
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/server/lan"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // findWait is how long the join screen listens for answers.

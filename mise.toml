@@ -36,10 +36,14 @@ task.run_auto_install = false
 # (pkg/rules_engine, a submodule) is not one of them: its build, vet,
 # test, lint, fuzz and sims run in its own repo (ADR 047). The game's
 # builds still compile it.
-modules = ". ./pkg/card_db ./pkg/record"
+modules = ". ./pkg/card_db ./pkg/record ./pkg/server"
 # Their packages, for one go test or go vet call: then the packages of
 # all modules share the CPUs, not one module at a time.
-packages = "./... ./pkg/card_db/... ./pkg/record/..."
+packages = ". ./bindings/... ./cmd/... ./internal/... ./pkg/card_db/... ./pkg/record/... ./pkg/server/..."
+# The root module's packages, named: its ./... would also take the Go
+# file an npm package ships in frontend/node_modules (GR-68). A new
+# top-level Go folder goes here and in packages.
+root_packages = ". ./bindings/... ./cmd/... ./internal/..."
 
 # --- Setup -----------------------------------------------------------
 
@@ -59,7 +63,10 @@ run = 'scripts/setup.sh --check --profile "$PROFILE"'
 [tasks.update-deps]
 description = "Update Go modules and npm packages to their latest versions"
 run = '''
-for m in {{vars.modules}}; do (cd "$m" && go get -t -u ./... && go mod tidy) || exit 1; done
+for m in {{vars.modules}}; do
+	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
+	(cd "$m" && go get -t -u $pk && go mod tidy) || exit 1
+done
 (cd frontend && npx --yes npm-check-updates -u --reject typescript && npm install --no-audit --no-fund)
 (cd e2e && npx --yes npm-check-updates -u && npm install --no-audit --no-fund)
 echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
@@ -112,7 +119,7 @@ if [ -n "$pkgs" ]; then go vet -tags "$TAGS embed" $pkgs; fi
 
 [tasks.build]
 description = "Build every Go module (TAGS)"
-run = 'for m in {{vars.modules}}; do (cd "$m" && go build -tags "$TAGS" ./...) || exit 1; done'
+run = 'go build -tags "$TAGS" {{vars.packages}}'
 
 # The website must always build for the browser (A-09); the engine's
 # own js/wasm build runs in its repo (ADR 047).
@@ -142,9 +149,10 @@ run = "scripts/timed.sh lint mise run _lint"
 hide = true
 run = '''
 for m in {{vars.modules}}; do
+	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
 	(cd "$m" &&
-		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" ./... &&
-		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" ./...) || exit 1
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" $pk &&
+		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" $pk) || exit 1
 done
 LOCALE= AREA= mise run i18n
 if command -v shellcheck > /dev/null; then
@@ -155,15 +163,48 @@ fi
 '''
 
 # The engine's fuzz tasks and its random-game sims run in its own repo
-# (ADR 047); sims here is the game's bot memory stress.
+# (ADR 047); sims here is the game's bot memory stress, then random hub
+# and room sequences under the race detector (GR-75; only here, owner
+# answer 18 of step 35). SEQ_ITERS sequences; a failure prints its
+# SEQ_SEED to run it again (docs/wiki/Fuzz-and-sequence-tests.md).
 [tasks.sims]
-description = "Run the bot memory's long stress test (TestMemoryStress)"
+description = "Run the bot memory stress test, then random hub and room sequences (SEQ_ITERS, SEQ_SEED)"
+env = { SEQ_ITERS = "{{ get_env(name='SEQ_ITERS', default='300') }}" }
 run = "scripts/timed.sh sims mise run _sims"
 
 [tasks._sims]
 hide = true
 run = '''
-FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run '^TestMemoryStress$' -v ./internal/world
+set -e
+FOUR_SOULS_MEMORY_STRESS=1 go test -count=1 -timeout 60m -run '^TestMemoryStress$' -v ./pkg/server/internal/world
+FOUR_SOULS_SEQUENCES=1 go test -race -count=1 -timeout 60m -run '^TestSequences$' -v ./pkg/server
+'''
+
+# The game's own fuzz targets, each in turn for FUZZTIME (GR-73). A
+# crasher lands in that package's testdata/fuzz/; commit it with its
+# fix. The generated corpus stays in Go's cache (owner answer 19 of step
+# 35). One target: go test -run '^$' -fuzz '^FuzzDecode$' ./pkg/server/protocol
+[tasks.fuzz-game]
+description = "Fuzz the game's parsers and files, each target for FUZZTIME (default 60s)"
+env = { FUZZTIME = "{{ get_env(name='FUZZTIME', default='60s') }}" }
+run = "scripts/timed.sh fuzz-game mise run _fuzz-game"
+
+[tasks._fuzz-game]
+hide = true
+run = '''
+set -e
+for t in \
+	pkg/server/protocol:FuzzDecode pkg/server/protocol:FuzzCleanName pkg/server/protocol:FuzzAppendUpdate \
+	pkg/record:FuzzRead pkg/record:FuzzWrittenRecord pkg/record:FuzzStepLine \
+	pkg/server/internal/store:FuzzReadSave pkg/server/internal/store:FuzzReadRestarts \
+	internal/settings:FuzzLoad pkg/server/lan:FuzzProbe pkg/server/lan:FuzzAnswer \
+	internal/update:FuzzParseVersion internal/update:FuzzChecksumFor internal/update:FuzzUnpack \
+	internal/website:FuzzStack internal/website:FuzzCheck pkg/server/internal/bot:FuzzParseValues; do
+	pkg=${t%%:*}
+	name=${t#*:}
+	echo "fuzz-game: $name in $pkg for $FUZZTIME"
+	go test -run '^$' -fuzz "^$name\$" -fuzztime "$FUZZTIME" "./$pkg"
+done
 '''
 
 # The bot arena (ADR 033, Decision 18): whole games between bot levels,
@@ -182,23 +223,24 @@ run = "scripts/timed.sh bots mise run _bots"
 [tasks._bots]
 hide = true
 run = '''
-go run ./cmd/bot_arena -games "$BOT_GAMES" ${BOT_TEAMS:+-teams "$BOT_TEAMS"}
-FOUR_SOULS_ARENA_GAMES=1 go test -count=1 -timeout 60m -run '^TestStandardNoLoop$' -v ./internal/arena
-FOUR_SOULS_BOT_GAMES=1 go test -count=1 -timeout 60m -run '^TestBotsGame$' ./internal/server
+go run ./pkg/server/cmd/bot_arena -games "$BOT_GAMES" ${BOT_TEAMS:+-teams "$BOT_TEAMS"}
+FOUR_SOULS_ARENA_GAMES=1 go test -count=1 -timeout 60m -run '^TestStandardNoLoop$' -v ./pkg/server/internal/arena
+FOUR_SOULS_BOT_GAMES=1 go test -count=1 -timeout 60m -run '^TestBotsGame$' ./pkg/server
 '''
 
 # The bots' card values (ADR 033, Decision 20): measures every loot card
-# and item on positions of arena games and writes internal/bot/values.json.
+# and item on positions of arena games and writes
+# pkg/server/internal/bot/values.json.
 # After cards are added: mise run bot-values (or BOT_VALUES=-missing),
 # then mise run bots. Local; a full run takes at most half an hour
 # (11 minutes on 12 cores, 2026-11-17).
 [tasks.bot-values]
-description = "Measure the bots' card values into internal/bot/values.json (BOT_VALUES)"
+description = "Measure the bots' card values into pkg/server/internal/bot/values.json (BOT_VALUES)"
 run = "scripts/timed.sh bot-values mise run _bot-values"
 
 [tasks._bot-values]
 hide = true
-run = "go run ./cmd/bot_values $BOT_VALUES"
+run = "go run ./pkg/server/cmd/bot_values $BOT_VALUES"
 
 # --- Website ---------------------------------------------------------
 
@@ -229,8 +271,11 @@ if GOOS=js GOARCH=wasm go list -deps -tags "embed $images" ./cmd/website | grep 
 	echo "the site imports the full card images (ADR 038)"
 	exit 1
 fi
+stamp="-X github.com/FourSoulsRepo/server/version.App"
+# The wasm site has no -version to check: a small program checks the stamp (GR-98).
+sh scripts/check-stamp.sh "$stamp"
 GOOS=js GOARCH=wasm go build -tags "embed $images" -trimpath \
-	-ldflags "-s -w -X github.com/FourSoulsRepo/four_souls/internal/version.App=$VERSION" \
+	-ldflags "-s -w $stamp=$VERSION" \
 	-o "$dir/site.wasm" ./cmd/website
 raw=$(wc -c < "$dir/site.wasm" | tr -d ' ')
 gzip -9 -n -f "$dir/site.wasm"
@@ -330,9 +375,12 @@ shell = "bash -o errexit -c"
 description = "Build the desktop app into build/bin (TAGS, PLATFORM, VERSION)"
 env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
 run = '''
+stamp="-X github.com/FourSoulsRepo/server/version.App"
+# A GUI app has no -version to check: a small program checks the stamp (GR-98).
+sh scripts/check-stamp.sh "$stamp"
 case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac
 wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
-	-ldflags "-X github.com/FourSoulsRepo/four_souls/internal/version.App=$VERSION"
+	-ldflags "$stamp=$VERSION"
 '''
 
 # Dev mode: the app with hot reload, Vite serving the frontend.

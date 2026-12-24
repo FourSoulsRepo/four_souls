@@ -1,6 +1,6 @@
 # UC-19: Create a game on a dedicated server
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** Player
 **Goal:** A game waits on a dedicated server for friends to join

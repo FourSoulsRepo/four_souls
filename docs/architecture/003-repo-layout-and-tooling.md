@@ -44,18 +44,25 @@ Use options 2, 5 and 7.
    3. `pkg/card_db`: package `carddb`.
    4. `pkg/record`: package `record`.
    5. `go.work` joins them; the app also has `replace` lines.
+   6. `pkg/server`: the server, module `github.com/FourSoulsRepo/server` (ADR 054).
 3. Packages in the app module
-   1. `internal/protocol`: network messages; never split out.
-   2. `internal/version`: app version, stamped at link time.
-   3. `internal/legal`: the fan-game notice.
+   1. `pkg/server/protocol`: network messages, in the server module.
+      1. Superseded in part by [ADR 054](054-server-module.md): it moved with the server.
+      2. It is still one package that app and server share.
+   2. `pkg/server/version`: app version, stamped at link time (server module).
+   3. `pkg/server/legal`: the fan-game notice (server module).
    4. `internal/assets`: embedded or disk files.
+   5. `pkg/server/internal/<name>`: server parts with one job and their own tests.
+      1. `history`, `store`, `wsconn`, `helppage` (35.16).
+      2. Each knows no `Hub` or `Room`; the server imports them.
+      3. They moved with the server into `pkg/server` (35.20, ADR 054).
 4. Entry points
    1. `main.go`: the Wails app.
-   2. `cmd/server`: the dedicated server.
+   2. `pkg/server/cmd/server`: the dedicated server.
    3. `cmd/website`: `js/wasm` only.
    4. `bindings/`: Wails bindings, one package per domain (ADR 030).
 5. Versions
-   1. App: `-X github.com/FourSoulsRepo/four_souls/internal/version.App=…`.
+   1. App: `-X github.com/FourSoulsRepo/server/version.App=…`.
    2. Engine: constant `rulesengine.Version`.
 6. Assets
    1. `-tags embed`: files from `internal/assets/files` in the binary.
@@ -68,6 +75,7 @@ Use options 2, 5 and 7.
    1. golangci-lint v2 config `.golangci.yml`, one for all game modules.
    2. `gosec` and other security linters; strict correctness linters.
    3. `depguard`: `pkg/` never imports the app or Wails.
+      1. A root test checks that each depguard `files` glob matches a file (GR-82).
    4. `depguard`: the engine never imports `os`, `net`, `time`, `math/rand`.
       1. The engine repo's own `.golangci.yml` enforces it (ADR 047).
 9. Frontend linter

@@ -1,6 +1,6 @@
 # UC-05: Detailed match setup
 
-**Module:** `internal/server`
+**Module:** `pkg/server`
 **Status:** In progress
 **Actors:** Host, players
 **Goal:** Characters are banned and picked the way the host chose

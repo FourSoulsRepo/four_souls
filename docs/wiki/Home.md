@@ -20,7 +20,7 @@ Pick your group: players, people who run a game server, translators, or develope
 
 * [Dedicated server on a VPS](Dedicated-server-on-a-VPS) — rent a server and host games for friends.
 * [Server as a systemd service](Server-as-a-systemd-service) — the server binary, started by systemd.
-* [Server in Docker](Server-in-Docker) — one Dockerfile builds the latest release.
+* [Server in Docker](Server-in-Docker) — the release image from GHCR, or one Dockerfile builds it.
 * [Server with Docker Compose and Caddy](Server-with-Docker-Compose-and-Caddy) — HTTPS on your domain.
 * [Server from a local build](Server-from-a-local-build) — your own binary in the Docker setup.
 * [Load test](Load-test) — play whole games against your server and see how much it takes.
@@ -52,6 +52,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) — sandbox situations and rules tests.
 * [Website wasm](Website-wasm) — the rules website: the engine in the browser, the page, its routes and links, build, size, deploy.
 * [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md) — random games that check the engine state.
+* [Fuzz and sequence tests](Fuzz-and-sequence-tests) — the game's fuzz targets, and random hub and room sequences.
 * [Bots](Bots) — bot levels, their worlds, card values, server options, a new set's rule, and the arena that measures them.
 * [Server](Server) — how the lobby, game rooms and transport fit together.
 * [Banned cards](Banned-cards) — cards no game deals, and how to lift a ban.

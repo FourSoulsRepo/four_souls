@@ -7,9 +7,9 @@ import (
 	"errors"
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/settings"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // Settings errors the player reads in their own language (ADR 021);
@@ -19,7 +19,8 @@ var (
 	errSettingValue = engine.NewKey("error.setting_value")
 )
 
-// Prefs loads and saves the settings file.
+// Prefs loads and saves the settings file. Parallel calls are safe:
+// settings.Save takes one at a time (GR-52).
 type Prefs struct {
 	file string // the settings file
 }
@@ -41,7 +42,7 @@ func (p *Prefs) SaveSettings(s settings.Settings) (settings.Settings, error) {
 }
 
 // settingsError gives a settings error the player's words; any other
-// error (the disk) stays as it is.
+// error is the disk's (GR-59).
 func settingsError(err error) error {
 	var m engine.Msg
 	switch {
@@ -52,7 +53,7 @@ func settingsError(err error) error {
 	case errors.Is(err, settings.ErrChoice):
 		m = errSettingValue.Msg()
 	default:
-		return err
+		return msgerr.Disk(err)
 	}
 	return msgerr.New(m, err)
 }

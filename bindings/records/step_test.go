@@ -8,22 +8,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // TestStep: steps come by their index in the live steps, with their
 // events and view; before Open and out of range is an error.
 func TestStep(t *testing.T) {
 	r := New(nil, t.TempDir())
-	if _, err := r.Step(0); !errors.Is(err, ErrNotOpen) {
+	_, err := r.Step(0)
+	if !errors.Is(err, ErrNotOpen) {
 		t.Fatalf("before Open: %v", err)
+	}
+	if m, ok := msgerr.MsgOf(err); !ok || m.Key != errNotOpen {
+		t.Errorf("before Open: %v, want the player's line (GR-95)", err)
 	}
 	path := filepath.Join(t.TempDir(), "g"+record.Ext)
 	writeRecord(t, path, header("g", time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)), 2, nil)
-	if _, err := r.Open(path); err != nil {
+	if _, err = r.Open(path); err != nil {
 		t.Fatal(err)
 	}
 	s, err := r.Step(3)
@@ -34,8 +39,12 @@ func TestStep(t *testing.T) {
 		t.Errorf("step %+v", s)
 	}
 	for _, i := range []int{-1, 4} {
-		if _, err := r.Step(i); !errors.Is(err, ErrNoStep) {
+		_, err := r.Step(i)
+		if !errors.Is(err, ErrNoStep) {
 			t.Errorf("step %d: %v", i, err)
+		}
+		if m, ok := msgerr.MsgOf(err); !ok || m.Key != errStepRange {
+			t.Errorf("step %d: %v, want the player's line (GR-95)", i, err)
 		}
 	}
 }
@@ -90,7 +99,7 @@ func TestFullGamePlays(t *testing.T) {
 }
 
 // writeFullGame plays a 2-player Base Game with seeded random moves to
-// its end and records it as the server does (internal/server, apply):
+// its end and records it as the server does (pkg/server, apply):
 // each step with its events and the protocol's judge view. It returns
 // the number of players.
 func writeFullGame(t *testing.T, path string) int {

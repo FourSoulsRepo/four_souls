@@ -86,7 +86,7 @@ func findPayload(root, name, goos string) (string, error) {
 // would land outside it, also through a symlink in the archive.
 type extractor struct {
 	root    string
-	links   map[string]bool // relative slash paths of symlinks
+	links   map[string]bool // relative slash paths of symlinks, folded (linkKey)
 	pending []link
 	left    int64
 }
@@ -184,7 +184,7 @@ func (x *extractor) local(name string) (string, error) {
 	rel := path.Clean(slash)
 	// Nothing may be written through a symlink the archive made.
 	for p := rel; p != "."; p = path.Dir(p) {
-		if x.links[p] {
+		if x.links[linkKey(p)] {
 			return "", fmt.Errorf("%w: path %q goes through a link", ErrBadArchive, name)
 		}
 	}
@@ -235,7 +235,7 @@ func (x *extractor) symlink(name, target string) error {
 	if err != nil {
 		return err
 	}
-	x.links[rel] = true
+	x.links[linkKey(rel)] = true
 	x.pending = append(x.pending, link{rel: rel, target: target})
 	return nil
 }
@@ -263,7 +263,7 @@ func (x *extractor) makeLinks() error {
 				at = at[:len(at)-1]
 			default:
 				at = append(at, part)
-				if x.links[strings.Join(at, "/")] {
+				if x.links[linkKey(strings.Join(at, "/"))] {
 					return fmt.Errorf("%w: link %q goes through a link", ErrBadArchive, l.rel)
 				}
 			}
@@ -274,6 +274,38 @@ func (x *extractor) makeLinks() error {
 		}
 		if err := os.Symlink(filepath.FromSlash(t), full); err != nil {
 			return fmt.Errorf("update: %w", err)
+		}
+	}
+	return x.linksStayInside()
+}
+
+// linkKey folds a path for the link map: on a case-insensitive file
+// system (macOS, Windows) "D/s" is the link "d/s" (GR-57).
+func linkKey(rel string) string {
+	return strings.ToLower(rel)
+}
+
+// linksStayInside asks the file system where each made link leads, so
+// its own rules (case, Unicode forms) decide, not ours (GR-57). A link
+// that leads nowhere passed the walk in makeLinks and stays.
+func (x *extractor) linksStayInside() error {
+	if len(x.pending) == 0 {
+		return nil
+	}
+	root, err := filepath.EvalSymlinks(x.root)
+	if err != nil {
+		return fmt.Errorf("update: %w", err)
+	}
+	for _, l := range x.pending {
+		to, err := filepath.EvalSymlinks(filepath.Join(x.root, filepath.FromSlash(l.rel)))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("%w: link %q: %w", ErrBadArchive, l.rel, err)
+		}
+		if rel, err := filepath.Rel(root, to); err != nil || !filepath.IsLocal(rel) && rel != "." {
+			return fmt.Errorf("%w: link %q points outside", ErrBadArchive, l.rel)
 		}
 	}
 	return nil

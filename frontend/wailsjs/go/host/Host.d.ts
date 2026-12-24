@@ -4,6 +4,8 @@ import {host} from '../models';
 
 export function Info():Promise<host.Info>;
 
+export function OthersPlaying():Promise<boolean>;
+
 export function Start():Promise<host.Info>;
 
 export function StartTutorial():Promise<host.TutorialInfo>;

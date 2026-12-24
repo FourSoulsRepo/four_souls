@@ -66,7 +66,10 @@ export default defineConfig({
       // startGame fix each test's deal (ADR 032); -test_tutorials lets the
       // app's tutorial entry start its game there (30.4). -max_games 0:
       // a run leaves hundreds of empty games for 30 minutes (EV-70).
-      command: `rm -rf .cache/e2e/${String(p)} && go run ./cmd/server -test_seeds -test_tutorials -max_games 0 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
+      // -kick_seconds 2: a kick vote waits for an away seat (GR-11).
+      // FOUR_SOULS_CARDS: the card data for records; the server never
+      // looks in the working folder (GR-85).
+      command: `rm -rf .cache/e2e/${String(p)} && FOUR_SOULS_CARDS=pkg/card_db go run ./pkg/server/cmd/server -test_seeds -test_tutorials -max_games 0 -kick_seconds 2 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
       cwd: '..',
       port: p,
       reuseExistingServer: false,

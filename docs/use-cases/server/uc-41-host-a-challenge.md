@@ -1,6 +1,6 @@
 # UC-41: Host a challenge
 
-**Module:** `frontend`, `internal/settings`, `internal/server`
+**Module:** `frontend`, `internal/settings`, `pkg/server`
 **Status:** Implemented
 **Actors:** Host (a player), one friend
 **Goal:** A co-op challenge waits in the lobby for the second player

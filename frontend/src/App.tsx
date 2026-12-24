@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { CardZoom } from './components/CardZoom';
-import { NoticeOverlay } from './components/Overlays';
+import { CloseAskOverlay, NoticeOverlay } from './components/Overlays';
 import { Effects } from './components/Effects';
 import { Sky } from './components/Sky';
 import { CardGallery } from './screens/CardGallery';
@@ -15,7 +15,7 @@ import { Splash } from './screens/Splash';
 import { TableScreen } from './screens/TableScreen';
 import { UpdateScreen } from './screens/UpdateScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
-import { probeVariant } from './bridge';
+import { onCloseAsk, probeVariant } from './bridge';
 import { runProbe } from './probe';
 import { onSky } from './sky';
 import { useApp, type Screen as ScreenName } from './store';
@@ -52,6 +52,15 @@ export function App() {
     });
   }, []);
 
+  // Go asks before the window closes while friends play (35.15).
+  useEffect(
+    () =>
+      onCloseAsk(() => {
+        useApp.getState().askClose();
+      }),
+    [],
+  );
+
   return (
     <>
       {onSky(screen) && <Sky />}
@@ -59,6 +68,7 @@ export function App() {
       <Effects />
       <CardZoom />
       <NoticeOverlay />
+      <CloseAskOverlay />
     </>
   );
 }

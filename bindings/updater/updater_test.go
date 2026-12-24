@@ -43,6 +43,9 @@ func TestUpdateErrorKeys(t *testing.T) {
 		{update.ErrBadArchive, "error.update_bad_archive"},
 		{update.ErrNotReady, "error.update_not_ready"},
 		{update.ErrNoDownload, "error.update_no_download"},
+		{fmt.Errorf("%w: context canceled", update.ErrStalled), "error.update_stalled"},
+		{fmt.Errorf("%w: context canceled", update.ErrCanceled), "error.update_canceled"},
+		{update.ErrBusy, "error.update_busy"},
 		{errors.New("connection refused"), "error.update_download"},
 	} {
 		err := updateError(tc.err, errUpdateDownload)
@@ -72,7 +75,7 @@ func fakeUpdater(t *testing.T, code int) (u *Updater, opened *[]string, quits *i
 		_, _ = w.Write([]byte(`{"tag_name":"v9.0.0","html_url":"https://example.test/v9","body":"new"}`)) //nolint:errcheck // test server
 	}))
 	t.Cleanup(ts.Close)
-	u = New(background{})
+	u = newUpdater(background{})
 	u.client.API = ts.URL
 	opened, quits = new([]string), new(int)
 	u.open = func(_ context.Context, url string) { *opened = append(*opened, url) }
@@ -117,5 +120,13 @@ func TestUpdateOrder(t *testing.T) {
 	}
 	if *quits != 0 {
 		t.Error("the app quit")
+	}
+}
+
+// With no download running, Cancel stops nothing (GR-54).
+func TestCancelIdle(t *testing.T) {
+	u, _, _ := fakeUpdater(t, http.StatusOK)
+	if u.Cancel() {
+		t.Error("Cancel found a download")
 	}
 }

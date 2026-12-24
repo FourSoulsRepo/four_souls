@@ -67,9 +67,15 @@ Use option 1.
    3. `main.go` builds every binding and lists them in `Bind`.
 5. No exported lifecycle method on a bound struct.
    1. `OnShutdown` calls `Host.Stop`; the updater ends with `Context()`.
+   2. `OnBeforeClose` asks `Host.OthersPlaying`, a plain query (35.15, UC-62).
+   3. `OnDomReady` calls `updater.CleanLeftovers`, a package func (35.15).
 6. Player messages (ADR 021) go to `internal/msgerr`.
    1. It holds the message error type and the JSON list helper.
    2. Each binding package keeps its own keys and its error mapping.
+   3. Shared lines: `Disk` for file and dialog errors (GR-59).
+   4. `Recover` turns a bound method's panic into a message (GR-60).
+   5. `Logged(m, err)`: a network or OS error gets the line m; the cause goes to the log (GR-95).
+   6. No binding returns a raw English error that the player reads (35.22b).
 7. `assets` keeps the card files and the URL prefix.
    1. It also serves the files: `cardImages` becomes `assets.Middleware`.
    2. `internal/assets` keeps the embedded or on-disk file system.

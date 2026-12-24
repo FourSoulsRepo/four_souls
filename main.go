@@ -8,10 +8,12 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/FourSoulsRepo/four_souls/bindings/about"
 	"github.com/FourSoulsRepo/four_souls/bindings/assets"
@@ -26,7 +28,7 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/diag"
 	"github.com/FourSoulsRepo/four_souls/internal/instance"
 	"github.com/FourSoulsRepo/four_souls/internal/settings"
-	"github.com/FourSoulsRepo/four_souls/internal/tracing"
+	"github.com/FourSoulsRepo/server/tracing"
 )
 
 //go:embed all:frontend/dist
@@ -81,6 +83,7 @@ func appOptions(title, settingsFile string, fullscreen bool, probeOf diag.Varian
 	// lists them (M-01).
 	recordsDir := appPath("records")
 	hosting := host.New(recordsDir, appPath("saves"))
+	updates := updater.New(app)
 	width, height := 1024, 768
 	if probeOf.ID != "" {
 		width, height, fullscreen = diag.ProbeWidth, diag.ProbeHeight, false
@@ -101,15 +104,45 @@ func appOptions(title, settingsFile string, fullscreen bool, probeOf diag.Varian
 		// Only the bindings/* structs; App is not bound (ADR 030, item 4).
 		Bind: []any{
 			about.New(), prefs.New(settingsFile), assets.New(cardFiles), setup.New(),
-			join.New(app), hosting, records.New(app, recordsDir), updater.New(app),
+			join.New(app), hosting, records.New(app, recordsDir), updates,
 			probe.New(app, probeOf.ID),
 		},
 		OnStartup: app.startup,
+		// The window is up: this version runs, so what an update kept
+		// for a rollback can go (GR-58). A probe leaves it.
+		OnDomReady: func(context.Context) {
+			if probeOf.ID == "" {
+				updater.CleanLeftovers(updates)
+			}
+		},
+		// Friends play a hosted game: the player is asked first (owner
+		// answer 13, 35.15). Quit there stops hosting, then quits.
+		OnBeforeClose: func(ctx context.Context) bool {
+			return askBeforeClose(hosting.OthersPlaying, func() { runtime.EventsEmit(ctx, closeAskEvent) })
+		},
 		// Ending the context stops a running update (ADR 030, item 5).
 		OnShutdown: func(context.Context) {
 			app.shutdown()
-			_ = hosting.Stop()         //nolint:errcheck,contextcheck // closing; Stop has its own limit
-			_ = hosting.StopTutorial() //nolint:errcheck,contextcheck // closing; it has its own limit
+			// Both servers stop side by side, each within its limit (GR-25).
+			var wg sync.WaitGroup
+			wg.Go(func() { _ = hosting.Stop() })         //nolint:errcheck,contextcheck // closing; Stop has its own limit
+			wg.Go(func() { _ = hosting.StopTutorial() }) //nolint:errcheck,contextcheck // closing; it has its own limit
+			wg.Wait()
 		},
 	}
+}
+
+// closeAskEvent is the Wails event that asks the player whether to
+// close the app while friends play the game it hosts (35.15).
+const closeAskEvent = "app:close-ask"
+
+// askBeforeClose is OnBeforeClose: while others play it asks the player
+// and keeps the window; otherwise the app closes as before. The
+// frontend's Quit stops hosting first, so the next close goes through.
+func askBeforeClose(others func() bool, ask func()) (keep bool) {
+	if !others() {
+		return false
+	}
+	ask()
+	return true
 }

@@ -5,4 +5,5 @@ use (
 	./pkg/card_db
 	./pkg/record
 	./pkg/rules_engine
+	./pkg/server
 )

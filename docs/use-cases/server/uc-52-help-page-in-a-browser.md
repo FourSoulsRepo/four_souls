@@ -1,6 +1,6 @@
 # UC-52: Open a server's address in a browser
 
-**Module:** `internal/server`, `cmd/server`
+**Module:** `pkg/server`, `pkg/server/cmd/server`
 **Status:** Implemented
 **Actors:** Player
 **Goal:** A player who opens the server in a browser learns how to join

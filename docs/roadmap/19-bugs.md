@@ -64,15 +64,19 @@ This step never closes; new reports are appended.
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
 | AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
+| AG | Wire encoder: a view field never sent    | Server     | 19.311                                                 | 1     |
+| AH | Name check: a cleaned name still refused | App        | 19.312                                                 | 1     |
+| AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
+| AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (285 items):
+Totals by system (289 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
 | Client    | D–G, O, P, S, V, Y, AC | 62 |
-| Server    | H, N, AD, AE | 9 |
+| Server    | H, N, AD, AE, AG, AI, AJ | 12 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
 | None      | L       | 2     |
@@ -80,6 +84,7 @@ Totals by system (285 items):
 | Go tools  | Q       | 2     |
 | Vitest    | R       | 1     |
 | Bots      | X       | 15    |
+| App       | AH      | 1     |
 
 ---
 
@@ -10102,3 +10107,97 @@ Totals by system (285 items):
 5. Tasks:
    1. Find what the page did between the save and the load; which seat it held.
    2. Wait for the exact state in `saveEditContinue`, not a sign of it (5.16.10).
+
+### [x] 19.311 The update encoder never sends `random_attack` and `waiting.players`
+
+1. Goal: the hand-written update encoder sends every field encoding/json sends.
+2. Report (agent, 2026-12-24, 35.11)
+   1. Found while hand-writing more encoders (GR-43).
+   2. `appendView` has no `random_attack` (added in 18.35).
+   3. `appendPrompt` has no `players` (added in 20.22).
+   4. A view with both set: encoding/json writes them; `appendView` drops them.
+3. Cause (the code)
+   1. `internal/protocol/encode_view.go`, `encode_update.go`: fields added to the engine later.
+   2. The golden tests set only the fields known in 18.17; nothing checked new ones.
+   3. Effect: Pilfering Krampus's random attack never showed as a forced attack (`prompt.ts` `forcedAttack`).
+   4. Records lack the two fields too (`ViewJSON`).
+4. Tasks:
+   1. Write both fields.
+   2. A test that fails when any field of any type in an update is unset in the golden sample.
+5. Done when:
+   1. The golden update sets every field, by reflection; it matches encoding/json.
+6. Done (2026-12-24)
+   1. Both fields written; `TestFullUpdateSetsEveryField` walks every struct in an update.
+   2. `FuzzAppendUpdate` fills updates from fuzz bytes and compares with encoding/json.
+7. Places checked (2026-12-24, the code)
+   1. Every `append*` encoder in `internal/protocol` against its engine type's fields.
+   2. Records: `ViewJSON` is the same encoder; old records only lack the fields.
+
+### [x] 19.312 A saved nickname that `DropFormat` fixes can still be refused
+
+1. Goal: `DropFormat` leaves no format character that `CleanName` refuses (its doc).
+2. Report (agent, 2026-12-24, 35.18)
+   1. Found by `FuzzCleanName` (GR-73).
+   2. `DropFormat("\U000e0020\u200d😀")` is `"\u200d😀"`; `CleanName` refuses it.
+   3. Effect: such a saved nickname is dropped at load; the app asks for a new one.
+3. Cause (the code)
+   1. `internal/protocol/protocol.go` `DropFormat` judges each rune by its old neighbours.
+   2. The tag before the joiner is dropped; the joiner then starts the name.
+4. Tasks:
+   1. Drop again until nothing changes; then every format character left is in an emoji.
+5. Done when:
+   1. The fuzz case is a seed of `FuzzCleanName` and a `TestDropFormat` case.
+6. Done (2026-12-24)
+   1. `DropFormat` repeats its pass until the name stays the same.
+7. Places checked (2026-12-24, the code)
+   1. `cleanText`, `inEmoji`, `DropFormat`: the only format-character checks.
+   2. Callers: `settings.loadedNickname` only.
+
+### [x] 19.313 A lobby message sent right after a hello that rejoins a game seats the client twice
+
+1. Goal: a client sits in one place: a lobby table or a game, never both.
+2. Report (agent, 2026-12-24, 35.18)
+   1. Found by the random sequence test (`TestSequences`, seed 5192; GR-75).
+   2. P1 sends hello with the token of its running game g4, then at once create.
+   3. The hub gives the seat in g4 back; the create then opens table g5 with P1 in seat 0.
+   4. P1 then gets g4's updates and sits at g5; g4's seat keeps P1 once g5 starts.
+3. Cause (the code)
+   1. `Client.Receive` sends to the lobby while the client has no room.
+   2. Both messages wait in the hub queue; the hello puts the client in g4.
+   3. `Hub.handle` then runs the create as a lobby message: it never looks at the room.
+   4. The app waits for its welcome first; a hostile or hasty client need not.
+4. Tasks:
+   1. A message the hub gets for a client that is in a room goes to that room.
+5. Done when:
+   1. `TestQueuedAfterRejoin` and the sequence test's seat check pass.
+6. Done (2026-12-24)
+   1. `Hub.handle` posts it to the client's room, as `Receive` would send it now.
+7. Places checked (2026-12-24, the code)
+   1. `Hub.handle`: every lobby type; hello too (a second hello goes to the room, as before).
+   2. `Hub.start`: a message queued before a game starts now goes to the new room.
+   3. `Hub.disconnect` and `Leave`: they already send to the room first.
+
+### [x] 19.314 An HTTP asker of a stopped lobby waits its whole wait, then says "not answering"
+
+1. Goal: an asker of a stopped hub hears "server stopping" at once (`askHub`'s doc).
+2. Report (agent, 2026-12-24, 35.18)
+   1. Found by `TestAskHub503s` (GR-74), written from `askHub`'s doc.
+   2. The hub stopped; `/seat` waited 2 hub seconds and answered 503 "lobby not answering".
+   3. The sequence test saw the same in rooms: `Room.send` said true for an ended room.
+3. Cause (the code)
+   1. `ask` sends into the hub's queue or sees `done`: a stopped hub's queue has room.
+   2. Go's select picks either ready case at random; then nobody answers.
+   3. `ask`'s second wait has no `done` case.
+   4. `Room.send` has the same select; no caller uses its bool outside tests.
+4. Tasks:
+   1. Look at `done` first; wait on it after the send too.
+5. Done when:
+   1. `TestAskHub503s` passes; `-count=20` with no flake.
+6. Done (2026-12-24)
+   1. `ask`: `done` before the send and in the wait; an answer that came first still wins.
+   2. `Room.send`: false for a shut room before it tries.
+7. Places checked (2026-12-24, the code)
+   1. `ask` (`/seat`, `/record`, LAN, `/status` askers), `Room.send`: fixed.
+   2. `Hub.send`: no result; a request left in a stopped queue is dropped, as meant.
+   3. `Server.Shutdown`'s restart warning: same select; a stopped hub costs at most `restartWarning` (300 ms) once; left.
+   4. `mailbox.put`: a closed flag, not a select; fine.

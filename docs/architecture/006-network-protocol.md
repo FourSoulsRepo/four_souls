@@ -54,7 +54,7 @@ Use options 1, 3, 5 and 10.
 2. Envelope
    1. Every message: `{"type": "...", "id": 7, "data": {...}}`.
    2. `id` is set by the client on requests; replies carry it back.
-   3. Types live in `internal/protocol`.
+   3. Types live in `pkg/server/protocol`.
 3. Handshake
    1. The client sends `hello`: protocol version, app version, name, role, card sets.
    2. On reconnect `hello` also carries the session token.
@@ -98,6 +98,9 @@ Use options 1, 3, 5 and 10.
    14. Version 7: bots (ADR 033, 23.7); an older client would take a bot's seat for a free one.
    15. Version 7 also: event `deck_order` and `Event.deck` (ADR 033, 23.15); v7: bot seats, deck_order.
    16. A client skips an event kind it does not know: no history line, no animation.
+   17. The server's hand-written encoder writes the bytes encoding/json writes (18.17, 35.11).
+       1. A reflection test sets every field of an update; a fuzz target compares random ones.
+       2. A field the encoder misses fails them (19.311).
 6. Cards
    1. Messages carry card refs (`the_d6`, `the_d6@2`), never card text.
    2. A client shows an unknown ref as a blank card with the ref (SP-05).
@@ -153,6 +156,12 @@ Use options 1, 3, 5 and 10.
    40. `table` and `update` seats carry `bot` (the level) and `bot_n`; `welcome` → `bots` lists the levels the server allows.
    41. 2 vs 2 (ADR 040): `create` options and `games` carry `teams`, `aabb` or `abab`.
    42. The host sends `swap` `{a, b}`: two of lobby seats 1–3 change places before the start.
+   43. A pause gives the response timer no new time (35.22, GR-102, owner answer 25).
+       1. The seat that must answer keeps its deadline through its own drop.
+       2. A rejoin does not reset it; a deadline that passed answers at once.
+       3. Another seat's drop stops the waiting seat's clock; it goes on after the pause.
+       4. Each answering seat has its own clock; `update` shows a seat its own deadline.
+       5. Only a step starts a fresh timer.
 9. Playing over the internet, until a relay exists
    1. A virtual LAN (Tailscale, ZeroTier, Hamachi, Radmin VPN), or port forwarding.
    2. Or a dedicated server on a rented VPS.

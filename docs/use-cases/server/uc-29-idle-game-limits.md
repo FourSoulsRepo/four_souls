@@ -1,6 +1,6 @@
 # UC-29: A game ends by an idle limit
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** The server; the players of a stuck or endless game
 **Goal:** Abandoned and endless games do not live on the server forever

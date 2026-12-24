@@ -1,6 +1,6 @@
 # UC-30: Roll back a mistake (Godmode)
 
-**Module:** `internal/server`, `pkg/record`, `frontend`
+**Module:** `pkg/server`, `pkg/record`, `frontend`
 **Status:** Implemented
 **Actors:** Any player of the game
 **Goal:** A misclick is undone; the game goes on from before it (N-12)
@@ -49,6 +49,9 @@
   * E.g. a trigger order, or Bum Friend's pick of the card to put back.
   * For the viewer's own move: "Undo: your choice".
   * It never borrows the next move's name.
+* **3m. 2,000 steps back (35.12, owner answer 11):** Undo reaches no further.
+  * Older steps are dropped; Undo greys as "Nothing to undo yet".
+  * The server refuses a rollback to one of them.
 
 ## Postconditions
 

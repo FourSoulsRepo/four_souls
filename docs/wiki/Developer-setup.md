@@ -16,7 +16,7 @@ git submodule update --init pkg/rules_engine
 
 Never `git clone --recurse-submodules`: it also tries the private card images submodule. The setup script inits the engine submodule itself (after its question), and `mise run doctor` shows a missing one.
 
-The engine's own tests, fuzz targets and long random games run in its repo, with its own mise tasks: see its [README](https://github.com/FourSoulsRepo/rules_engine) and [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md). Here `mise run sims` runs only the bot memory's long stress test (`TestMemoryStress`).
+The engine's own tests, fuzz targets and long random games run in its repo, with its own mise tasks: see its [README](https://github.com/FourSoulsRepo/rules_engine) and [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md). Here `mise run sims` runs the bot memory's long stress test (`TestMemoryStress`) and the random hub and room sequences, and `mise run fuzz-game` the game's own fuzz targets ([Fuzz and sequence tests](Fuzz-and-sequence-tests)).
 
 Then, from the repository root:
 
@@ -74,7 +74,7 @@ LOCALE=de AREA=lobby mise run i18n
 |---|---|
 | `doctor` | bash, mise |
 | `build`, `vet`, `test` | Go; Linux: C compiler, GTK 3 and WebKitGTK 4.1 dev packages, `TAGS=webkit2_41`; macOS: Xcode Command Line Tools |
-| `wasm`, `sims`, `bots`, `bot-values` | Go |
+| `wasm`, `sims`, `fuzz-game`, `bots`, `bot-values` | Go |
 | `lint` | golangci-lint, Go, plus what `i18n` needs; shellcheck if found |
 | `i18n`, `frontend`, `frontend-deps` | Node, `frontend/` npm deps |
 | `site` | Go, Node, `frontend/` npm deps |
@@ -98,6 +98,8 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 | `E2E_WORKERS` | `5` | `e2e`, `screenshots` | Playwright workers at once (19.38) |
 | `LOCALE`, `AREA` | empty | `i18n`, `screenshots` | one language in full; one area of it ([Client](Client)) |
 | `BOT_GAMES`, `BOT_TEAMS`, `BOT_VALUES` | `50`, empty, empty | `bots`, `bot-values` | games per line-up; 2 vs 2 line-ups; flags such as `-missing` ([Bots](Bots)) |
+| `FUZZTIME` | `60s` | `fuzz-game` | how long each fuzz target runs |
+| `SEQ_ITERS`, `SEQ_SEED` | `300`, the clock | `sims` | random hub and room sequences, and the first one's seed ([Fuzz and sequence tests](Fuzz-and-sequence-tests)) |
 
 ## By hand
 

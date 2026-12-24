@@ -1,6 +1,6 @@
 # UC-04: Join a game
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** In progress
 **Actors:** Player
 **Goal:** The player sits at a friend's game and plays
@@ -50,6 +50,9 @@
   * Up: a green dot and "2 open games": tables with a free seat.
   * No answer: a red dot and "Down"; the button still tries to connect.
   * The check runs each time the Online screen opens.
+* **4e. Many wrong passwords (35.8, GR-06):** after 5 wrong ones from one address, each try waits 5 s.
+  * After 20, a minute; a try too soon reads "Too many wrong passwords. Try again in N s."
+  * Another player with the right password joins at once.
 
 ## Postconditions
 

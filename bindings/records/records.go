@@ -17,6 +17,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	"github.com/FourSoulsRepo/four_souls/internal/replay"
 	"github.com/FourSoulsRepo/record"
 )
@@ -43,8 +44,12 @@ type Records struct {
 	api api
 	dir string // the records folder: hosted games' records, and saves by default
 
-	mu   sync.Mutex
-	open *replay.Replay // the record Open opened, for the player (10.2)
+	mu     sync.Mutex
+	open   *replay.Replay // the record Open opened, for the player (10.2)
+	opened int            // Open's calls: the open record's handle
+
+	listMu sync.Mutex
+	listed map[string]listed // by file name: List's last read (GR-61)
 }
 
 // New makes the binding; dir is the records folder.
@@ -58,14 +63,15 @@ func New(a api, dir string) *Records {
 // suggests the server's file name, cleaned again, in the records
 // folder, so the Records screen lists it (M-01). The result is the
 // saved file, or "" when the player cancelled.
-func (r *Records) SaveRecord(link string) (string, error) {
+func (r *Records) SaveRecord(link string) (saved string, err error) {
+	defer msgerr.Recover("Records.SaveRecord", &err)
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Path != "/record" || u.Host == "" {
-		return "", ErrRecordURL
+		return "", msgerr.New(errLink.Msg(), ErrRecordURL)
 	}
 	data, name, err := fetchRecord(r.api.Context(), u.String())
 	if err != nil {
-		return "", err
+		return "", downloadError(err)
 	}
 	if name == "" {
 		name = "four-souls-" + record.SafeName(u.Query().Get("game")) + record.Ext
@@ -78,12 +84,22 @@ func (r *Records) SaveRecord(link string) (string, error) {
 		Filters:          []runtime.FileFilter{{DisplayName: "Four Souls records", Pattern: "*" + record.Ext}},
 	})
 	if err != nil || path == "" {
-		return "", err //nolint:wrapcheck // shown to the player as is
+		return "", msgerr.Disk(err)
 	}
 	if err := os.WriteFile(path, data, 0o600); err != nil {
-		return "", fmt.Errorf("record: %w", err)
+		return "", msgerr.Disk(fmt.Errorf("record: %w", err))
 	}
 	return path, nil
+}
+
+// downloadError gives a failed download the player's words (GR-95):
+// too large its own line, any network or server error one line, with
+// the cause in the log. A cancel (the app shuts down) stays.
+func downloadError(err error) error {
+	if errors.Is(err, ErrRecordSize) {
+		return msgerr.New(errTooLarge.Msg(), err)
+	}
+	return msgerr.Logged(errDownload.Msg(), err)
 }
 
 // fetchRecord downloads what link serves and the file name it suggests,

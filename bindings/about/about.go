@@ -3,8 +3,8 @@
 package about
 
 import (
-	"github.com/FourSoulsRepo/four_souls/internal/legal"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/legal"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // About tells the main menu and the splash screen about the app.

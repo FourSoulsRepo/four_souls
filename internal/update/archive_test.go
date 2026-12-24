@@ -204,3 +204,62 @@ func TestUnpackKeepsInsideLinks(t *testing.T) {
 		}
 	}
 }
+
+// GR-57, from the 35.1 probe: "d/s" points up to the folder, and "x"
+// climbs through "D/s". On a case-insensitive file system (macOS,
+// Windows) "D/s" is the link "d/s", so "x" would lead above the folder.
+// The unpacker must refuse it on any file system.
+func TestUnpackRefusesCaseLink(t *testing.T) {
+	es := []entry{
+		{name: "d/", dir: true},
+		{name: "d/s", link: ".."},
+		{name: "x", link: "D/s/.."},
+		{name: "FourSouls", body: "app"},
+	}
+	for _, ext := range []string{".zip", ".tar.gz"} {
+		t.Run(ext, func(t *testing.T) {
+			data := makeZip(t, es)
+			if ext == ".tar.gz" {
+				data = makeTarGz(t, es)
+			}
+			if _, _, err := unpackBytes(t, data, ext, "linux"); !errors.Is(err, ErrBadArchive) {
+				t.Fatalf("err = %v, want ErrBadArchive", err)
+			}
+		})
+	}
+}
+
+// The file system has the last word (GR-57): a made link that resolves
+// outside the folder is refused, whatever the walk in makeLinks thought.
+func TestLinksStayInside(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need extra rights on Windows")
+	}
+	root := filepath.Join(t.TempDir(), "out")
+	if err := os.MkdirAll(filepath.Join(root, "app"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		target string
+		ok     bool
+	}{
+		{"app", true},
+		{".", true},
+		{"missing", true}, // leads nowhere: nothing can go through it
+		{"..", false},
+		{"../..", false},
+	} {
+		name := filepath.Join(root, "l")
+		if err := os.Symlink(tc.target, name); err != nil {
+			t.Fatal(err)
+		}
+		x := &extractor{root: root, pending: []link{{rel: "l", target: tc.target}}}
+		err := x.linksStayInside()
+		if tc.ok && err != nil || !tc.ok && !errors.Is(err, ErrBadArchive) {
+			t.Errorf("link to %q: err = %v, want ok %v", tc.target, err, tc.ok)
+		}
+		if err := os.Remove(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

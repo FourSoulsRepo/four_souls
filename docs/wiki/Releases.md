@@ -36,7 +36,7 @@ The version shown in the app's main menu is the tag without the `v`.
 
 Each platform also gets a `for-poor` archive, e.g. `four-souls-for-poor-<version>-linux-amd64.tar.gz`: the same game without card images, just for fun. The edition comes before the version, so these sort after the full archives in the release. The app has no Linux or Windows arm64 archive; the server keeps them, for ARM servers. Cards, backs, dice and mats then show as text and plain colors.
 
-Every archive also has `README.txt` (from `release/README.txt`, or `release/SERVER.txt` for the server), `LICENSE` and `NOTICE`.
+Every archive also has `README.txt` (from `release/README.txt`, or `release/SERVER.txt` for the server), `LICENSE` and `NOTICE`. The server's `NOTICE` is `release/SERVER-NOTICE`: only what the server links (GR-87). `TestServerNoticeListsEveryModule` (`pkg/server/cmd/server`) fails while a module of `go list -deps ./pkg/server/cmd/server` is missing there; add it in the same change as the dependency.
 
 The release also has `SHA256SUMS.txt`: the SHA-256 of every app and server archive, one `<hash>  <name>` line each. The in-app update drops a download whose hash does not match (ADR 029). Check downloaded archives by hand with `sha256sum -c --ignore-missing SHA256SUMS.txt` in their folder.
 
@@ -63,7 +63,7 @@ A release needs the private card images. The workflow checks them out with `.git
 
 `.github/actions/build` builds the app for one target; CI (`ci.yml`, job `app`) and the release workflow both use it.
 
-`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `mise run server-archives` use it. CI also checks that the Linux servers are statically linked.
+`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `mise run server-archives` use it. CI also checks that the Linux servers are statically linked. The script runs the universal binary once: its `-version` must print `app <version>, …`, or the `-X` stamp in its ldflags broke (a moved `version.App` makes `-X` do nothing, silently; GR-83). The app and the website can't print a version, so `mise run app` and `mise run site` first run `scripts/check-stamp.sh` with the stamp they build with: it links `cmd/stampcheck` with that `-X` and a value of its own, and fails unless the program prints it (GR-98). It checks the symbol path, the part that broke in 35.20, not the built file itself.
 
 ## Rules website
 
@@ -74,3 +74,12 @@ The rules website is not part of a release for now: every push to `main` deploys
 `deploy/` holds the operator setups (ADR 018): the systemd unit, the Dockerfile, and compose with Caddy. The Dockerfile downloads the server of the latest release, so a release needs no change there. A release must be published as a full release, not a pre-release, or `releases/latest` skips it.
 
 The base images are pinned and bumped by hand: `ARG ALPINE=` in `deploy/docker/Dockerfile` and `image: caddy:…` in `deploy/docker/docker-compose.yml`. Pick a tag at least two weeks old, then check both files once: `docker build` and `docker compose up -d --build` with `DOMAIN=localhost` in `.env` (`curl -k https://localhost/healthz` answers `ok`). Operators get the new pins by downloading the files again, as their wiki pages say.
+
+## Server image
+
+Publishing a release (not the draft) starts `.github/workflows/server-image.yml`. It downloads the release's two Linux server archives, checks them against `SHA256SUMS.txt`, checks the binary's `-version`, and builds `deploy/docker/Dockerfile` with its download stage replaced by the unpacked archive (`--build-context download=…`): no Go build, the image holds the release's own binary. One build per CPU (`amd64`, `arm64`, the latter under QEMU), each pushed by digest, then one multi-arch tag over both: `ghcr.io/foursoulsrepo/four-souls-server:<version>`, and `:latest` unless it is a pre-release. Last, it runs the image's `-version`.
+
+* It pushes with the workflow's own `GITHUB_TOKEN` (`packages: write`); no secret.
+* A new GHCR package starts private: after the first push, set `four-souls-server` to public once (organization → Packages → package settings), and link it to this repository if GitHub has not.
+* Rerun it for a release: Actions → Server image → Run workflow, with the tag (`v0.3.2`). It refuses a draft.
+* Trial tags (`v0.1.0-test`) get an image only if their pre-release is published; delete that version from the package afterwards.

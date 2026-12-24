@@ -22,6 +22,16 @@ curl -fsSLO "$base/Caddyfile"
 curl -fsSL -o .env "$base/.env.example"
 ```
 
+### The ready image instead
+
+The release image `ghcr.io/foursoulsrepo/four-souls-server` ([Server in Docker](Server-in-Docker#ready-image)) needs no `Dockerfile` or `build.sh`. In `docker-compose.yml`, under `server`, remove the line `build: .` and set the image:
+
+```yaml
+    image: ghcr.io/foursoulsrepo/four-souls-server:0.3.2
+```
+
+Then skip `./build.sh` in steps 3 and Updating; to update, change the version there, then `docker compose pull server && docker compose up -d`.
+
 ## 2. Configure
 
 Edit `.env`: set `DOMAIN` to your domain, and optionally the server's name and other settings. An empty value keeps the default.
@@ -66,8 +76,11 @@ Check it from any computer: `https://games.example.com/healthz` answers `ok`. Pl
 ![The Online screen, with a server that answers](images/screen-online-status.png)
 
 * The healthcheck asks the server's `/healthz` every 30 seconds; `docker compose ps` shows the state, and Caddy starts only once the server is healthy. Docker does not restart an unhealthy container by itself; `restart: unless-stopped` restarts one that exits.
+* Logs are capped at 3 files of 10 MB per container (`logging` in `docker-compose.yml`); `docker compose logs` shows what is left.
+* A server whose port stops working logs why and exits with an error; `restart: unless-stopped` starts it again, with its games.
 * Records and saved games live in the `data` volume; Caddy's certificates in `caddy_data`. They survive updates.
 * To let players also join without HTTPS, uncomment `ports` of `server` in `docker-compose.yml` and open port 4774.
+* `docker-compose.yml` sets `FOUR_SOULS_BEHIND_PROXY=true`: per-IP limits count each player's own address, which Caddy passes in `X-Forwarded-For`, not Caddy's. With port 4774 open, Docker's port proxy may show a direct player as the Docker gateway, a private address. The server never trusts the gateway's `X-Forwarded-For`, so such a player cannot choose the address their limits count; all of them share the gateway's address for the per-IP caps.
 
 ## Updating
 

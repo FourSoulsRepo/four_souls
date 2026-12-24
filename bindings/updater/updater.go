@@ -7,13 +7,14 @@ import (
 	"errors"
 	"log"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	"github.com/FourSoulsRepo/four_souls/internal/update"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // progressEvent is the Wails event Download sends while it works; the
@@ -33,6 +34,9 @@ var (
 	errUpdateNotReady   = engine.NewKey("error.update_not_ready")
 	errUpdateNoDownload = engine.NewKey("error.update_no_download")
 	errUpdateInstall    = engine.NewKey("error.update_install")
+	errUpdateStalled    = engine.NewKey("error.update_stalled")
+	errUpdateCanceled   = engine.NewKey("error.update_canceled")
+	errUpdateBusy       = engine.NewKey("error.update_busy")
 )
 
 // UpdateProgress is the payload of progressEvent: bytes done and the
@@ -61,10 +65,35 @@ type Updater struct {
 
 	mu  sync.Mutex
 	url string // the release page of the last Check
+
+	cleanOnce sync.Once // CleanLeftovers runs once, at the first window
 }
 
 // New makes the bindings for this build's releases.
 func New(a api) *Updater {
+	return newUpdater(a)
+}
+
+// CleanLeftovers removes, in the background and once, what an earlier
+// update left (GR-58). main calls it when the window is up (OnDomReady):
+// only then has the new version shown it runs, so the old install the
+// helper kept can go. A new version that fails before that keeps it.
+// It is a function, not a method: every exported method of Updater
+// reaches the frontend (ADR 030, item 5).
+func CleanLeftovers(u *Updater) {
+	u.cleanOnce.Do(func() {
+		go func() {
+			if err := u.client.CleanLeftovers(time.Now()); err != nil {
+				log.Print(err)
+			}
+		}()
+	})
+}
+
+// newUpdater makes the bindings; tests use it and never call
+// CleanLeftovers, so they never touch the folders of the test binary or
+// the OS temp folder.
+func newUpdater(a api) *Updater {
 	return &Updater{
 		api: a,
 		client: update.New(update.Config{
@@ -101,6 +130,12 @@ func (u *Updater) Download() error {
 		u.emit(ctx, progressEvent, UpdateProgress{Done: done, Total: total})
 	})
 	return updateError(err, errUpdateDownload)
+}
+
+// Cancel stops a running Download, which then fails with
+// error.update_canceled (GR-54). It reports whether one was running.
+func (u *Updater) Cancel() bool {
+	return u.client.Cancel()
 }
 
 // ApplyAndQuit starts the helper that installs the download, then quits
@@ -144,6 +179,9 @@ func updateError(err error, other engine.Key) error {
 		{update.ErrBadArchive, errUpdateBadArchive},
 		{update.ErrNotReady, errUpdateNotReady},
 		{update.ErrNoDownload, errUpdateNoDownload},
+		{update.ErrStalled, errUpdateStalled},
+		{update.ErrCanceled, errUpdateCanceled},
+		{update.ErrBusy, errUpdateBusy},
 	} {
 		if errors.Is(err, k.err) {
 			key = k.key

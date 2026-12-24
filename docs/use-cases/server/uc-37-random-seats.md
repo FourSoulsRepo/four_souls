@@ -1,6 +1,6 @@
 # UC-37: Seat the players in a random order
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** Host (a player)
 **Goal:** Nobody gets a seat by connecting first

@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	carddb "github.com/FourSoulsRepo/card_db"
@@ -202,5 +204,27 @@ func TestWebsiteSetsAreFinished(t *testing.T) {
 		if n == 0 {
 			t.Errorf("website set %s has no cards in card_db", code)
 		}
+	}
+}
+
+// TestReportFile: -report writes the file -report-file names, from the
+// cards in -out, and nothing else (GR-72).
+func TestReportFile(t *testing.T) {
+	dir := t.TempDir()
+	to := filepath.Join(dir, "status.md")
+	var out strings.Builder
+	err := run([]string{"-report", "-data", "../../pkg/card_db", "-out", "../../pkg/rules_engine/cards", "-report-file", to}, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	md, err := os.ReadFile(to) //nolint:gosec // the test's own file
+	if err != nil || len(md) == 0 {
+		t.Fatalf("report %d bytes, %v", len(md), err)
+	}
+	if !strings.Contains(out.String(), to) {
+		t.Errorf("printed %q, want the file name", out.String())
+	}
+	if err := run(nil, &out); !errors.Is(err, errUsage) {
+		t.Errorf("no -set, no -report: %v, want errUsage", err)
 	}
 }

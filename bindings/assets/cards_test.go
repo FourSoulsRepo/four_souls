@@ -9,7 +9,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	carddb "github.com/FourSoulsRepo/card_db"
 	appfiles "github.com/FourSoulsRepo/four_souls/internal/assets"
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 )
 
 func TestCards(t *testing.T) {
@@ -171,7 +173,7 @@ func TestCardsOwnImages(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(own, "de", "b2", "isaac.webp"), []byte("RIFF own"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(appfiles.EnvCardsDir, "../../pkg/card_db")
+	t.Setenv(carddb.EnvCardsDir, "../../pkg/card_db")
 	t.Setenv(appfiles.EnvImagesDir, own)
 	a := &Assets{cardFiles: appfiles.CardsFS()}
 	cards, err := a.Cards()
@@ -194,5 +196,15 @@ func TestCardsOwnImages(t *testing.T) {
 		httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://wails.localhost/cardimg/de/b2/isaac.webp", nil))
 	if rec.Code != http.StatusOK || rec.Body.String() != "RIFF own" || rec.Header().Get("Content-Type") != "image/webp" {
 		t.Errorf("GET own image: %d %q %q", rec.Code, rec.Body.String(), rec.Header().Get("Content-Type"))
+	}
+}
+
+// TestCardsError: card files that can't be read give the player's line,
+// not the card data's English (GR-95).
+func TestCardsError(t *testing.T) {
+	a := &Assets{cardFiles: fstest.MapFS{"data/b2.json": {Data: []byte("{")}}}
+	_, err := a.Cards()
+	if m, ok := msgerr.MsgOf(err); !ok || m.Key.String() != "error.card_files" {
+		t.Errorf("broken card data: %v", err)
 	}
 }

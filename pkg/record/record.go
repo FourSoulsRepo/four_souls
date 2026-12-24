@@ -127,10 +127,11 @@ type End struct {
 }
 
 // Writer appends to a record file. Each line is queued and written by
-// one goroutine. The goroutine flushes the file once a second while lines
-// wait, so a record of a game that never ended is readable up to that
-// second (RP-08, 18.17). Flush waits for a flush; Close and Stop wait for
-// the queue to drain and close the file, which writes every line.
+// one goroutine. The goroutine flushes the file every flushEvery while
+// lines wait, or at once when flushSize bytes wait, so a record of a
+// game that never ended is readable up to that flush (RP-08, 18.17).
+// Flush and Mark wait for a flush; Close and Stop wait for the queue to
+// drain and close the file, which writes every line.
 type Writer struct {
 	f     *os.File
 	gz    *stream // keeps no compressor between flushes (34.18)
@@ -177,8 +178,14 @@ func Create(path string, h Header) (*Writer, error) {
 const queueSize = 256
 
 // flushEvery is how often waiting lines are flushed to the file. A crash
-// loses at most this much; a graceful stop loses nothing (18.17).
-const flushEvery = time.Second
+// loses at most this much; a graceful stop loses nothing (18.17). Each
+// flush compresses the primed bytes again, so a rare flush is cheaper
+// (owner answer 8, GR-39). A var so tests can lower it.
+var flushEvery = 5 * time.Second
+
+// flushSize flushes the waiting lines before flushEvery once this many
+// bytes wait: a burst holds no more than this (GR-51).
+const flushSize = 64 << 10
 
 // start runs the writer goroutine. Header and resume lines are written
 // before it starts, so only it touches the file after this.
@@ -189,7 +196,8 @@ func (w *Writer) start() {
 }
 
 // run writes the queued lines in order until the queue is closed. It
-// flushes the file every flushEvery while lines wait.
+// flushes the file every flushEvery while lines wait, and when
+// flushSize bytes wait.
 func (w *Writer) run() {
 	defer close(w.done)
 	tick := time.NewTicker(flushEvery)
@@ -213,6 +221,9 @@ func (w *Writer) run() {
 				w.fail(err)
 			}
 			dirty = true
+			if w.gz.waiting() >= flushSize {
+				w.flushWaiting(&dirty)
+			}
 		case <-tick.C:
 			w.flushWaiting(&dirty)
 		}
@@ -316,8 +327,15 @@ func (w *Writer) fail(err error) {
 	}
 }
 
-// write encodes one line; flush puts it in the file.
+// write encodes one line; flush puts it in the file. A step line is
+// written by hand, as the encoder writes it (GR-38).
 func (w *Writer) write(v any) error {
+	if s, ok := v.(Step); ok {
+		if line, ok := appendStep(w.gz.buf, s); ok {
+			w.gz.buf = line
+			return nil
+		}
+	}
 	if err := w.enc.Encode(v); err != nil {
 		return fmt.Errorf("record: %w", err)
 	}
@@ -348,8 +366,27 @@ var ErrFormat = errors.New("record: not a record of a known format")
 // newer app made it. It is an ErrFormat too.
 var ErrNewer = fmt.Errorf("%w: made by a newer app", ErrFormat)
 
+// ErrTooLarge means a record holds more steps or bytes than any real
+// game makes (maxSteps, maxBytes): a gzip bomb, not a match (GR-14).
+// It is an ErrFormat too.
+var ErrTooLarge = fmt.Errorf("%w: larger than any real game", ErrFormat)
+
+// The reader's caps (GR-14). A server ends every game game_hours after
+// it started (24 by default, N-20). The fastest real games on record
+// are the e2e test games, whose scripted players click at once: about
+// 4 steps a second at about 400 bytes a step, unpacked. A day at that
+// pace is about 350,000 steps and 140 MB; the caps allow five times
+// that, so a record of a server with no game limit, or of a game saved
+// and loaded over several days, still reads. Records are kept forever:
+// a cap is only raised, never lowered. Vars so tests can lower them.
+var (
+	maxSteps       = 2_000_000 // step and rollback lines
+	maxBytes int64 = 1 << 30   // unpacked bytes
+)
+
 // Read reads a whole record. A file cut off in the middle (a crash) is
-// read up to its last complete line.
+// read up to its last complete line, even when the cut is inside a line
+// (GR-30).
 func Read(r io.Reader) (*Record, error) {
 	return read(r, false)
 }
@@ -361,7 +398,8 @@ func ReadBrief(r io.Reader) (*Record, error) {
 	return read(r, true)
 }
 
-// stepStart is how the encoder starts every step line: Kind, then N.
+// stepStart is how the encoder starts every step line: Kind, then N;
+// appendStep starts it so too.
 var stepStart = []byte(`{"kind":"step","n":`)
 
 // stepNumber is the N of a step line the encoder wrote, without
@@ -386,13 +424,17 @@ func read(r io.Reader, brief bool) (*Record, error) {
 		return nil, fmt.Errorf("%w: %w", ErrFormat, err)
 	}
 	defer gz.Close() //nolint:errcheck // reading only
-	sc := bufio.NewScanner(gz)
+	sc := bufio.NewScanner(&capped{r: gz, left: maxBytes})
 	sc.Buffer(make([]byte, 64<<10), 16<<20)
+	sc.Split(wholeLines)
 	var rec Record
 	first := true
 	for sc.Scan() {
 		var kind struct {
 			Kind string `json:"kind"`
+		}
+		if len(rec.Steps)+len(rec.Rollbacks) > maxSteps {
+			return nil, ErrTooLarge
 		}
 		line := sc.Bytes()
 		if n, ok := stepNumber(line); brief && !first && ok {
@@ -436,13 +478,50 @@ func read(r io.Reader, brief bool) (*Record, error) {
 		}
 		first = false
 	}
-	if err := sc.Err(); err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
-		return &rec, fmt.Errorf("record: %w", err)
-	}
-	if first {
+	switch serr := sc.Err(); {
+	case errors.Is(serr, ErrTooLarge) || len(rec.Steps)+len(rec.Rollbacks) > maxSteps:
+		return nil, ErrTooLarge
+	case serr != nil && !errors.Is(serr, io.ErrUnexpectedEOF):
+		return &rec, fmt.Errorf("record: %w", serr)
+	case first:
 		return nil, ErrFormat
 	}
 	return &rec, nil
+}
+
+// wholeLines splits as bufio.ScanLines, but drops a last piece with no
+// newline: the file was cut inside that line. Every line the writer
+// makes ends with one, so the piece is a line that never reached the
+// disk whole; the steps before it still read (GR-30).
+func wholeLines(data []byte, atEOF bool) (int, []byte, error) {
+	if atEOF && len(data) > 0 && bytes.IndexByte(data, '\n') < 0 {
+		return len(data), nil, nil
+	}
+	return bufio.ScanLines(data, atEOF)
+}
+
+// capped reads at most left bytes from r; past that it fails with
+// ErrTooLarge (GR-14).
+type capped struct {
+	r    io.Reader
+	left int64
+}
+
+func (c *capped) Read(p []byte) (int, error) {
+	if c.left < 0 {
+		return 0, ErrTooLarge
+	}
+	// One byte past the cap tells a file of exactly maxBytes from a
+	// larger one.
+	if int64(len(p)) > c.left+1 {
+		p = p[:c.left+1]
+	}
+	n, err := c.r.Read(p)
+	c.left -= int64(n)
+	if c.left < 0 {
+		return n, ErrTooLarge
+	}
+	return n, err //nolint:wrapcheck // the gzip reader's own error
 }
 
 // Live is the steps a replay applies: every step, less those a
@@ -479,8 +558,10 @@ func ReadFile(path string) (*Record, error) {
 }
 
 // Prune deletes records in dir older than days (RP-07); 0 keeps them
-// all. It returns how many it deleted.
-func Prune(dir string, days int, now time.Time) (int, error) {
+// all. A file named in keep stays, whatever its age: the record of a
+// game that still runs or waits in a save (GR-31). It returns how many
+// it deleted.
+func Prune(dir string, days int, now time.Time, keep map[string]bool) (int, error) {
 	if days <= 0 {
 		return 0, nil
 	}
@@ -494,7 +575,7 @@ func Prune(dir string, days int, now time.Time) (int, error) {
 	cutoff := now.AddDate(0, 0, -days)
 	n := 0
 	for _, e := range entries {
-		if e.IsDir() || filepath.Ext(e.Name()) != Ext {
+		if e.IsDir() || filepath.Ext(e.Name()) != Ext || keep[e.Name()] {
 			continue
 		}
 		info, err := e.Info()

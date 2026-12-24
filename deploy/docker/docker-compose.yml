@@ -16,6 +16,9 @@ services:
     build: .
     # Tagged latest by build.sh, which also tags the app version.
     image: four-souls-server:latest
+    # Or the release's own image, with no Dockerfile or build.sh (35.19):
+    # remove "build: ." above and use this image line instead.
+    # image: ghcr.io/foursoulsrepo/four-souls-server:0.3.2
     restart: unless-stopped
     # Empty values count as unset: the server's defaults stay.
     environment:
@@ -26,9 +29,21 @@ services:
       FOUR_SOULS_GAME_HOURS: ${FOUR_SOULS_GAME_HOURS:-}
       FOUR_SOULS_BOTS: ${FOUR_SOULS_BOTS:-}
       FOUR_SOULS_BOT_THINK: ${FOUR_SOULS_BOT_THINK:-}
+      FOUR_SOULS_IP_CONNS: ${FOUR_SOULS_IP_CONNS:-}
+      FOUR_SOULS_IP_TABLES: ${FOUR_SOULS_IP_TABLES:-}
+      FOUR_SOULS_TABLE_MINUTES: ${FOUR_SOULS_TABLE_MINUTES:-}
+      FOUR_SOULS_SAVE_DAYS: ${FOUR_SOULS_SAVE_DAYS:-}
+      FOUR_SOULS_MAX_SAVES: ${FOUR_SOULS_MAX_SAVES:-}
+      # Every player comes through Caddy: per-IP limits read the
+      # client's address from the X-Forwarded-For that Caddy sets
+      # (ADR 018, item 11). A peer outside the Docker network is never
+      # trusted with it.
+      FOUR_SOULS_BEHIND_PROXY: "true"
       # About 75% of SERVER_MEMORY (Dockerfile has the reasons).
       GOMEMLIMIT: ${GOMEMLIMIT:-768MiB}
-      GOGC: ${GOGC:-200}
+      GOGC: ${GOGC:-400}
+      # Empty: Go picks it from cpus (2 under 1 CPU); measured best (35.9).
+      GOMAXPROCS: ${GOMAXPROCS:-}
     # Sized for 1 CPU and 1 GB (34.18); change both in .env for a bigger box.
     # Go reads cpus by itself; memory needs GOMEMLIMIT above.
     cpus: ${SERVER_CPUS:-1}
@@ -39,6 +54,10 @@ services:
       - data:/data
     # Only Caddy reaches it. To let players also join without HTTPS
     # (ws:// on 4774), uncomment and open the port in the firewall.
+    # Docker's own port proxy may then show such a player as the
+    # Docker gateway, a private address. The server never trusts the
+    # gateway's X-Forwarded-For (GR-91): such players share its address
+    # for the per-IP limits.
     # ports:
     #   - "4774:4774"
     healthcheck:
@@ -50,6 +69,13 @@ services:
     # On SIGTERM the server keeps its games in /data within a second;
     # the next start goes on with them (N-20).
     stop_grace_period: 15s
+    logging: &logging
+      # Docker keeps logs forever by default; this caps them at 3 files
+      # of 10 MB (GR-33).
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
   caddy:
     image: caddy:2.11.7-alpine
@@ -66,6 +92,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging: *logging
 
 volumes:
   data:

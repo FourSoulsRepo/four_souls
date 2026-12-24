@@ -5,7 +5,8 @@ name: Release
 # and publishes it by hand. Each platform also gets a "for-poor" archive:
 # the same game without card images, so cards show as text. The server
 # has its own archives, one per platform. The rules website deploys on
-# every push to main instead (site.yml).
+# every push to main instead (site.yml). Publishing the draft starts
+# server-image.yml: the server image on GHCR, from these archives.
 on:
   push:
     tags: ["v*"]

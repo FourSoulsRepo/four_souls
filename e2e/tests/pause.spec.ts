@@ -85,8 +85,13 @@ test('players vote to go on without one who left', async ({ browser }) => {
   const paused = cal.getByRole('dialog', { name: tr('pause.label') });
   await expect(paused).toContainText(tr('pause.title', { players: 'Dee' }));
   await shot(cal, 'paused');
-  await paused.getByRole('button', { name: tr('pause.kick') }).click();
-  await expect(paused).toHaveCount(0);
+  // A kick vote opens once Dee has been away kick_seconds (2 on the e2e
+  // server, playwright.config.ts; 30 by default, owner answer 6 of step
+  // 35): an earlier vote is refused, so Cal votes until it counts.
+  await expect(async () => {
+    await paused.getByRole('button', { name: tr('pause.kick') }).click();
+    await expect(paused).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test('the end screen names the winner and saves the record', async ({ browser }) => {

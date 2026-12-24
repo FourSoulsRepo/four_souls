@@ -1,6 +1,6 @@
 # UC-39: Pick a character in a draft
 
-**Module:** `frontend`, `internal/server`
+**Module:** `frontend`, `pkg/server`
 **Status:** Implemented
 **Actors:** Host, players
 **Goal:** Each player starts with a character they picked from their offers

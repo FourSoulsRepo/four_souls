@@ -22,7 +22,7 @@ install -m 755 four-souls-server-linux-amd64/four_souls_server /usr/local/bin/
 Or build it yourself on any machine with Go (version in `go.mod`), for the server's CPU, and copy it with `scp`:
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags embed -o four_souls_server ./cmd/server   # or GOARCH=arm64
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags embed -o four_souls_server ./pkg/server/cmd/server   # or GOARCH=arm64
 ```
 
 ## 2. Try it
@@ -81,7 +81,7 @@ systemctl edit four-souls          # add the two lines below, save
 systemctl restart four-souls
 ```
 
-A server that goes over `MemoryMax` is killed and restarted; its running games end, as after any crash.
+A server that goes over `MemoryMax` is killed and restarted; as after any crash, its running games come back from their last checkpoint, up to a minute old (ADR 019, item 11).
 
 ## Updating
 

@@ -25,7 +25,7 @@ export interface Engine {
 }
 
 // NoticeLine is one line of the fan-game notice; a part with a url is a
-// link (internal/legal).
+// link (pkg/server/legal).
 export interface NoticeLine {
   parts: { text: string; url?: string }[];
 }

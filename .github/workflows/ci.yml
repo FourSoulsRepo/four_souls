@@ -90,8 +90,22 @@ jobs:
         working-directory: frontend
         run: mise exec -- npm run build
 
+  # The PowerShell update helper really runs (GR-97): it swaps a fake
+  # install, keeps the old one, and puts it back when a move fails
+  # (internal/update/apply_windows_test.go; those tests build only on
+  # Windows).
+  update-helper-windows:
+    name: Update helper on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/tools
+      - name: Run the PowerShell helper
+        run: mise exec -- go test -count=1 -v -run TestWindowsHelper ./internal/update
+
   # The release server archives (8.17); Linux binaries must be static,
-  # so they run on Alpine (the Dockerfile).
+  # so they run on Alpine (the Dockerfile). release/server.sh builds them
+  # as the release does and fails unless -version shows VERSION (GR-83).
   server:
     name: Server archives
     needs: [go, go-lint]

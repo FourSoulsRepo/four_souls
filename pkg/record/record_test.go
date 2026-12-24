@@ -144,7 +144,7 @@ func TestFormats(t *testing.T) {
 func TestPrune(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)
-	for name, age := range map[string]int{"old" + Ext: 40, "new" + Ext: 5, "notes.txt": 40} {
+	for name, age := range map[string]int{"old" + Ext: 40, "new" + Ext: 5, "notes.txt": 40, "live" + Ext: 40} {
 		p := filepath.Join(dir, name)
 		if err := os.WriteFile(p, nil, 0o600); err != nil {
 			t.Fatal(err)
@@ -154,8 +154,12 @@ func TestPrune(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if n, err := Prune(dir, 30, now); err != nil || n != 1 {
+	// "live" belongs to a running or saved game: it stays (GR-31).
+	if n, err := Prune(dir, 30, now, map[string]bool{"live" + Ext: true}); err != nil || n != 1 {
 		t.Fatalf("pruned %d, %v", n, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "live"+Ext)); err != nil {
+		t.Error("a kept record was deleted")
 	}
 	if _, err := os.Stat(filepath.Join(dir, "new"+Ext)); err != nil {
 		t.Error("a new record was deleted")
@@ -163,7 +167,7 @@ func TestPrune(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "notes.txt")); err != nil {
 		t.Error("another file was deleted")
 	}
-	if n, err := Prune(dir, 0, now); err != nil || n != 0 {
+	if n, err := Prune(dir, 0, now, nil); err != nil || n != 0 {
 		t.Error("retention 0 deleted records")
 	}
 }

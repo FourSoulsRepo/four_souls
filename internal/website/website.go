@@ -13,10 +13,10 @@ import (
 
 	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/cardinfo"
-	"github.com/FourSoulsRepo/four_souls/internal/legal"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
+	"github.com/FourSoulsRepo/server/legal"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // Sets are the set codes the site carries: finished sets only, with no

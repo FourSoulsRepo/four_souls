@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkSeat, getBacks, getCards, getDice, getFonts, getIcons, getMats, getSettings, getSounds, recordStep, saveSettings, serverStatus, startTutorialServer, stopTutorialServer, type RecordStep, type RecordSummary } from './bridge';
+import { checkSeat, closeRecord, getBacks, getCards, getDice, getFonts, getIcons, getMats, getSettings, getSounds, quitApp, recordStep, saveSettings, serverStatus, startTutorialServer, stopHosting, stopTutorialServer, type RecordStep, type RecordSummary } from './bridge';
 import { language, setCardLanguages, setLanguage } from './i18n';
 import { disconnect, send } from './net';
 import { noHostSetup } from './hostSetup';
@@ -8,6 +8,7 @@ import { messageOf, seatOf, useApp } from './store';
 
 vi.mock('./bridge', () => ({
   checkSeat: vi.fn(),
+  closeRecord: vi.fn(),
   getBacks: vi.fn(),
   getCards: vi.fn(),
   getDice: vi.fn(),
@@ -16,10 +17,12 @@ vi.mock('./bridge', () => ({
   getMats: vi.fn(),
   getSettings: vi.fn(),
   getSounds: vi.fn(),
+  quitApp: vi.fn(),
   recordStep: vi.fn(),
   saveSettings: vi.fn(),
   serverStatus: vi.fn(),
   startTutorialServer: vi.fn(),
+  stopHosting: vi.fn(),
   stopTutorialServer: vi.fn(),
 }));
 vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
@@ -29,6 +32,7 @@ const initial = useApp.getState();
 beforeEach(() => {
   useApp.setState(initial, true);
   vi.resetAllMocks();
+  vi.mocked(closeRecord).mockResolvedValue();
 });
 
 describe('screens', () => {
@@ -479,6 +483,7 @@ describe('replay (10.2, ADR 031)', () => {
     view: view(1 + Math.floor(i / 3)),
   }));
   const summary: RecordSummary = {
+    handle: 3,
     path: '/r/g.fsrec',
     game: 'g',
     server: '',
@@ -613,6 +618,8 @@ describe('replay (10.2, ADR 031)', () => {
     await useApp.getState().watch(summary);
     useApp.getState().leaveReplay();
     expect(useApp.getState()).toMatchObject({ screen: 'records', replay: null, game: null });
+    // Go lets this opening of the record go (GR-61).
+    expect(closeRecord).toHaveBeenCalledExactlyOnceWith(3);
   });
 
   it('hides and shows hands on the step shown; hands show first (10.3)', async () => {
@@ -648,6 +655,41 @@ describe('replay (10.2, ADR 031)', () => {
     expect(useApp.getState().cards.get('zz_future')).toMatchObject({ name: 'Future Card', effects: ['Gain 9¢.'], image: '' });
     useApp.getState().leaveReplay();
     expect(useApp.getState().cards.has('zz_future')).toBe(false);
+  });
+});
+
+// Closing the app while friends play the hosted game asks first (owner
+// answer 13, 35.15): Go keeps the window and asks; the player answers.
+describe('close question', () => {
+  it('stays open: nothing stops, nothing quits', () => {
+    useApp.getState().askClose();
+    expect(useApp.getState().closeAsk).toBe(true);
+    useApp.getState().stayOpen();
+    expect(useApp.getState().closeAsk).toBe(false);
+    expect(stopHosting).not.toHaveBeenCalled();
+    expect(quitApp).not.toHaveBeenCalled();
+  });
+
+  it('closes anyway: stops hosting first, then quits', async () => {
+    const order: string[] = [];
+    vi.mocked(stopHosting).mockImplementation(() => {
+      order.push('stop');
+      return Promise.resolve();
+    });
+    vi.mocked(quitApp).mockImplementation(() => {
+      order.push('quit');
+    });
+    useApp.getState().askClose();
+    await useApp.getState().closeAnyway();
+    expect(order).toEqual(['stop', 'quit']);
+    expect(useApp.getState().closeAsk).toBe(false);
+  });
+
+  it('quits even when stopping fails', async () => {
+    vi.mocked(stopHosting).mockRejectedValue(new Error('stuck'));
+    useApp.getState().askClose();
+    await useApp.getState().closeAnyway();
+    expect(quitApp).toHaveBeenCalledOnce();
   });
 });
 

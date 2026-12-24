@@ -1,6 +1,6 @@
 # UC-02: Start the dedicated server
 
-**Module:** `cmd/server`, `internal/legal`
+**Module:** `pkg/server/cmd/server`, `pkg/server/legal`
 **Status:** In progress
 **Actors:** Server owner
 **Goal:** The server starts and shows the fan-game notice
@@ -37,6 +37,14 @@
   * Caddy starts once the server is healthy and gets an HTTPS certificate.
   * Players type only the domain and connect with `wss://` (UC-27).
   * `docker compose ps` shows whether the server is healthy.
+* **1g. Only the version (35.19, GR-83):** `-version`.
+  * It prints `app X, rules engine Y` and exits 0.
+  * No notice, no port, no config file read.
+  * `FOUR_SOULS_VERSION` does nothing.
+* **1h. The release image (35.19):** `docker run ghcr.io/foursoulsrepo/four-souls-server:<version>`.
+  * Same image as 1e, built from the release's own Linux binary.
+  * amd64 or arm64, picked by Docker.
+  * `:latest` is the newest full release.
 
 ## Postconditions
 

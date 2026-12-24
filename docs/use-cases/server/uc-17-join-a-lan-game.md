@@ -1,6 +1,6 @@
 # UC-17: Join a game found on the LAN
 
-**Module:** `internal/lan`, `internal/server`, `bindings/join`, `frontend/src/screens/JoinScreen.tsx`
+**Module:** `pkg/server/lan`, `pkg/server`, `bindings/join`, `frontend/src/screens/JoinScreen.tsx`
 **Status:** Implemented
 **Actors:** Player
 **Goal:** The player joins a friend's game without typing an address (N-13)
@@ -40,6 +40,7 @@
   * None, several, started, full or locked: the Games list shows (UC-04).
 * **1a. Host or continue:** **Host a game** and **Continue a saved game** sit in one row on top (19.250).
   * Host a game first; continuing is UC-09.
+* **2c. The search fails for another reason:** "Could not search the local network." (GR-95).
 
 ## Postconditions
 

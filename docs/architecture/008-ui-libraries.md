@@ -108,7 +108,7 @@ Use options 1, 5, 9 and 12.
 6. Tests
    1. Unit tests: Vitest, no browser.
    2. They cover plain `.ts` logic, like Go tests.
-   3. TS tests decode `internal/protocol/testdata/golden.jsonl`.
+   3. TS tests decode `pkg/server/protocol/testdata/golden.jsonl`.
    4. A Go protocol change then breaks the TS build.
    5. End-to-end: Playwright against the real Go server.
    6. Fixed seed, two or more browser pages, speed 0.

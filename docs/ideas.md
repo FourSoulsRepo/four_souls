@@ -1254,6 +1254,11 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    4. It tries known WebKitGTK switches and compares frame rates.
    5. Later: the game finds a slow setup and fixes itself.
    6. A move to Electron waits for these results (owner, 2026-11-18).
+10. B-10. Signed updates, later (owner, 2026-12-23; GR-56).
+   1. Today an update is checked only by `SHA256SUMS` from the same release.
+   2. A stolen release token could ship any binary with a matching hash.
+   3. Not a big risk now; later sign the sums (minisign or cosign).
+   4. The app would embed the public key and refuse unsigned updates.
 
 ## Legal
 

@@ -24,6 +24,7 @@ A choice shows its options over the dimmed board:
 
 | ID | What | Above everything below because | Code |
 |----|------|--------------------------------|------|
+| `close-ask` | The question before closing the app while friends play the game it hosts (35.15, owner answer 13). | The window is going away: the player answers it before anything else, over every window, the zoom, the effects and the aiming arrow. | `components/Overlays.css` |
 | `aim-why` | The note why a click did nothing: an aim at no target, or a card or turn icon not usable now (15.29). | It answers the pointer, right under it; it covers its own arrow. | `components/Table.css` |
 | `aim` | The aiming arrow, also an attack's pick (20.23). | It is the pointer while aiming (the system pointer hides); the target under it may be any window's card. Over the zoom a rest opens, so its head stays in view. | `components/Table.css` |
 | `game-menu` | The game menu, its end question and its settings (19.230). | The player opened it on purpose: a hovered card's zoom, a flying card, a die or a lunge must not cover it. The aiming arrow stays above: it is the pointer. | `components/Overlays.css` |

@@ -1,8 +1,9 @@
 package update
 
 import (
-	"strconv"
 	"strings"
+
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // IsVersion reports an X.Y.Z version, with an optional v.
@@ -17,36 +18,11 @@ func IsVersion(s string) bool {
 func Newer(latest, current string) bool {
 	l, okL := parseVersion(latest)
 	c, okC := parseVersion(current)
-	if !okL || !okC {
-		return false
-	}
-	for i := range l {
-		if l[i] != c[i] {
-			return l[i] > c[i]
-		}
-	}
-	return false
+	return okL && okC && l.Compare(c) > 0
 }
 
-func parseVersion(s string) ([3]int, bool) {
-	var v [3]int
-	s = strings.TrimPrefix(strings.TrimSpace(s), "v")
-	if i := strings.IndexAny(s, "-+"); i >= 0 {
-		s = s[:i]
-	}
-	parts := strings.Split(s, ".")
-	if len(parts) != 3 {
-		return v, false
-	}
-	for i, p := range parts {
-		if p == "" || strings.TrimLeft(p, "0123456789") != "" {
-			return v, false
-		}
-		n, err := strconv.Atoi(p)
-		if err != nil {
-			return v, false
-		}
-		v[i] = n
-	}
-	return v, true
+// parseVersion is version.Parse of a tag or an app version: spaces
+// and a leading v trimmed; any suffix accepted.
+func parseVersion(s string) (version.Semver, bool) {
+	return version.Parse(strings.TrimPrefix(strings.TrimSpace(s), "v"))
 }

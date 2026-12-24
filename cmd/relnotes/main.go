@@ -12,26 +12,23 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/version"
 )
-
-// semver is a version like 1.2.3 or 1.2.3-test.1.
-var semver = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 
 // ErrVersion means the tag is not a semantic version.
 var ErrVersion = errors.New("not a version like 1.2.3 or 1.2.3-test")
 
 func main() {
-	version := flag.String("version", "", "app version, e.g. 1.2.3 (the tag without v)")
+	ver := flag.String("version", "", "app version, e.g. 1.2.3 (the tag without v)")
 	changelog := flag.String("changelog", "CHANGELOG.md", "changelog file")
 	flag.Parse()
 	log, err := os.ReadFile(*changelog)
 	if err == nil {
 		var out string
-		if out, err = notes(log, *version, engine.Version); err == nil {
+		if out, err = notes(log, *ver, engine.Version); err == nil {
 			_, err = fmt.Print(out)
 		}
 	}
@@ -42,19 +39,32 @@ func main() {
 }
 
 // notes builds the release notes from the changelog.
-func notes(changelog []byte, version, engineVersion string) (string, error) {
-	if !semver.MatchString(version) {
-		return "", fmt.Errorf("%w: %q", ErrVersion, version)
+func notes(changelog []byte, ver, engineVersion string) (string, error) {
+	v, ok := version.Parse(ver)
+	if !ok || !trialSuffix(v.Suffix) {
+		return "", fmt.Errorf("%w: %q", ErrVersion, ver)
 	}
-	heading := version
-	if strings.Contains(version, "-") {
+	heading := ver
+	if v.Suffix != "" {
 		heading = "Unreleased"
 	}
 	body, ok := section(changelog, heading)
 	if !ok {
 		return "", fmt.Errorf("CHANGELOG.md has no section %q", "## "+heading)
 	}
-	return fmt.Sprintf("**App %s · Rules engine %s**\n\n%s\n", version, engineVersion, body), nil
+	return fmt.Sprintf("**App %s · Rules engine %s**\n\n%s\n", ver, engineVersion, body), nil
+}
+
+// trialSuffix reports a suffix relnotes takes: none (a release), or a
+// trial's -test.1 of letters, digits, dots and dashes. A tag's v and a
+// build suffix (after a plus) are refused: the version is the tag
+// without v (8.2).
+func trialSuffix(s string) bool {
+	if s == "" {
+		return true
+	}
+	rest, ok := strings.CutPrefix(s, "-")
+	return ok && rest != "" && strings.Trim(rest, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-") == ""
 }
 
 // section returns the text under "## <heading>" up to the next "## ".

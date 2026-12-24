@@ -1,6 +1,6 @@
 # UC-25: See what others aim at
 
-**Module:** `frontend`, `internal/server`
+**Module:** `frontend`, `pkg/server`
 **Status:** Implemented
 **Actors:** A player watching another player's move
 **Goal:** The player sees live what another player aims at or looks at

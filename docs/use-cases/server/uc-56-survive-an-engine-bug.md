@@ -1,6 +1,6 @@
 # UC-56: A game survives an engine bug
 
-**Module:** `internal/server`, `rules_engine`, `frontend`
+**Module:** `pkg/server`, `rules_engine`, `frontend`
 **Status:** Implemented
 **Actors:** A player; the server
 **Goal:** A bug in the rules engine costs one move, never the server

@@ -80,34 +80,48 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 | `-bots` | `FOUR_SOULS_BOTS` | `all` | bot levels a host may seat: `off`, `standard` (no hard bots: they think longer and cost CPU) or `all`; the app hides the others |
 | `-bot_think` | `FOUR_SOULS_BOT_THINK` | `1.5s` | a hard bot's time to think a move, `100ms` to `10s`; less saves CPU and plays weaker. At most half the CPU cores think for hard bots at once (at least one); a hard bot that waits longer than this plays that move as a standard bot |
 | `-max_games` | `FOUR_SOULS_MAX_GAMES` | 100 | most tables and games at once; a new game over it is refused ("This server already runs as many games as it can"); 0 no cap. 100 fits 1 GB of memory (see [below](#memory-and-cpu)) |
+| `-max_conns` | `FOUR_SOULS_MAX_CONNS` | 1000 | most open connections at once; a new one over it hears "This server already has as many players connected as it can" and is closed; 0 no cap. 1000 lobby connections take about 40 MB |
+| `-behind_proxy` | `FOUR_SOULS_BEHIND_PROXY` | false | a reverse proxy on this computer or the Docker network (Caddy) passes the players on: per-IP limits read each player's address from the last `X-Forwarded-For` entry. Only a private, loopback or link-local peer is trusted with it, never a default gateway of the computer (in Docker, a published port's players come from it); the compose setup turns it on |
+| `-ip_conns` | `FOUR_SOULS_IP_CONNS` | 32 | most open connections from one address (IPv6: one /64); 0 no cap. A player on the server's own computer has no per-IP limit |
+| `-ip_tables` | `FOUR_SOULS_IP_TABLES` | 3 | most open lobby tables from one address; 0 no cap |
+| `-table_minutes` | `FOUR_SOULS_TABLE_MINUTES` | 30 | close a lobby table whose game has not started this many minutes after it opened; its players read why; 0 never |
+| `-kick_seconds` | `FOUR_SOULS_KICK_SECONDS` | 30 | seconds a player must be away before the others may vote to go on without them; 0 at once |
+| `-save_days` | `FOUR_SOULS_SAVE_DAYS` | 30 | delete a saved game this many days after it was saved; 0 keeps saves. A player also keeps at most 10 saves: an 11th deletes their oldest |
+| `-max_saves` | `FOUR_SOULS_MAX_SAVES` | 0 | most saved games on the server, all players together; a new one over it deletes the oldest that no table or game uses; 0 no cap |
 | `-config` | `FOUR_SOULS_CONFIG` | none | a JSON file with the same settings |
 | `-test_seeds` | `FOUR_SOULS_TEST_SEEDS` | false | for the e2e tests only: a new game may choose its seed, so a test gets the same deal every run (ADR 032); never on a server people play on |
 | `-test_tutorials` | `FOUR_SOULS_TEST_TUTORIALS` | false | for the e2e tests only: a new game may be a tutorial game, as the app's own tutorial server allows (ADR 043); never on a server people play on |
+| `-version` | none | | print `app <version>, rules engine <version>` and exit; starts no server |
 
 ```json
-{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100}
+{"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30, "kick_seconds": 30, "save_days": 30, "max_saves": 0}
 ```
 
-`-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
+The file may hold only these keys, and `seed` for tests and bug reports. A key the server does not know, such as a typo like `max_game`, stops it at start with `json: unknown field "max_game"`, so a mistyped setting never silently keeps its default.
+
+`-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on, and a file that names them is refused. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
 
 `GET /healthz` answers `ok` while the server runs; the Docker setups use it as their healthcheck.
 
 ## Memory and CPU
 
-Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A game takes about 1 MB, a room with its rollback history about 4 MB; with bots, CPU runs out long before memory (see [Load test](Load-test)).
+Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A room takes 0.13 to 0.55 MB live, its rollback history included (35.12); with bots, CPU runs out long before memory (see [Load test](Load-test)).
 
 The server is written in Go, and Go does not see a container's or a service's memory limit by itself. Two variables tell it:
 
-* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks (a hard bot's move makes about 94 MB of garbage) and files the system caches.
-* `GOGC`: how often Go collects garbage. The setups use `200`, half as often as Go's default `100`, since bots make a lot of garbage. A higher value saves a little CPU but uses more memory; past a few hundred, `GOMEMLIMIT` decides anyway.
+* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks and files the system caches.
+* `GOGC`: how often Go collects garbage. The setups use `400`, a quarter as often as Go's default `100`: a hard bot makes about 0.85 GB of garbage a second while it thinks. In the 35.9 container test GC took 8% of the CPU at `200`, 4% at `400` and 2% at `800`, with peaks of about 60, 100 and 150 to 320 MB; responses were the same. Past a few hundred, `GOMEMLIMIT` decides anyway.
 
-The CPU needs no variable: Go reads a container's CPU limit by itself. The server's first lines show the cores it uses (`GOMAXPROCS 1` with one CPU).
+The CPU needs no variable. The server's first lines show the cores it uses (`cpus …, GOMAXPROCS …`):
+
+* A VPS with one vCPU: Go sees one core and shows `GOMAXPROCS 1`.
+* A container with `--cpus 1` on a bigger host: Go shows `GOMAXPROCS 2`, as it never picks fewer than 2 for a CPU limit. The quota then pauses the process now and then (up to about 30 ms), yet the 35.9 test measured better responses than with `GOMAXPROCS=1` (median 0.6 ms against 5 to 10 ms), so the setups leave it to Go. See [Load test](Load-test).
 
 | Setup | Memory the server may use | `GOMEMLIMIT` | `GOGC` | Change it in |
 |---|---|---|---|---|
-| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `200` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
-| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `200` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
-| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `200` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
+| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `400` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
+| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `400` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
+| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `400` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
 
 `-max_games` caps the tables and games at once: 100 by default, about 450 MB of rooms, which fits the smallest setup's `GOMEMLIMIT` with room for a hard bot's garbage. A new game over the cap is refused; the games already there play on. On a bigger box raise it with the memory, about 20 games for each 100 MB more.
 
@@ -123,7 +137,8 @@ An update or a restart keeps the games (N-20, ADR 019). On stop the server tells
 * **Same rules engine:** the games go on as if nothing happened.
 * **Newer rules engine:** a game goes on if the new server reads it back exactly; its players are told that cards may now behave differently. A game it cannot read ends; its players get an apology, its record ends unfinished, and its file stays as `restart/<game>.fsrestart.lost` (the log says why).
 * **Newer protocol:** players must update their apps before they can come back; the release notes say so.
-* **A crash or `kill -9`** writes nothing: those games end, as before.
+* **A crash, `kill -9`, an out-of-memory kill or a power loss:** each running game writes its restart file about once a minute while it changes, so the next start brings the games back from their last checkpoint; up to a minute of play is lost, and its record drops those steps. Lobby tables, and bans and picks since the last checkpoint, are lost. The file stays in `restart/` while its game runs; a save, the game's end or an idle limit deletes it.
+* **The stop takes long:** the server keeps the games first and gives open HTTP requests 2 seconds, so a stop takes about 2 to 3 seconds. Give it more than that before a kill: systemd's `TimeoutStopSec=15`, compose's `stop_grace_period: 15s` and `docker run --stop-timeout 15` do (Docker's own default is 10 seconds). A second Ctrl-C or SIGTERM quits at once; the games keep their last checkpoint.
 
 Games nobody plays do not live forever: one with no player connected for `empty_minutes` ends, and every game ends `game_hours` after it started. A server restart's downtime counts toward the first.
 
@@ -131,6 +146,16 @@ Games nobody plays do not live forever: one with no player connected for `empty_
 
 * The game has no accounts. Anyone who knows the address can connect; share it only with your friends.
 * A client that sends more than 20 messages a second (50 at once) is read more slowly; the app never sends that many. The log names its address once. `-max_games` keeps one person from opening games until the memory runs out.
+* `-max_conns` caps the open connections. A socket that says nothing for 10 s after it opens is closed, and so is one that answers no ping for 75 s (a player whose network went away). Pings from a client are paced like its messages.
+* A web page of another site cannot use the server's WebSocket: a browser sends its address as the Origin, and the server refuses it. The app, tools without a browser, and pages on the same computer or the server's own host may connect.
+* An idle HTTP keep-alive socket closes after 60 s; request headers are capped at 16 KB. Record downloads have no time limit.
+* Per-IP limits: `-ip_conns` connections and `-ip_tables` open tables from one address. Behind a proxy on the same computer or Docker network, set `-behind_proxy`, or every player has the proxy's address. Caddy's `reverse_proxy` drops an `X-Forwarded-For` a player sent and sets the player's own address; the server reads the last entry, and only from a private peer, so a player who reaches port 4774 straight from the internet cannot pick their address. Nor can one who comes from a default gateway of the server's computer: in a container, Docker's port proxy brings a player of a published port from the network's gateway. Such players share the gateway's address for the per-IP caps; the server logs the gateway at start.
+* Wrong game passwords back off: after 5 wrong ones from an address, each try waits 5 s; after 20, a minute. A player who knows the password still joins at once.
+* A lobby table whose game has not started closes after `-table_minutes`, so idle tables do not hold `-max_games`.
+* A kick vote opens only after the player has been away 30 s (`-kick_seconds`), so a short drop never costs the seat.
+* Saved games do not pile up: a save is deleted `-save_days` after it was saved, and a player keeps at most 10 saves (by their app's token); an 11th deletes their oldest. A save shared by several players counts for each of them, and goes for all of them when one is over 10. A save whose table is open stays. `-max_saves` caps all saves together, off by default; over it the oldest save goes. The log names each deleted save.
+* The lobby list goes out at most four times a second, however fast tables change; `/status` answers without waiting for the lobby.
+* Hard bots of different games take turns at the think slots, so one game with three hard bots cannot keep another's bot waiting.
 * The plain setups do not encrypt traffic (ADR 006). The HTTPS setup does: Caddy serves `wss://` (ADR 017).
 * Keep the VPS updated (`apt update && apt upgrade` on Debian or Ubuntu), log in with SSH keys, and do not run the server as root. Every setup here runs it as its own user.
 * Without a domain, for encryption put the VPS into the same Tailscale or ZeroTier network as the players, and do not open port 4774 to the internet at all.
