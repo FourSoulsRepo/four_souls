@@ -15,9 +15,10 @@
    3. `docs/architecture/`: ADRs.
    4. `docs/use-cases/`: user-visible scenarios.
    5. `docs/wiki/`: package notes.
-   6. `cmd/server`, `cmd/website`: server and wasm website entry points.
-   7. `pkg/rules_engine`, `pkg/card_db`, `pkg/record`: own Go modules.
-   8. `internal/`: app-only packages (protocol, version, legal, assets).
+   6. `pkg/server/cmd/server`, `cmd/website`: server and wasm website entry points.
+   7. `pkg/rules_engine`, `pkg/card_db`, `pkg/record`, `pkg/server`: own Go modules (ADR 054).
+   8. `internal/`: app-only packages (assets, settings, update, …).
+       1. Protocol, version, legal: public packages of `pkg/server`.
    9. `frontend/src/bridge/`: the only code that imports Wails.
    10. Full map: `docs/wiki/Repo-layout.md`; decision: ADR 003.
    11. Card data tools: separate repo `FourSoulsRepo/tools`.
@@ -27,7 +28,7 @@
    15. A new wiki page goes into one group in `Home.md` and `_Sidebar.md`.
    16. `deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
    17. `scripts/`: `setup.sh` installs mise and the system packages.
-   18. `cmd/server_load`: load test against a running server (wiki Load-test).
+   18. `pkg/server/cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
    20. `pkg/rules_engine`: submodule of `FourSoulsRepo/rules_engine` (ADR 047).
        1. Its own `CLAUDE.md` and rules apply inside it.
@@ -79,7 +80,7 @@
        3. Then the page: `frontend/dist-site/`; `mise run e2e` runs it first.
    26. `mise run bots`: whole games between bot levels; prints wins (slow).
        1. Details: `docs/wiki/Bots.md` (ADR 033).
-   27. `mise run bot-values`: measures the bots' card values into `internal/bot/values.json`.
+   27. `mise run bot-values`: measures the bots' card values into `pkg/server/internal/bot/values.json`.
        1. Run it after adding cards: `BOT_VALUES=-missing` measures only the new ones.
        2. Never edit the file by hand; `TestValuesFile` fails while a card is missing.
    28. `FourSouls --diagnose`: webview report and frame rates (ADR 035).
