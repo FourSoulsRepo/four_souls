@@ -81,6 +81,7 @@
   * It shows as a text card: the record's name, type and words (RP-10).
   * The app's own data wins for cards it knows.
   * The app forgets the record's cards when the replay closes.
+* **\*c. No record is open, or a step outside it:** a line in the player's language (GR-95).
 
 ## Postconditions
 

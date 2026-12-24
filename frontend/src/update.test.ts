@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { manualReason, megabytes, percentOf, progressText, reasonText } from './update';
+import { canceledByPlayer, manualReason, megabytes, percentOf, progressText, reasonText } from './update';
 
 // The Update screen (18.24): the download line and the reasons.
 describe('update', () => {
@@ -36,5 +36,16 @@ describe('update', () => {
     expect(manualReason('')).toBe(false);
     expect(manualReason('not_writable')).toBe(true);
     expect(manualReason('other')).toBe(true);
+  });
+
+  // Go's Download rejects with error.update_canceled after Cancel
+  // (GR-96, bindings/updater); any other rejection is a fault.
+  it('tells a canceled download from a failed one', () => {
+    expect(canceledByPlayer(new Error('{"key":"error.update_canceled"}'))).toBe(true);
+    expect(canceledByPlayer('{"key":"error.update_canceled"}')).toBe(true);
+    expect(canceledByPlayer(new Error('{"key":"error.update_stalled"}'))).toBe(false);
+    expect(canceledByPlayer(new Error('connection reset'))).toBe(false);
+    expect(canceledByPlayer(undefined)).toBe(false);
+    expect(canceledByPlayer(new Error('null'))).toBe(false);
   });
 });

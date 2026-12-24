@@ -24,6 +24,13 @@ var (
 	errUnreadable = engine.NewKey("error.record_unreadable")
 	errNotRecord  = engine.NewKey("error.record_not_a_record")
 	errOutside    = engine.NewKey("error.record_outside")
+	// GR-95: a bad link, a failed download, an oversized file, and a
+	// step asked with no record open or out of range.
+	errLink      = engine.NewKey("error.record_link")
+	errDownload  = engine.NewKey("error.record_download")
+	errTooLarge  = engine.NewKey("error.record_too_large")
+	errNotOpen   = engine.NewKey("error.record_not_open")
+	errStepRange = engine.NewKey("error.record_no_step")
 )
 
 // ErrNotRecord means a file without the record extension: Delete and

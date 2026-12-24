@@ -40,6 +40,7 @@
   * None, several, started, full or locked: the Games list shows (UC-04).
 * **1a. Host or continue:** **Host a game** and **Continue a saved game** sit in one row on top (19.250).
   * Host a game first; continuing is UC-09.
+* **2c. The search fails for another reason:** "Could not search the local network." (GR-95).
 
 ## Postconditions
 

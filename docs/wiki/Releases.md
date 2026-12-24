@@ -63,7 +63,7 @@ A release needs the private card images. The workflow checks them out with `.git
 
 `.github/actions/build` builds the app for one target; CI (`ci.yml`, job `app`) and the release workflow both use it.
 
-`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `mise run server-archives` use it. CI also checks that the Linux servers are statically linked. The script runs the universal binary once: its `-version` must print `app <version>, …`, or the `-X` stamp in its ldflags broke (a moved `version.App` makes `-X` do nothing, silently; GR-83).
+`release/server.sh <version> <dir>` builds and packs every server archive on one macOS runner (it needs `lipo` for the universal binary); CI (job `server`), the release workflow and `mise run server-archives` use it. CI also checks that the Linux servers are statically linked. The script runs the universal binary once: its `-version` must print `app <version>, …`, or the `-X` stamp in its ldflags broke (a moved `version.App` makes `-X` do nothing, silently; GR-83). The app and the website can't print a version, so `mise run app` and `mise run site` first run `scripts/check-stamp.sh` with the stamp they build with: it links `cmd/stampcheck` with that `-X` and a value of its own, and fails unless the program prints it (GR-98). It checks the symbol path, the part that broke in 35.20, not the built file itself.
 
 ## Rules website
 

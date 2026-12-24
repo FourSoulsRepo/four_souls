@@ -29,6 +29,8 @@
   * Nicknames lose every character but letters and digits (ADR 007).
 * **1b. A named dedicated server:** the record header holds its name (N-18).
   * A game hosted in the app has no server name.
+* **4d. In the app, the download fails:** one line in the player's language (GR-95).
+  * A bad link, a refused or failed download, and a too large file each have their line.
 
 ## Postconditions
 

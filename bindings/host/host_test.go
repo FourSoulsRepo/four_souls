@@ -3,13 +3,17 @@ package host
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net"
+	"os"
 	"strconv"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/gorilla/websocket"
 
+	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/server/protocol"
 )
@@ -281,5 +285,37 @@ func TestStartPortBusy(t *testing.T) {
 func TestOthersPlayingIdle(t *testing.T) {
 	if New(t.TempDir(), t.TempDir()).OthersPlaying() {
 		t.Error("others play, with nothing hosted")
+	}
+}
+
+// TestStartErrors: each start error the OS gives reads in the player's
+// words (GR-95): a refused port and an address not on this computer
+// their own lines, a file error the disk line, anything else the start
+// line. The errors are built as net.Listen returns them, on Unix and on
+// Windows (WSAEACCES 10013, WSAEADDRNOTAVAIL 10049).
+func TestStartErrors(t *testing.T) {
+	listen := func(errno syscall.Errno) error {
+		return &net.OpError{Op: "listen", Net: "tcp", Err: os.NewSyscallError("bind", errno)}
+	}
+	for _, c := range []struct {
+		err error
+		key string
+	}{
+		{listen(syscall.EADDRINUSE), "error.host_port_busy"},
+		{listen(wsaeAddrInUse), "error.host_port_busy"},
+		{listen(syscall.EACCES), "error.host_port_denied"},
+		{listen(wsaeAccess), "error.host_port_denied"},
+		{listen(syscall.EADDRNOTAVAIL), "error.host_address"},
+		{listen(wsaeAddrNotAvail), "error.host_address"},
+		{&fs.PathError{Op: "mkdir", Path: "/saves", Err: fs.ErrPermission}, "error.disk"},
+		{errors.New("server: something new"), "error.host_start"},
+	} {
+		got := startError(c.err, 4774)
+		if m, ok := msgerr.MsgOf(got); !ok || m.Key.String() != c.key {
+			t.Errorf("%v: %v, want %s", c.err, got, c.key)
+		}
+		if !errors.Is(got, c.err) {
+			t.Errorf("%v: cause lost", c.err)
+		}
 	}
 }

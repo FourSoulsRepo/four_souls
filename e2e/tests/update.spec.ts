@@ -124,6 +124,31 @@ test('a failed download says why in plain words', async ({ page }) => {
   await expect(page.getByRole('button', { name: tr('update.releases') })).toBeVisible();
 });
 
+// GR-96: Cancel stops a running download (Go's Updater.Cancel); the
+// download then fails with error.update_canceled, and the player may
+// start it again. A cancel is no fault: no releases link.
+test('Cancel stops a running download', async ({ page }) => {
+  await openUpdate(page);
+  const cancel = page.getByRole('button', { name: tr('update.cancel') });
+  await expect(cancel).toHaveCount(0);
+  await page.getByRole('button', { name: tr('update.check') }).click();
+  await expect(cancel).toHaveCount(0);
+  await page.getByRole('button', { name: tr('update.download') }).click();
+  await expect(page.getByRole('status')).toHaveText(tr('update.downloading'));
+  await progress(page, 5 * mb, 20 * mb);
+  await shot(page, 'update-cancel');
+  await cancel.click();
+  await expect(page.getByRole('status')).toHaveText(tr('error.update_canceled'));
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByRole('progressbar', { name: tr('update.progress_label') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: tr('update.releases') })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as FakeWindow).fakeDownload)).toBeUndefined();
+  // It may start again.
+  await page.getByRole('button', { name: tr('update.download') }).click();
+  await expect(page.getByRole('status')).toHaveText(tr('update.downloading'));
+  await expect(cancel).toBeEnabled();
+});
+
 test('no update possible: the reason and the releases page', async ({ page }) => {
   const status = noUpdate('not_writable');
   await openUpdate(page, status);

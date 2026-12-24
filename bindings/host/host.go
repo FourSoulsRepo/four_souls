@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -22,6 +23,11 @@ import (
 var (
 	errHosting  = engine.NewKey("error.hosting")
 	errPortBusy = engine.NewKey("error.host_port_busy")
+	// GR-95: the OS refuses the port, the address is not this
+	// computer's, or any other start error (the cause goes to the log).
+	errPortDenied = engine.NewKey("error.host_port_denied")
+	errNoAddress  = engine.NewKey("error.host_address")
+	errHostStart  = engine.NewKey("error.host_start")
 )
 
 // Host runs the game server inside the app, so a player can host a
@@ -84,29 +90,38 @@ func (h *Host) startOn(port int) (Info, error) {
 	return h.info(), nil
 }
 
-// startError gives a start error the player's words: a busy port its
-// own line, a file error the disk line (GR-59). Anything else stays as
-// it is.
+// startError gives a start error the player's words: a busy port, a
+// refused port and an address not on this computer their own lines, a
+// file error the disk line (GR-59), anything else the generic start
+// line with the cause in the log (GR-95).
 func startError(err error, port int) error {
 	var pathErr *fs.PathError
 	switch {
-	case addrInUse(err):
+	case isErrno(err, syscall.EADDRINUSE, wsaeAddrInUse):
 		return msgerr.New(errPortBusy.Msg(engine.N("port", port)), err)
+	case isErrno(err, syscall.EACCES, wsaeAccess):
+		return msgerr.Logged(errPortDenied.Msg(engine.N("port", port)), err)
+	case isErrno(err, syscall.EADDRNOTAVAIL, wsaeAddrNotAvail):
+		return msgerr.Logged(errNoAddress.Msg(), err)
 	case errors.As(err, &pathErr):
 		return msgerr.Disk(err)
 	}
-	return err
+	return msgerr.Logged(errHostStart.Msg(), err)
 }
 
-// wsaeAddrInUse is Windows' WSAEADDRINUSE; syscall.EADDRINUSE there is
-// a made-up number that the network code never returns. No Unix errno
+// Windows' socket errors: syscall.EADDRINUSE and the others there are
+// made-up numbers that the network code never returns. No Unix errno
 // is that large.
-const wsaeAddrInUse = 10048
+const (
+	wsaeAccess       = 10013 // WSAEACCES: the port is reserved or taken exclusively
+	wsaeAddrInUse    = 10048 // WSAEADDRINUSE
+	wsaeAddrNotAvail = 10049 // WSAEADDRNOTAVAIL
+)
 
-// addrInUse tells whether err is "address already in use".
-func addrInUse(err error) bool {
+// isErrno tells whether err is one of these OS error numbers.
+func isErrno(err error, nums ...syscall.Errno) bool {
 	var errno syscall.Errno
-	return errors.As(err, &errno) && (errno == syscall.EADDRINUSE || errno == wsaeAddrInUse)
+	return errors.As(err, &errno) && slices.Contains(nums, errno)
 }
 
 // Stop ends the hosted game within stopLimit. The app calls it when it

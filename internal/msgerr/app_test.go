@@ -75,3 +75,24 @@ func TestDisk(t *testing.T) {
 		t.Errorf("cancel got a message: %v", got)
 	}
 }
+
+// Logged gives a network or OS error the line it is given, keeps the
+// cause, and leaves a message, a cancel and nil alone (GR-95).
+func TestLogged(t *testing.T) {
+	line := errInternal.Msg()
+	cause := errors.New("dial tcp: connection refused")
+	got := Logged(line, cause)
+	if m, ok := MsgOf(got); !ok || m.Key != errInternal || !errors.Is(got, cause) {
+		t.Errorf("network error: %v", got)
+	}
+	if Logged(line, nil) != nil {
+		t.Error("nil became an error")
+	}
+	disk := Disk(cause)
+	if m, ok := MsgOf(Logged(line, disk)); !ok || m.Key != errDisk {
+		t.Errorf("a message changed: %v", Logged(line, disk))
+	}
+	if _, ok := MsgOf(Logged(line, fmt.Errorf("x: %w", context.Canceled))); ok {
+		t.Error("cancel got a message")
+	}
+}

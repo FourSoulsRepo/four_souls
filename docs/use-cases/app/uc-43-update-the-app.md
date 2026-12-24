@@ -39,7 +39,7 @@
 * **7a. The installer can't start:** the error and the releases button.
 * **8a. Esc (19.249):** the same as **Back**: the menu.
 * **5c. No data comes for 30 s:** the download stops; the error says so (GR-54).
-* **5d. The download is cancelled:** it stops; nothing is kept (`Cancel` binding, no button yet).
+* **5d. The player presses Cancel during the download:** it stops; nothing is kept; "Download canceled.", and Download again (GR-96).
 * **7b. Moving the new version in fails:** the old version is put back and starts again (GR-58).
 * **7c. The new version starts:** it removes the old copy the installer kept (GR-58).
   * Only once its window is up; a version that fails earlier keeps the old copy.

@@ -71,6 +71,8 @@
   * Exactly 4 seats and no challenge; else refused with `bad_setup`.
   * The game list and the table name the mode.
   * The host screen picks it in "Game mode"; teams in the lobby (UC-54).
+* **2c. The system refuses the port, or the address is not this computer's:** its own line (GR-95).
+  * Any other start error: "Could not start hosting the game"; the cause goes to the log.
 
 ## Postconditions
 

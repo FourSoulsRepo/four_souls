@@ -40,6 +40,7 @@ import {
 } from '../../wailsjs/go/host/Host';
 import {
   ApplyAndQuit as wailsApplyAndQuit,
+  Cancel as wailsCancelUpdate,
   Check as wailsCheckUpdate,
   Download as wailsDownloadUpdate,
   OpenReleases as wailsOpenReleases,
@@ -594,6 +595,12 @@ export async function checkUpdate(): Promise<UpdateStatus> {
 // onUpdateProgress hears how far it is.
 export function downloadUpdate(): Promise<void> {
   return wailsDownloadUpdate();
+}
+
+// cancelUpdate stops a running download, which then rejects with Go's
+// error.update_canceled (GR-96); false when none was running.
+export function cancelUpdate(): Promise<boolean> {
+  return wailsCancelUpdate();
 }
 
 // installUpdate starts the installer and closes the app; the new

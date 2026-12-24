@@ -754,6 +754,7 @@ w.go = {
         new Promise<void>((resolve, reject) => {
           w.fakeDownload = {
             finish: (error?: string) => {
+              w.fakeDownload = undefined;
               if (error === undefined) {
                 resolve();
               } else {
@@ -763,6 +764,13 @@ w.go = {
           };
           w.fakeEmit('update:progress', { done: 0, total: 0 });
         }),
+      // Cancel ends a running download as Go's does: it fails with
+      // error.update_canceled (GR-96); false when none runs.
+      Cancel: () => {
+        const running = w.fakeDownload;
+        running?.finish('{"key":"error.update_canceled"}');
+        return Promise.resolve(running !== undefined);
+      },
       ApplyAndQuit: () => {
         w.fakeQuit = true;
         return Promise.resolve();

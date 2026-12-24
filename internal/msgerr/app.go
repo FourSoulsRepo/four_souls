@@ -24,14 +24,20 @@ var ErrPanic = errors.New("binding panicked")
 // line for every such error (GR-59). The cause goes to the log, as the
 // player cannot read it. A message error, a cancel and nil stay as
 // they are.
-func Disk(err error) error {
-	var m Error
+func Disk(err error) error { return Logged(errDisk.Msg(), err) }
+
+// Logged gives err the player's line m and writes the cause to the
+// log, as the player cannot read it (GR-95): for a network or OS error
+// with no words of its own. A message error, a cancel and nil stay as
+// they are.
+func Logged(m engine.Msg, err error) error {
+	var e Error
 	switch {
-	case err == nil, errors.As(err, &m), errors.Is(err, context.Canceled):
+	case err == nil, errors.As(err, &e), errors.Is(err, context.Canceled):
 		return err
 	}
 	log.Printf("app: %v", err)
-	return New(errDisk.Msg(), err)
+	return New(m, err)
 }
 
 // Recover turns a panic in a bound method into a message error, so the

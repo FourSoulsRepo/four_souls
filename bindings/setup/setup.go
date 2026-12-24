@@ -3,6 +3,7 @@
 package setup
 
 import (
+	"log"
 	"slices"
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
@@ -86,7 +87,7 @@ func deckRatios(sets []string, players int) (why string, err error) {
 	}
 	short, err := engine.RatioShortfall(s)
 	if err != nil {
-		return msgerr.JSON([]engine.Msg{errDeckRatios.Msg(engine.Str("error", err.Error()))}), nil
+		return ratioError(err), nil
 	}
 	if len(short) == 0 {
 		return "", nil
@@ -96,4 +97,12 @@ func deckRatios(sets []string, players int) (why string, err error) {
 		out = append(out, sh.Msg())
 	}
 	return msgerr.JSON(out), nil
+}
+
+// ratioError is the reason when the engine can't count the ratios: its
+// words are English, so the player reads the app's line and the log
+// the cause (GR-95).
+func ratioError(err error) string {
+	log.Printf("Setup.DeckRatios: %v", err)
+	return msgerr.JSON([]engine.Msg{errDeckRatios.Msg()})
 }

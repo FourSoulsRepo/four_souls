@@ -271,8 +271,11 @@ if GOOS=js GOARCH=wasm go list -deps -tags "embed $images" ./cmd/website | grep 
 	echo "the site imports the full card images (ADR 038)"
 	exit 1
 fi
+stamp="-X github.com/FourSoulsRepo/server/version.App"
+# The wasm site has no -version to check: a small program checks the stamp (GR-98).
+sh scripts/check-stamp.sh "$stamp"
 GOOS=js GOARCH=wasm go build -tags "embed $images" -trimpath \
-	-ldflags "-s -w -X github.com/FourSoulsRepo/server/version.App=$VERSION" \
+	-ldflags "-s -w $stamp=$VERSION" \
 	-o "$dir/site.wasm" ./cmd/website
 raw=$(wc -c < "$dir/site.wasm" | tr -d ' ')
 gzip -9 -n -f "$dir/site.wasm"
@@ -372,9 +375,12 @@ shell = "bash -o errexit -c"
 description = "Build the desktop app into build/bin (TAGS, PLATFORM, VERSION)"
 env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
 run = '''
+stamp="-X github.com/FourSoulsRepo/server/version.App"
+# A GUI app has no -version to check: a small program checks the stamp (GR-98).
+sh scripts/check-stamp.sh "$stamp"
 case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac
 wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
-	-ldflags "-X github.com/FourSoulsRepo/server/version.App=$VERSION"
+	-ldflags "$stamp=$VERSION"
 '''
 
 # Dev mode: the app with hot reload, Vite serving the frontend.

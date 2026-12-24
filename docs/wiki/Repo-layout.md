@@ -15,6 +15,7 @@ bindings/probe/        Probe: a --diagnose window's variant and result (ADR 035)
 cmd/website/           rules website, js/wasm only
 cmd/cardgen/           writes engine card stubs from card_db data
 cmd/relnotes/          prints a version's release notes from CHANGELOG.md
+cmd/stampcheck/        prints version.App: the app and site builds check their -X stamp (GR-98)
 internal/assets/       app files, embedded or read from disk
 internal/cardinfo/     card display info from card_db, for app and website
 internal/diag/         --diagnose: system report, probe runs, frame rates (ADR 035)
@@ -56,7 +57,7 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp
 ```
 
 ## Go modules

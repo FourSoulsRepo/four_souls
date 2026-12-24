@@ -127,6 +127,12 @@ Use options 1, 4, 6 and 8.
        1. A new version that fails before its window keeps `-old` for a rollback.
    15. Also then: work folders older than a day, next to the install and in temp.
    16. A younger work folder may belong to another running copy; it stays.
+14. Follow-ups (35.22b)
+   1. The Update screen shows **Cancel** while a download runs (GR-96).
+   2. It calls `Cancel`; the screen shows `error.update_canceled`, without the releases link.
+   3. CI runs the PowerShell helper on a Windows runner (GR-97).
+   4. Job `update-helper-windows`: `internal/update/apply_windows_test.go`.
+   5. It swaps a fake install, and puts the old one back when the second move fails.
 
 ## Consequences
 
@@ -147,7 +153,7 @@ Use options 1, 4, 6 and 8.
    1. Both come from the same release.
    2. A stolen release token could ship any app with a matching hash.
    3. Accepted for now (owner, 2026-12-23); signing is idea B-10.
-6. No Cancel button on the Update screen yet; only the binding (35.14).
+6. ~~No Cancel button on the Update screen yet~~: added in 35.22b (item 14).
 
 ### Neutral
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  cancelUpdate,
   checkUpdate,
   downloadUpdate,
   getVersions,
@@ -12,7 +13,7 @@ import {
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { messageOf, useApp } from '../store';
-import { manualReason, percentOf, progressText, reasonText } from '../update';
+import { canceledByPlayer, manualReason, percentOf, progressText, reasonText } from '../update';
 import './screens.css';
 
 // phase is where the update is: a check, a download, then the install.
@@ -27,6 +28,9 @@ export function UpdateScreen() {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [error, setError] = useState('');
+  // canceled: the player stopped the download (GR-96); its line shows
+  // as the error does, but offers no releases page.
+  const [canceled, setCanceled] = useState(false);
   const busy = phase === 'checking' || phase === 'downloading' || phase === 'installing';
   const back = () => {
     show('menu');
@@ -50,6 +54,7 @@ export function UpdateScreen() {
   const check = async () => {
     setPhase('checking');
     setError('');
+    setCanceled(false);
     setStatus(null);
     setProgress(null);
     try {
@@ -64,12 +69,14 @@ export function UpdateScreen() {
   const download = async () => {
     setPhase('downloading');
     setError('');
+    setCanceled(false);
     setProgress(null);
     try {
       await downloadUpdate();
       setPhase('downloaded');
     } catch (e) {
       setError(messageOf(e));
+      setCanceled(canceledByPlayer(e));
       setProgress(null);
       setPhase('checked');
     }
@@ -88,7 +95,7 @@ export function UpdateScreen() {
 
   const version = status ? status.current : current;
   const loading = phase === 'downloading' || phase === 'downloaded' || phase === 'installing';
-  const manual = error !== '' || (status !== null && manualReason(status.reason));
+  const manual = (error !== '' && !canceled) || (status !== null && manualReason(status.reason));
   return (
     <div className="screen">
       <h1>{t('update.title')}</h1>
@@ -128,6 +135,16 @@ export function UpdateScreen() {
               }}
             >
               {t('update.download')}
+            </button>
+          )}
+          {phase === 'downloading' && (
+            <button
+              type="button"
+              onClick={() => {
+                void cancelUpdate();
+              }}
+            >
+              {t('update.cancel')}
             </button>
           )}
           {(phase === 'downloaded' || phase === 'installing') && (

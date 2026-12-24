@@ -74,6 +74,8 @@ Use option 1.
    2. Each binding package keeps its own keys and its error mapping.
    3. Shared lines: `Disk` for file and dialog errors (GR-59).
    4. `Recover` turns a bound method's panic into a message (GR-60).
+   5. `Logged(m, err)`: a network or OS error gets the line m; the cause goes to the log (GR-95).
+   6. No binding returns a raw English error that the player reads (35.22b).
 7. `assets` keeps the card files and the URL prefix.
    1. It also serves the files: `cardImages` becomes `assets.Middleware`.
    2. `internal/assets` keeps the embedded or on-disk file system.

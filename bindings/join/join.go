@@ -13,7 +13,10 @@ import (
 
 // LAN errors the player reads in their own language (ADR 021); their
 // words are in frontend/src/locales/en.json.
-var errLanNoNetwork = engine.NewKey("error.lan_no_network")
+var (
+	errLanNoNetwork = engine.NewKey("error.lan_no_network")
+	errLanSearch    = engine.NewKey("error.lan_search") // any other search error (GR-95)
+)
 
 // api is what the binding needs from the app (ADR 030, item 3).
 type api interface {
@@ -32,17 +35,12 @@ func New(a api) *Join {
 	return &Join{api: a}
 }
 
-// lanError turns a LAN error with words for players into a message;
-// any other error stays as it is (an OS or network error, in English).
+// lanError turns a LAN error into the player's words; an OS or
+// network error, in English, reads as one search line, its cause in
+// the log (GR-95).
 func lanError(err error) error {
-	var m engine.Msg
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, lan.ErrNoNetwork):
-		m = errLanNoNetwork.Msg()
-	default:
-		return err
+	if errors.Is(err, lan.ErrNoNetwork) {
+		return msgerr.New(errLanNoNetwork.Msg(), err)
 	}
-	return msgerr.New(m, err)
+	return msgerr.Logged(errLanSearch.Msg(), err)
 }

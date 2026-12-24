@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -74,5 +75,14 @@ func TestDeckRatiosDuplicateSets(t *testing.T) {
 	all := append(s.CardSets(), s.CardSets()...)
 	if why := s.DeckRatios(all, 2); why != "" {
 		t.Errorf("every set twice: %q", why)
+	}
+}
+
+// TestRatioError: when the engine can't count the ratios, the reason is
+// the app's line with no English from the engine in it (GR-95).
+func TestRatioError(t *testing.T) {
+	got := ratioError(errors.New("cards: b2/isaac defined twice"))
+	if got != `[{"key":"error.deck_ratios"}]` {
+		t.Errorf("reason %q", got)
 	}
 }

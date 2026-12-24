@@ -49,3 +49,16 @@ export function reasonText(reason: UpdateReason): string {
 export function manualReason(reason: UpdateReason): boolean {
   return reason !== '' && reason !== 'not_newer';
 }
+
+// canceledByPlayer: a download's rejection is Go's
+// error.update_canceled, after Cancel (GR-96). It is no fault, so the
+// screen offers no releases page for it.
+export function canceledByPlayer(e: unknown): boolean {
+  const text = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
+  try {
+    const m: unknown = JSON.parse(text);
+    return typeof m === 'object' && m !== null && (m as { key?: unknown }).key === 'error.update_canceled';
+  } catch {
+    return false;
+  }
+}

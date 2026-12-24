@@ -848,3 +848,20 @@ Three stages, cheapest first:
    13. Owner answer 23: GR-93 closed, not a fix.
 3. Done when:
    1. Each item is fixed or parked with a reason.
+4. 35.22b done (2026-12-24): tasks 6 and 7 (GR-95 to GR-98).
+   1. GR-95: `msgerr.Logged(m, err)` gives a network or OS error a line; the cause goes to the log.
+   2. `SaveRecord`: `error.record_link`, `record_download`, `record_too_large`.
+   3. `Records.Step`: `error.record_not_open`, `error.record_no_step`.
+   4. Host start: `error.host_port_denied` (EACCES, WSAEACCES), `host_address` (EADDRNOTAVAIL), else `host_start`.
+   5. `error.deck_ratios` is a fixed line now; the engine's English goes to the log.
+   6. Also found: the LAN search (`error.lan_search`) and `Assets.Cards` (`error.card_files`).
+   7. Left raw: `Host.Stop`, `Join.CheckSeat`, `Join.ServerStatus`; the client never shows them.
+   8. GR-96: **Cancel** on the Update screen while a download runs; no releases link after it.
+   9. Bridge `cancelUpdate`, fake `Updater.Cancel`, `canceledByPlayer` (Vitest), e2e case in `update.spec.ts`.
+   10. GR-97: `internal/update/apply_windows_test.go` runs the PowerShell helper on a fake install.
+   11. A swap, and a restore while a handle holds the payload; CI job `update-helper-windows`.
+   12. Checked with actionlint; not run here (no Windows): the first CI run is its first run.
+   13. GR-98: `scripts/check-stamp.sh` links `cmd/stampcheck` with the build's `-X`; `app` and `site` run it first.
+   14. It checks the symbol path (what broke in 35.20), not the built file: Go's build info holds the flag text.
+   15. Tests: `TestLogged`, `TestStartErrors`, `TestSaveRecordDownloadErrors`, `TestRatioError`, `TestCardsError`, `TestCheckStamp`, `TestStampTasks`.
+   16. Docs: ADR 029 item 14, ADR 030 item 6; UC-03, UC-08, UC-17, UC-43, UC-45; wiki Client, Releases, Repo-layout.

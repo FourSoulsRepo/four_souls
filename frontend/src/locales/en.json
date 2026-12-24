@@ -1912,7 +1912,11 @@
   },
   "error.card_data": {
     "text": "Card data: {error}",
-    "note": "Status line when the app could not load its card data. error: the message from the app, in English."
+    "note": "Status line when the app could not load its card data. error: the app's message, in the player's language (error.card_files)."
+  },
+  "error.card_files": {
+    "text": "the app's card files can't be read; reinstall the app",
+    "note": "Shown inside error.card_data when the app's own card files can't be read (GR-95)."
   },
   "error.challenge_seats": {
     "text": "A challenge has exactly {n} seats.",
@@ -1923,12 +1927,16 @@
     "note": "Status line when the server speaks a newer protocol."
   },
   "error.deck_ratios": {
-    "text": "{error}",
-    "note": "Host screen: why the deck ratios can't be checked; error: the rules engine's words, in English."
+    "text": "The deck ratios can't be checked for these sets.",
+    "note": "Host screen: why the deck ratios box is off when the rules engine can't count them; the cause goes to the app's log (GR-95)."
   },
   "error.disk": {
     "text": "Could not read or write a file on this computer.",
     "note": "Error shown to the player. A file, folder or file dialog failed while saving settings, saving, exporting, opening or deleting a record (GR-59)."
+  },
+  "error.host_address": {
+    "text": "The network address to host on is not on this computer. Check the network and try again.",
+    "note": "Error shown to the player. Hosting failed because the address the game listens on is not this computer's (GR-95)."
   },
   "error.host_bots": {
     "text": "Only the host can seat bots.",
@@ -1946,9 +1954,17 @@
     "text": "Port {port} is in use: another program, or another copy of the app, may hold it. Close it and try again.",
     "note": "Error shown to the player on the host screen. Hosting failed because something else listens on the port; port: the port number (GR-59)."
   },
+  "error.host_port_denied": {
+    "text": "The system does not let the app use port {port}. A firewall or another program may block it.",
+    "note": "Error shown to the player. Hosting failed because the system refused the port; port: the port number (GR-95)."
+  },
   "error.host_saves": {
     "text": "Only the host saves the game.",
     "note": "Error from the server, shown in the lobby or on the table. Save from a player who is not the host."
+  },
+  "error.host_start": {
+    "text": "Could not start hosting the game. Please try again.",
+    "note": "Error shown to the player. Hosting failed for any other reason; the cause goes to the app's log (GR-95)."
   },
   "error.host_swaps": {
     "text": "Only the host moves players between teams.",
@@ -1977,6 +1993,10 @@
   "error.lan_no_network": {
     "text": "no network to search",
     "note": "Error shown to the player. LAN screen: no network to look for games on."
+  },
+  "error.lan_search": {
+    "text": "Could not search the local network.",
+    "note": "Line on the Join screen when the local network search failed for a reason other than no network (GR-95)."
   },
   "error.missing_sets": {
     "text": "You are missing a card set: {sets}",
@@ -2102,17 +2122,37 @@
     "text": "This app speaks protocol {app}; the server speaks {server}.",
     "note": "Error from the server, shown in the lobby or on the table. Versions differ; the app shows its own line for it. app, server: protocol numbers."
   },
+  "error.record_download": {
+    "text": "Could not download the match record from the server. Please try again.",
+    "note": "Error shown to the player. Saving a finished game's record: the server refused it, or did not answer (GR-95)."
+  },
+  "error.record_link": {
+    "text": "This is not a game server's record link.",
+    "note": "Error shown to the player. Saving a record: the link is not a game server's /record link (GR-95)."
+  },
   "error.record_newer": {
     "text": "made by a newer app; update the app to watch it",
     "note": "Error shown to the player, and the reason on the Records screen: a record a newer version of the app made."
+  },
+  "error.record_no_step": {
+    "text": "The record has no such step. Open it again on the Records screen.",
+    "note": "Error shown to the player. Watching a record: a step outside the record was asked for (GR-95)."
   },
   "error.record_not_a_record": {
     "text": "not a record file",
     "note": "Error shown to the player. Records screen: deleting or exporting a file without the .fsrec extension."
   },
+  "error.record_not_open": {
+    "text": "No record is open. Open it again on the Records screen.",
+    "note": "Error shown to the player. Watching a record: a step was asked for, but no record is open (GR-95)."
+  },
   "error.record_outside": {
     "text": "Only records in the records folder can be deleted.",
     "note": "Error shown to the player on the Records screen. Delete was asked for a file outside the records folder (GR-61)."
+  },
+  "error.record_too_large": {
+    "text": "The match record is too large to download.",
+    "note": "Error shown to the player. Saving a record: the server sent more than a record can be (GR-95)."
   },
   "error.record_unreadable": {
     "text": "not a record, or the file is damaged",
@@ -7219,6 +7259,10 @@
   "update.back": {
     "text": "Back",
     "note": "Update screen: button back to the main menu."
+  },
+  "update.cancel": {
+    "text": "Cancel",
+    "note": "Update screen: button shown while a download runs; it stops the download (GR-96)."
   },
   "update.check": {
     "text": "Check for updates",

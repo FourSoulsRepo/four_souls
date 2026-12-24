@@ -67,11 +67,11 @@ func (r *Records) SaveRecord(link string) (saved string, err error) {
 	defer msgerr.Recover("Records.SaveRecord", &err)
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Path != "/record" || u.Host == "" {
-		return "", ErrRecordURL
+		return "", msgerr.New(errLink.Msg(), ErrRecordURL)
 	}
 	data, name, err := fetchRecord(r.api.Context(), u.String())
 	if err != nil {
-		return "", err
+		return "", downloadError(err)
 	}
 	if name == "" {
 		name = "four-souls-" + record.SafeName(u.Query().Get("game")) + record.Ext
@@ -90,6 +90,16 @@ func (r *Records) SaveRecord(link string) (saved string, err error) {
 		return "", msgerr.Disk(fmt.Errorf("record: %w", err))
 	}
 	return path, nil
+}
+
+// downloadError gives a failed download the player's words (GR-95):
+// too large its own line, any network or server error one line, with
+// the cause in the log. A cancel (the app shuts down) stays.
+func downloadError(err error) error {
+	if errors.Is(err, ErrRecordSize) {
+		return msgerr.New(errTooLarge.Msg(), err)
+	}
+	return msgerr.Logged(errDownload.Msg(), err)
 }
 
 // fetchRecord downloads what link serves and the file name it suggests,

@@ -31,10 +31,10 @@ func (r *Records) Step(i int) (st Step, err error) {
 	rp := r.open
 	r.mu.Unlock()
 	if rp == nil {
-		return Step{}, ErrNotOpen
+		return Step{}, msgerr.New(errNotOpen.Msg(), ErrNotOpen)
 	}
 	if i < 0 || i >= len(rp.Steps) {
-		return Step{}, fmt.Errorf("%w: %d of %d", ErrNoStep, i, len(rp.Steps))
+		return Step{}, msgerr.New(errStepRange.Msg(), fmt.Errorf("%w: %d of %d", ErrNoStep, i, len(rp.Steps)))
 	}
 	s := rp.Steps[i]
 	events := s.Events
