@@ -94,6 +94,7 @@ Paths are repo-relative; `server/` means `internal/server/`.
 | GR-91 | L | With port 4774 opened in compose, Docker's port proxy may make a direct player look private, so its `X-Forwarded-For` is trusted | `server/iplimits.go` `clientIP`; `deploy/docker/docker-compose.yml` | Found in 35.8; noted in compose and wiki, not fixed |
 | GR-92 | L | Saves have no global cap; a new token is free, so the 10-per-token cap does not bound the folder within 30 days | `server/save_index.go` `capSaves` | Found in 35.7 |
 | GR-101 | L | The opener of a Soft rollback vote can open and cancel it again and again; each restarts the response timer, so one player holds the game | `pkg/server/rollback.go` vote open and cancel | Found in 35.22a; the same hold `wait_turn` had |
+| GR-102 | L | The seat that must answer can drop and rejoin in a loop; each rejoin starts a full new response timer, so it holds the game | `pkg/server/room.go` `drop`, `attach`; `flow.go` `after` | Found in 35.22d; the 30 s kick wait counts only one unbroken absence |
 
 ### B. Concurrency
 
@@ -343,6 +344,9 @@ Three stages, cheapest first:
    1. After a restart the engine may have changed; the rollback window is worked out again.
 24. Soft votes (GR-101): opening or cancelling a vote never restarts the response timer (owner, 2026-12-24).
    1. The vote keeps its own timeout.
+25. Rejoin loop (GR-102): the seat that must answer keeps its deadline through a pause (owner, 2026-12-24).
+   1. A rejoin does not reset it; a passed deadline answers at once.
+   2. If another seat dropped, the waiting seat's time freezes during the pause.
 
 ## Open questions
 
@@ -832,7 +836,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Only after the owner chooses stage 3.
 
-### [ ] 35.22 Follow-ups (GR-89 to GR-101)
+### [ ] 35.22 Follow-ups (GR-89 to GR-102)
 
 1. Goal: the small open points the fix agents found.
 2. Tasks:
@@ -850,6 +854,7 @@ Three stages, cheapest first:
    12. Owner answer 22: an optional `max_saves` setting (GR-92).
    13. Owner answer 23: GR-93 closed, not a fix.
    14. Owner answer 24: a Soft vote's open and cancel leave the response timer alone (GR-101).
+   15. Owner answer 25: the answering seat's deadline runs through its own drop (GR-102).
 3. Done when:
    1. Each item is fixed or parked with a reason.
 4. 35.22b done (2026-12-24): tasks 6 and 7 (GR-95 to GR-98).
