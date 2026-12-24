@@ -93,6 +93,7 @@ Paths are repo-relative; `server/` means `internal/server/`.
 | GR-90 | L | A stranger can tell a saved game id exists by the load error | `server/saves.go` `load`: `not_in_save`, `save_version`, `no_save` | Found in 35.2; ids are guessable `g<n>` |
 | GR-91 | L | With port 4774 opened in compose, Docker's port proxy may make a direct player look private, so its `X-Forwarded-For` is trusted | `server/iplimits.go` `clientIP`; `deploy/docker/docker-compose.yml` | Found in 35.8; noted in compose and wiki, not fixed |
 | GR-92 | L | Saves have no global cap; a new token is free, so the 10-per-token cap does not bound the folder within 30 days | `server/save_index.go` `capSaves` | Found in 35.7 |
+| GR-101 | L | The opener of a Soft rollback vote can open and cancel it again and again; each restarts the response timer, so one player holds the game | `pkg/server/rollback.go` vote open and cancel | Found in 35.22a; the same hold `wait_turn` had |
 
 ### B. Concurrency
 
@@ -340,6 +341,8 @@ Three stages, cheapest first:
    3. Off on the app's hosted server (answer 20).
 23. Restart files keep no `godFrom` (GR-93, question 21): left as is (owner, 2026-12-24).
    1. After a restart the engine may have changed; the rollback window is worked out again.
+24. Soft votes (GR-101): opening or cancelling a vote never restarts the response timer (owner, 2026-12-24).
+   1. The vote keeps its own timeout.
 
 ## Open questions
 
@@ -829,7 +832,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Only after the owner chooses stage 3.
 
-### [ ] 35.22 Follow-ups (GR-89 to GR-100)
+### [ ] 35.22 Follow-ups (GR-89 to GR-101)
 
 1. Goal: the small open points the fix agents found.
 2. Tasks:
@@ -846,6 +849,7 @@ Three stages, cheapest first:
    11. Owner answer 21: bump the engine to `e69aea3`; bots use `SnapshotInto` (plan in 35.11 Done).
    12. Owner answer 22: an optional `max_saves` setting (GR-92).
    13. Owner answer 23: GR-93 closed, not a fix.
+   14. Owner answer 24: a Soft vote's open and cancel leave the response timer alone (GR-101).
 3. Done when:
    1. Each item is fixed or parked with a reason.
 4. 35.22b done (2026-12-24): tasks 6 and 7 (GR-95 to GR-98).
