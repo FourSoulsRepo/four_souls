@@ -775,6 +775,7 @@ Three stages, cheapest first:
    4. A test that every depguard glob matches a file.
 3. Done when:
    1. `go build`, `vet` and tests pass in both modules, with and without the images.
+4. ADR 054 written (2026-12-24, main conversation, CLAUDE.md 5.21.2); Proposed until the move lands.
 
 ### [ ] 35.21 Server repo (GR-79, GR-80)
 
