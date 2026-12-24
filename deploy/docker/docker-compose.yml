@@ -40,7 +40,9 @@ services:
       FOUR_SOULS_BEHIND_PROXY: "true"
       # About 75% of SERVER_MEMORY (Dockerfile has the reasons).
       GOMEMLIMIT: ${GOMEMLIMIT:-768MiB}
-      GOGC: ${GOGC:-200}
+      GOGC: ${GOGC:-400}
+      # Empty: Go picks it from cpus (2 under 1 CPU); measured best (35.9).
+      GOMAXPROCS: ${GOMAXPROCS:-}
     # Sized for 1 CPU and 1 GB (34.18); change both in .env for a bigger box.
     # Go reads cpus by itself; memory needs GOMEMLIMIT above.
     cpus: ${SERVER_CPUS:-1}

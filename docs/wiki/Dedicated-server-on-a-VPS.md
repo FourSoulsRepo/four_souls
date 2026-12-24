@@ -102,20 +102,23 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 
 ## Memory and CPU
 
-Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A game takes about 1 MB, a room with its rollback history about 4 MB; with bots, CPU runs out long before memory (see [Load test](Load-test)).
+Every setup is sized for the smallest VPS: 1 CPU and 1 GB of memory. A room takes 0.13 to 0.55 MB live, its rollback history included (35.12); with bots, CPU runs out long before memory (see [Load test](Load-test)).
 
 The server is written in Go, and Go does not see a container's or a service's memory limit by itself. Two variables tell it:
 
-* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks (a hard bot's move makes about 94 MB of garbage) and files the system caches.
-* `GOGC`: how often Go collects garbage. The setups use `200`, half as often as Go's default `100`, since bots make a lot of garbage. A higher value saves a little CPU but uses more memory; past a few hundred, `GOMEMLIMIT` decides anyway.
+* `GOMEMLIMIT`: the memory Go tries to stay under. Set it to about 75% of the memory the server may use; the rest covers short peaks and files the system caches.
+* `GOGC`: how often Go collects garbage. The setups use `400`, a quarter as often as Go's default `100`: a hard bot makes about 0.85 GB of garbage a second while it thinks. In the 35.9 container test GC took 8% of the CPU at `200`, 4% at `400` and 2% at `800`, with peaks of about 60, 100 and 150 to 320 MB; responses were the same. Past a few hundred, `GOMEMLIMIT` decides anyway.
 
-The CPU needs no variable: Go reads a container's CPU limit by itself. The server's first lines show the cores it uses (`GOMAXPROCS 1` with one CPU).
+The CPU needs no variable. The server's first lines show the cores it uses (`cpus …, GOMAXPROCS …`):
+
+* A VPS with one vCPU: Go sees one core and shows `GOMAXPROCS 1`.
+* A container with `--cpus 1` on a bigger host: Go shows `GOMAXPROCS 2`, as it never picks fewer than 2 for a CPU limit. The quota then pauses the process now and then (up to about 30 ms), yet the 35.9 test measured better responses than with `GOMAXPROCS=1` (median 0.6 ms against 5 to 10 ms), so the setups leave it to Go. See [Load test](Load-test).
 
 | Setup | Memory the server may use | `GOMEMLIMIT` | `GOGC` | Change it in |
 |---|---|---|---|---|
-| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `200` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
-| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `200` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
-| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `200` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
+| [systemd](Server-as-a-systemd-service#memory) | 768 MB (`MemoryMax`); the system keeps the rest | `576MiB` | `400` | `/etc/four-souls.env`; `MemoryMax` with `systemctl edit four-souls` |
+| [Docker](Server-in-Docker#memory) | 1 GB (`--memory 1g --cpus 1`) | `768MiB` | `400` | `-e GOMEMLIMIT=…` and `--memory` on `docker run` |
+| [Compose](Server-with-Docker-Compose-and-Caddy#memory) | 1 GB, 1 CPU | `768MiB` | `400` | `SERVER_MEMORY`, `SERVER_CPUS`, `GOMEMLIMIT`, `GOGC` in `.env` |
 
 `-max_games` caps the tables and games at once: 100 by default, about 450 MB of rooms, which fits the smallest setup's `GOMEMLIMIT` with room for a hard bot's garbage. A new game over the cap is refused; the games already there play on. On a bigger box raise it with the memory, about 20 games for each 100 MB more.
 

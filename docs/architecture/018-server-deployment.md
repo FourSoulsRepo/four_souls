@@ -52,7 +52,7 @@ Use option 3.
 6. Base images are pinned: `alpine:3.24.2`, `caddy:2.11.7-alpine`.
    1. Bumped by hand in `deploy/docker/`.
 7. Every setup is sized for 1 CPU and 1 GB (34.18, EV-67).
-   1. `GOMEMLIMIT` about 75% of the memory limit; `GOGC=200`.
+   1. `GOMEMLIMIT` about 75% of the memory limit; `GOGC=400` (35.9).
    2. Dockerfile: `GOMEMLIMIT=768MiB`.
    3. Compose: 1 CPU, 1 GB, no swap; `.env` overrides all four.
    4. systemd: `MemoryMax=768M`, `GOMEMLIMIT=576MiB`.
@@ -146,6 +146,17 @@ Use option 3.
    2. Each distinct list is encoded once; its bytes go to every client with that list.
    3. A presence is encoded once for all its receivers.
    4. `/status` answers from the hub's last status, never waiting on the hub.
+22. CPU and GC settings come from a container test (35.9, GR-36, GR-40; owner answer 9).
+   1. Test: 20 standard and 3 hard tables, 1 CPU, 1 GB, 5 min a run, back to back.
+   2. `GOGC=400`: GC 4% of the CPU, peak RSS about 100 MB.
+   3. `GOGC=200` took 8%; `800` took 2% but peaked at up to 320 MB.
+   4. `GOMAXPROCS` is left to Go: 2 under `--cpus 1`.
+   5. The quota then throttles the process; GC pauses reach about 30 ms.
+   6. `GOMAXPROCS=1` ends that, but median responses rose from 0.6 to 5–10 ms.
+   7. Cause: a thinking hard bot keeps the one P busy; Go polls the network every 10 ms.
+   8. Compose has an empty `GOMAXPROCS` an admin may set.
+   9. The server does not set `GOMAXPROCS` itself.
+   10. Numbers: wiki "Load-test" (35.9).
 
 ## Consequences
 

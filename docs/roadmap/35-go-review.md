@@ -496,7 +496,7 @@ Three stages, cheapest first:
    5. LAN: LAN sources only, 10 answers a second, read-error backoff.
    6. ADR 018 items 11 to 17, ADR 009 item 9, ADR 033 17.2.4; UC-04, UC-07, UC-57; wiki.
 
-### [ ] 35.9 Container CPU and GC (GR-36, GR-40, GR-50)
+### [x] 35.9 Container CPU and GC (GR-36, GR-40, GR-50)
 
 1. Goal: the container runs at its CPU limit without quota stalls.
 2. Tasks:
@@ -505,6 +505,18 @@ Three stages, cheapest first:
    3. Fix the Dockerfile comments and the VPS wiki line.
 3. Done when:
    1. `Load-test.md` lists both runs; ADR 018 matches.
+4. Done (2026-12-24).
+   1. 14 runs back to back: 20 standard + 3 hard tables at once, 1 CPU, 1 GB, 5 min each.
+   2. `GOMAXPROCS=1`: throttling gone (59 → 0 s), pauses 32 → 0.1 ms.
+   3. But median response 0.6 → 5–10 ms; p99 no better.
+   4. Cause: a thinking hard bot fills the one P; Go polls the network every 10 ms.
+   5. So `GOMAXPROCS` stays Go's own (2); compose has an empty override.
+   6. `GOGC` 200 / 400 / 800: GC 8 / 4 / 2% CPU; peak RSS 61 / 92–105 / 154–319 MB.
+   7. Picked `GOGC=400` in the Dockerfile, compose, `.env.example`, systemd.
+   8. Stale Dockerfile and wiki lines fixed (94 MB garbage, 4 MB rooms, "CPU needs nothing").
+   9. ADR 018 items 7.1 and 22; wiki Load-test, Dedicated-server-on-a-VPS, Server-in-Docker.
+   10. The server does not set `GOMAXPROCS` itself: the test showed it would hurt.
+   11. Left: the 10 ms network wait also hits a 1-vCPU VPS (GR-99 candidate).
 
 ### [x] 35.10 Record writer CPU (GR-37, GR-38, GR-39, GR-51)
 

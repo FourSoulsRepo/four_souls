@@ -64,7 +64,7 @@ Players check it the same way: **Play → Online**, then the server's address.
 
 ## Memory
 
-The image is sized for a container of 1 CPU and 1 GB: `--memory 1g --memory-swap 1g --cpus 1` above, and the image sets `GOMEMLIMIT=768MiB` (about 75% of 1 GB) and `GOGC=200`. Why: [Memory and CPU](Dedicated-server-on-a-VPS#memory-and-cpu).
+The image is sized for a container of 1 CPU and 1 GB: `--memory 1g --memory-swap 1g --cpus 1` above, and the image sets `GOMEMLIMIT=768MiB` (about 75% of 1 GB) and `GOGC=400`; `GOMAXPROCS` is left to Go. Why: [Memory and CPU](Dedicated-server-on-a-VPS#memory-and-cpu).
 
 For a bigger container, change the limit and `GOMEMLIMIT` together, e.g. `--memory 2g --memory-swap 2g -e GOMEMLIMIT=1536MiB`. Without `--memory`, keep the image's `GOMEMLIMIT` under the memory the machine can spare.
 

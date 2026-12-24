@@ -69,16 +69,26 @@ ENV FOUR_SOULS_PORT=4774 \
 # Memory, sized for a container of 1 CPU and 1 GB (34.18, EV-67).
 # Go does not read the container's memory limit; GOMEMLIMIT tells it.
 # Set it to about 75% of the limit (docker run -m): 768MiB for 1g,
-# 1536MiB for 2g. The rest covers a hard bot's move (about 94 MB of
-# garbage) and the files the kernel caches for the container.
-# GOGC=200 runs the GC about half as often as the default 100; bots make
-# the most garbage. The heap may grow to three times its live part, so
-# GOGC decides up to about 250 MB live (some 450 rooms with rollback at
-# up to 0.55 MB each, 35.12); above that, GOMEMLIMIT does. A higher GOGC hands
-# that point to the limit sooner and gained little (7% at 400, 18.16).
-# The CPU needs nothing: Go reads the container's --cpus by itself.
+# 1536MiB for 2g. The rest covers short peaks and the files the kernel
+# caches for the container.
+# GOGC=400 runs the GC a quarter as often as the default 100 (35.9).
+# A hard bot makes about 0.85 GB of garbage a second while it thinks
+# (GR-40); its live part stays small, so GOGC sets how often GC runs.
+# 35.9 (20 standard and 3 hard tables, 1 CPU, 1 GB, 5 min a run):
+#   GOGC 200: GC 8% of the CPU, peak RSS 61-62 MB;
+#   GOGC 400: GC 4%, peak 92-105 MB;
+#   GOGC 800: GC 2%, peak 154-319 MB; responses were the same.
+# The heap may grow to five times its live part, so GOGC decides up to
+# about 150 MB live (rooms take 0.13 to 0.55 MB each, 35.12; -max_games
+# is 100); above that, GOMEMLIMIT does.
+# GOMAXPROCS stays Go's own choice: 2 under --cpus 1 (Go never picks
+# fewer than 2 for a CPU limit). The quota then throttles the process
+# (55 of 300 s; GC pauses up to 32 ms), yet responses were better than
+# with GOMAXPROCS=1: median 0.6 ms against 5 to 10 ms, p99 8-18 ms
+# against 14-19 ms. With one P a thinking hard bot keeps the run queue
+# full, and Go checks the network only every 10 ms (Load-test, 35.9).
 ENV GOMEMLIMIT=768MiB \
-    GOGC=200
+    GOGC=400
 WORKDIR /data
 VOLUME /data
 EXPOSE 4774
