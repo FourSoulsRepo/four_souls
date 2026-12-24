@@ -10,8 +10,8 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // startFree hosts as Start does, on a port that was free a moment ago,

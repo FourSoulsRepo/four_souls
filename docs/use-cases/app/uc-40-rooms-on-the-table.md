@@ -1,6 +1,6 @@
 # UC-40: Rooms on the table
 
-**Module:** `frontend`, `internal/server`, `rules_engine`
+**Module:** `frontend`, `pkg/server`, `rules_engine`
 **Status:** Implemented
 **Actors:** Host, active player
 **Goal:** A game with Requiem plays with the room deck (R-SETUP-16)

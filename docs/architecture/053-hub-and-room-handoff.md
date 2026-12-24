@@ -32,7 +32,7 @@
 
 Use option 1.
 
-1. `mailbox` (`internal/server/mailbox.go`): a queue with no limit.
+1. `mailbox` (`pkg/server/mailbox.go`): a queue with no limit.
    1. `put` never blocks; `take` returns all, oldest first.
    2. `close` refuses later puts and returns what waits.
 2. Hub to room: `Room.post`, for attaches and leaves.

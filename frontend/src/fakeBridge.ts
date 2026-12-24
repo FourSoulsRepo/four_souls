@@ -1,6 +1,6 @@
 // Loaded only when the page URL has ?fake (mise run e2e, mise run screenshots).
 // Installs fake Wails bindings so Vite can render screens without the Go runtime.
-// Keep the notice in sync with internal/legal/notice.go.
+// Keep the notice in sync with pkg/server/legal/notice.go.
 
 import b2 from '../../pkg/card_db/data/b2.json?raw';
 import requiem from '../../pkg/card_db/data/r.json?raw';

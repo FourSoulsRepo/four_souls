@@ -5,7 +5,7 @@ Profiling finds where the server and the app spend time and memory: hot spots, l
 ## Build with the tag
 
 ```sh
-go build -tags trace ./cmd/server
+go build -tags trace ./pkg/server/cmd/server
 wails build -m -tags trace
 ```
 
@@ -39,7 +39,7 @@ With `-pprof_addr 127.0.0.1:6060` (ENV `FOUR_SOULS_PPROF_ADDR`) the same profile
 2. Run the load tool against it ([Load test](Load-test)):
 
    ```sh
-   go run ./cmd/server_load -url ws://127.0.0.1:4774 -max-games 16
+   go run ./pkg/server/cmd/server_load -url ws://127.0.0.1:4774 -max-games 16
    ```
 
 3. Take a live CPU profile during the load, 30 seconds:

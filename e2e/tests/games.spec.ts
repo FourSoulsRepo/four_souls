@@ -36,7 +36,7 @@ const maxTurns = Number(process.env.GAME_TURNS ?? 300);
 // GAME_SPEED=normal plays at the normal pace.
 const speed = process.env.GAME_SPEED ?? 'fast';
 // bans: cards the host leaves out, as server_load's -ban default does
-// (cmd/server_load/main.go); keep the two lists the same. Each opens an
+// (pkg/server/cmd/server_load/main.go); keep the two lists the same. Each opens an
 // engine loop a random player can repeat forever, so its turn never ends:
 // Blue Baby starts with Forever Alone (19.97); Smelter and Portable Slot
 // Machine loop with other cards (19.109). Drop a ban when its item is fixed.

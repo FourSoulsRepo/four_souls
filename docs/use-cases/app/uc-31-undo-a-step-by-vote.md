@@ -1,6 +1,6 @@
 # UC-31: Undo a step by vote (Soft)
 
-**Module:** `internal/server`, `rules_engine`, `frontend`
+**Module:** `pkg/server`, `rules_engine`, `frontend`
 **Status:** Implemented
 **Actors:** The step's author, the other players
 **Goal:** A misclick is undone when the other players agree (N-12)

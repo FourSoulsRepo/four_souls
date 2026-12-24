@@ -1,6 +1,6 @@
 # UC-20: Play with deck ratios
 
-**Module:** `internal/server`, `rules_engine`, `frontend`
+**Module:** `pkg/server`, `rules_engine`, `frontend`
 **Status:** Implemented
 **Actors:** Host
 **Goal:** Each deck holds 100 cards in the official ratios (GS-07)

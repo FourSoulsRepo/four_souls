@@ -14,8 +14,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/FourSoulsRepo/four_souls/internal/atomicfile"
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/server/atomicfile"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // Settings are the player's app settings.
@@ -349,7 +349,7 @@ var saving sync.Mutex
 var retired = []string{"theme"} // ST-07: the app has one theme
 
 // Save checks and writes the settings, and returns what was stored.
-// The file is replaced in one step (internal/atomicfile), so a crash or
+// The file is replaced in one step (pkg/server/atomicfile), so a crash or
 // a parallel Save never leaves half of it. Keys the file has that this
 // app does not know, e.g. from a newer app, are kept (GR-62). A file
 // that is not a JSON object is first copied to path+".bad" (GR-53).

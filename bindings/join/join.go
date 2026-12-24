@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/FourSoulsRepo/four_souls/internal/lan"
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/lan"
 )
 
 // LAN errors the player reads in their own language (ADR 021); their

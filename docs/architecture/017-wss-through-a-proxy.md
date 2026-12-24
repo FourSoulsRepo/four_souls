@@ -47,7 +47,7 @@ Use option 2.
 7. The server pings every connection every 30 s (19.148).
    1. A proxy drops an idle WebSocket; nginx after 60 s.
    2. In the lobby nothing else crosses the socket.
-   3. Code: `connConfig.pingEvery` in `internal/server/ws.go`.
+   3. Code: `connConfig.pingEvery` in `pkg/server/ws.go`.
    4. No read deadline: a missing pong drops nobody.
 
 ## Consequences

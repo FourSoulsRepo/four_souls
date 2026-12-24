@@ -14,8 +14,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/FourSoulsRepo/four_souls/internal/version"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // ErrVersion means the tag is not a semantic version.

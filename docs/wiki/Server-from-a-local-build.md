@@ -14,8 +14,8 @@ Check the server's CPU first: `uname -m` on the server says `x86_64` (use `amd64
 cd four_souls_wails
 mkdir -p .cache/server-local
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags embed \
-  -ldflags "-X github.com/FourSoulsRepo/four_souls/internal/version.App=$(git describe --tags --dirty --always)" \
-  -o .cache/server-local/four_souls_server ./cmd/server
+  -ldflags "-X github.com/FourSoulsRepo/server/version.App=$(git describe --tags --dirty --always)" \
+  -o .cache/server-local/four_souls_server ./pkg/server/cmd/server
 ```
 
 * `-tags embed` puts the card text into the binary, as the release build does (`release/server.sh`).

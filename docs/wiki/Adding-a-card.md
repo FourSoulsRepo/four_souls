@@ -288,14 +288,14 @@ cd pkg/rules_engine
 FUZZTIME=2m mise run fuzz-sets
 ```
 
-Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
+Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`pkg/server/internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
 
 ```sh
 BOT_VALUES=-missing mise run bot-values   # or mise run bot-values for every card
 mise run bots
 ```
 
-Commit `internal/bot/values.json` with the card. Bot code never names a card: a card the bots play badly is fixed in their score or policy, for every such card.
+Commit `pkg/server/internal/bot/values.json` with the card. Bot code never names a card: a card the bots play badly is fixed in their score or policy, for every such card.
 
 ## 4. A fan-made set
 
@@ -329,7 +329,7 @@ After the set's cards are in: `mise run bot-values`, then `mise run bots`, as fo
 `pkg/rules_engine` is a submodule of [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). `cmd/cardgen` stays in this repo but writes into the submodule: the stubs in `cards/<set>/` and `docs/card-status.md`. So a card is two commits, in this order (ADR 047, Decision 6):
 
 1. In `pkg/rules_engine`: a branch, the card and its tests, `mise run check`, then a rebase onto the engine's `main`, a fast-forward merge (`git merge --ff-only`) and a push. The engine's history stays linear; its `CLAUDE.md` has the rules.
-2. In this repo: the submodule bump (`git add pkg/rules_engine`), with what changed here too (`internal/bot/values.json`, `server-keys.json`, card_db).
+2. In this repo: the submodule bump (`git add pkg/rules_engine`), with what changed here too (`pkg/server/internal/bot/values.json`, `server-keys.json`, card_db).
 
 Never commit a bump to an engine commit that is not pushed: a fresh clone and CI cannot fetch it.
 

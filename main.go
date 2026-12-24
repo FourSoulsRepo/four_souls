@@ -28,7 +28,7 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/diag"
 	"github.com/FourSoulsRepo/four_souls/internal/instance"
 	"github.com/FourSoulsRepo/four_souls/internal/settings"
-	"github.com/FourSoulsRepo/four_souls/internal/tracing"
+	"github.com/FourSoulsRepo/server/tracing"
 )
 
 //go:embed all:frontend/dist

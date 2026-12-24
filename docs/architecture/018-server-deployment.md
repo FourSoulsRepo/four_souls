@@ -126,7 +126,7 @@ Use option 3.
    8. `-version` prints `app X, rules engine Y` and exits 0.
    9. `release/server.sh` and the image workflow fail when it does not show the stamped version.
    10. Server archives and the image ship `release/SERVER-NOTICE`: only what the server links.
-   11. A `cmd/server` test checks it names every module of `go list -deps ./cmd/server`.
+   11. A `pkg/server/cmd/server` test checks it names every module of `go list -deps ./pkg/server/cmd/server`.
    12. App and server keep one version number (35, owner answer 17).
 19. Saved games are bounded on a dedicated server (35.7, GR-34; owner answer 5).
    1. `-save_days`, `FOUR_SOULS_SAVE_DAYS`: 30 by default; 0 keeps saves.
@@ -165,7 +165,7 @@ Use option 3.
    5. One table binds them (`config.Bind`); a test checks both ways (GR-66).
 24. A port that stops serving stops the server (35.17, GR-33).
    1. Any `Serve` end but Shutdown is logged and sent to `Server.Failed`.
-   2. `cmd/server` then keeps the games, as on SIGTERM, and exits non-zero.
+   2. `pkg/server/cmd/server` then keeps the games, as on SIGTERM, and exits non-zero.
    3. Docker (`restart: unless-stopped`) or systemd (`Restart=on-failure`) starts it again.
    4. Compose caps each container's log: `json-file`, 3 files of 10 MB.
 

@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // fakeGitHub serves one latest release with the given files.

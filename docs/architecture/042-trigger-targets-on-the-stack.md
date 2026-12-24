@@ -86,7 +86,7 @@ Use option 1.
 ### Negative and risks
 
 1. 66 to 86 cards change; their situation tests change too.
-2. Bots must answer push questions; `internal/bot` changes.
+2. Bots must answer push questions; `pkg/server/internal/bot` changes.
 3. More prompts while a stack builds; e2e helpers change.
 
 ### Neutral

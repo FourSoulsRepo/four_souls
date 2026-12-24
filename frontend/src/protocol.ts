@@ -1,4 +1,4 @@
-// Network messages (ADR 006), mirroring internal/protocol/protocol.go.
+// Network messages (ADR 006), mirroring pkg/server/protocol/protocol.go.
 // Only what the client uses so far; protocol.test.ts checks these types
 // against Go's golden file. Go sends a nil list as null.
 // The game update (Update) declares every field Go sends; the client

@@ -31,14 +31,14 @@
 6. The cards: five sets, hundreds of effects, more to come.
    1. A table of per-card advice would never be complete.
    2. Rule 5.24 of `CLAUDE.md`: fix game-wide, never one card.
-7. The room (`internal/server`) is one goroutine.
+7. The room (`pkg/server`) is one goroutine.
    1. A request that holds it over 100 ms is logged as a stall (18.17).
    2. A seat without a client pauses the game (N-08).
 8. A public server runs many games on a few cores.
 
 ## Considered options
 
-1. **Bot code in `internal/bot`, on the engine only**
+1. **Bot code in `pkg/server/internal/bot`, on the engine only**
    1. Won. No server import; tests and the arena run it without a network.
 2. **Bot as a network client of its own server**
    1. Lost. A view has no game to try moves on.
@@ -80,7 +80,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
 
 1. Levels
    1. `standard` and `hard`, as strings in the protocol, saves and records.
-   2. `random` exists in `internal/bot` for tests and the arena only.
+   2. `random` exists in `pkg/server/internal/bot` for tests and the arena only.
       1. So do `policy` (Decision 6) and `flat`: standard with every loot card and item worth alike, as before the card values (Decision 20.6).
    3. The server refuses any other level.
    4. `script`: a tutorial's seat (ADR 043, Decision 4; 30.2).
@@ -117,8 +117,8 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    2. Test: the copy's `Checksum` and `Save` equal the game's, on simulated games of every set.
    3. Test: a new field of `Game` without a copy rule fails the build's tests.
    4. Goal: under 0.3 ms on the game of Context 4.
-4. Package `internal/bot`
-   1. Imports the engine; never `internal/server`.
+4. Package `pkg/server/internal/bot`
+   1. Imports the engine; never `pkg/server`.
    2. `Choose(ctx, Input) (engine.Intent, error)`; an error is no move: the caller sends its forced answer.
    3. `Input`: the seat, the level, a random source, a budget, `World(i)`.
       1. No memory: the seat's memory reaches the bot only as `known` inside its worlds (Decision 19.2).
@@ -128,7 +128,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       1. But a discard of part of the hand: standard and hard weigh its sets as any move, so a forced discard drops a cheap card (23.16).
    7. The bot's random source is its own; never the game's RNG.
    8. The match record needs no bot data: it keeps intents (ADR 007).
-   9. `internal/world` makes `World` for the arena and the server alike: one `Snapshot` at once, then `Imagine` per world.
+   9. `pkg/server/internal/world` makes `World` for the arena and the server alike: one `Snapshot` at once, then `Imagine` per world.
       1. The bot never imports it; a lint rule and `TestBotRules` check the bot's imports and code.
 5. Candidates
    1. Every intent of `Allowed(p)`.
@@ -271,7 +271,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
    5. A bot sends no presence and has the default dice.
    6. Random seating shuffles bots with the humans.
    7. "No player connected for 30 minutes" counts humans only (N-20).
-12. Bot driver: `internal/server/bots.go`
+12. Bot driver: `pkg/server/bots.go`
    1. Runs after every broadcast, when the game is not over, paused or voting.
    2. First the old rule: a seat that can only pass is passed at once (N-05).
    3. For each bot seat the prompt waits for, one thinker starts.
@@ -341,13 +341,13 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       4. Rooms take turns at the slots (35.8, GR-08): a freed slot goes to the room that waited longest (`thinkShare`).
    3. A waiting thinker still answers before the response timer.
       1. A hard thinker that gets no slot within its budget plays that move as standard (23.10): it answers in about twice the budget, far under the shortest response timer (60 s).
-   4. Load test: `cmd/server_load` gets tables with bots (23.10).
+   4. Load test: `pkg/server/cmd/server_load` gets tables with bots (23.10).
       1. Check phase (2026-11-17), `GOMAXPROCS=1 GOMEMLIMIT=512MiB`, tables of 1 client and 3 bots, 8 minutes a run, no other job on the machine (load average 1.3 – 3.2).
       2. 3 hard tables: response p99 15 ms, max 31 ms; no room request over 100 ms; longest move 3.1 s; peak RSS 34 MB; GC 6% of the CPU; the server took 99% of the core. 57% of hard moves found no slot and played standard; no search ended with 0 playouts (at least 386, median 1032).
       3. 20 standard tables: response p99 58 ms, max 140 ms; no room request over 100 ms; longest move 293 ms; peak RSS 95 MB; GC 1% of the CPU; the server took 39% of the core.
       4. So hard bots fill one core with 3 tables; a 1-CPU host with other work should allow `-bots standard` or a shorter `-bot_think` (wiki Load-test).
 18. Arena: how strength is checked
-   1. `cmd/bot_arena`: whole games between levels, seeded, seats rotated.
+   1. `pkg/server/cmd/bot_arena`: whole games between levels, seeded, seats rotated.
    2. It prints wins by level, unfinished games, steps and time per move.
    3. `mise run bots` runs it; `BOT_GAMES` sets the count (50 a line-up). Then it replays the standard games that once looped (`TestStandardNoLoop`, Decision 8.6.2.2).
    4. Gate: 95% of games end with a winner within the turn cap.
@@ -372,9 +372,9 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       3. It prints wins by team; the finish gate holds, no win gate.
 19. Memory (owner, 2026-11-16)
    1. The hard bot remembers cards it saw; standard does not.
-   2. `world.Memory` in `internal/world`: one per hard seat, empty at the game start.
-      1. It names cards (`CardRef`), so it is not in `internal/bot`; the bot never imports it.
-      2. In `internal/world`, next to `world.For`, which takes its `Known`: one package for the arena and the server.
+   2. `world.Memory` in `pkg/server/internal/world`: one per hard seat, empty at the game start.
+      1. It names cards (`CardRef`), so it is not in `pkg/server/internal/bot`; the bot never imports it.
+      2. In `pkg/server/internal/world`, next to `world.For`, which takes its `Known`: one package for the arena and the server.
    3. It is fed only what the seat's client gets: `ViewFor` and `FilterEvents` of its seat.
    4. So it cannot hold a card the seat never saw.
    5. It keeps the known cards of each other hand.
@@ -416,7 +416,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
 20. Card values (owner, 2026-11-16; sub-step 23.16)
    1. A flat value for every loot card (0.75) and item (12) misprices cards: a bomb or a cancel is worth more than 1¢.
    2. Cards are added often, so values are measured, never written by hand.
-   3. `mise run bot-values` (`cmd/bot_values`) measures each card on sampled positions from saved arena games, not on whole games.
+   3. `mise run bot-values` (`pkg/server/cmd/bot_values`) measures each card on sampled positions from saved arena games, not on whole games.
       1. Whole games are too slow and too biased: a card is played when it helps, and a strong item sits with a seat that is ahead anyway.
    4. Paired measurement on common seeds, in `settledScore` units, as in Decision 8.6.
       1. Loot: in positions where the card can be played, stack positions included, so answers are not zero: mean of max(0, play − nothing).
@@ -434,7 +434,7 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
       10. An active item is also measured as a loot card is (lead, 2026-11-17): on positions where the seat may use it, stack positions included, the mean of max(0, use − nothing). Its value is the larger of this and its playouts, before the scaling of 20.8.5.
          1. The policy plays answers badly: in a playout it uses an item at random, rarely when it counts, so the playouts miss what an answer is worth (Godhead measured −1.2 by them). Hence the larger of the two.
    5. A card is put into a clone by an existing test path, or by one `enginetest` helper; `CheckInvariants` after it.
-      1. Not in the `Game` API; `internal/server` and `internal/bot` never import it (depguard rule `no-enginetest`).
+      1. Not in the `Game` API; `pkg/server` and `pkg/server/internal/bot` never import it (depguard rule `no-enginetest`).
       2. No test path put a card into a hand of a running game; the engine's `TakeFromDeck` gains an item, but with events and triggers outside `Apply`. So the helper is `enginetest.PlaceQuietly`, over the engine's `Game.PlaceQuietly` (34.17): it moves the card from its deck as a draw or a gain moves it, as a new object, with no event and no trigger. An item's "when this enters play" is not measured.
    6. One pass, with the table off (the flat values); no iterations, so the measure does not feed on itself.
       1. The flat values are constants of their own: `wLootFlat` 0.75 and `wItemFlat` 12, as before 23.16 (lead, 2026-11-17).
@@ -458,11 +458,11 @@ Use options 1, 4, 6, 9, 11, 13 and 15.
          1. A card in hand is not played yet: it can be discarded or stolen, and a turn has few loot plays.
          2. The measure is what playing adds; at full value a card in hand was worth as much as playing it, and standard stopped playing loot (a dime: +10¢ against −10, below `wAct`).
    9. The bot code still names no card: the table is generated data; a test checks every card of every set is in it or falls back.
-      1. The table is `internal/bot/values.json`, embedded (`go:embed`). To look a card up the bot reads its identity in one function, `tableKey`; `TestBotRules` allows `Card` there alone, and only for the seat's own hand and cards in play.
+      1. The table is `pkg/server/internal/bot/values.json`, embedded (`go:embed`). To look a card up the bot reads its identity in one function, `tableKey`; `TestBotRules` allows `Card` there alone, and only for the seat's own hand and cards in play.
    10. After cards are added: `mise run bot-values` (`BOT_VALUES=-missing` for the new cards only), then `mise run bots` (23.14: in `Bots.md` and `Adding-a-card.md`).
       1. `TestValuesFile` fails while a card a deck holds is missing from the table.
    11. Gate: 200 games of 2 players, standard with the table wins at least 55% against standard without it (`flat`, with the flat values of 20.6.1); time per move does not grow.
-      1. `mise run bots` plays `standard,flat` and gates it (`winGates` in `cmd/bot_arena`).
+      1. `mise run bots` plays `standard,flat` and gates it (`winGates` in `pkg/server/cmd/bot_arena`).
 
 ## Consequences
 

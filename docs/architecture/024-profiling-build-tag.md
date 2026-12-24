@@ -10,7 +10,7 @@
 
 1. We need to find hot spots, leaks and slow paths in the server.
    1. The server must handle many games at once.
-   2. The load tool (cmd/server_load) makes that load.
+   2. The load tool (pkg/server/cmd/server_load) makes that load.
 2. Profiling costs time and memory.
    1. The block and mutex profiles cost the most.
    2. Release binaries must not pay for it.
@@ -28,7 +28,7 @@
 
 Use option 1.
 
-1. Package `internal/tracing` holds the API.
+1. Package `pkg/server/tracing` holds the API.
    1. `tracing_on.go` has the code under `//go:build trace`.
    2. `tracing_off.go` refuses any request with `ErrNotBuilt`.
 2. Each binary takes the same settings.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 func TestSurvivesRestart(t *testing.T) {

@@ -1,6 +1,6 @@
 # UC-30: Roll back a mistake (Godmode)
 
-**Module:** `internal/server`, `pkg/record`, `frontend`
+**Module:** `pkg/server`, `pkg/record`, `frontend`
 **Status:** Implemented
 **Actors:** Any player of the game
 **Goal:** A misclick is undone; the game goes on from before it (N-12)

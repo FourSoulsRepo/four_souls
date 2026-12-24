@@ -4,23 +4,23 @@ The game's own fuzz targets and the random hub and room sequences (step 35.18, G
 
 ## Fuzz targets
 
-`mise run fuzz-game` runs each target in turn for `FUZZTIME` (default `60s`), through `scripts/timed.sh`. One target by hand: `go test -run '^$' -fuzz '^FuzzDecode$' ./internal/protocol`.
+`mise run fuzz-game` runs each target in turn for `FUZZTIME` (default `60s`), through `scripts/timed.sh`. One target by hand: `go test -run '^$' -fuzz '^FuzzDecode$' ./pkg/server/protocol`.
 
 | Target | Package | What it checks |
 |---|---|---|
-| `FuzzDecode` | `internal/protocol` | any client bytes decode and unpack into every client message without a panic; a hello's name and dice keep the checks' promises |
-| `FuzzCleanName` | `internal/protocol` | `CleanName` is idempotent; `DropFormat` leaves no format character `CleanName` refuses (19.312) |
-| `FuzzAppendUpdate` | `internal/protocol` | the hand-written update encoder writes what `encoding/json` writes (35.11) |
+| `FuzzDecode` | `pkg/server/protocol` | any client bytes decode and unpack into every client message without a panic; a hello's name and dice keep the checks' promises |
+| `FuzzCleanName` | `pkg/server/protocol` | `CleanName` is idempotent; `DropFormat` leaves no format character `CleanName` refuses (19.312) |
+| `FuzzAppendUpdate` | `pkg/server/protocol` | the hand-written update encoder writes what `encoding/json` writes (35.11) |
 | `FuzzRead` | `pkg/record` | any record file, packed or not, reads or fails; `Live` keeps step order and drops only what a rollback reached |
 | `FuzzWrittenRecord` | `pkg/record` | steps, rollbacks, flushes and resume parts through the `Writer` read back the same in `Read` and `ReadBrief`; `Live` matches a model; a copy cut at any byte reads a prefix of the steps |
 | `FuzzStepLine` | `pkg/record` | the hand-written step line is the encoder's (35.10) |
-| `FuzzReadSave`, `FuzzReadRestarts` | `internal/server/store` | any save or restart file reads, stays or becomes `.bad`, or is listed bad once |
+| `FuzzReadSave`, `FuzzReadRestarts` | `pkg/server/internal/store` | any save or restart file reads, stays or becomes `.bad`, or is listed bad once |
 | `FuzzLoad` | `internal/settings` | any settings file loads into values `Save` takes; `TestLoadedSettingsSave` saves the seeds and reads them back (a `Save` syncs the disk, too slow per run) |
-| `FuzzProbe`, `FuzzAnswer` | `internal/lan` | a host answers only probes; a joining app keeps only answers with a port, and a games list |
+| `FuzzProbe`, `FuzzAnswer` | `pkg/server/lan` | a host answers only probes; a joining app keeps only answers with a port, and a games list |
 | `FuzzParseVersion`, `FuzzChecksumFor` | `internal/update` | versions print back the same, `Newer` is never true both ways; a hash found is 64 hex digits of a line naming that file |
 | `FuzzUnpack` | `internal/update` | a tar.gz or zip built from fuzz entries (folders, files, links) writes nothing outside its folder, and leaves no link that leads outside, also when it refuses the archive halfway |
 | `FuzzStack`, `FuzzCheck` | `internal/website` | any page data gets a JSON answer from `Stack`, `Check`, `HP` and `MonsterHP`, never a panic |
-| `FuzzParseValues` | `internal/bot` | a card value table parses only with known kinds |
+| `FuzzParseValues` | `pkg/server/internal/bot` | a card value table parses only with known kinds |
 
 Seeds are written in the test code. `go test` (and so `mise run test`) runs every seed. The corpus a run makes stays in Go's cache. A crasher lands in the package's `testdata/fuzz/<Target>/`: it is a bug; commit it with the fix, so `go test` runs it from then on (owner answer 19 of step 35). Log it in `docs/roadmap/19-bugs.md` first.
 
@@ -28,7 +28,7 @@ Seeds are written in the test code. `go test` (and so `mise run test`) runs ever
 
 ## Random hub and room sequences
 
-`TestSequences` (`internal/server/sequence_test.go`) runs only in `mise run sims` (owner answer 18 of step 35), under the race detector: `FOUR_SOULS_SEQUENCES=1` turns it on. Four in-memory clients send random moves: create, join, ready, leave, intents, kick votes, God and Soft rollbacks and their votes, saves and loads, bots, swaps, bans and picks, resyncs, raw bytes, a drop and a reconnect with their own token or another's, and hub restarts on the same folders (restart files, records). Most sequences start a game that fills up, often in Soft mode; some save and load it at once.
+`TestSequences` (`pkg/server/sequence_test.go`) runs only in `mise run sims` (owner answer 18 of step 35), under the race detector: `FOUR_SOULS_SEQUENCES=1` turns it on. Four in-memory clients send random moves: create, join, ready, leave, intents, kick votes, God and Soft rollbacks and their votes, saves and loads, bots, swaps, bans and picks, resyncs, raw bytes, a drop and a reconnect with their own token or another's, and hub restarts on the same folders (restart files, records). Most sequences start a game that fills up, often in Soft mode; some save and load it at once.
 
 After each restart, every 50 moves and at the end it checks the seats: each seat's client is connected, sits only there and knows its seat; each client that thinks it sits somewhere is there; no client is at a table and in a game at once; the last update or setup a client got names its seat. Hub and rooms talk through mailboxes, so it waits up to 5 s for them to agree. It also fails on a recovered panic, an `internal` error to a client, a hub that no longer welcomes a newcomer, and goroutines left after the run.
 

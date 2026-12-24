@@ -79,8 +79,9 @@ Use options 1 and 4; stats and rewards stay strings (option 5 lost).
    1. `-tags embed`: `carddb.Embedded()` packs `data/`.
    4. `-tags "embed cardimages"`: also packs `images/` (needs the submodule).
    5. The submodule's own Go package embeds its image folders; `.git` stays out.
-   2. Otherwise `assets.CardsFS()` reads `$FOUR_SOULS_CARDS`.
-   3. Then `cards/` next to the binary, then `pkg/card_db/` (dev).
+   2. Otherwise `carddb.Locate(devDir)` reads `$FOUR_SOULS_CARDS`.
+   3. Then `cards/` next to the binary, then the caller's `devDir`.
+      1. The app passes `pkg/card_db/` (dev); the server passes none (ADR 054).
    6. A `cardimages` build first runs `go generate ./pkg/card_db/images`.
    7. `$FOUR_SOULS_IMAGES`: extra card images over any mode (16.12).
       1. A folder laid out as `images/`: `<lang>/<set>/<file>`.

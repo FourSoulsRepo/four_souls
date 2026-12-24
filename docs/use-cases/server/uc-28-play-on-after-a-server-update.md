@@ -1,6 +1,6 @@
 # UC-28: Play on after a server update
 
-**Module:** `internal/server`, `rules_engine`, `frontend`
+**Module:** `pkg/server`, `rules_engine`, `frontend`
 **Status:** Implemented
 **Actors:** The server's operator; the players of its games
 **Goal:** An update or restart of the dedicated server does not end the games

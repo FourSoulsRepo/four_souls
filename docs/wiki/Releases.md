@@ -36,7 +36,7 @@ The version shown in the app's main menu is the tag without the `v`.
 
 Each platform also gets a `for-poor` archive, e.g. `four-souls-for-poor-<version>-linux-amd64.tar.gz`: the same game without card images, just for fun. The edition comes before the version, so these sort after the full archives in the release. The app has no Linux or Windows arm64 archive; the server keeps them, for ARM servers. Cards, backs, dice and mats then show as text and plain colors.
 
-Every archive also has `README.txt` (from `release/README.txt`, or `release/SERVER.txt` for the server), `LICENSE` and `NOTICE`. The server's `NOTICE` is `release/SERVER-NOTICE`: only what the server links (GR-87). `TestServerNoticeListsEveryModule` (`cmd/server`) fails while a module of `go list -deps ./cmd/server` is missing there; add it in the same change as the dependency.
+Every archive also has `README.txt` (from `release/README.txt`, or `release/SERVER.txt` for the server), `LICENSE` and `NOTICE`. The server's `NOTICE` is `release/SERVER-NOTICE`: only what the server links (GR-87). `TestServerNoticeListsEveryModule` (`pkg/server/cmd/server`) fails while a module of `go list -deps ./pkg/server/cmd/server` is missing there; add it in the same change as the dependency.
 
 The release also has `SHA256SUMS.txt`: the SHA-256 of every app and server archive, one `<hash>  <name>` line each. The in-app update drops a download whose hash does not match (ADR 029). Check downloaded archives by hand with `sha256sum -c --ignore-missing SHA256SUMS.txt` in their folder.
 

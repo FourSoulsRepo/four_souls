@@ -27,7 +27,7 @@
    4. Situations start after the first-player roll (`phase`).
    5. `bindings/host` starts the app's own server for friends.
    6. `Config.App.TestSeeds` is off on the app's host (ADR 032).
-   7. Bots take free seats; levels in `internal/bot` (ADR 033).
+   7. Bots take free seats; levels in `pkg/server/internal/bot` (ADR 033).
    8. Window layers in `layers.css` (ADR 015).
    9. The first start asks for a nickname (`WelcomeScreen`).
 4. A table player does many things by hand that the app does itself.
@@ -76,10 +76,10 @@ Use options 1, 5 and 8.
    7. A dedicated server never sets it.
    8. The game starts when the player takes seat 0; no lobby.
    9. The server stops when the player leaves the tutorial.
-   10. e2e only: `cmd/server -test_tutorials` sets `Config.App.Tutorials` (30.4).
+   10. e2e only: `pkg/server/cmd/server -test_tutorials` sets `Config.App.Tutorials` (30.4).
        1. As `-test_seeds`: a flag or ENV, never a config file key.
 2. Script on the server
-   1. Package `internal/tutorial`: one Go file per tutorial.
+   1. Package `pkg/server/internal/tutorial`: one Go file per tutorial.
    2. It gives the engine setup: characters, deck tops, dice.
    3. Base Game V2 only; no bonus souls, rooms, giving ¢.
    4. Rollback disabled; no response timer; no save.

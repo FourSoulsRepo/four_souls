@@ -17,7 +17,7 @@ out=${2:-dist}
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-ldflags="-X github.com/FourSoulsRepo/four_souls/internal/version.App=$version"
+ldflags="-X github.com/FourSoulsRepo/server/version.App=$version"
 export CGO_ENABLED=0
 # No ._ metadata files in the archives.
 export COPYFILE_DISABLE=1
@@ -29,7 +29,7 @@ cd "$root"
 # build <goos> <goarch> <file>
 build() {
 	# The server needs card text, not card images.
-	GOOS=$1 GOARCH=$2 go build -tags embed -ldflags "$ldflags" -o "$3" ./cmd/server
+	GOOS=$1 GOARCH=$2 go build -tags embed -ldflags "$ldflags" -o "$3" ./pkg/server/cmd/server
 }
 
 # pack <name> <tar|zip>

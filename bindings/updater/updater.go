@@ -13,8 +13,8 @@ import (
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	"github.com/FourSoulsRepo/four_souls/internal/update"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // progressEvent is the Wails event Download sends while it works; the

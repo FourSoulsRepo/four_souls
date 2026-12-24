@@ -32,12 +32,15 @@ class RestartServer {
 
   build(): void {
     rmSync(this.dir, { recursive: true, force: true });
-    execFileSync('go', ['build', '-o', this.bin, './cmd/server'], { cwd: root, stdio: 'inherit' });
+    execFileSync('go', ['build', '-o', this.bin, './pkg/server/cmd/server'], { cwd: root, stdio: 'inherit' });
   }
 
   async start(): Promise<void> {
     const args = ['-test_seeds', '-addr', '127.0.0.1', '-port', String(this.port), '-records', join(this.dir, 'records'), '-saves', join(this.dir, 'saves')];
-    this.proc = spawn(this.bin, args, { cwd: root, stdio: 'ignore' });
+    // The card data for records: the server never looks in the working
+    // folder (GR-85).
+    const env = { ...process.env, FOUR_SOULS_CARDS: join(root, 'pkg', 'card_db') };
+    this.proc = spawn(this.bin, args, { cwd: root, env, stdio: 'ignore' });
     for (let i = 0; i < 100; i++) {
       if (await listening(this.port)) {
         return;

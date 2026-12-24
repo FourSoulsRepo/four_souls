@@ -1,6 +1,6 @@
 # UC-57: A busy server stays up
 
-**Module:** `internal/server`, `cmd/server`, `frontend`
+**Module:** `pkg/server`, `pkg/server/cmd/server`, `frontend`
 **Status:** Implemented
 **Actors:** A player; an operator; the server
 **Goal:** One client or too many games never take the server down

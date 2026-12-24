@@ -43,7 +43,7 @@
 
 Use option 1.
 
-1. Package `internal/lan`.
+1. Package `pkg/server/lan`.
 2. Port: UDP 4774, the same number as the TCP game port.
 3. Probe, joining app → network.
    1. JSON `{"magic":"four-souls","kind":"probe"}`.

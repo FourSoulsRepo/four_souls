@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	carddb "github.com/FourSoulsRepo/card_db"
 	appfiles "github.com/FourSoulsRepo/four_souls/internal/assets"
 )
 
@@ -171,7 +172,7 @@ func TestCardsOwnImages(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(own, "de", "b2", "isaac.webp"), []byte("RIFF own"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(appfiles.EnvCardsDir, "../../pkg/card_db")
+	t.Setenv(carddb.EnvCardsDir, "../../pkg/card_db")
 	t.Setenv(appfiles.EnvImagesDir, own)
 	a := &Assets{cardFiles: appfiles.CardsFS()}
 	cards, err := a.Cards()

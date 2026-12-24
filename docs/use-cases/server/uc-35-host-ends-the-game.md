@@ -1,6 +1,6 @@
 # UC-35: The host ends the game
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** Host; the other players
 **Goal:** The host stops a game nobody will finish, on any server

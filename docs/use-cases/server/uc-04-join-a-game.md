@@ -1,6 +1,6 @@
 # UC-04: Join a game
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** In progress
 **Actors:** Player
 **Goal:** The player sits at a friend's game and plays

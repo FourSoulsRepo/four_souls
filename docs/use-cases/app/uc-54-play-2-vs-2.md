@@ -1,6 +1,6 @@
 # UC-54: Play 2 vs 2
 
-**Module:** `frontend`, `internal/settings`, `internal/server`, `bindings/records`
+**Module:** `frontend`, `internal/settings`, `pkg/server`, `bindings/records`
 **Status:** Implemented
 **Actors:** Host (a player), other players
 **Goal:** Two teams of two play; a player's win is the team's win

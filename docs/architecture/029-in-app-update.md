@@ -71,7 +71,7 @@ Use options 1, 4, 6 and 8.
    3. linux amd64: `linux-amd64.tar.gz`.
    4. Anything else: no update.
    5. Linux and Windows arm64: no archive since 0.6.7 (owner, 2026-12-04).
-5. Edition in `internal/version`
+5. Edition in `pkg/server/version`
    1. `Edition` constant: `full` or `for-poor`.
    2. Two files with build tags set it.
    3. `embed && cardimages`: `full`; any other build: `for-poor`.

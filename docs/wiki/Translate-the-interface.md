@@ -233,7 +233,7 @@ The game adds and changes lines. After you update your copy (step 7, "Later"), r
 
 ### The server's help page
 
-A dedicated server shows a short page to a browser that opens its address. Its ten lines are not in `locales/`: they are in `internal/server/helppage/help/en.json`. Copy that file to `help/xx.json` and translate the values; the server picks it by the browser's language. Button names in it (**Play**, **Online**, **Connect**, **Server address**) must match your `xx.json`. Check with `go test ./internal/server/helppage -run TestHelpTexts`.
+A dedicated server shows a short page to a browser that opens its address. Its ten lines are not in `locales/`: they are in `pkg/server/internal/helppage/help/en.json`. Copy that file to `help/xx.json` and translate the values; the server picks it by the browser's language. Button names in it (**Play**, **Online**, **Connect**, **Server address**) must match your `xx.json`. Check with `go test ./pkg/server/internal/helppage -run TestHelpTexts`.
 
 ## 7. Send it
 

@@ -1,6 +1,6 @@
 # UC-55: Play the controls tutorial
 
-**Module:** `frontend/src/tutorial`, `frontend/src/screens`, `bindings/host`, `internal/tutorial`
+**Module:** `frontend/src/tutorial`, `frontend/src/screens`, `bindings/host`, `pkg/server/internal/tutorial`
 **Status:** Implemented
 **Actors:** Player who knows the table game
 **Goal:** The player learns the app's controls in a guided game

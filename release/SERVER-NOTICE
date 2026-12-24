@@ -8,8 +8,8 @@ The LICENSE file (MIT) covers only the material authored by the copyright
 holder. The items below belong to other people and keep their own terms.
 
 This file is updated in the same change that adds, removes or upgrades any
-module the server links. A test (cmd/server) fails while a module of
-`go list -deps ./cmd/server` is missing here.
+module the server links. A test (pkg/server/cmd/server) fails while a module
+of `go list -deps ./pkg/server/cmd/server` is missing here.
 
 --------------------------------------------------------------------------
 The Binding of Isaac: Four Souls — game rules, card names and texts
@@ -31,7 +31,7 @@ Go modules linked into the server
 --------------------------------------------------------------------------
 This project (MIT, LICENSE):
 
-  github.com/FourSoulsRepo/four_souls       MIT
+  github.com/FourSoulsRepo/server           MIT  (the server)
   github.com/FourSoulsRepo/rules_engine     MIT  (the rules engine)
   github.com/FourSoulsRepo/card_db          MIT  (card texts; see above)
   github.com/FourSoulsRepo/record           MIT  (match records)

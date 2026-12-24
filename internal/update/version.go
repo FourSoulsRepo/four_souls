@@ -3,7 +3,7 @@ package update
 import (
 	"strings"
 
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // IsVersion reports an X.Y.Z version, with an optional v.

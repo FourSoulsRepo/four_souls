@@ -1,6 +1,6 @@
 # UC-07: Reconnect after a lost connection
 
-**Module:** `internal/server`, `frontend`
+**Module:** `pkg/server`, `frontend`
 **Status:** In progress
 **Actors:** A player who lost the connection; the other players
 **Goal:** The player comes back to their seat, or the others go on without them

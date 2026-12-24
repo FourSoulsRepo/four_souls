@@ -765,7 +765,7 @@ Three stages, cheapest first:
    10. Owner: make the GHCR package public after its first push.
    11. UC-02 1g, 1h; wiki Server-in-Docker, Compose, Releases, VPS options.
 
-### [ ] 35.20 Server module (GR-81, GR-82, GR-84, GR-85, GR-86, GR-88)
+### [x] 35.20 Server module (GR-81, GR-82, GR-84, GR-85, GR-86, GR-88)
 
 1. Goal: the server is its own Go module in this repo (stage 2), if the owner wants it (question 16).
 2. Tasks:
@@ -776,6 +776,37 @@ Three stages, cheapest first:
 3. Done when:
    1. `go build`, `vet` and tests pass in both modules, with and without the images.
 4. ADR 054 written (2026-12-24, main conversation, CLAUDE.md 5.21.2); Proposed until the move lands.
+5. Done (2026-12-24): module `github.com/FourSoulsRepo/server` in `pkg/server`; ADR 054 Accepted.
+   1. `git mv`, so history follows; `go.work` and the app's `go.mod` (require, replace) join it.
+   2. Root: `internal/server` → `pkg/server` (package `server`).
+   3. Public: `protocol`, `lan`, `legal`, `version`, `tracing`, `atomicfile` from `internal/`.
+   4. `atomicfile` is public: the app's settings use it; ADR 054 item 2.3 added.
+   5. `pkg/server/internal/`: `config`, `history`, `store`, `wsconn`, `helppage` (from `internal/server/`).
+   6. `pkg/server/internal/`: `bot`, `world`, `tutorial`, `arena` (from `internal/`).
+   7. `pkg/server/cmd/`: `server`, `bot_arena`, `bot_values`, `server_load` (from `cmd/`).
+   8. Its go.mod needs only `gorilla/websocket` beyond engine, card_db and record.
+   9. GR-84: the server reads only `version` and `legal`, now its own packages.
+   10. Stamp: `-X github.com/FourSoulsRepo/server/version.App`, app and server alike.
+   11. GR-85: `carddb.Locate(devDir)` and `carddb.EnvCardsDir` replace the loader in `internal/assets`.
+   12. The app passes `pkg/card_db` as `devDir`; `bindings/host` gives the server `Config.App.Cards`.
+   13. A dedicated server calls `Locate("")`: embedded, `FOUR_SOULS_CARDS` or `cards/`; else records carry no card text, logged.
+   14. The e2e servers (`playwright.config.ts`, `restart.spec.ts`) set `FOUR_SOULS_CARDS`.
+   15. Tests reading `frontend/`, `release/` or the engine's testdata skip when the file is missing (ADR 054 item 7).
+   16. GR-82: depguard globs keyed on `pkg/server/...`; `TestDepguardGlobs` and `TestGlobRegexp` (root).
+   17. `bot-honest` denies `github.com/FourSoulsRepo/server$` (root only) and `server/internal/world`.
+   18. GR-86 paths: `mise.toml` (`modules`, `packages`, sims, fuzz-game, bots, bot-values, `-X` in app and site).
+   19. GR-86 paths: `release/server.sh` (build path, `-X`), `release/SERVER-NOTICE` (module row, test path).
+   20. GR-86 paths: `e2e/playwright.config.ts`, `e2e/tests/restart.spec.ts`, `e2e/tests/games.spec.ts` (comment).
+   21. GR-86 paths: `frontend/src/protocol.test.ts` (golden file); comments in `protocol.ts`, `fakeBridge.ts`, `tutorials.ts`, `site/engine.ts`.
+   22. GR-86 paths: `cmd/bot_values -out` default `pkg/server/internal/bot/values.json`.
+   23. Its `note` now names `pkg/server/cmd/bot_values`; `values.json` keeps the old note until the next measurement.
+   24. Docs: ADR 003 item 3.1 superseded in part; ADR 004, 018, 047 and others: path drift in place.
+   25. Docs: wiki Repo-layout (new tree, module notes), Build-modes, Server, Linters, Bots, Fuzz, Load-test, Test-timings and more; use cases' Module lines.
+   26. `.github/` and `deploy/` needed no change: they run mise tasks and `release/server.sh`.
+   27. `GOWORK=off go build` and `go test -short` pass in `pkg/server` alone.
+   28. `go mod tidy` there fails without the private images, as the app's does (CLAUDE.md 4.20).
+   29. GR-88 (card data hash in the handshake) waits for stage 3 (35.21).
+   30. Owner: `CLAUDE.md` items 3.6, 3.7, 3.8, 3.18 and 4.27 still name the old layout.
 
 ### [ ] 35.21 Server repo (GR-79, GR-80)
 

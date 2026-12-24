@@ -1,6 +1,6 @@
 // The tutorials "Learn to play" lists (ADR 043, Decision 6), in order.
 // Each one is a game on the app's tutorial server (its id is the
-// server's tutorial, internal/tutorial) with a step list over the
+// server's tutorial, pkg/server/internal/tutorial) with a step list over the
 // table. Later tutorials teach the rules to new players (11.6).
 import { t } from '../i18n';
 import { controlsSteps } from './controls';

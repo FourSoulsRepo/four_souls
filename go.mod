@@ -6,6 +6,7 @@ require (
 	github.com/FourSoulsRepo/card_db v0.0.0
 	github.com/FourSoulsRepo/record v0.0.0
 	github.com/FourSoulsRepo/rules_engine v0.0.0
+	github.com/FourSoulsRepo/server v0.0.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/wailsapp/wails/v2 v2.17.2
 	golang.org/x/sys v0.51.0
@@ -45,3 +46,5 @@ replace github.com/FourSoulsRepo/rules_engine => ./pkg/rules_engine
 replace github.com/FourSoulsRepo/card_db => ./pkg/card_db
 
 replace github.com/FourSoulsRepo/record => ./pkg/record
+
+replace github.com/FourSoulsRepo/server => ./pkg/server

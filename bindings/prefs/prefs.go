@@ -7,9 +7,9 @@ import (
 	"errors"
 
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/four_souls/internal/settings"
 	engine "github.com/FourSoulsRepo/rules_engine"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // Settings errors the player reads in their own language (ADR 021);

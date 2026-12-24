@@ -3,8 +3,8 @@ package about
 import (
 	"testing"
 
-	"github.com/FourSoulsRepo/four_souls/internal/legal"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/legal"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // The binding hands over the build's versions and the whole notice.

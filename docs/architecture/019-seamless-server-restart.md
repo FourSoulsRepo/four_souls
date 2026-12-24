@@ -31,7 +31,7 @@
 Use option 1.
 
 1. Only the dedicated server keeps games.
-   1. `Config.App.KeepGames`; `cmd/server` sets it.
+   1. `Config.App.KeepGames`; `pkg/server/cmd/server` sets it.
    2. An app's own host ends its games when it stops.
 2. On stop
    1. HTTP stops taking connections.
@@ -78,7 +78,7 @@ Use option 1.
    1. A dropped game connection reconnects by itself, with backoff.
    2. A badge first; the "Connection lost" dialog after 30 seconds.
    3. A kept game takes no kick vote for 60 seconds (`pause.grace`).
-   4. `cmd/server` starts the server without the signal's context.
+   4. `pkg/server/cmd/server` starts the server without the signal's context.
    5. So SIGTERM reaches `Shutdown`, which warns before the rooms stop.
 9. Idle limits (8.25)
    1. Kept games would otherwise live on, even if nobody plays them.
@@ -99,7 +99,7 @@ Use option 1.
    2. Each room writes its restart file about once a minute.
    3. Only when the game moved on since the last write.
    4. Every write is atomic: temp file, fsync, rename, folder fsync.
-   5. `internal/atomicfile` does it; saves use it too.
+   5. `pkg/server/atomicfile` does it; saves use it too.
    6. The file stays while the game runs; a clean end deletes it.
    7. Clean ends: a save, the game's end, an idle limit, the host's end.
    8. A start after a crash restores these files as after a stop.
@@ -122,7 +122,7 @@ Use option 1.
    4. After the grace open requests are closed.
    5. `Shutdown` returns when its ctx ends, and logs the games still running.
    6. A room's end waits for its bots' thinkers.
-   7. `cmd/server`: a second Ctrl-C or SIGTERM quits at once.
+   7. `pkg/server/cmd/server`: a second Ctrl-C or SIGTERM quits at once.
    8. The app's quit stops its two servers side by side, 10 s each.
 13. Lost and cut files (35.6, GR-26, GR-28, GR-31)
    1. A restart file the start cannot read becomes `.lost` at once.

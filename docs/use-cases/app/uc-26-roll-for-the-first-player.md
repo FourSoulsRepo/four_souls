@@ -1,6 +1,6 @@
 # UC-26: Roll for the first player
 
-**Module:** `rules_engine`, `internal/server`, `frontend`
+**Module:** `rules_engine`, `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** Every seated player; spectators watch
 **Goal:** Everyone sees each die of the first-player roll and who goes first

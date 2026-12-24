@@ -1,6 +1,6 @@
 # 54. The server is its own Go module
 
-* **Status:** Proposed
+* **Status:** Accepted
 * **Date:** 2026-12-24
 * **Authors:** @HardDie
 
@@ -12,7 +12,7 @@
    1. Stage 1, a server release artifact, is done (35.19, ADR 018 item 18).
    2. Stage 2, a server module in this repo, is chosen (step 35, owner answer 16).
    3. Stage 3, a separate repo, stays parked (35.21).
-2. Today the server is `internal/server` in the app module.
+2. Before 35.20 the server was `internal/server` in the app module.
    1. Nothing stops app code from leaking into it, or it into the app.
    2. ADR 003 item 3.1 says `internal/protocol` is never split out.
 3. A prototype moved it to `pkg/server` with its own `go.mod` (35.1, section I).
@@ -45,6 +45,7 @@ Use option 2.
 2. Public packages: only what the app or the tools import.
    1. `server` (root): `Start`, `Server`, `Config`, `DefaultConfig`.
    2. `protocol`, `lan`, `legal`, `version`, `tracing`.
+   3. `atomicfile`: the app's settings file uses it too (found in the move).
 3. Everything else is `pkg/server/internal/…`.
    1. `bot`, `world`, `tutorial`, `arena`.
    2. `history`, `store`, `wsconn`, `helppage`, `config` (35.16).
@@ -57,11 +58,15 @@ Use option 2.
    4. App and server keep one version number (owner answer 17).
 6. Card loading moves into `pkg/card_db` with an explicit dev path.
    1. No cwd-relative fallback inside the server (GR-85).
+   2. `carddb.Locate(devDir)`: embedded, `FOUR_SOULS_CARDS`, `cards/` next to the binary, then `devDir`.
+   3. The app passes its own card data in `Config.App.Cards`, found with `pkg/card_db` as `devDir`.
+   4. A dedicated server calls `Locate("")`; the e2e servers set `FOUR_SOULS_CARDS`.
 7. Contract tests stay where the frontend is.
    1. Go tests that read frontend files skip when the file is missing.
    2. So the module builds and tests alone, as a later repo would.
 8. Lint rules keyed on paths move with the code.
    1. A test checks that every depguard `files` glob matches a file (GR-82).
+   2. It is `TestDepguardGlobs` in the app's root package.
 9. `release/SERVER-NOTICE` stays the server's notice; it lists only what the server links.
 
 ## Consequences

@@ -54,7 +54,7 @@ Use options 1, 3, 5 and 10.
 2. Envelope
    1. Every message: `{"type": "...", "id": 7, "data": {...}}`.
    2. `id` is set by the client on requests; replies carry it back.
-   3. Types live in `internal/protocol`.
+   3. Types live in `pkg/server/protocol`.
 3. Handshake
    1. The client sends `hello`: protocol version, app version, name, role, card sets.
    2. On reconnect `hello` also carries the session token.

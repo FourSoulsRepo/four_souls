@@ -1,6 +1,6 @@
 # UC-62: Close the app while hosting
 
-**Module:** `main.go`, `bindings/host`, `internal/server`, `frontend`
+**Module:** `main.go`, `bindings/host`, `pkg/server`, `frontend`
 **Status:** Implemented
 **Actors:** Host (a player)
 **Goal:** Friends' game never ends without the host knowing

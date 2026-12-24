@@ -18,7 +18,7 @@ Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests]
 
 Playwright lives in `e2e/`, not in `frontend/`, so normal frontend installs and release builds never download Chromium.
 
-The fixture copies the fan-game notice. `internal/legal` has a test that fails when the two drift apart.
+The fixture copies the fan-game notice. `pkg/server/legal` has a test that fails when the two drift apart.
 
 | Screen | File |
 |--------|------|

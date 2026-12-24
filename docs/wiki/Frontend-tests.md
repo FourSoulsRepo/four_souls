@@ -5,7 +5,7 @@ The frontend is tested like the Go code (ADR 008). Its layers, from fast to slow
 | Layer | Tool | Where | Run |
 |---|---|---|---|
 | Unit tests | Vitest | `frontend/src/**/*.test.ts` | `mise run frontend` (with typecheck and lint) |
-| Protocol check | Vitest | reads `internal/protocol/testdata/golden.jsonl` | `mise run frontend` |
+| Protocol check | Vitest | reads `pkg/server/protocol/testdata/golden.jsonl` | `mise run frontend` |
 | Update fields | Go test, Vitest | `view_fields_test.go`, `viewFields.test.ts` | `mise run test`, `mise run frontend` |
 | UI tests | Playwright | `e2e/tests/*.spec.ts` | `mise run e2e` |
 
@@ -35,7 +35,7 @@ The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) lis
 
 The client must read every field the server sends in a game update, or say why not (TS-07, 22.4). Before this check, the engine sent a field and no screen drew it, and nothing failed: Guppy's Eye's revealed hands (19.5), bonus soul counters (19.29), There's Options' top card (19.30). Two tests keep it so:
 
-1. `TestViewFieldsInProtocolTS` (`internal/protocol/view_fields_test.go`, `mise run test`) walks `protocol.Update` by reflection: the view, the events, the prompt, the seats, every struct inside, by their `json` names (`-` skipped; `engine.Msg` is a text, not walked). Next to it, it reads the same path in `frontend/src/protocol.ts`, starting at `interface Update`. Each field Go sends must be declared there. A small reader of its own does that: one member per line, inline object types (`look?: { deck?: number }`), and a type that names one interface of the file (`(CardView | null)[]`).
+1. `TestViewFieldsInProtocolTS` (`pkg/server/protocol/view_fields_test.go`, `mise run test`) walks `protocol.Update` by reflection: the view, the events, the prompt, the seats, every struct inside, by their `json` names (`-` skipped; `engine.Msg` is a text, not walked). Next to it, it reads the same path in `frontend/src/protocol.ts`, starting at `interface Update`. Each field Go sends must be declared there. A small reader of its own does that: one member per line, inline object types (`look?: { deck?: number }`), and a type that names one interface of the file (`(CardView | null)[]`).
 2. `viewFields.test.ts` (`mise run frontend`) parses `protocol.ts` with the TypeScript compiler and lists every field reachable from `Update`, as `Interface.field` (`Prompt.look.deck` for an inline type). Each must be read in app code under `frontend/src`, or be in its `unread` list with a reason.
 
 A read is the field's name in a property access (`c.copy`, `c?.copy`), an element access with a literal (`c['copy']`) or a destructuring (`{ copy }`). Reads in `protocol.ts`, in tests and in the dev-only fakes (`fakeBridge.ts`, `fakeReplay.ts`) do not count. Writing a field in an object literal is not a read.
@@ -94,7 +94,7 @@ The rules website has its own spec, `site.spec.ts`: it opens the page `mise run 
 
 Match dialogs and buttons by exact name where a question could contain the same word (`{ name: 'Discard', exact: true }`).
 
-Network play runs against the real Go server: `e2e/playwright.config.ts` starts `cmd/server` next to Vite, one per browser project (Chromium on port 4799, WebKit on 4797; `e2e/tests/ports.ts`), so the two runs never see each other's games. Tests reach theirs with `serverPort()` and `appURL()` (`e2e/tests/server.ts`). The fake `Host` binding (`window.go.host.Host`) points at it (`?server=PORT`), so one page "hosts" and others join it by address. Use separate browser contexts for separate players: each has its own `localStorage`, like a separate app.
+Network play runs against the real Go server: `e2e/playwright.config.ts` starts `pkg/server/cmd/server` next to Vite, one per browser project (Chromium on port 4799, WebKit on 4797; `e2e/tests/ports.ts`), so the two runs never see each other's games. Tests reach theirs with `serverPort()` and `appURL()` (`e2e/tests/server.ts`). The fake `Host` binding (`window.go.host.Host`) points at it (`?server=PORT`), so one page "hosts" and others join it by address. Use separate browser contexts for separate players: each has its own `localStorage`, like a separate app.
 
 ### Named waits (22.8)
 
@@ -145,7 +145,7 @@ It also plays the Krampus (14.26) and Trick or Treat (14.34) challenges ([Challe
 
 It is slow, so `mise run e2e` skips it. Run it with `mise run e2e-games` (Chromium only). Every 10 turns a test prints the turn, step, time and each player's souls; at the end, its seed, time, turns, steps and moves. Its deals stay random (`seed: 0`, ADR 032): finding surprises is its job. `GAME_SEED=N` repeats the moves' choices and the deal (the same `N` as the server seed). The pages play at the "fast" animation speed: every effect still plays and is claimed, so the clash check holds, at half its time (19.137). `GAME_SPEED=normal` plays at the normal pace.
 
-The host bans the cards the load tool bans by default (`-ban` in `cmd/server_load`): Blue Baby, whose Forever Alone can repeat forever (19.97), and Smelter and Portable Slot Machine, which loop with other cards (19.109). A random player could repeat such a loop and the turn would never end. Keep the list in `games.spec.ts` the same as the load tool's, and drop a ban when its item is fixed.
+The host bans the cards the load tool bans by default (`-ban` in `pkg/server/cmd/server_load`): Blue Baby, whose Forever Alone can repeat forever (19.97), and Smelter and Portable Slot Machine, which loop with other cards (19.109). A random player could repeat such a loop and the turn would never end. Keep the list in `games.spec.ts` the same as the load tool's, and drop a ban when its item is fixed.
 
 A failed game leaves what is needed to find the cause. Its match record (the deal and every move) is copied to `.cache/e2e-games/`, since the next run deletes the test servers' folders. Each page gets a screenshot and its store in the test's report; a page that stops answering gives the script stack it is stuck in, through a DevTools session opened with the page (19.12).
 
@@ -189,7 +189,7 @@ So one round of `mise run e2e-games` (one game per player count, one after anoth
 ### Open items
 
 * **19.12** (`docs/roadmap/19-bugs.md`): in one serial run, 3 of 12 games hung for an hour in `page.keyboard.press('Escape')`, as if a page stopped taking input. Their seeds and records were lost. The cause is unknown: no page reload (the owner confirmed no build ran then), and no endless loop found by reading the code. The spec now catches a hang in 30 seconds and keeps its evidence, but more than 20 games since have not hung again. Next step: run rounds until one hangs, then read its stack and record.
-* **19.13**: the look dialog lists one card twice when one update looks at it twice. The server sends the events of its auto-passes in the same update (`after` in `internal/server/flow.go`), and `lookedAt` in `frontend/src/history.ts` keeps every event. React logs a duplicate key, and the spec fails on it. Cause found; not fixed yet.
+* **19.13**: the look dialog lists one card twice when one update looks at it twice. The server sends the events of its auto-passes in the same update (`after` in `pkg/server/flow.go`), and `lookedAt` in `frontend/src/history.ts` keeps every event. React logs a duplicate key, and the spec fails on it. Cause found; not fixed yet.
 
 ### Working on it
 

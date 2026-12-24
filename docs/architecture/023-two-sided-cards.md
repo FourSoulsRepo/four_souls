@@ -88,7 +88,7 @@ Use options 1 and 5.
 ### Negative and risks
 
 1. A back ref must match in card_db and the engine.
-   1. `TestBackFacesMatchCardData` (`internal/server`) checks both.
+   1. `TestBackFacesMatchCardData` (`pkg/server`) checks both.
 2. A site page that names sides differently needs an override.
 3. An older client lacks the back's data: it shows the back's ref.
 

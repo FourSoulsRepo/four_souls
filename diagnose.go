@@ -14,7 +14,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"github.com/FourSoulsRepo/four_souls/internal/diag"
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // runDiagnose is `--diagnose` (ADR 035): the system, then one probe

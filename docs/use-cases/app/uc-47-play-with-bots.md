@@ -1,6 +1,6 @@
 # UC-47: Play with bots
 
-**Module:** `frontend`, `internal/server`
+**Module:** `frontend`, `pkg/server`
 **Status:** Implemented
 **Actors:** Host (a player), other players
 **Goal:** A game starts without enough friends: bots fill the free seats

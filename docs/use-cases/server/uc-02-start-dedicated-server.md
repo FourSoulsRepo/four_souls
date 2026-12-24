@@ -1,6 +1,6 @@
 # UC-02: Start the dedicated server
 
-**Module:** `cmd/server`, `internal/legal`
+**Module:** `pkg/server/cmd/server`, `pkg/server/legal`
 **Status:** In progress
 **Actors:** Server owner
 **Goal:** The server starts and shows the fan-game notice

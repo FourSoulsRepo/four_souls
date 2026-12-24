@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // maxAssetBytes is the download limit for one archive.

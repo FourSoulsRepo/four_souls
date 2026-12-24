@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/FourSoulsRepo/four_souls/internal/version"
+	"github.com/FourSoulsRepo/server/version"
 )
 
 // Target is the archive's system part, e.g. linux-amd64.tar.gz.

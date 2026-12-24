@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // loadSeeds are settings files: good, wrong-typed, unknown keys, broken.

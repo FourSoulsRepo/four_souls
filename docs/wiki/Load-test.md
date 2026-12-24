@@ -1,11 +1,11 @@
 # Load test
 
-`cmd/server_load` plays whole games against a running dedicated server and reports how much load it takes. It is a WebSocket client like the app: it sends intents and reads updates (ADR 006). It never changes the server.
+`pkg/server/cmd/server_load` plays whole games against a running dedicated server and reports how much load it takes. It is a WebSocket client like the app: it sends intents and reads updates (ADR 006). It never changes the server.
 
 ## Run it
 
 ```sh
-go run ./cmd/server_load -url ws://game.example.com:4774
+go run ./pkg/server/cmd/server_load -url ws://game.example.com:4774
 ```
 
 Run it against a server you run yourself. The games it opens are real games on that server; they end on their own, or with the server's idle and length limits.
@@ -69,8 +69,8 @@ With `-bots standard` or `-bots hard`, the tool plays only the host's seat; the 
 To see a small public server, give the server one core and a memory limit:
 
 ```sh
-GOMAXPROCS=1 GOMEMLIMIT=512MiB go run ./cmd/server -port 4774
-go run ./cmd/server_load -url ws://127.0.0.1:4774 -bots hard -start 3 -max-games 3 -game-timeout 40m
+GOMAXPROCS=1 GOMEMLIMIT=512MiB go run ./pkg/server/cmd/server -port 4774
+go run ./pkg/server/cmd/server_load -url ws://127.0.0.1:4774 -bots hard -start 3 -max-games 3 -game-timeout 40m
 ```
 
 With one core, only one hard bot thinks at a time. A hard bot that gets no turn to think within its budget (`-bot_think`, 1.5 s) plays that move as a standard bot, so it still answers in about 3 s.

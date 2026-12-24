@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/FourSoulsRepo/four_souls/internal/lan"
+	"github.com/FourSoulsRepo/server/lan"
 )
 
 // No network is a message the player reads; other errors stay as they

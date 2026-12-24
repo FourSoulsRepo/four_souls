@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // ErrServerURL means a base is not a game server's http(s) address.

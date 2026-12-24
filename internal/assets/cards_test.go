@@ -13,7 +13,7 @@ import (
 func TestCardsFSLoads(t *testing.T) {
 	if !Embedded {
 		// Tests run in the package folder; point external mode at the module.
-		t.Setenv(EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
+		t.Setenv(carddb.EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
 	}
 	if _, err := carddb.Load(CardsFS()); err != nil {
 		t.Fatalf("load cards (embedded=%v): %v", Embedded, err)
@@ -23,7 +23,7 @@ func TestCardsFSLoads(t *testing.T) {
 // Images are optional: a fresh clone has none and must still load every card.
 func TestCardsFSImagesAreOptional(t *testing.T) {
 	if !Embedded {
-		t.Setenv(EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
+		t.Setenv(carddb.EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
 	}
 	fsys := CardsFS()
 	db, err := carddb.Load(fsys)
@@ -52,7 +52,7 @@ func TestCardsFSEnvOverride(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "data", "zz.json"), []byte(set), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(EnvCardsDir, dir)
+	t.Setenv(carddb.EnvCardsDir, dir)
 	db, err := carddb.Load(CardsFS())
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestCardsFSEnvOverride(t *testing.T) {
 // in every build mode (16.12). Reads never leave that folder.
 func TestCardsFSOwnImages(t *testing.T) {
 	if !Embedded {
-		t.Setenv(EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
+		t.Setenv(carddb.EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
 	}
 	outside := filepath.Join(t.TempDir(), "secret.webp")
 	own := t.TempDir()
@@ -113,7 +113,7 @@ func TestCardsFSOwnImages(t *testing.T) {
 // data loads all the same.
 func TestCardDataFSNoImages(t *testing.T) {
 	if !Embedded {
-		t.Setenv(EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
+		t.Setenv(carddb.EnvCardsDir, filepath.Join("..", "..", "pkg", "card_db"))
 	}
 	own := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(own, "de", "b2"), 0o750); err != nil {

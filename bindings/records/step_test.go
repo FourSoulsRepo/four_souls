@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FourSoulsRepo/four_souls/internal/protocol"
 	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
+	"github.com/FourSoulsRepo/server/protocol"
 )
 
 // TestStep: steps come by their index in the live steps, with their
@@ -90,7 +90,7 @@ func TestFullGamePlays(t *testing.T) {
 }
 
 // writeFullGame plays a 2-player Base Game with seeded random moves to
-// its end and records it as the server does (internal/server, apply):
+// its end and records it as the server does (pkg/server, apply):
 // each step with its events and the protocol's judge view. It returns
 // the number of players.
 func writeFullGame(t *testing.T, path string) int {

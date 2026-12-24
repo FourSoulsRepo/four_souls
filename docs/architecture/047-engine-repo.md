@@ -59,6 +59,7 @@ Use options 1 and 4.
    2. CI and setup init this submodule only, never the private images one.
    3. Its Go tasks build the engine but no longer test, vet or lint it.
    4. cardgen still writes into the submodule; that change is an engine commit.
+   5. The server module `pkg/server` has its own `replace` line: `../rules_engine` (ADR 054).
 6. Engine change, in order
    1. Commit in the engine repo and push it.
    2. Then commit the submodule bump in the game repo.
