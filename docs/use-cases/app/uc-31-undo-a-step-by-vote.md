@@ -54,6 +54,9 @@
 * **3g. A move with no history line (17.8):** Undo says "Undo: Bo's choice".
   * The author's button says "Ask to undo: your choice".
   * The vote names it the same way.
+* **4g. The opener opens and cancels votes again and again (GR-101):** the game is not held.
+  * The response timer keeps the deadline it had before the first vote.
+  * If it runs out while a vote is open, it answers as soon as the vote ends.
 
 ## Postconditions
 

@@ -115,6 +115,12 @@ Use options 1, 4, 8, 10, 12 and 15.
    17. A player who leaves pauses the game; the pause ends the vote.
    18. A vote that ends with no rollback leaves a history row.
    19. A passed vote's `rollback` line names the opener.
+   20. A vote leaves the response timer's deadline alone (35.22, GR-101, owner answer 24).
+       1. Opening or cancelling one never restarts it; the vote keeps its own timeout.
+       2. The timer runs on during the vote; the game still waits (item 5.8).
+       3. A deadline that passes during the vote answers when the vote ends.
+       4. Only a step starts it again: a passed vote, or a pass the vote held back.
+       5. So opening and cancelling in a loop cannot hold the game.
 6. Godmode
    1. Any player rolls back, the author too; no vote.
    2. A target is any of the last 2,000 live steps (item 14), reached press by press (item 12).

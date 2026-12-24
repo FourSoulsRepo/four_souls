@@ -897,3 +897,20 @@ Three stages, cheapest first:
    25. Tests: `TestLoadChecks`, `TestSaveTakeoverRefused`, `TestClientIP`, `TestParseGateways`, `TestSaveCapTotal`, `TestParseMaxSaves`.
    26. Tests: `PresencePacer` (Vitest); the cleared-hover case fails on the old logic.
    27. Docs: ADR 018 items 11.9, 19.9, 25, 26; ADR 033 item 9.9.3; UC-09; wiki VPS, Compose, Bots; compose, `.env.example`.
+6. 35.22d done (2026-12-24): task 14 (GR-101, owner answer 24).
+   1. Opening a Soft vote no longer stops the response timer; ending one with no rollback re-arms the old deadline.
+   2. The game still waits during the vote; a deadline that passed answers when the vote ends.
+   3. Only a step starts a fresh timer: a passed vote (`rollBackTo`) or a pass the vote held back.
+   4. Code: `Room.resumeTimer`, `Room.keepDeadline` (set by `tellEnd`), `after` restarts only after a step.
+   5. Checked, every client action that restarts the timer:
+   6. `intent`, a bot's move, `wait_turn` that passes now, a kick: each is a step.
+   7. A passed Soft vote and a Godmode rollback: a step (Godmode trusts the table, ADR 020 item 6).
+   8. Ballots, cancel, the vote's timeout, a failed rollback: no step, so the deadline stays.
+   9. `explain`, `presence`, `resync`, `save`, `end`, `ban`, `pick`: never touch it.
+   10. Also found, left for the owner: a waiting player's drop and rejoin restarts the timer.
+   11. The drop pauses the game (timer stopped); `resume` then gives a full new one.
+   12. So drop and rejoin in a loop holds the game; the 30 s kick wait counts one absence only.
+   13. Not fixed: the same rule would spend another player's time while someone else is away.
+   14. Tests: `TestSoftVoteLoopKeepsDeadline`; `TestSoftVoteTimeout` and `openVote` check the kept deadline.
+   15. The loop test fails on the old code (deadline 0 in the vote, moved by a cancel).
+   16. Docs: ADR 020 item 5.20; UC-31 4g; wiki Server (Rollback).

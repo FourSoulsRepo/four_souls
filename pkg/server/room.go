@@ -200,10 +200,12 @@ type Room struct {
 	cut int
 
 	// The open Soft vote (item 5), its timer's number, and the end of
-	// a vote the next broadcast tells.
-	rbVote  *softVote
-	voteGen int
-	voteEnd *protocol.RollbackEnd
+	// a vote the next broadcast tells. keepDeadline: the vote's end
+	// leaves the response timer's deadline as it was (GR-101).
+	rbVote       *softVote
+	voteGen      int
+	voteEnd      *protocol.RollbackEnd
+	keepDeadline bool
 
 	// bots is the bot seats' state (ADR 033, Decisions 11 – 14).
 	bots botSeats

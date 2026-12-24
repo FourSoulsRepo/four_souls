@@ -44,9 +44,11 @@ func (tb *driver) others(author int) []int {
 	return out
 }
 
-// openVote expects every player's update to show the open vote.
+// openVote expects every player's update to show the open vote. The
+// response timer keeps the deadline it had before (GR-101).
 func (tb *driver) openVote(step, seat, yes int) protocol.RollbackVote {
 	tb.t.Helper()
+	before := tb.last[0].Deadline
 	got := tb.updates(-1)
 	for i, u := range got {
 		v := u.RollbackVote
@@ -62,8 +64,8 @@ func (tb *driver) openVote(step, seat, yes int) protocol.RollbackVote {
 		if n != yes || v.Need != need(len(tb.players)-1) || len(v.Voters) != len(tb.players)-1 {
 			tb.t.Fatalf("player %d: %d yes (want %d), need %d of %v", i, n, yes, v.Need, v.Voters)
 		}
-		if u.Deadline != 0 {
-			tb.t.Errorf("player %d: the response timer runs during the vote", i)
+		if u.Deadline != before {
+			tb.t.Errorf("player %d: the vote moved the response deadline from %d to %d", i, before, u.Deadline)
 		}
 	}
 	return *got[0].RollbackVote
@@ -194,13 +196,14 @@ func TestSoftCancel(t *testing.T) {
 }
 
 // TestSoftVoteTimeout: with the response timer on, the vote gets the
-// same seconds and running out declines it; then the response timer
-// runs again (items 5.9 to 5.11).
+// same seconds and running out declines it; the response timer goes on
+// to the deadline it had before the vote (items 5.9 to 5.11; GR-101).
 func TestSoftVoteTimeout(t *testing.T) {
 	h := startHubWith(t, 20*time.Millisecond) // 60 "seconds" are 1.2 s
 	tb := startSoft(t, h, 2, protocol.Options{ResponseTimer: 60})
 	target := tb.toTarget()
 	author := target.Seat
+	deadline := tb.last[0].Deadline
 	opened := time.Now()
 	tb.players[author].say(protocol.TypeRollback, protocol.RollbackTo{Step: target.Step, Ask: true})
 	v := tb.openVote(target.Step, author, 0)
@@ -211,8 +214,64 @@ func TestSoftVoteTimeout(t *testing.T) {
 	if d := time.Since(opened); d < 1100*time.Millisecond {
 		t.Errorf("the vote ran out after %v, before its 60 seconds", d)
 	}
+	if got := tb.last[0].Deadline; got != deadline || got == 0 {
+		t.Errorf("after the vote the deadline is %d, want the one before it, %d", got, deadline)
+	}
+}
+
+// TestSoftVoteLoopKeepsDeadline: a player who opens and cancels votes
+// again and again cannot hold the game (GR-101, owner answer 24). The
+// response timer answers at the deadline it had before the first vote;
+// one that runs out during a vote answers when the vote ends.
+func TestSoftVoteLoopKeepsDeadline(t *testing.T) {
+	const second = 20 * time.Millisecond
+	h := startHubWith(t, second)
+	// The response timer: 60 + 5 "seconds" (animationAllowance), 1.3 s;
+	// a vote: 60, 1.2 s.
+	tb := startSoft(t, h, 2, protocol.Options{ResponseTimer: 60})
+	target := tb.toTarget()
+	author, step := target.Seat, tb.last[0].Step
+	deadline := time.UnixMilli(tb.last[0].Deadline)
 	if tb.last[0].Deadline == 0 {
-		t.Error("the response timer did not start again")
+		t.Fatal("no response deadline before the votes")
+	}
+	open := func() {
+		tb.players[author].say(protocol.TypeRollback, protocol.RollbackTo{Step: target.Step, Ask: true})
+		tb.openVote(target.Step, author, 0) // checks the deadline stays
+	}
+	cancel := func() {
+		tb.players[author].say(protocol.TypeRollbackCancel, struct{}{})
+		tb.ended(target.Step, protocol.VoteCancelled)
+		if got := tb.last[0].Deadline; got != deadline.UnixMilli() {
+			t.Fatalf("a cancel moved the deadline from %d to %d", deadline.UnixMilli(), got)
+		}
+	}
+	// A loop of votes until shortly before the deadline: at most 10
+	// messages a second, under the rate limit.
+	for time.Until(deadline) > 15*second {
+		open()
+		cancel()
+		time.Sleep(5 * second)
+	}
+	// The last vote is open when the deadline passes: nothing moves
+	// while it is open (item 5.8); its own timeout is still 1.2 s away.
+	open()
+	time.Sleep(time.Until(deadline) + 10*second)
+	if u, ok := tb.players[0].latest(); ok {
+		t.Fatalf("the game moved during the vote: step %d, end %+v", u.Step, u.RollbackEnd)
+	}
+	cancel()
+	// The passed deadline answers at once.
+	waited := time.Now()
+	u := tb.updates(-1)[0]
+	if u.Step <= step {
+		t.Errorf("after the vote: step %d, want past %d", u.Step, step)
+	}
+	if d := time.Since(waited); d > 10*second {
+		t.Errorf("the timer answered %v after the vote ended, want at once", d)
+	}
+	if u.Deadline <= deadline.UnixMilli() {
+		t.Errorf("the timer's answer left the deadline at %d", u.Deadline)
 	}
 }
 

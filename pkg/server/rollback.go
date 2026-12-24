@@ -161,7 +161,9 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 		v.votes = []protocol.RollbackBallot{{Seat: c.seat, Yes: true}} // item 5.3
 	}
 	r.rbVote = v
-	r.restartTimer() // the game waits: no response timer
+	// The game waits, but the response timer keeps its deadline: if it
+	// runs out during the vote, it answers when the vote ends. A vote
+	// that restarted it would let its opener hold the game (GR-101).
 	if r.opts.ResponseTimer > 0 {
 		d := time.Duration(r.opts.ResponseTimer) * r.rc.second
 		r.voteGen++
@@ -255,7 +257,8 @@ func (r *Room) closeVote() {
 
 // endVote ends the vote with no rollback; a declined target may be
 // asked again (item 5.14). The game goes on: the passes it held back
-// come now, and the response timer starts again.
+// come now. The response timer goes on to the deadline it had before
+// the vote; only a pass made now starts it again (GR-101).
 func (r *Room) endVote(why string) {
 	v := r.rbVote
 	if v == nil {
@@ -269,7 +272,9 @@ func (r *Room) endVote(why string) {
 // rollback, and why.
 func (r *Room) tellEnd(v *softVote, why string) {
 	r.voteEnd = &protocol.RollbackEnd{Step: v.step, Seat: v.seat, Why: why}
+	r.keepDeadline = true
 	r.after(nil, false)
+	r.keepDeadline = false
 	r.voteEnd = nil
 }
 

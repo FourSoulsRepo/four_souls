@@ -24,7 +24,10 @@ const maxAutoSteps = 1000
 
 // after runs automatic passes, then sends everyone the result and
 // restarts the response timer (6.7). applied: an intent changed the game.
+// With keepDeadline set and no step made, the timer keeps its deadline
+// instead (GR-101).
 func (r *Room) after(events []engine.Event, applied bool) {
+	moved := applied
 	if applied {
 		r.step++
 	}
@@ -39,8 +42,13 @@ func (r *Room) after(events []engine.Event, applied bool) {
 		}
 		events = append(events, more...)
 		r.step++
+		moved = true
 	}
-	r.restartTimer()
+	if r.keepDeadline && !moved {
+		r.resumeTimer()
+	} else {
+		r.restartTimer()
+	}
 	r.broadcast(events)
 	if r.game.Over {
 		r.closeRecord(true)
@@ -178,6 +186,24 @@ func (r *Room) restartTimer() {
 	r.deadline = time.Now().Add(d)
 	gen := r.timerGen
 	r.timer = time.AfterFunc(d, func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
+}
+
+// resumeTimer arms the response timer again for the deadline it had: a
+// Soft vote that ended with no rollback moved nothing, so it gives no
+// new time (GR-101). A deadline that passed during the vote answers at
+// once. With no deadline, or a game that cannot run a timer now, it is
+// restartTimer.
+func (r *Room) resumeTimer() {
+	if r.deadline.IsZero() || r.opts.ResponseTimer == 0 || r.game.Over || r.paused() || r.rbVote != nil {
+		r.restartTimer()
+		return
+	}
+	if r.timer != nil {
+		r.timer.Stop()
+	}
+	r.timerGen++
+	gen := r.timerGen
+	r.timer = time.AfterFunc(max(time.Until(r.deadline), 0), func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
 }
 
 // timeUp answers for a player whose response timer ran out (N-07): pass
