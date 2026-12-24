@@ -33,7 +33,7 @@ import (
 func botRoom(t *testing.T, opts protocol.Options, seats ...string) *Room {
 	t.Helper()
 	codes := []string{"b2"}
-	if err := checkOptions(&opts, codes, len(seats)); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, codes, len(seats)); err != nil {
 		t.Fatal(err)
 	}
 	rs := make([]roomSeat, len(seats))
@@ -51,7 +51,7 @@ func botRoom(t *testing.T, opts protocol.Options, seats ...string) *Room {
 	// Hard thinks by playout count, not by time: a 2 ms budget gave it
 	// no playout under -race or a loaded machine, so it only passed and
 	// whole games ran out of time (check phase of step 23).
-	r.second, r.botThink, r.botPlayouts = time.Millisecond, 10*time.Second, 2
+	r.rc.second, r.rc.botThink, r.rc.botPlayouts = time.Millisecond, 10*time.Second, 2
 	r.recInfo.game = "g1"
 	t.Cleanup(r.stopThinkers)
 	r.play(characters(setsOf(codes))[:len(seats)])
@@ -114,7 +114,7 @@ func (r *Room) playerAnswers() bool {
 
 // thinking: the bot seat has an open thinker.
 func thinking(r *Room, seat int) func() bool {
-	return func() bool { return len(r.thinkers) > seat && r.thinkers[seat] != nil }
+	return func() bool { return len(r.bots.thinkers) > seat && r.bots.thinkers[seat] != nil }
 }
 
 // noBotMove hands the room what comes in for a while: an answer a bot
@@ -139,6 +139,7 @@ func noBotMove(t *testing.T, r *Room, when string) {
 // TestBotsNeverAway: a bot seat is never away; a game of a player and
 // bots is not paused (ADR 033, Decision 11.2).
 func TestBotsNeverAway(t *testing.T) {
+	t.Parallel()
 	r := botRoom(t, protocol.Options{}, "", protocol.BotStandard, protocol.BotHard)
 	if r.paused() || len(r.away()) != 0 {
 		t.Fatalf("away %v: a bot seat is never away", r.away())
@@ -154,19 +155,20 @@ func TestBotsNeverAway(t *testing.T) {
 // comes then is dropped, and the bot thinks again once the game goes on
 // (Decision 12.1, 12.9).
 func TestBotsWaitWhilePausedVotingOver(t *testing.T) {
+	t.Parallel()
 	r := botRoom(t, protocol.Options{Rollback: protocol.RollbackSoft}, "", protocol.BotStandard)
 	serveBots(t, r, thinking(r, 1))
 
 	// Paused: the player left.
-	th := r.thinkers[1]
+	th := r.bots.thinkers[1]
 	step := r.step
 	ann := r.seats[0].client
 	ann.seat = 0
 	r.drop(ann)
-	if !r.paused() || r.thinkers[1] != nil || !closed(th.done) {
+	if !r.paused() || r.bots.thinkers[1] != nil || !closed(th.done) {
 		t.Fatal("the pause did not drop the thinker")
 	}
-	r.handle(request{bot: &botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}})
+	r.handle(botReq(&botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}))
 	if r.step != step {
 		t.Fatal("a bot moved while paused")
 	}
@@ -174,36 +176,36 @@ func TestBotsWaitWhilePausedVotingOver(t *testing.T) {
 	back := &Client{conn: newMemConn()}
 	r.attach(back, "a", "")
 	wake(t, r)
-	if r.paused() || r.thinkers[1] == nil {
+	if r.paused() || r.bots.thinkers[1] == nil {
 		t.Fatal("the bot does not think again after the pause")
 	}
 
 	// A rollback vote is open.
-	th, step = r.thinkers[1], r.step
+	th, step = r.bots.thinkers[1], r.step
 	r.rbVote = &softVote{author: 1}
 	r.broadcast(nil)
-	if r.thinkers[1] != nil || !closed(th.done) {
+	if r.bots.thinkers[1] != nil || !closed(th.done) {
 		t.Fatal("the vote did not drop the thinker")
 	}
-	r.handle(request{bot: &botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}})
+	r.handle(botReq(&botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}))
 	if r.step != step {
 		t.Fatal("a bot moved during a rollback vote")
 	}
 	noBotMove(t, r, "during a rollback vote")
 	r.endVote(protocol.VoteCancelled)
 	wake(t, r)
-	if r.thinkers[1] == nil {
+	if r.bots.thinkers[1] == nil {
 		t.Fatal("the bot does not think again after the vote")
 	}
 
 	// The game is over.
-	th, step = r.thinkers[1], r.step
+	th, step = r.bots.thinkers[1], r.step
 	r.game.Over = true
 	r.broadcast(nil)
-	if r.thinkers[1] != nil || !closed(th.done) {
+	if r.bots.thinkers[1] != nil || !closed(th.done) {
 		t.Fatal("the game end did not drop the thinker")
 	}
-	r.handle(request{bot: &botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}})
+	r.handle(botReq(&botAnswer{seat: 1, id: th.id, step: th.step, intent: engine.Intent{Kind: engine.IntentPass}}))
 	if r.step != step {
 		t.Fatal("a bot moved after the game end")
 	}
@@ -214,12 +216,13 @@ func TestBotsWaitWhilePausedVotingOver(t *testing.T) {
 // bot's open thinker; its late answer is dropped, and the bot thinks
 // again on the restored game (Decision 12.8, 12.9).
 func TestBotsRollbackThinksAgain(t *testing.T) {
+	t.Parallel()
 	r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotHard)
 	botStep := func() int {
 		return slices.IndexFunc(r.hist.Live(), func(s history.Step) bool { return s.Rec.Intent.Player == 1 && r.hist.IsTarget(s) })
 	}
 	serveBots(t, r, func() bool { return botStep() >= 0 && thinking(r, 1)() })
-	old := r.thinkers[1]
+	old := r.bots.thinkers[1]
 	if err := r.rollBackTo(0, botStep()); err != nil {
 		t.Fatal(err)
 	}
@@ -227,12 +230,12 @@ func TestBotsRollbackThinksAgain(t *testing.T) {
 	if !closed(old.done) {
 		t.Fatal("the rollback did not drop the open thinker")
 	}
-	again := r.thinkers[1]
+	again := r.bots.thinkers[1]
 	if again == nil || again.id == old.id || again.step != r.step {
 		t.Fatalf("thinker after the rollback %+v; before %+v", again, old)
 	}
 	step, n := r.step, len(r.hist.Live())
-	r.handle(request{bot: &botAnswer{seat: 1, id: old.id, step: old.step, intent: engine.Intent{Kind: engine.IntentPass}}})
+	r.handle(botReq(&botAnswer{seat: 1, id: old.id, step: old.step, intent: engine.Intent{Kind: engine.IntentPass}}))
 	if r.step != step {
 		t.Fatal("the dropped thinker's answer was applied")
 	}
@@ -245,6 +248,7 @@ func TestBotsRollbackThinksAgain(t *testing.T) {
 // TestBotsVoteHumansOnly: a kick vote and a Soft vote count only the
 // players; bots never vote (ADR 033, Decision 11.3).
 func TestBotsVoteHumansOnly(t *testing.T) {
+	t.Parallel()
 	r := botRoom(t, protocol.Options{Rollback: protocol.RollbackSoft}, "", "", protocol.BotStandard, protocol.BotHard)
 	if got := r.voters(2); !slices.Equal(got, []int{0, 1}) {
 		t.Errorf("Soft voters on a bot's move %v, want the players only", got)
@@ -286,7 +290,7 @@ func TestBotsRefusedIntent(t *testing.T) {
 		{err: context.Canceled},
 	} {
 		serveBots(t, r, thinking(r, 1))
-		th := r.thinkers[1]
+		th := r.bots.thinkers[1]
 		forced, ok := r.forcedIntent(1)
 		if !ok {
 			t.Fatal("no forced answer")
@@ -294,7 +298,7 @@ func TestBotsRefusedIntent(t *testing.T) {
 		forced.Player = 1
 		n := len(r.hist.Live())
 		a.seat, a.id, a.step = 1, th.id, th.step
-		r.handle(request{bot: &a})
+		r.handle(botReq(&a))
 		if len(r.hist.Live()) <= n || !intentEqual(r.hist.Live()[n].Rec.Intent, forced) {
 			t.Fatalf("live %d → %d; want the forced answer %+v", n, len(r.hist.Live()), forced)
 		}
@@ -342,13 +346,13 @@ func (b *syncBuffer) String() string {
 // after the prompt; an action in its own turn 1 to 2 (Decision 13).
 func TestBotsPace(t *testing.T) {
 	r := botRoom(t, protocol.Options{}, "", protocol.BotStandard)
-	r.second = 40 * time.Millisecond
+	r.rc.second = 40 * time.Millisecond
 	r.stopThinkers()
 	r.drive() // think again at the new pace
 	wake(t, r)
 	for range 8 {
 		serveBots(t, r, thinking(r, 1))
-		th := r.thinkers[1]
+		th := r.bots.thinkers[1]
 		began := time.Now()
 		var req request
 		for req.bot == nil || req.bot.id != th.id {
@@ -375,6 +379,7 @@ func TestBotsPace(t *testing.T) {
 // draft offers; the game starts once the player has done both
 // (Decision 14).
 func TestBotsBanAndPick(t *testing.T) {
+	t.Parallel()
 	h := startHubWith(t, time.Millisecond)
 	ann, _ := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 3, Options: &protocol.Options{BanRounds: 1, Picking: protocol.PickDraft, DraftSize: 2}})
@@ -477,11 +482,11 @@ func TestBotsGame(t *testing.T) {
 func playBotsGame(t *testing.T, seed uint64, levels []string, watch *thinkWatch) (time.Duration, int) {
 	t.Helper()
 	h := NewHub()
-	h.worldFor = watch.worldFor
+	h.rc.worldFor = watch.worldFor
 	// Hard thinks by playout count, not by time: a 2 ms budget gave it
 	// no playout under -race or a loaded machine, so it only passed and
 	// whole games ran out of time (check phase of step 23).
-	h.second, h.seed, h.botThink, h.botPlayouts = time.Millisecond, seed, 10*time.Second, 2
+	h.rc.second, h.seed, h.rc.botThink, h.rc.botPlayouts = time.Millisecond, seed, 10*time.Second, 2
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go h.Run(ctx)
@@ -503,7 +508,7 @@ func playBotsGame(t *testing.T, seed uint64, levels []string, watch *thinkWatch)
 			t.Fatalf("seed %d: the game paused: %+v", seed, u.Pause)
 		}
 		if u.View.Over {
-			return time.Duration(ann.c.room.Load().botWork.Load()), u.View.Turn.Number
+			return time.Duration(ann.c.room.Load().bots.work.Load()), u.View.Turn.Number
 		}
 		if u.View.Turn.Number > turnCap {
 			t.Fatalf("seed %d: no end within %d turns", seed, turnCap)
@@ -590,12 +595,13 @@ func onRoom() bool {
 // bot.Choose on the room's goroutine, as a driver without its thinker
 // goroutine would (19.282).
 func TestThinkWatch(t *testing.T) {
+	t.Parallel()
 	for _, broken := range []bool{false, true} {
 		t.Run(strconv.FormatBool(broken), func(t *testing.T) {
 			r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotStandard) // God mode keeps the steps to look at
 			r.stopThinkers()
 			var watch thinkWatch
-			r.worldFor = func(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
+			r.rc.worldFor = func(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
 				worlds, err := watch.worldFor(g, p, known, seed)
 				if err == nil && broken {
 					in := botai.Input{Seat: p, Level: botai.Standard, Rand: rand.New(rand.NewPCG(seed, 1)), World: botai.World(worlds)} //nolint:gosec // bot play, not security
@@ -651,6 +657,7 @@ func passOrForced(u protocol.Update) (engine.Intent, bool) {
 // no move, or gives one the engine refuses, still moves: the forced
 // answer is the attack (19.255), and the game goes on.
 func TestBotsMustAttackFallback(t *testing.T) {
+	t.Parallel()
 	for _, a := range []botAnswer{
 		{err: context.Canceled},
 		{intent: engine.Intent{Kind: engine.IntentAttack, Objects: []engine.ObjectID{99999}}},
@@ -665,9 +672,9 @@ func TestBotsMustAttackFallback(t *testing.T) {
 		if in, ok := r.forcedIntent(1); !ok || in.Kind != engine.IntentAttack { // R-ATK-03: the owed attack
 			t.Fatalf("forced %+v %v while the bot must attack, want the attack; allowed %+v", in, ok, r.game.Allowed(1))
 		}
-		th, step := r.thinkers[1], r.step
+		th, step := r.bots.thinkers[1], r.step
 		a.seat, a.id, a.step = 1, th.id, th.step
-		r.handle(request{bot: &a})
+		r.handle(botReq(&a))
 		if r.step == step || r.hist.Live()[len(r.hist.Live())-1].Rec.Intent.Player != 1 {
 			t.Fatalf("no bot step after %+v: the bot stands", a)
 		}
@@ -699,7 +706,7 @@ func TestBotsPanic(t *testing.T) {
 			defer log.SetOutput(prev)
 			r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotStandard) // God mode keeps the steps to look at
 			r.stopThinkers()
-			r.worldFor = tc.worldFor
+			r.rc.worldFor = tc.worldFor
 			r.drive()
 			botSteps := func() int {
 				n := 0
@@ -725,6 +732,7 @@ func TestBotsPanic(t *testing.T) {
 // TestBotLevel: a seat's protocol level gives the bot package's level;
 // the server knows standard and hard only (ADR 033, Decision 1.2).
 func TestBotLevel(t *testing.T) {
+	t.Parallel()
 	for level, want := range map[string]botai.Level{protocol.BotStandard: botai.Standard, protocol.BotHard: botai.Hard} {
 		if got, err := botLevel(level); err != nil || got != want {
 			t.Errorf("botLevel(%q) = %q, %v; want %q", level, got, err, want)
@@ -743,7 +751,7 @@ func TestBotLevel(t *testing.T) {
 // cancelled ctx ends the wait; other levels need no slot. The hub has
 // max(1, GOMAXPROCS/2) slots.
 func TestThinkSlot(t *testing.T) {
-	if n := NewHub().thinkSlots.free; n != thinkLimit() || n < 1 {
+	if n := NewHub().rc.thinkSlots.free; n != thinkLimit() || n < 1 {
 		t.Fatalf("hub slots %d, limit %d", n, thinkLimit())
 	}
 	ctx := context.Background()
@@ -785,6 +793,7 @@ func TestThinkSlot(t *testing.T) {
 // A: B's bot does not wait behind all of A's (GR-08, owner answer 7 of
 // step 35: think time shared fairly between rooms).
 func TestThinkShareTakesTurns(t *testing.T) {
+	t.Parallel()
 	share := newThinkShare(1)
 	ctx := context.Background()
 	if !share.take(ctx, "busy", time.Second) {
@@ -829,6 +838,7 @@ func TestThinkShareTakesTurns(t *testing.T) {
 // TestThinkShareTimeout: a move whose wait runs out leaves the queue;
 // the slot it did not get goes to the next room, or back to free.
 func TestThinkShareTimeout(t *testing.T) {
+	t.Parallel()
 	share := newThinkShare(1)
 	ctx := context.Background()
 	share.take(ctx, "A", time.Second)
@@ -948,7 +958,7 @@ func TestBotsPanicLimit(t *testing.T) {
 	r := botRoom(t, protocol.Options{Rollback: protocol.RollbackGod}, "", protocol.BotStandard)
 	r.stopThinkers()
 	calls := 0
-	r.worldFor = func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error) {
+	r.rc.worldFor = func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error) {
 		calls++
 		panic("a copy that breaks")
 	}
@@ -995,8 +1005,8 @@ func TestBotsMemoryPanic(t *testing.T) {
 		}()
 		r.observe(1, nil, r.game.ViewBase(), nil)
 	}()
-	if r.botGuard.panics[1] != 1 {
-		t.Errorf("panics %v, want one for seat 1", r.botGuard.panics)
+	if r.bots.guard.panics[1] != 1 {
+		t.Errorf("panics %v, want one for seat 1", r.bots.guard.panics)
 	}
 	if !strings.Contains(buf.String(), "bot panic") {
 		t.Errorf("no log line: %q", buf.String())

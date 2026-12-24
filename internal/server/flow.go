@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -164,10 +165,10 @@ func (r *Room) restartTimer() {
 	if r.opts.ResponseTimer == 0 || r.game.Over || r.paused() || r.rbVote != nil {
 		return
 	}
-	d := time.Duration(r.opts.ResponseTimer+animationAllowance) * r.second
+	d := time.Duration(r.opts.ResponseTimer+animationAllowance) * r.rc.second
 	r.deadline = time.Now().Add(d)
 	gen := r.timerGen
-	r.timer = time.AfterFunc(d, func() { r.send(request{respond: gen}) })
+	r.timer = time.AfterFunc(d, func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
 }
 
 // timeUp answers for a player whose response timer ran out (N-07): pass
@@ -248,7 +249,7 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 		return
 	}
 	if d := r.kickWait(); m.Kick && d > 0 {
-		c.fail(env.ID, protocol.ErrBadMessage, errKickWait.Msg(engine.N("s", seconds(d)), engine.N("n", seconds(r.kickAway))))
+		c.fail(env.ID, protocol.ErrBadMessage, errKickWait.Msg(engine.N("s", seconds(d)), engine.N("n", seconds(r.rc.kickAway))))
 		return
 	}
 	r.votes = slices.DeleteFunc(r.votes, func(v protocol.Vote) bool { return v.Seat == c.seat })
@@ -276,18 +277,17 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 }
 
 // kickAwayDefault is how long a seat must be away before the others
-// may vote to kick it (GR-11; owner answer 6 of step 35): a short drop,
-// a Wi-Fi switch or an app restart, never costs the seat.
-const kickAwayDefault = 30 * time.Second
+// may vote to kick it (config.DefaultKickSeconds).
+const kickAwayDefault = config.DefaultKickSeconds * time.Second
 
 // kickWait is how long until a kick vote opens: every away seat must
 // have been away kickAway, as a kick kicks them all. A seat away since
 // the room began counts from the room's start.
 func (r *Room) kickWait() time.Duration {
-	if r.kickAway <= 0 {
+	if r.rc.kickAway <= 0 {
 		return 0
 	}
-	now := r.now()
+	now := r.rc.now()
 	var wait time.Duration
 	for _, i := range r.away() {
 		since := r.seats[i].awaySince
@@ -297,7 +297,7 @@ func (r *Room) kickWait() time.Duration {
 		if since.IsZero() {
 			since = now
 		}
-		wait = max(wait, since.Add(r.kickAway).Sub(now))
+		wait = max(wait, since.Add(r.rc.kickAway).Sub(now))
 	}
 	return wait
 }

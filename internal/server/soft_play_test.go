@@ -155,6 +155,7 @@ func (tb *driver) handHas(card engine.CardRef) bool {
 // deck card, die or damage came after (ADR 020, item 4.16; N-12, item
 // 24). The table is the one from before the play.
 func TestSoftUndoPlayedCard(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name string
 		hand []engine.CardRef
@@ -194,6 +195,7 @@ func TestSoftUndoPlayedCard(t *testing.T) {
 // no barrier (item 4.22). Bum Friend loots first, which is one; the
 // pick of the card to put back is undone, and Ann picks again.
 func TestSoftUndoHandToDeck(t *testing.T) {
+	t.Parallel()
 	tb, built := softTable(t, engine.SituationSetup{Players: []engine.SituationPlayer{
 		{Character: "isaac", Items: []engine.CardRef{"bum_friend"}, Hand: []engine.CardRef{"a_penny"}}, {Character: "cain"},
 	}})
@@ -225,6 +227,7 @@ func TestSoftUndoHandToDeck(t *testing.T) {
 // stops its rollback: dice, damage, a death, a deck card drawn or shown,
 // a hand card seen, and the turn end (ADR 020, items 4 and 4.16).
 func TestSoftPlayedCardBarriers(t *testing.T) {
+	t.Parallel()
 	three := 3
 	for _, c := range []struct {
 		name string
@@ -296,6 +299,7 @@ func TestSoftPlayedCardBarriers(t *testing.T) {
 // is none, so one rollback puts the card back in the hand, in Soft and
 // in Godmode, where the targets are listed too.
 func TestUndoPlayWithItsTarget(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{protocol.RollbackSoft, protocol.RollbackGod} {
 		t.Run(mode, func(t *testing.T) {
 			tb, built := modeTable(t, mode, engine.SituationSetup{Players: []engine.SituationPlayer{

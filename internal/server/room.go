@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	mrand "math/rand/v2"
 	"slices"
 	"strings"
 	"sync"
@@ -46,19 +45,85 @@ type roomSeat struct {
 	awaySince time.Time
 }
 
+// request is one piece of work for the room's goroutine: a client's
+// message, or run, which the hub, a timer or a bot sends (GR-65). As
+// the hub's run, it runs with the room's state to itself.
 type request struct {
-	client  *Client
-	msg     []byte
-	leave   bool
-	attach  string // the token of a client coming back
-	dice    string // the returning client's dice look (V-19)
-	timeout int    // a ban turn's timer ran out (its turn number)
-	respond int    // the response timer ran out (its number)
-	voteUp  int    // a Soft vote's time ran out (its number)
-	// presence: a seat's waiting presence may go (seat + 1, 20.13).
-	presence int
-	bot      *botAnswer // a bot's move (ADR 033, Decision 12.6)
-	botBan   int        // a bot's ban turn is due (its turn number)
+	client *Client // the sender, if any: a panic tells it
+	msg    []byte  // a client's message, when run is nil
+	run    func(*Room)
+	// what names run's work in the logs; "" is "a request".
+	what string
+	// attach: run gives client its seat back; a room that stops first
+	// closes the client's connection (shut).
+	attach bool
+	// bot is the move a botReq runs, for tests to read.
+	bot *botAnswer
+}
+
+// attachReq gives a returning client its seat by token (N-08), with
+// its dice look (V-19).
+func attachReq(c *Client, token, dice string) request {
+	return request{client: c, attach: true, run: func(r *Room) { r.attach(c, token, dice) }}
+}
+
+// leaveReq drops a client whose connection is gone.
+func leaveReq(c *Client) request {
+	return request{client: c, run: func(r *Room) { r.drop(c) }}
+}
+
+// botReq is a bot's move (ADR 033, Decision 12.6).
+func botReq(a *botAnswer) request {
+	return request{what: "a bot's move", bot: a, run: func(r *Room) { r.botMove(a) }}
+}
+
+// roomConfig is the server's settings a room reads. The hub holds one,
+// built once from the Config (Start), and gives every room a copy
+// (setUpRoom); a room may change its own copy, e.g. a tutorial keeps no
+// record (GR-66).
+type roomConfig struct {
+	// second is one second of the ban, response and bot timers; tests
+	// shorten it.
+	second time.Duration
+	// records is the folder for match records, saves for saved games
+	// (N-11); "": none.
+	records string
+	saves   string
+	// cards is the text of every known card, for records (RP-10); name
+	// the server's name (N-18).
+	cards []record.Card
+	name  string
+	// presence relays live aiming and hover (15.35); off drops it.
+	presence bool
+	// botThink is the hard bot's time budget per move (Decision 9.8);
+	// botPlayouts caps a hard move's playouts (0: none). Tests set them,
+	// with a long botThink, so a seeded bot game repeats under any load.
+	botThink    time.Duration
+	botPlayouts int
+	// thinkSlots is the hub's share of hard thinkers, across its rooms
+	// (Decision 17.2; GR-08); nil: no limit.
+	thinkSlots *thinkShare
+	// worldFor stands in for world.For when set: a test's bot panic, or
+	// a test that checks where the bots think (19.282).
+	worldFor func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
+	// kickAway is how long every away seat must be away before a kick
+	// vote opens (GR-11); 0: at once.
+	kickAway time.Duration
+	// emptyLimit ends a game or table nobody is connected to for that
+	// long; gameLimit a game that long after it started. 0: never (N-20).
+	emptyLimit time.Duration
+	gameLimit  time.Duration
+	// now and limitTick drive the limits; tests use a fake clock.
+	now       func() time.Time
+	limitTick time.Duration
+	// crashKeep is how often a room with restart files writes its own
+	// while its game changes (GR-27); 0: never. Tests shorten it.
+	crashKeep time.Duration
+}
+
+// baseRoomConfig is a room's settings when no hub gives it any.
+func baseRoomConfig() roomConfig {
+	return roomConfig{second: time.Second, now: time.Now, limitTick: time.Minute, botThink: hardThink}
 }
 
 // Room runs one game. Only its goroutine (Run) touches the game. It
@@ -80,16 +145,15 @@ type Room struct {
 	mail     mailbox[request]
 	shutOnce sync.Once
 
-	// second is one second of the ban and response timers; tests shorten it.
-	second time.Duration
-	votes  []protocol.Vote // while paused (N-08)
+	// rc is the server's settings, from the hub (GR-66).
+	rc    roomConfig
+	votes []protocol.Vote // while paused (N-08)
 
-	// The match record (6.9). path is fixed when the room is made; over
-	// is read by the hub for downloads and hellos (19.32).
-	recDir  string
+	// The match record (6.9), in rc.records. path is fixed when the
+	// room is made; over is read by the hub for downloads and hellos
+	// (19.32).
 	recInfo recordInfo
-	steps   int // applied steps, for the record of a saved game
-	saves   string
+	steps   int         // applied steps, for the record of a saved game
 	loaded  *store.Save // the save this room continues, until it starts (GR-47)
 	stopped bool        // saved: the room ends, its players go back to the lobby
 	// handedBack: backToLobby ran. A save or an end hands the players
@@ -114,8 +178,6 @@ type Room struct {
 	view viewCache
 	// viewBuilds counts the view bases built, for tests.
 	viewBuilds int
-	// presenceOn relays presence; the server's operator may turn it off.
-	presenceOn bool
 
 	// Kept over a server restart (N-20).
 	n         int            // the game's number on the server
@@ -126,16 +188,9 @@ type Room struct {
 	notice    string         // told to each returning player once (N-20)
 	noticed   []bool         // by seat
 	grace     time.Time      // no kick vote before it: players come back
-	// kickAway is how long every away seat must be away before a kick
-	// vote opens (GR-11); 0: at once. From the hub.
-	kickAway time.Duration
 
-	// Idle limits (N-20): the hub's, with its clock.
-	emptyLimit time.Duration
-	gameLimit  time.Duration
-	emptySince time.Time // when the last player left
-	now        func() time.Time
-	limitTick  time.Duration
+	// emptySince is when the last player left, for rc.emptyLimit (N-20).
+	emptySince time.Time
 
 	// Rollback (ADR 020, item 7): the history, only when the game's mode
 	// allows rollback, and the rollback the next broadcast tells.
@@ -150,49 +205,20 @@ type Room struct {
 	voteGen int
 	voteEnd *protocol.RollbackEnd
 
-	// Bots (ADR 033, Decisions 11 – 14): the open thinker of each seat,
-	// the last thinker's number, the bots' random source, each hard
-	// seat's memory (nil for the others; Decision 19), the hard bot's
-	// time budget,
-	// and the longest time the driver held the room, in nanoseconds.
-	// worldFor stands in for world.For when set: a test's bot panic, or
-	// a test that checks where the bots think (19.282).
-	thinkers []*thinker
-	due      []int // bot seats to think, for Run to start (startThinkers)
-	thinkN   int
-	botRand  *mrand.Rand
-	memory   []*world.Memory
-	botThink time.Duration
-	// botPlayouts caps a hard move's playouts (0: none); tests set it,
-	// with a long botThink, so a seeded bot game repeats under any load.
-	botPlayouts int
-	// botGuard counts each bot seat's panics this game and its moves this
-	// turn; a seat past either limit plays forced answers only (19.210,
-	// 19.211). Room goroutine only.
-	botGuard botGuard
-	// panicLogged: a bot panic of this room already logged its stack;
-	// later ones log one line (19.211). Any goroutine.
-	panicLogged atomic.Bool
+	// bots is the bot seats' state (ADR 033, Decisions 11 – 14).
+	bots botSeats
 	// stackLogged: a panic on the room's goroutine, or one the engine
 	// recovered, already logged its stack (logPanic). broken: an engine
 	// bug broke the game; it ends after the request (endBroken).
 	stackLogged bool
 	broken      bool
-	// thinkSlots is the hub's share of hard thinkers; nil: no limit.
-	thinkSlots *thinkShare
-	botWork    atomic.Int64
-	worldFor   func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
 
-	// thinking counts the open thinker goroutines; the room's end waits
-	// for them (GR-18).
-	thinking sync.WaitGroup
 	// The crash checkpoint (GR-27): the restart file is written every
-	// crashKeepEvery while the game changes; 0: none (no restart
+	// rc.crashKeep while the game changes; 0: none (no restart
 	// files). crashKept and crashKeepKey say what the last write
 	// held.
-	crashKeepEvery time.Duration
-	crashKept      bool
-	crashKeepKey   crashKeepKey
+	crashKept    bool
+	crashKeepKey crashKeepKey
 }
 
 // NewRoom prepares a game for seated players; it starts in Run. The
@@ -206,7 +232,7 @@ func NewRoom(setup engine.Setup, opts protocol.Options, seats []roomSeat) (*Room
 		// Decision 10.12; 19.205). Every way a room is made checks here.
 		return nil, errors.New("server: a bot on seat 0, the host's")
 	}
-	r := &Room{in: make(chan request, 64), done: make(chan struct{}), setup: setup, opts: opts, seats: seats, second: time.Second, now: time.Now, limitTick: time.Minute, botThink: hardThink}
+	r := &Room{in: make(chan request, 64), done: make(chan struct{}), setup: setup, opts: opts, seats: seats, rc: baseRoomConfig()}
 	for i, s := range seats {
 		r.tokens = append(r.tokens, s.token)
 		if s.client != nil {
@@ -268,7 +294,7 @@ func (r *Room) shut() {
 	r.shutOnce.Do(func() {
 		close(r.done)
 		for _, req := range r.mail.close() {
-			if req.attach != "" {
+			if req.attach {
 				req.client.room.CompareAndSwap(r, nil)
 				req.client.resyncAt.CompareAndSwap(r, nil)
 				req.client.conn.Close()
@@ -306,7 +332,7 @@ func (r *Room) Run(ctx context.Context) {
 		r.closeRecord(false)
 		r.shut()
 		// After done: a thinker that sends its move now gives up (GR-18).
-		r.thinking.Wait()
+		r.bots.thinking.Wait()
 		if r.stopped {
 			r.dropCrashKeep() // a clean end: nothing to bring back (GR-27)
 			r.backToLobby()
@@ -336,11 +362,11 @@ func (r *Room) Run(ctx context.Context) {
 		}
 	})
 	r.endBroken()
-	tick := time.NewTicker(r.limitTick)
+	tick := time.NewTicker(r.rc.limitTick)
 	defer tick.Stop()
 	var crashTick <-chan time.Time // nil: no crash checkpoints
-	if r.crashKeepEvery > 0 {
-		t := time.NewTicker(r.crashKeepEvery)
+	if r.rc.crashKeep > 0 {
+		t := time.NewTicker(r.rc.crashKeep)
 		defer t.Stop()
 		crashTick = t.C
 	}
@@ -352,9 +378,9 @@ func (r *Room) Run(ctx context.Context) {
 			return
 		case req := <-r.in:
 			start := time.Now()
-			what := "a request"
-			if req.bot != nil || req.botBan > 0 {
-				what = "a bot's move"
+			what := req.what
+			if what == "" {
+				what = "a request"
 			}
 			r.safely(req.client, what, func() { r.handle(req) })
 			r.endBroken()
@@ -390,34 +416,13 @@ func (r *Room) logStall(what string, start time.Time) {
 	}
 }
 
+// handle does one request: its run, or a client's message.
 func (r *Room) handle(req request) {
-	c := req.client
-	switch {
-	case req.leave:
-		r.drop(c)
-		return
-	case req.attach != "":
-		r.attach(c, req.attach, req.dice)
-		return
-	case req.timeout > 0:
-		r.banTimeout(req.timeout)
-		return
-	case req.respond > 0:
-		r.timeUp(req.respond)
-		return
-	case req.voteUp > 0:
-		r.voteTimeUp(req.voteUp)
-		return
-	case req.presence > 0:
-		r.flushPresence(req.presence - 1)
-		return
-	case req.bot != nil:
-		r.botMove(req.bot)
-		return
-	case req.botBan > 0:
-		r.botBan(req.botBan)
+	if req.run != nil {
+		req.run(r)
 		return
 	}
+	c := req.client
 	env, err := protocol.Decode(req.msg)
 	if err != nil {
 		c.fail(0, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
@@ -657,7 +662,7 @@ func (r *Room) drop(c *Client) {
 	if c.seat >= 0 && r.seats[c.seat].client == c {
 		r.seats[c.seat].client = nil
 		r.seats[c.seat].wait = false
-		r.seats[c.seat].awaySince = r.now()
+		r.seats[c.seat].awaySince = r.rc.now()
 		r.dropPresence(c.seat)
 		r.relayPresence(c, protocol.Presence{Seat: c.seat}) // its arrow goes
 		if r.rbVote != nil && r.paused() {

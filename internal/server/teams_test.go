@@ -32,6 +32,7 @@ func seatNames(seats []protocol.Seat) []string {
 // 0, 1, 2, 3 with teams [0,0,1,1]; A B A B plays 0, 2, 1, 3 with teams
 // [0,1,0,1]. R-WIN-05: two teams of two.
 func TestTeamsSeatOrder(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		mode  string
 		names []string
@@ -66,6 +67,7 @@ func TestTeamsSeatOrder(t *testing.T) {
 // a human (ADR 033, 10.12); the teams are two pairs (R-WIN-05); the
 // shuffle makes the teams, so the host's teammate varies by seed.
 func TestTeamsRandomSeats(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{protocol.TeamsAABB, protocol.TeamsABAB} {
 		mates := map[string]bool{}
 		for seed := uint64(1); seed <= 200; seed++ {
@@ -106,6 +108,7 @@ func TestTeamsRandomSeats(t *testing.T) {
 // TestTeamsRandomSeatsStart: a random-seats team game starts with a
 // human in seat 0 and the engine teams of its mode (ADR 040, item 3).
 func TestTeamsRandomSeatsStart(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := teamTable(t, h, protocol.Options{Teams: protocol.TeamsABAB, RandomSeats: true})
 	for i := 1; i < 4; i++ {
@@ -126,6 +129,7 @@ func TestTeamsRandomSeatsStart(t *testing.T) {
 // bots and free seats move alike, and each player learns their new
 // seat (ADR 040, items 2.3 and 2.4).
 func TestTeamsSwap(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := teamTable(t, h, protocol.Options{Teams: protocol.TeamsAABB})
 	bo, _ := arrive(t, h, "Bo", "")
@@ -180,6 +184,7 @@ func TestTeamsSwap(t *testing.T) {
 // TestTeamsSwapRefusals: a swap is the host's, for two different seats
 // of 1 to 3, at a team table only (ADR 040, item 2.3).
 func TestTeamsSwapRefusals(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	lone, _ := arrive(t, h, "Lone", "")
 	lone.say(protocol.TypeSwap, protocol.Swap{A: 1, B: 2})
@@ -214,6 +219,7 @@ func TestTeamsSwapRefusals(t *testing.T) {
 // TestTeamsCreateRefusals: teams need exactly 4 seats and no challenge;
 // an unknown mode is refused (ADR 040, item 1.2; R-WIN-05).
 func TestTeamsCreateRefusals(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	for _, tc := range []struct {
@@ -242,6 +248,7 @@ func TestTeamsCreateRefusals(t *testing.T) {
 // TestTeamsLoadedGame: a saved team game comes back in its saved game
 // seats and teams; its table refuses a swap (ADR 040, item 2.5).
 func TestTeamsLoadedGame(t *testing.T) {
+	t.Parallel()
 	h := startHubWithSaves(t, t.TempDir())
 	players := startTableWith(t, h, protocol.Create{Seats: 4, Options: &protocol.Options{Teams: protocol.TeamsABAB}})
 	var u protocol.Update

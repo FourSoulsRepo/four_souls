@@ -24,7 +24,7 @@ func BenchmarkListSaves(b *testing.B) {
 		writeSave(b, dir, fmt.Sprintf("g%d", i+1), engine.Version)
 	}
 	h := NewHub()
-	h.saves = dir
+	h.rc.saves = dir
 	benchIndex(h)
 	b.ReportAllocs()
 	for b.Loop() {

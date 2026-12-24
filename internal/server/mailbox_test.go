@@ -8,6 +8,7 @@ import (
 // TestMailboxOrder: items come out in the order they went in, and a put
 // never blocks, however many wait (GR-16).
 func TestMailboxOrder(t *testing.T) {
+	t.Parallel()
 	var m mailbox[int]
 	for i := range 1000 {
 		if !m.put(i) {
@@ -31,6 +32,7 @@ func TestMailboxOrder(t *testing.T) {
 // TestMailboxSignalAfterTake: a put after a take signals again, so the
 // reader never misses an item.
 func TestMailboxSignalAfterTake(t *testing.T) {
+	t.Parallel()
 	var m mailbox[string]
 	m.put("a")
 	<-m.wait()
@@ -49,6 +51,7 @@ func TestMailboxSignalAfterTake(t *testing.T) {
 // TestMailboxClose: close returns what waits; later puts are refused,
 // as the reader is gone.
 func TestMailboxClose(t *testing.T) {
+	t.Parallel()
 	var m mailbox[int]
 	m.put(1)
 	m.put(2)

@@ -11,8 +11,9 @@ import (
 // TestHealthz: 200 while the lobby answers, 503 when it is stuck or
 // stopped (8.19).
 func TestHealthz(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
-	h.second = time.Millisecond
+	h.rc.second = time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	defer cancel()

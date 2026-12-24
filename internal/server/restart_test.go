@@ -20,10 +20,17 @@ import (
 // the records and saves folders of dir (N-20).
 func startKeeping(t *testing.T, dir string) *Server {
 	t.Helper()
+	return startKeepingSet(t, dir, nil)
+}
+
+// startKeepingSet is startKeeping; set, if not nil, changes the hub
+// before it runs (GR-70).
+func startKeepingSet(t *testing.T, dir string, set func(*Hub)) *Server {
+	t.Helper()
 	cfg := DefaultConfig()
-	cfg.Addr, cfg.Port, cfg.Seed, cfg.KeepGames = "127.0.0.1", freePort(t), 91, true
+	cfg.Addr, cfg.Port, cfg.Seed, cfg.App.KeepGames = "127.0.0.1", freePort(t), 91, true
 	cfg.Records, cfg.Saves = filepath.Join(dir, "records"), filepath.Join(dir, "saves")
-	srv, err := Start(context.Background(), cfg)
+	srv, err := start(context.Background(), cfg, set)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,6 +230,7 @@ func (b *bot) untilBack() protocol.Update {
 // TestRestartKeepsTable: a lobby table comes back with its seats, its
 // password, and its number; a new table gets the next one (8.22).
 func TestRestartKeepsTable(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	srv := startKeeping(t, dir)
 	ann := dialBot(t, "ws://"+srv.Addr()+"/ws", "Ann", 1)
@@ -256,6 +264,7 @@ func TestRestartKeepsTable(t *testing.T) {
 // TestRestartStartsBansOver: bans and picks are not kept; they start
 // over once every player is back (8.22).
 func TestRestartStartsBansOver(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	srv := startKeeping(t, dir)
 	bots := seatTwo(t, "ws://"+srv.Addr()+"/ws", &protocol.Options{BanRounds: 1})
@@ -284,6 +293,7 @@ func TestRestartStartsBansOver(t *testing.T) {
 // TestNoKeepingWithoutTheSetting: an app's own host ends its games when
 // it stops; nothing is kept (N-20).
 func TestNoKeepingWithoutTheSetting(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg := DefaultConfig()
 	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves = "127.0.0.1", freePort(t), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
@@ -371,6 +381,7 @@ func reconnect(srv *Server, bots ...*bot) {
 // TestRestartNewerEngine: a game kept by another engine version that
 // reads back exactly goes on; each player is told once (8.23).
 func TestRestartNewerEngine(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bots, path := stoppedGame(t, dir)
 	editRestart(t, path, func(data []byte) []byte {
@@ -400,6 +411,7 @@ func TestRestartNewerEngine(t *testing.T) {
 // differently ends; its players get an apology, its record its end, and
 // the operator keeps the file (8.23).
 func TestRestartLostGame(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bots, path := stoppedGame(t, dir)
 	editRestart(t, path, func(data []byte) []byte {
@@ -450,6 +462,7 @@ func TestRestartLostGame(t *testing.T) {
 // TestRestartVoteGrace: the first player back cannot vote the others
 // out while they reconnect; the pause says until when (8.24).
 func TestRestartVoteGrace(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bots, _ := stoppedGame(t, dir)
 	reconnect(startKeeping(t, dir), bots[0])
@@ -475,8 +488,8 @@ func botHub(t *testing.T, dir string, second time.Duration) (h *Hub, stop func()
 	// Hard thinks by playout count, not by time: a 2 ms budget gave it
 	// no playout under -race or a loaded machine, so it only passed and
 	// whole games ran out of time (check phase of step 23).
-	h.second, h.seed, h.botThink, h.botPlayouts = second, 21, 10*time.Second, 2
-	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
+	h.rc.second, h.seed, h.rc.botThink, h.rc.botPlayouts = second, 21, 10*time.Second, 2
+	h.restart, h.rc.records, h.rc.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -492,6 +505,7 @@ func botHub(t *testing.T, dir string, second time.Duration) (h *Hub, stop func()
 // step, and the bot thinks again and moves (23.9, Done when; ADR 033,
 // Decision 16.3, 16.4).
 func TestBotsRestartMidTurn(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	// A bot answers 0.7 of a second after the prompt: 70 ms here, so the
 	// stop comes while its thinker is open.

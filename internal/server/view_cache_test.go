@@ -15,7 +15,7 @@ import (
 func viewRoom(t *testing.T) *Room {
 	t.Helper()
 	opts := protocol.Options{Rollback: protocol.RollbackGod}
-	if err := checkOptions(&opts, []string{"b2"}, 2); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, []string{"b2"}, 2); err != nil {
 		t.Fatal(err)
 	}
 	r, err := NewRoom(engineSetup(5, 2, []string{"b2"}, opts), opts, []roomSeat{{name: "Ann", token: "a"}, {name: "Bo", token: "b"}})
@@ -23,7 +23,7 @@ func viewRoom(t *testing.T) *Room {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	r.recDir, r.path = dir, filepath.Join(dir, "g1"+record.Ext)
+	r.rc.records, r.path = dir, filepath.Join(dir, "g1"+record.Ext)
 	r.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
 	r.play([]engine.CardRef{"isaac", "cain"})
 	t.Cleanup(func() { r.closeRecord(false) })
@@ -65,6 +65,7 @@ func sameAsFresh(t *testing.T, r *Room, when string) {
 // read of one game state share one ViewBase; a step and a rollback
 // give a fresh one (EV-41).
 func TestViewBaseOncePerState(t *testing.T) {
+	t.Parallel()
 	r := viewRoom(t)
 	r.viewBase()
 	n := r.viewBuilds

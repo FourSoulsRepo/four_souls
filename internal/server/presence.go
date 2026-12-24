@@ -12,7 +12,7 @@ import (
 // never answered: a bad one is dropped, and so is every one while the
 // server has presence off. One that comes too soon waits (sample).
 func (r *Room) presence(c *Client, env protocol.Envelope) {
-	if !r.presenceOn || c.seat < 0 || r.game == nil {
+	if !r.rc.presence || c.seat < 0 || r.game == nil {
 		return
 	}
 	var m protocol.Presence
@@ -32,7 +32,7 @@ func (r *Room) presence(c *Client, env protocol.Envelope) {
 // relayPresence sends a seat's presence to every other client of the
 // game: the other players and, from step 9, spectators (N-15).
 func (r *Room) relayPresence(from *Client, p protocol.Presence) {
-	if !r.presenceOn {
+	if !r.rc.presence {
 		return
 	}
 	var msg []byte // encoded once for every client (GR-35)
@@ -86,8 +86,8 @@ func (r *Room) flushPresence(seat int) {
 		return
 	}
 	now := time.Now()
-	if wait := s.last.Add(presenceGap(*s.next, r.second)).Sub(now); wait > 0 {
-		s.timer = time.AfterFunc(wait, func() { r.send(request{presence: seat + 1}) })
+	if wait := s.last.Add(presenceGap(*s.next, r.rc.second)).Sub(now); wait > 0 {
+		s.timer = time.AfterFunc(wait, func() { r.send(request{run: func(r *Room) { r.flushPresence(seat) }}) })
 		return
 	}
 	r.relayPresence(s.from, *s.next)

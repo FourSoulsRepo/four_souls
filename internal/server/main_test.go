@@ -16,7 +16,7 @@ import (
 // tests point it at the module up front, as the binary finds it next
 // to itself; an embedded build ignores the variable.
 func TestMain(m *testing.M) {
-	msgRate, msgBurst = 1e6, 1e6
+	defaultConn.msgRate, defaultConn.msgBurst = 1e6, 1e6
 	if os.Getenv(assets.EnvCardsDir) == "" {
 		_ = os.Setenv(assets.EnvCardsDir, "../../pkg/card_db") //nolint:errcheck // a test without card data says so
 	}

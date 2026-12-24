@@ -22,10 +22,9 @@ import (
 // Decision 4).
 func TestHubSurvivesEnginePanic(t *testing.T) {
 	logs := captureLog(t)
-	old := trialGame
-	trialGame = func(engine.Setup) (*engine.Game, []engine.Event, error) { panic("test: a trial deal bug") }
-	t.Cleanup(func() { trialGame = old })
-	h := startHub(t)
+	h := startHubSet(t, func(h *Hub) {
+		h.trialGame = func(engine.Setup) (*engine.Game, []engine.Event, error) { panic("test: a trial deal bug") }
+	})
 	ann, _ := arrive(t, h, "Ann", "")
 	for range 2 {
 		ann.say(protocol.TypeCreate, protocol.Create{Seats: 2})
@@ -47,7 +46,7 @@ func TestHubSurvivesEnginePanic(t *testing.T) {
 	}
 	// The hub goes on: the next create opens a table.
 	ok := make(chan struct{})
-	h.send(hubRequest{run: func(*Hub) { trialGame = old; close(ok) }})
+	h.send(hubRequest{run: func(h *Hub) { h.trialGame = engine.NewGame; close(ok) }})
 	<-ok
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2})
 	var tb protocol.Table
@@ -86,15 +85,14 @@ func TestRestoreSurvivesResumePanic(t *testing.T) {
 
 	// The first Resume panics, the second works.
 	var calls atomic.Int32
-	old := resumeGame
-	resumeGame = func(state []byte, meaning int, sets ...engine.CardSet) (*engine.Game, error) {
-		if calls.Add(1) == 1 {
-			panic("test: a resume bug")
+	next := startKeepingSet(t, dir, func(h *Hub) {
+		h.resumeGame = func(state []byte, meaning int, sets ...engine.CardSet) (*engine.Game, error) {
+			if calls.Add(1) == 1 {
+				panic("test: a resume bug")
+			}
+			return engine.Resume(state, meaning, sets...)
 		}
-		return old(state, meaning, sets...)
-	}
-	t.Cleanup(func() { resumeGame = old })
-	next := startKeeping(t, dir)
+	})
 	restored := make(chan struct{})
 	next.h.send(hubRequest{run: func(*Hub) { close(restored) }}) // the hub restores before it reads requests
 	<-restored
@@ -179,6 +177,7 @@ func TestMaxGames(t *testing.T) {
 // TestResyncsCoalesce: a resync while one waits at the room is dropped,
 // as it would send the same view; other messages always go (EV-71).
 func TestResyncsCoalesce(t *testing.T) {
+	t.Parallel()
 	r := &Room{in: make(chan request, 64), done: make(chan struct{})}
 	c := &Client{seat: -1}
 	c.room.Store(r)
@@ -216,11 +215,8 @@ func TestResyncsCoalesce(t *testing.T) {
 // and intents is read at msgRate: the flood takes its time, the server
 // logs the pacing once, and the room's stall log stays quiet (EV-71).
 func TestFloodIsPaced(t *testing.T) {
-	oldRate, oldBurst := msgRate, msgBurst
-	msgRate, msgBurst = 200, 20
-	t.Cleanup(func() { msgRate, msgBurst = oldRate, oldBurst })
 	logs := captureLog(t)
-	h := startHub(t)
+	h := startHubSet(t, func(h *Hub) { h.conn.msgRate, h.conn.msgBurst = 200, 20 })
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
 	url := "ws" + strings.TrimPrefix(srv.URL, "http")
@@ -263,7 +259,7 @@ func TestFloodIsPaced(t *testing.T) {
 	}
 	// (220 - 20 burst) / 200 a second = 1 s at least.
 	if want := 900 * time.Millisecond; took < want {
-		t.Errorf("the flood took %v, want at least %v at %g a second", took, want, msgRate)
+		t.Errorf("the flood took %v, want at least %v at %g a second", took, want, h.conn.msgRate)
 	}
 	out := logs.String()
 	if n := strings.Count(out, "its reads are paced"); n != 1 {

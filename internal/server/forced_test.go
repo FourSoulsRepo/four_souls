@@ -112,6 +112,7 @@ func playOwed(t *testing.T, g *engine.Game, d owedDuty, step func()) {
 // TestTimerMakesOwedAttack: the response timer attacks for a player who
 // owes an attack and can neither pass nor end the turn (19.255; N-07).
 func TestTimerMakesOwedAttack(t *testing.T) {
+	t.Parallel()
 	for _, d := range owedDuties() {
 		t.Run(d.name, func(t *testing.T) {
 			g := owedTable(t, d)
@@ -124,6 +125,7 @@ func TestTimerMakesOwedAttack(t *testing.T) {
 // TestKickedSeatMakesOwedAttack: a kicked seat that owes an attack
 // attacks at once; the game goes on (19.255; N-08).
 func TestKickedSeatMakesOwedAttack(t *testing.T) {
+	t.Parallel()
 	for _, d := range owedDuties() {
 		t.Run(d.name, func(t *testing.T) {
 			g := owedTable(t, d)
@@ -140,9 +142,10 @@ func TestKickedSeatMakesOwedAttack(t *testing.T) {
 // starts again; it never stays at zero (19.255). A question with no
 // options stands for a wait no forced answer fits.
 func TestTimerRestartsWithNoAnswer(t *testing.T) {
+	t.Parallel()
 	g := owedTable(t, owedDuties()[0])
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}}, {client: &Client{}}}, opts: protocol.Options{ResponseTimer: minResponseTimer}}
-	r.second = time.Hour // the timer never fires during the test
+	r.rc.second = time.Hour // the timer never fires during the test
 	g.Waiting = engine.Prompt{Kind: engine.PromptChoose, Player: 0}
 	if in, ok := r.forcedIntent(0); ok {
 		t.Fatalf("forced %+v, want none", in)
@@ -161,6 +164,7 @@ func TestTimerRestartsWithNoAnswer(t *testing.T) {
 // challenge, each waiting player has a forced answer at every step
 // (19.255; N-07, N-08), and the engine takes it.
 func TestForcedAnswerEveryStep(t *testing.T) {
+	t.Parallel()
 	var codes []string
 	for _, set := range cards.Sets() {
 		codes = append(codes, set.Code)

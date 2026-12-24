@@ -17,6 +17,7 @@ import (
 // TestNoWaitingWithoutOptions: in a played game, no update ever asks a
 // player who can only pass (N-05, N-09; 6.7 done when).
 func TestNoWaitingWithoutOptions(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := startTable(t, h, 2)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -65,6 +66,7 @@ func TestNoWaitingWithoutOptions(t *testing.T) {
 // TestWaitTurn: a waiting player is passed for until the player before
 // them ends the turn; then they are asked again (N-16).
 func TestWaitTurn(t *testing.T) {
+	t.Parallel()
 	g, err := engine.BuildTable(engine.SituationSetup{
 		Players: []engine.SituationPlayer{{Character: "isaac"}, {Character: "cain"}, {Character: "maggy"}},
 		Stack:   []engine.SituationStack{{DiceRoll: 3, Owner: 0}},
@@ -101,6 +103,7 @@ func TestWaitTurn(t *testing.T) {
 // TestWaitEndsOnTarget: another player's ability that targets a waiting
 // player ends their wait; other waiting players keep waiting (15.84).
 func TestWaitEndsOnTarget(t *testing.T) {
+	t.Parallel()
 	tb := enginetest.New(t, b2.Set, enginetest.Seat("isaac", "jawbone"), enginetest.Seat("cain"), enginetest.Seat("maggy"))
 	r := &Room{game: tb.G, seats: []roomSeat{{client: &Client{}}, {client: &Client{}, wait: true}, {client: &Client{}, wait: true}}}
 	tb.Start(0, "jawbone", 0)
@@ -117,6 +120,7 @@ func TestWaitEndsOnTarget(t *testing.T) {
 // TestWaitEndsOnTake: XV. The Devil picks the item it steals as it
 // resolves; it ends every other player's wait at once (15.85).
 func TestWaitEndsOnTake(t *testing.T) {
+	t.Parallel()
 	tb := enginetest.NewSetup(t, engine.SituationSetup{Players: []engine.SituationPlayer{
 		{Character: "isaac", Items: []engine.CardRef{"jawbone"}, Hand: []engine.CardRef{"xv_the_devil"}}, {Character: "cain"}, {Character: "maggy"},
 	}}, b2.Set)
@@ -137,6 +141,7 @@ func TestWaitEndsOnTake(t *testing.T) {
 // TestWaitEndsOnEventTake: Dead Bird steals from the player who rolled;
 // only that player stops waiting (15.85).
 func TestWaitEndsOnEventTake(t *testing.T) {
+	t.Parallel()
 	tb := enginetest.New(t, b2.Set, enginetest.Seat("isaac"), enginetest.Seat("cain"), enginetest.Seat("maggy", "dead_bird"))
 	g := tb.G
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}, wait: true}, {client: &Client{}, wait: true}, {client: &Client{}, wait: true}}}
@@ -155,6 +160,7 @@ func TestWaitEndsOnEventTake(t *testing.T) {
 // TestTargeted: only stack items newer than the press end the wait;
 // what counts as a threat is the engine's (Game.Threatens, 15.86).
 func TestTargeted(t *testing.T) {
+	t.Parallel()
 	tb := enginetest.New(t, b2.Set, enginetest.Seat("isaac"), enginetest.Seat("cain"))
 	r := &Room{game: tb.G}
 	tb.G.Stack = []engine.StackItem{{ID: 5, Controller: 0, Targets: []engine.Chosen{{Kind: engine.TargetPlayer, Player: 1}}}}
@@ -169,6 +175,7 @@ func TestTargeted(t *testing.T) {
 // TestResponseTimer: with nobody answering, the timer moves the game on
 // (N-07).
 func TestResponseTimer(t *testing.T) {
+	t.Parallel()
 	h := startHubWith(t, time.Millisecond)
 	players := setupTable(t, h, 2, protocol.Options{ResponseTimer: 60})
 	var u protocol.Update
@@ -226,6 +233,7 @@ func thrown(t *testing.T, g *engine.Game) {
 
 // TestKickedSeatThrows: a kicked seat throws at once (15.60).
 func TestKickedSeatThrows(t *testing.T) {
+	t.Parallel()
 	g := atThrow(t)
 	r := &Room{game: g, seats: []roomSeat{{kicked: true}, {client: &Client{}}}}
 	in, ok := r.autoIntent()
@@ -238,6 +246,7 @@ func TestKickedSeatThrows(t *testing.T) {
 
 // TestTimerThrows: the response timer throws for an idle player (15.60).
 func TestTimerThrows(t *testing.T) {
+	t.Parallel()
 	g := atThrow(t)
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}}, {client: &Client{}}}}
 	r.timeUp(r.timerGen)
@@ -247,6 +256,7 @@ func TestTimerThrows(t *testing.T) {
 // TestWaitNeverThrows: "wait for my turn" passes, but never throws for
 // the player (15.60).
 func TestWaitNeverThrows(t *testing.T) {
+	t.Parallel()
 	g := atThrow(t)
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}, wait: true}, {client: &Client{}, wait: true}}}
 	if in, ok := r.autoIntent(); ok {
@@ -260,6 +270,7 @@ func TestWaitNeverThrows(t *testing.T) {
 // TestFirstRollKickedSeatThrows: a kicked seat throws its first-player
 // die at once; the next seat is asked (15.43).
 func TestFirstRollKickedSeatThrows(t *testing.T) {
+	t.Parallel()
 	g, _, err := engine.NewGame(engine.Setup{Seed: 1, Players: 2, Sets: []engine.CardSet{b2.Set}, Characters: []engine.CardRef{"isaac", "eve"}})
 	if err != nil {
 		t.Fatal(err)
@@ -274,6 +285,7 @@ func TestFirstRollKickedSeatThrows(t *testing.T) {
 // TestStartEventsNameCain: of the setup events, clients get who goes
 // first without a roll (15.43).
 func TestStartEventsNameCain(t *testing.T) {
+	t.Parallel()
 	_, ev, err := engine.NewGame(engine.Setup{Seed: 1, Players: 2, Sets: []engine.CardSet{b2.Set}, Characters: []engine.CardRef{"isaac", "cain"}})
 	if err != nil {
 		t.Fatal(err)
@@ -310,6 +322,7 @@ func twoEdens(t *testing.T) *engine.Game {
 // TestTimerAnswersEveryEden: the response timer picks for every Eden
 // still choosing, not only the first; then the roll starts (20.22).
 func TestTimerAnswersEveryEden(t *testing.T) {
+	t.Parallel()
 	g := twoEdens(t)
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}}, {client: &Client{}}, {client: &Client{}}}}
 	r.timeUp(r.timerGen)
@@ -321,6 +334,7 @@ func TestTimerAnswersEveryEden(t *testing.T) {
 // TestKickedEdenPicks: a kicked Eden's choice is made at once; the
 // other Eden still chooses (N-08, 20.22).
 func TestKickedEdenPicks(t *testing.T) {
+	t.Parallel()
 	g := twoEdens(t)
 	r := &Room{game: g, seats: []roomSeat{{client: &Client{}}, {client: &Client{}}, {kicked: true}}}
 	r.after(nil, false)
@@ -333,6 +347,7 @@ func TestKickedEdenPicks(t *testing.T) {
 // or a game that is over, the answer's list is [], not null. Explained
 // says so: "empty when" there is no reason (19.248).
 func TestExplainedNeverNull(t *testing.T) {
+	t.Parallel()
 	g, err := engine.BuildTable(engine.SituationSetup{
 		Players: []engine.SituationPlayer{{Character: "isaac"}, {Character: "cain"}},
 	}, b2.Set)

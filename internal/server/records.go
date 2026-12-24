@@ -51,7 +51,7 @@ func (r *Room) apply(in engine.Intent) ([]engine.Event, error) {
 
 // openRecord starts the match record when the game starts (A-12).
 func (r *Room) openRecord(s engine.Setup) {
-	if r.recDir == "" {
+	if r.rc.records == "" {
 		return
 	}
 	chars := make([]string, len(s.Characters))
@@ -220,7 +220,7 @@ func recordsInUse(ctx context.Context, h *Hub) (map[string]bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, dir := range []struct{ path, ext string }{{h.saves, store.SaveExt}, {h.restart, store.RestartExt}} {
+	for _, dir := range []struct{ path, ext string }{{h.rc.saves, store.SaveExt}, {h.restart, store.RestartExt}} {
 		if dir.path == "" {
 			continue
 		}

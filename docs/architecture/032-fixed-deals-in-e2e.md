@@ -38,7 +38,7 @@
 Use option 1.
 
 1. Server
-   1. Flag `-test_seeds` sets `Config.TestSeeds`; default false.
+   1. Flag `-test_seeds` sets `Config.App.TestSeeds`; default false.
    2. Create option `seed` (`protocol.Options.Seed`, uint64).
    3. With `TestSeeds`, a non-zero `seed` is the game's seed.
    4. Without it, a create with a non-zero `seed` is refused.

@@ -27,6 +27,7 @@ func referenceEncode(t *testing.T, typ string, id int, data any) []byte {
 // TestEncodeUpdateMatchesJSON: every update of a real game encodes to the
 // bytes encoding/json writes for it, so the wire format is unchanged.
 func TestEncodeUpdateMatchesJSON(t *testing.T) {
+	t.Parallel()
 	for i, u := range realUpdates(t, 400) {
 		got, err := protocol.Encode(protocol.TypeUpdate, 0, u)
 		if err != nil {

@@ -168,14 +168,11 @@ func engineSetup(seed uint64, players int, codes []string, o protocol.Options) e
 	return s
 }
 
-// trialGame is engine.NewGame for checkOptions' trial deal, on the hub's
-// goroutine; a test makes it panic (34.3).
-var trialGame = engine.NewGame
-
 // checkOptions fills in defaults and checks the detailed setup against
 // the card sets and the number of players. The challenge must have
-// passed checkChallenge.
-func checkOptions(o *protocol.Options, codes []string, players int) error {
+// passed checkChallenge. trialGame deals the trial game: engine.NewGame,
+// or the hub's (Hub.trialGame).
+func checkOptions(trialGame func(engine.Setup) (*engine.Game, []engine.Event, error), o *protocol.Options, codes []string, players int) error {
 	if o.Picking == "" {
 		o.Picking = protocol.PickRandom
 	}
@@ -292,10 +289,10 @@ func (r *Room) startBanTurn() {
 		return
 	}
 	if m.opts.BanTimer > 0 {
-		d := time.Duration(m.opts.BanTimer) * r.second
+		d := time.Duration(m.opts.BanTimer) * r.rc.second
 		m.end = time.Now().Add(d)
 		gen := m.gen
-		m.timer = time.AfterFunc(d, func() { r.send(request{timeout: gen}) })
+		m.timer = time.AfterFunc(d, func() { r.send(request{run: func(r *Room) { r.banTimeout(gen) }}) })
 	}
 	r.broadcastSetup()
 }

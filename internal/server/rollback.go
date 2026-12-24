@@ -163,11 +163,11 @@ func (r *Room) rollback(c *Client, env protocol.Envelope) {
 	r.rbVote = v
 	r.restartTimer() // the game waits: no response timer
 	if r.opts.ResponseTimer > 0 {
-		d := time.Duration(r.opts.ResponseTimer) * r.second
+		d := time.Duration(r.opts.ResponseTimer) * r.rc.second
 		r.voteGen++
 		v.gen, v.deadline = r.voteGen, time.Now().Add(d)
 		gen := v.gen
-		v.timer = time.AfterFunc(d, func() { r.send(request{voteUp: gen}) })
+		v.timer = time.AfterFunc(d, func() { r.send(request{run: func(r *Room) { r.voteTimeUp(gen) }}) })
 	}
 	r.tally()
 }
@@ -338,5 +338,5 @@ func (r *Room) rollBackTo(seat, i int) error {
 // and the download.
 func (r *Room) freeOver() {
 	r.hist.Free()
-	r.memory = nil
+	r.bots.memory = nil
 }

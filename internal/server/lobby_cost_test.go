@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
@@ -75,6 +76,7 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 // and not renamed. The load reads the file: then the cut save becomes
 // .bad (GR-26) and leaves the index and the list.
 func TestSaveIndexReadsNoFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	annToken, _ := writeSave(t, dir, "g1", engine.Version)
 	h := startHubWithSaves(t, dir)
@@ -109,6 +111,7 @@ func TestSaveIndexReadsNoFile(t *testing.T) {
 // its player lists it; once its game goes on, it leaves the index, as
 // its file leaves the folder (UC-09).
 func TestSaveIndexFollowsGames(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := startHubWithSaves(t, dir)
 	players := startTableWith(t, h, protocol.Create{Seats: 2})
@@ -146,6 +149,7 @@ func TestSaveIndexFollowsGames(t *testing.T) {
 // at its checks; a save at a loaded table stays. save_days 0 and the
 // app's host keep every save.
 func TestSaveRetention(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 	day := 24 * time.Hour
 	run := func(t *testing.T, days int, hostOnly bool) (*Hub, *fakeClock, string) {
@@ -154,11 +158,11 @@ func TestSaveRetention(t *testing.T) {
 		ann := newToken()
 		writeSaveAt(t, dir, "g1", now.Add(-31*day), ann) // past 30 days
 		writeSaveAt(t, dir, "g2", now.Add(-29*day), ann) // within them
-		h, clock := startAbuseHub(t, func(h *Hub) { h.saves, h.saveDays, h.hostOnly = dir, days, hostOnly })
+		h, clock := startAbuseHub(t, func(h *Hub) { h.rc.saves, h.saveDays, h.hostOnly = dir, days, hostOnly })
 		return h, clock, dir
 	}
 	t.Run("dedicated", func(t *testing.T) {
-		h, clock, dir := run(t, defaultSaveDays, false)
+		h, clock, dir := run(t, config.DefaultSaveDays, false)
 		if ids := indexIDs(t, h); !slices.Equal(ids, []string{"g2"}) || exists(store.SavePath(dir, "g1")) {
 			t.Fatalf("after the start: index %v, g1 on disk %v; want only g2", ids, exists(store.SavePath(dir, "g1")))
 		}
@@ -183,7 +187,7 @@ func TestSaveRetention(t *testing.T) {
 		if err := os.WriteFile(store.SavePath(dir, "g1"), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		h, clock := startAbuseHub(t, func(h *Hub) { h.saves, h.saveDays = dir, defaultSaveDays })
+		h, clock := startAbuseHub(t, func(h *Hub) { h.rc.saves, h.saveDays = dir, config.DefaultSaveDays })
 		ann, _ := arrive(t, h, "Ann", annToken)
 		ann.say(protocol.TypeLoad, protocol.Load{Save: "g1"})
 		ann.next(protocol.TypeTable, nil)
@@ -197,7 +201,7 @@ func TestSaveRetention(t *testing.T) {
 		name     string
 		days     int
 		hostOnly bool
-	}{{"save_days 0", 0, false}, {"app host", defaultSaveDays, true}} {
+	}{{"save_days 0", 0, false}, {"app host", config.DefaultSaveDays, true}} {
 		t.Run(c.name, func(t *testing.T) {
 			h, _, _ := run(t, c.days, c.hostOnly)
 			if ids := indexIDs(t, h); !slices.Equal(ids, []string{"g1", "g2"}) {
@@ -213,6 +217,7 @@ func TestSaveRetention(t *testing.T) {
 // goes for all of them; a save in use and the new one stay; saving a
 // loaded game again counts once.
 func TestSaveCapPerToken(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	t0 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	ann, bob, cy := newToken(), newToken(), newToken()
@@ -225,7 +230,7 @@ func TestSaveCapPerToken(t *testing.T) {
 		writeSaveAt(t, dir, id, t0.Add(time.Duration(i)*time.Hour), tokens...)
 	}
 	h := NewHub()
-	h.saves = dir
+	h.rc.saves = dir
 	h.indexSaves()
 	h.tables = []*table{{id: "g1", loaded: &store.Save{Game: "g1"}}} // g1 is in use
 
@@ -282,11 +287,12 @@ func (p *player) rawGames() []byte {
 // once and sends those bytes (GR-35): strangers share one; a save's
 // player gets their own, with the save; on the app's host all share.
 func TestLobbyListEncodedOnce(t *testing.T) {
+	t.Parallel()
 	for _, hostOnly := range []bool{false, true} {
 		dir := t.TempDir()
 		annToken, _ := writeSave(t, dir, "g1", engine.Version)
 		h := NewHub()
-		h.saves, h.hostOnly, h.lobbyGap = dir, hostOnly, 0
+		h.rc.saves, h.hostOnly, h.lobbyGap = dir, hostOnly, 0
 		ctx, cancel := context.WithCancel(context.Background())
 		go h.Run(ctx)
 		ann, _ := arrive(t, h, "Ann", annToken)
@@ -315,6 +321,7 @@ func TestLobbyListEncodedOnce(t *testing.T) {
 // lobby client as at most one list per lobbyGap: the first at once, the
 // last state after the gap (GR-35, about 250 ms).
 func TestLobbyBroadcastsCoalesced(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
 	h.lobbyGap = 300 * time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
@@ -363,8 +370,9 @@ func TestLobbyBroadcastsCoalesced(t *testing.T) {
 // TestPresenceEncodedOnce: a presence goes to every other client as the
 // same bytes, encoded once (GR-35), and never back to its sender.
 func TestPresenceEncodedOnce(t *testing.T) {
+	t.Parallel()
 	conns := []*memConn{newMemConn(), newMemConn(), newMemConn()}
-	r := &Room{presenceOn: true}
+	r := &Room{rc: roomConfig{presence: true}}
 	for _, c := range conns {
 		r.clients = append(r.clients, &Client{conn: c, seat: -1})
 	}
@@ -381,6 +389,7 @@ func TestPresenceEncodedOnce(t *testing.T) {
 // TestStatusWithoutHub: /status answers from the hub's last status, so
 // a busy lobby never holds it (35.7); the count is still the tables'.
 func TestStatusWithoutHub(t *testing.T) {
+	t.Parallel()
 	srv, _ := startLAN(t, false)
 	p, _ := arrive(t, srv.h, "Ann", "")
 	p.say(protocol.TypeCreate, protocol.Create{Seats: 2})

@@ -48,7 +48,7 @@ func writeSave(t testing.TB, dir, id, engineVersion string) (ann, bob string) {
 func startHubWithSaves(t *testing.T, saves string) *Hub {
 	t.Helper()
 	h := NewHub()
-	h.saves = saves
+	h.rc.saves = saves
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)
@@ -59,6 +59,7 @@ func startHubWithSaves(t *testing.T, saves string) *Hub {
 // by their seat tokens (GR-02, owner answer 1): a player lists only the
 // saves they hold a seat in, and a nickname alone claims nothing.
 func TestLoadChecks(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	annToken, bobToken := writeSave(t, dir, "g1", engine.Version)
 	writeSave(t, dir, "g2", "0.0.0-older")
@@ -138,6 +139,7 @@ func TestLoadChecks(t *testing.T) {
 // dedicated server strangers who say hello as the save's players, Ann
 // and Bob, see no save, get no seat, and the save stays on disk.
 func TestSaveTakeoverRefused(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeSave(t, dir, "g7", engine.Version)
 	h := startHubWithSaves(t, dir)
@@ -163,10 +165,11 @@ func TestSaveTakeoverRefused(t *testing.T) {
 // whose app lost the token comes back by nickname. Only the host opens
 // a save there (N-17).
 func TestNameClaimsOnAppHost(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeSave(t, dir, "g1", engine.Version)
 	h := NewHub()
-	h.saves, h.hostOnly = dir, true
+	h.rc.saves, h.hostOnly = dir, true
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go h.Run(ctx)
@@ -198,6 +201,7 @@ func TestNameClaimsOnAppHost(t *testing.T) {
 // saved bot's level refuses the load, as it refuses seating that bot
 // (ADR 033, Decisions 16.1, 16.2, 17.1; 23.9).
 func TestBotsSaveAndLoad(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h, _ := botHub(t, dir, time.Millisecond)
 	ann, _ := arrive(t, h, "Ann", "")
@@ -244,7 +248,7 @@ func TestBotsSaveAndLoad(t *testing.T) {
 
 	// A server of standard bots only refuses it.
 	strict := NewHub()
-	strict.saves, strict.bots = h.saves, []string{protocol.BotStandard}
+	strict.rc.saves, strict.bots = h.rc.saves, []string{protocol.BotStandard}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go strict.Run(ctx)
@@ -323,6 +327,7 @@ func (p *player) nextOf(types ...string) protocol.Envelope {
 // TestSaveAndLoadAtOnce: a load sent the moment saved arrives gets its
 // table, in a normal game as in a challenge (19.198).
 func TestSaveAndLoadAtOnce(t *testing.T) {
+	t.Parallel()
 	h := startHubWithSaves(t, t.TempDir())
 	players := startTableWith(t, h, protocol.Create{Seats: 2})
 	players[0].next(protocol.TypeUpdate, nil)
@@ -340,6 +345,7 @@ func TestSaveAndLoadAtOnce(t *testing.T) {
 // TestEndAndCreateAtOnce: a create sent the moment the end notice
 // arrives gets its table (19.198, 5.24).
 func TestEndAndCreateAtOnce(t *testing.T) {
+	t.Parallel()
 	h := startHubWithSaves(t, t.TempDir())
 	players := startTableWith(t, h, protocol.Create{Seats: 2})
 	players[0].next(protocol.TypeUpdate, nil)
@@ -384,6 +390,7 @@ func handIDs(u protocol.Update, seat int) []engine.ObjectID {
 // N-11 "goes on exactly as saved"; ADR 040, item 2.5: a saved game
 // keeps its seats and teams).
 func TestLoadedRandomSeatsKept(t *testing.T) {
+	t.Parallel()
 	// The seed's shuffle moves the saved seats, so a second shuffle at
 	// load would show (checked below).
 	const seed = 7
@@ -391,7 +398,7 @@ func TestLoadedRandomSeatsKept(t *testing.T) {
 		t.Run("teams="+mode, func(t *testing.T) {
 			dir := t.TempDir()
 			h := NewHub()
-			h.saves, h.testSeeds = dir, true
+			h.rc.saves, h.testSeeds = dir, true
 			ctx, cancel := context.WithCancel(context.Background())
 			t.Cleanup(cancel)
 			go h.Run(ctx)

@@ -28,7 +28,7 @@ func TestHostAndRemoteClient(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	if h.cfg.TestSeeds {
+	if h.cfg.App.TestSeeds {
 		t.Error("the app's host lets a player choose the deal (ADR 032)")
 	}
 	_, again := h.Start()

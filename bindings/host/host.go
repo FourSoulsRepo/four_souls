@@ -70,9 +70,9 @@ func (h *Host) startOn(port int) (Info, error) {
 	cfg.Port = port
 	cfg.Records, cfg.Retention = h.records, 0 // kept until the user deletes them (RP-07)
 	cfg.Saves = h.saves
-	cfg.Discovery = true // friends on the LAN find the game (N-13)
-	cfg.HostOnly = true  // friends join; only this app opens games (N-17)
-	cfg.TableMinutes = 0 // friends may take their time to come (GR-07)
+	cfg.App.Discovery = true // friends on the LAN find the game (N-13)
+	cfg.App.HostOnly = true  // friends join; only this app opens games (N-17)
+	cfg.TableMinutes = 0     // friends may take their time to come (GR-07)
 	// TestSeeds stays off: no player picks the deal (ADR 032).
 	srv, err := server.Start(context.Background(), cfg)
 	if err != nil {
@@ -154,8 +154,8 @@ func (h *Host) StartTutorial() (ti TutorialInfo, err error) {
 	cfg := server.DefaultConfig()
 	cfg.Addr, cfg.Port = "127.0.0.1", 0 // loopback only, a free port
 	cfg.Records, cfg.Saves = "", ""     // no record, no save (owner's answer 4)
-	cfg.HostOnly = true
-	cfg.Tutorials = true
+	cfg.App.HostOnly = true
+	cfg.App.Tutorials = true
 	srv, err := server.Start(context.Background(), cfg)
 	if err != nil {
 		return TutorialInfo{}, startError(err, 0)

@@ -30,7 +30,7 @@ func giftRoom(t *testing.T, giving bool, second roomSeat) (*Room, []*player) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.second, r.botThink, r.botPlayouts = time.Millisecond, 10*time.Second, 2
+	r.rc.second, r.rc.botThink, r.rc.botPlayouts = time.Millisecond, 10*time.Second, 2
 	r.recInfo.game = "g1"
 	t.Cleanup(r.stopThinkers)
 	g, err := engine.BuildTable(engine.SituationSetup{
@@ -120,6 +120,7 @@ func declined(t *testing.T, p *player) {
 // TestGiftAccepted: an offer of 4¢ and its accept are plain intents; the
 // Amount comes through, and 4¢ move (R-BARTER-05, R-BARTER-07).
 func TestGiftAccepted(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, true, roomSeat{name: "Bo", token: "b", client: &Client{conn: newMemConn()}})
 	ann, bo := ps[0], ps[1]
 	offer(t, r, ann, 4)
@@ -138,6 +139,7 @@ func TestGiftAccepted(t *testing.T) {
 
 // TestGiftDeclined: a declined offer changes nothing (R-BARTER-07).
 func TestGiftDeclined(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, true, roomSeat{name: "Bo", token: "b", client: &Client{conn: newMemConn()}})
 	offer(t, r, ps[0], 6)
 	sendIntent(t, r, ps[1], engine.Intent{Kind: engine.IntentChoose, Choice: 0})
@@ -148,6 +150,7 @@ func TestGiftDeclined(t *testing.T) {
 // TestGiftTimerDeclines: the response timer answers the offer with
 // option 0, a decline (ADR 041, item 3.4; N-07).
 func TestGiftTimerDeclines(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, true, roomSeat{name: "Bo", token: "b", client: &Client{conn: newMemConn()}})
 	offer(t, r, ps[0], 3)
 	r.timeUp(r.timerGen)
@@ -158,6 +161,7 @@ func TestGiftTimerDeclines(t *testing.T) {
 // TestGiftKickedDeclines: a kicked seat declines at once (ADR 041, item
 // 3.4; N-08).
 func TestGiftKickedDeclines(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, true, roomSeat{name: "Bo", token: "b", kicked: true})
 	sendIntent(t, r, ps[0], engine.Intent{Kind: engine.IntentGive, Choice: 1, Amount: 3})
 	declined(t, ps[0])
@@ -167,6 +171,7 @@ func TestGiftKickedDeclines(t *testing.T) {
 // TestGiftOff: with the option off, an offer is refused with
 // R-BARTER-10 and the player's words; nothing changes.
 func TestGiftOff(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, false, roomSeat{name: "Bo", token: "b", client: &Client{conn: newMemConn()}})
 	ann := ps[0]
 	sendIntent(t, r, ann, engine.Intent{Kind: engine.IntentGive, Choice: 1, Amount: 3})
@@ -180,6 +185,7 @@ func TestGiftOff(t *testing.T) {
 
 // TestGiftBotAccepts: a bot offered ¢ accepts (ADR 041, item 5.2).
 func TestGiftBotAccepts(t *testing.T) {
+	t.Parallel()
 	r, ps := giftRoom(t, true, roomSeat{name: botName(1), bot: protocol.BotStandard, botN: 1})
 	offer(t, r, ps[0], 5)
 	serveBots(t, r, func() bool { return r.game.Prompt().Purpose != engine.ChooseGift })
@@ -190,6 +196,7 @@ func TestGiftBotAccepts(t *testing.T) {
 // turn, never offers (ADR 041, item 4.3); a player with ¢ and nothing
 // else to do is still passed for (N-05, item 4.2).
 func TestGiftNeverForced(t *testing.T) {
+	t.Parallel()
 	r, _ := giftRoom(t, true, roomSeat{name: "Bo", token: "b", client: &Client{conn: newMemConn()}})
 	in, ok := r.forcedIntent(0)
 	if !ok || (in.Kind != engine.IntentPass && in.Kind != engine.IntentEndTurn) {
@@ -221,6 +228,7 @@ func TestGiftNeverForced(t *testing.T) {
 // missing means on (ADR 041, item 1). A challenge always turns it off,
 // even when the host asked for it (R-COOP-06, R-BARTER-10).
 func TestGiftOption(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		opts protocol.Options
 		want bool
@@ -233,7 +241,7 @@ func TestGiftOption(t *testing.T) {
 		if msg := checkChallenge(&opts, 2); !msg.IsZero() {
 			t.Fatal(msg)
 		}
-		if err := checkOptions(&opts, []string{"b2"}, 2); err != nil {
+		if err := checkOptions(engine.NewGame, &opts, []string{"b2"}, 2); err != nil {
 			t.Fatal(err)
 		}
 		if opts.Challenge != "" && !opts.NoGiveCents {
@@ -244,7 +252,7 @@ func TestGiftOption(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		room.recDir, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
+		room.rc.records, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
 		room.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
 		room.play([]engine.CardRef{"isaac", "cain"})
 		if room.game.Giving != c.want {
@@ -264,6 +272,7 @@ func TestGiftOption(t *testing.T) {
 // TestGiftChallengeCreate: a challenge asked for with giving on is
 // created with it off (R-COOP-06, R-BARTER-10).
 func TestGiftChallengeCreate(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2, Options: &protocol.Options{Challenge: "krampus", Difficulty: engine.DifficultyNormal}})

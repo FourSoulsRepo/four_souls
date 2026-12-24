@@ -63,6 +63,7 @@ func holdHub(h *Hub) (release func()) {
 // the leave on, so the room drops it: its seat shows away, as any
 // dropped player's (N-08).
 func TestLeaveDuringStart(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	host, _ := arrive(t, h, "P0", "")
 	host.say(protocol.TypeCreate, protocol.Create{Seats: 2})
@@ -88,6 +89,7 @@ func TestLeaveDuringStart(t *testing.T) {
 // the room in that order, so the seat ends away, not taken by a closed
 // connection.
 func TestLeaveDuringReconnect(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ps := startTable(t, h, 2)
 	ps[0].next(protocol.TypeUpdate, nil)
@@ -113,6 +115,7 @@ func TestLeaveDuringReconnect(t *testing.T) {
 // room's hand-back to the lobby returns at once with the hub's queue
 // full. Before, each waited on the other's full queue for good.
 func TestHubRoomNoDeadlock(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	token := "0123456789abcdef0123456789abcdef"
 	r, err := NewRoom(engine.Setup{Players: 2}, protocol.Options{}, []roomSeat{{name: "A", token: token}, {name: "B", token: "fedcba9876543210fedcba9876543210"}})
@@ -124,7 +127,7 @@ func TestHubRoomNoDeadlock(t *testing.T) {
 	h.send(hubRequest{run: func(h *Hub) { h.games = append(h.games, started{room: r}); close(listed) }})
 	<-listed
 	for len(r.in) < cap(r.in) {
-		r.in <- request{presence: 1} // the room is busy: its queue is full
+		r.in <- request{run: func(r *Room) { r.flushPresence(0) }} // the room is busy: its queue is full
 	}
 	arrive(t, h, "A", token) // the hub attaches A to the busy room
 	if _, err := ask(context.Background(), h, 2, func(*Hub) bool { return true }); err != nil {
@@ -148,6 +151,7 @@ func TestHubRoomNoDeadlock(t *testing.T) {
 // guards miss leaves the game list, so it counts in no cap, and its
 // player goes back to the lobby: a returning hello finds no game.
 func TestLastGuardCleansUp(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	p, w := arrive(t, h, "Ann", "")
 	made := make(chan error, 1)
@@ -158,7 +162,7 @@ func TestLastGuardCleansUp(t *testing.T) {
 			return
 		}
 		h.setUpRoom(r, 1, "g1", "Ann", []string{"b2"})
-		r.limitTick = 0 // Run's ticker panics, outside Room.safely
+		r.rc.limitTick = 0 // Run's ticker panics, outside Room.safely
 		p.c.room.Store(r)
 		h.run(r, gameInfo("g1", "Ann", 2, 2, []string{"b2"}, protocol.Options{}))
 		made <- nil
@@ -212,6 +216,7 @@ func TestEndedRoomResyncFreed(t *testing.T) {
 // TestResyncAtStoppedRoom (GR-22): a resync sent to a room that has
 // stopped leaves no mark: nobody would ever clear it.
 func TestResyncAtStoppedRoom(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
 	c := &Client{hub: h, conn: newMemConn(), seat: -1}
 	r := &Room{in: make(chan request), done: make(chan struct{})}
@@ -253,6 +258,7 @@ func TestAskGivesUp(t *testing.T) {
 // TestRecordAndLANStalledHub (GR-19): /record answers 503 and a LAN
 // probe goes unanswered while the lobby is stuck; neither waits for it.
 func TestRecordAndLANStalledHub(t *testing.T) {
+	t.Parallel()
 	h := startHubWith(t, 10*time.Millisecond)
 	release := holdHub(h)
 	defer release()

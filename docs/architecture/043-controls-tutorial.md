@@ -26,7 +26,7 @@
    3. `Game.ForceRolls` fixes the next dice; tests and the sandbox only.
    4. Situations start after the first-player roll (`phase`).
    5. `bindings/host` starts the app's own server for friends.
-   6. `Config.TestSeeds` is off on the app's host (ADR 032).
+   6. `Config.App.TestSeeds` is off on the app's host (ADR 032).
    7. Bots take free seats; levels in `internal/bot` (ADR 033).
    8. Window layers in `layers.css` (ADR 015).
    9. The first start asks for a nickname (`WelcomeScreen`).
@@ -70,13 +70,13 @@ Use options 1, 5 and 8.
    1. `bindings/host` gets a second start: the tutorial server.
    2. It listens on `127.0.0.1` only, on a free port.
    3. No LAN discovery; no records; no saves; host only.
-   4. `Config.Tutorials` lets a create ask for a tutorial.
+   4. `Config.App.Tutorials` lets a create ask for a tutorial.
    5. Create option `tutorial`: the tutorial's id, e.g. `controls`.
-   6. Without `Config.Tutorials` the create is refused.
+   6. Without `Config.App.Tutorials` the create is refused.
    7. A dedicated server never sets it.
    8. The game starts when the player takes seat 0; no lobby.
    9. The server stops when the player leaves the tutorial.
-   10. e2e only: `cmd/server -test_tutorials` sets `Config.Tutorials` (30.4).
+   10. e2e only: `cmd/server -test_tutorials` sets `Config.App.Tutorials` (30.4).
        1. As `-test_seeds`: a flag or ENV, never a config file key.
 2. Script on the server
    1. Package `internal/tutorial`: one Go file per tutorial.

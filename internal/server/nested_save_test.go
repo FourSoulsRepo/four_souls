@@ -22,6 +22,7 @@ import (
 // rollback from that base. Each save keeps the last clean state and
 // the steps since it; each load replays them.
 func TestNestedAskSaveRestartRollback(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	saves := filepath.Join(dir, "saves")
 	built := enginetest.NewSetup(t, engine.SituationSetup{Players: []engine.SituationPlayer{
@@ -113,7 +114,7 @@ func TestNestedAskSaveRestartRollback(t *testing.T) {
 func keepingHubWithSaves(t *testing.T, dir, saves string) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), saves
+	h.restart, h.rc.records, h.rc.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), saves
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()

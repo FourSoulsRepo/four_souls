@@ -19,12 +19,12 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/FourSoulsRepo/four_souls/internal/legal"
 	"github.com/FourSoulsRepo/four_souls/internal/server"
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	"github.com/FourSoulsRepo/four_souls/internal/tracing"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 )
@@ -68,8 +68,8 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 	}
 	// The trace and profiles are written when the server has stopped.
 	defer func() { err = errors.Join(err, stopTrace()) }()
-	cfg.KeepGames = true // an update or restart does not end the games (N-20)
-	cfg.HelpPage = true  // a browser on the address gets help (N-24)
+	cfg.App.KeepGames = true // an update or restart does not end the games (N-20)
+	cfg.App.HelpPage = true  // a browser on the address gets help (N-24)
 	// Shutdown stops the server, not the signal: the players hear of the
 	// restart before their games stop.
 	s, err := server.Start(context.WithoutCancel(ctx), cfg)
@@ -95,9 +95,6 @@ func run(ctx context.Context, args []string, out io.Writer) (err error) {
 	return err
 }
 
-// envPrefix starts the ENV variable of every flag (N-19).
-const envPrefix = "FOUR_SOULS_"
-
 // errShowVersion is parseAll's answer to -version: run prints the
 // versions and exits 0 (GR-83).
 var errShowVersion = errors.New("show version")
@@ -109,115 +106,25 @@ func parse(args []string) (server.Config, error) {
 }
 
 // parseAll reads the config file, if any, then lets ENV and flags override
-// it. It also reads the tracing options (ADR 024).
+// it (config.Bind). It also reads the tracing options (ADR 024).
 func parseAll(args []string) (server.Config, tracing.Options, error) {
 	fs := flag.NewFlagSet("server", flag.ContinueOnError)
-	def := server.DefaultConfig()
-	config := fs.String("config", "", "JSON config file; ENV and flags override it")
-	addr := fs.String("addr", def.Addr, "listen only on this address (default: all)")
-	port := fs.Int("port", def.Port, "TCP port for players")
-	webPort := fs.Int("web_port", def.WebPort, "also serve the help page over plain HTTP on this port, e.g. 80; 0 off")
-	records := fs.String("records", def.Records, "folder for match records")
-	retention := fs.Int("retention", def.Retention, "days to keep records; 0 keeps them forever")
-	saves := fs.String("saves", def.Saves, "folder for saved games")
-	presence := fs.Bool("presence", def.Presence, "relay live aiming and hover; false saves CPU and bandwidth")
-	name := fs.String("name", def.Name, "server name players see instead of the address")
-	emptyMinutes := fs.Int("empty_minutes", def.EmptyMinutes, "end a game nobody is connected to for this many minutes; 0 never")
-	gameHours := fs.Int("game_hours", def.GameHours, "end a game this many hours after it started; 0 never")
-	bots := fs.String("bots", def.Bots, "bot levels a host may seat: off, standard (no hard bots) or all")
-	botThink := fs.String("bot_think", def.BotThink, "a hard bot's time to think a move, 100ms to 10s")
-	maxGames := fs.Int("max_games", def.MaxGames, "most tables and games at once; a new one over it is refused; 0 no cap")
-	maxConns := fs.Int("max_conns", def.MaxConns, "most open connections at once; a new one over it is refused; 0 no cap")
-	behindProxy := fs.Bool("behind_proxy", def.BehindProxy, "count per-IP limits by the last X-Forwarded-For entry from a private peer, such as Caddy in compose")
-	ipConns := fs.Int("ip_conns", def.IPConns, "most open connections from one address; 0 no cap")
-	ipTables := fs.Int("ip_tables", def.IPTables, "most open lobby tables from one address; 0 no cap")
-	tableMinutes := fs.Int("table_minutes", def.TableMinutes, "close a lobby table whose game has not started after this many minutes; 0 never")
-	kickSeconds := fs.Int("kick_seconds", def.KickSeconds, "seconds a player must be away before the others may vote to go on without them; 0 at once")
-	saveDays := fs.Int("save_days", def.SaveDays, "delete a saved game this many days after it was saved; 0 keeps saves")
-	testSeeds := fs.Bool("test_seeds", false, "let a create choose its game's seed; for e2e tests only, never a public server (ADR 032)")
-	testTutorials := fs.Bool("test_tutorials", false, "let a create start a tutorial game; for e2e tests only, never a public server (ADR 043)")
+	flags := config.Bind(fs)
 	trace := tracing.Flags(fs)
 	showVersion := fs.Bool("version", false, "print the app and rules engine versions and exit")
-	// ENV is set like a flag before the flags, so a flag wins. An empty
-	// value counts as unset, as compose passes one for a blank setting.
-	var envErr error
-	fs.VisitAll(func(f *flag.Flag) {
-		// FOUR_SOULS_VERSION never turns the server into a one-shot.
-		if f.Name == "version" {
-			return
-		}
-		key := envPrefix + strings.ToUpper(f.Name)
-		if v := os.Getenv(key); v != "" && envErr == nil {
-			if err := fs.Set(f.Name, v); err != nil {
-				envErr = fmt.Errorf("env %s=%q: %w", key, v, err)
-			}
-		}
-	})
-	if envErr != nil {
-		return def, tracing.Options{}, envErr
+	// ENV is set like a flag before the flags, so a flag wins.
+	// FOUR_SOULS_VERSION never turns the server into a one-shot.
+	if err := config.SetFromEnv(fs, os.Getenv, "version"); err != nil {
+		return config.Default(), tracing.Options{}, err
 	}
 	if err := fs.Parse(args); err != nil {
-		return def, tracing.Options{}, fmt.Errorf("flags: %w", err)
+		return config.Default(), tracing.Options{}, fmt.Errorf("flags: %w", err)
 	}
 	if *showVersion {
-		return def, tracing.Options{}, errShowVersion
+		return config.Default(), tracing.Options{}, errShowVersion
 	}
-	cfg := def
-	if *config != "" {
-		var err error
-		if cfg, err = server.LoadConfig(*config); err != nil {
-			return cfg, tracing.Options{}, err
-		}
-	}
-	fs.Visit(func(f *flag.Flag) {
-		switch f.Name {
-		case "addr":
-			cfg.Addr = *addr
-		case "port":
-			cfg.Port = *port
-		case "web_port":
-			cfg.WebPort = *webPort
-		case "records":
-			cfg.Records = *records
-		case "retention":
-			cfg.Retention = *retention
-		case "saves":
-			cfg.Saves = *saves
-		case "presence":
-			cfg.Presence = *presence
-		case "name":
-			cfg.Name = *name
-		case "empty_minutes":
-			cfg.EmptyMinutes = *emptyMinutes
-		case "game_hours":
-			cfg.GameHours = *gameHours
-		case "bots":
-			cfg.Bots = *bots
-		case "bot_think":
-			cfg.BotThink = *botThink
-		case "max_games":
-			cfg.MaxGames = *maxGames
-		case "test_seeds":
-			cfg.TestSeeds = *testSeeds
-		case "test_tutorials":
-			cfg.Tutorials = *testTutorials
-		case "max_conns":
-			cfg.MaxConns = *maxConns
-		case "behind_proxy":
-			cfg.BehindProxy = *behindProxy
-		case "ip_conns":
-			cfg.IPConns = *ipConns
-		case "ip_tables":
-			cfg.IPTables = *ipTables
-		case "table_minutes":
-			cfg.TableMinutes = *tableMinutes
-		case "kick_seconds":
-			cfg.KickSeconds = *kickSeconds
-		case "save_days":
-			cfg.SaveDays = *saveDays
-		}
-	})
-	return cfg, *trace, cfg.Check()
+	cfg, err := flags.Config()
+	return cfg, *trace, err
 }
 
 // printVersion writes the versions line of the banner, alone. The

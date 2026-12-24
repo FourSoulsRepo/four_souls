@@ -14,14 +14,14 @@ import (
 
 // checkLimits ends the game when it ran into an idle limit.
 func (r *Room) checkLimits() {
-	now := r.now()
+	now := r.rc.now()
 	// Only players count: a bot has no client, so a game of bots alone
 	// is empty (ADR 033, Decision 11.7).
 	connected := slices.ContainsFunc(r.seats, func(s roomSeat) bool { return s.client != nil })
 	if r.over.Load() {
 		// A finished game stays while a player is on its end screen,
 		// for the record download; then it closes (19.166).
-		if !connected || r.gameLimit > 0 && !r.born.IsZero() && now.Sub(r.born) >= r.gameLimit {
+		if !connected || r.rc.gameLimit > 0 && !r.born.IsZero() && now.Sub(r.born) >= r.rc.gameLimit {
 			log.Printf("server: finished game %s closed", r.recInfo.game)
 			r.stopped = true // the record stays on disk; Run sends everyone to the lobby
 		}
@@ -33,9 +33,9 @@ func (r *Room) checkLimits() {
 		r.emptySince = now
 	}
 	switch {
-	case r.gameLimit > 0 && !r.born.IsZero() && now.Sub(r.born) >= r.gameLimit:
+	case r.rc.gameLimit > 0 && !r.born.IsZero() && now.Sub(r.born) >= r.rc.gameLimit:
 		r.endIdle(protocol.IdleLong)
-	case r.emptyLimit > 0 && !r.emptySince.IsZero() && now.Sub(r.emptySince) >= r.emptyLimit:
+	case r.rc.emptyLimit > 0 && !r.emptySince.IsZero() && now.Sub(r.emptySince) >= r.rc.emptyLimit:
 		r.endIdle(protocol.IdleEmpty)
 	}
 }
@@ -88,7 +88,7 @@ func (r *Room) endWith(n protocol.Notice) {
 // wrong passwords.
 func (h *Hub) checkTables() {
 	h.forgetLost()
-	now := h.now()
+	now := h.rc.now()
 	closed := false
 	h.tables = slices.DeleteFunc(h.tables, func(t *table) bool {
 		if h.tableLimit > 0 && !t.born.IsZero() && now.Sub(t.born) >= h.tableLimit {
@@ -104,7 +104,7 @@ func (h *Hub) checkTables() {
 		if t.emptySince.IsZero() {
 			t.emptySince = now
 		}
-		if h.emptyLimit > 0 && now.Sub(t.emptySince) >= h.emptyLimit {
+		if h.rc.emptyLimit > 0 && now.Sub(t.emptySince) >= h.rc.emptyLimit {
 			log.Printf("server: table %s closed by the empty limit", t.id)
 			closed = true
 			return true

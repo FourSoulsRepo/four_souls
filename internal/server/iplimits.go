@@ -68,23 +68,6 @@ func ipKey(ip netip.Addr) netip.Addr {
 	return ip
 }
 
-// defaultIPConns is Config.IPConns by default: open connections from
-// one address. A home behind one router has its players, their
-// reconnects (the old socket lingers until its read deadline) and
-// spectators; 32 leaves room for that and for a carrier NAT, while 32
-// silent sockets cost about 1.3 MB (GR-04, 40 KB each).
-const defaultIPConns = 32
-
-// defaultIPTables is Config.IPTables by default: lobby tables opened
-// from one address at once (GR-07). One player opens one; a household
-// may open a few. With it, 100 idle tables need 34 addresses.
-const defaultIPTables = 3
-
-// defaultTableMinutes is Config.TableMinutes by default: a lobby table
-// whose game has not started closes after it (GR-07). A table of
-// friends fills in minutes; one left open holds a max_games place.
-const defaultTableMinutes = 30
-
 // ipCount counts open connections per key; any goroutine.
 type ipCount struct {
 	mu sync.Mutex

@@ -20,6 +20,7 @@ import (
 // its players get the "lost" notice when its seats can be read (GR-26).
 // A cut file has none to read: it is only renamed.
 func TestBadRestartFilesLost(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ann, bob := newToken(), newToken()
 	seats := []store.Seat{{Name: "Ann", Token: ann}, {Name: "Bob", Token: bob}}
@@ -90,6 +91,7 @@ func TestBadRestartFilesLost(t *testing.T) {
 // and becomes .bad at the first list, so it is logged once; the other
 // saves are listed as before (GR-26).
 func TestCutSaveListedNowhere(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeSave(t, dir, "g1", "1")
 	writeSave(t, dir, "g2", "1")
@@ -125,6 +127,7 @@ func TestCutSaveListedNowhere(t *testing.T) {
 // checkpoint's mark and appends to it, and it still reads whole and
 // replays.
 func TestCleanStopThenKill(t *testing.T) {
+	t.Parallel()
 	dir, disk := t.TempDir(), t.TempDir()
 	h, stop := crashHub(t, dir, 20*time.Millisecond)
 	tb := &driver{t: t, players: startTableWith(t, h, protocol.Create{Seats: 2}), last: make([]protocol.Update, 2)}
@@ -198,9 +201,10 @@ func readOnlyDir(t *testing.T) string {
 // on without one; its restart file names no record, so the next start
 // appends to nothing (GR-28: a failed writer keeps no path).
 func TestUnwritableRecordsFolder(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h, stop := keepingHub(t, dir)
-	h.records = readOnlyDir(t)
+	h.rc.records = readOnlyDir(t)
 	tb := &driver{t: t, players: startTableWith(t, h, protocol.Create{Seats: 2}), last: make([]protocol.Update, 2)}
 	tb.updates(-1)
 	tb.act()
@@ -216,9 +220,10 @@ func TestUnwritableRecordsFolder(t *testing.T) {
 // game running, and its record goes on in the same file: it reads whole
 // and replays, with one resume where the save failed (GR-28).
 func TestSaveToUnwritableFolder(t *testing.T) {
+	t.Parallel()
 	recs := t.TempDir()
 	h := NewHub()
-	h.records, h.saves = recs, readOnlyDir(t)
+	h.rc.records, h.rc.saves = recs, readOnlyDir(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -252,6 +257,7 @@ func TestSaveToUnwritableFolder(t *testing.T) {
 // of a running game, of a save or of a restart file, however old; an
 // old record of no game goes (RP-07, GR-31).
 func TestPruneKeepsLiveAndSavedRecords(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h, _ := crashHub(t, dir, time.Hour)
 	tb := &driver{t: t, players: startTableWith(t, h, protocol.Create{Seats: 2}), last: make([]protocol.Update, 2)}

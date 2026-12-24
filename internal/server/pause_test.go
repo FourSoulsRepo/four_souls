@@ -25,6 +25,7 @@ func (p *player) untilUpdate(ok func(protocol.Update) bool) protocol.Update {
 
 // TestDropPausesAndReconnectResumes (N-08).
 func TestDropPausesAndReconnectResumes(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, w := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2})
@@ -58,6 +59,7 @@ func TestDropPausesAndReconnectResumes(t *testing.T) {
 // TestVoteToKick: more than half of the connected players must vote
 // kick; the kicked seat stays empty and the game goes on (N-08).
 func TestVoteToKick(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := startTable(t, h, 3)
 	for _, p := range players {

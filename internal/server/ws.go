@@ -26,26 +26,29 @@ import (
 // up front, so 160, not the old 256 (GR-51).
 const sendQueue = 160
 
-// pingEvery is how often the server pings each connection, so a reverse
-// proxy never sees an idle socket and drops it (19.148, ADR 017). Nginx
-// drops one after 60 s by default. A var so tests can shorten it.
-var pingEvery = 30 * time.Second
+// connConfig is how the hub's WebSocket connections are paced and
+// timed (Hub.conn). Tests change it per hub (GR-70).
+type connConfig struct {
+	// pingEvery is how often the server pings each connection, so a
+	// reverse proxy never sees an idle socket and drops it (19.148, ADR
+	// 017). Nginx drops one after 60 s by default.
+	pingEvery time.Duration
+	// A client's messages are paced by a token bucket per connection
+	// (EV-71): msgBurst at once, then msgRate a second. The app sends
+	// far fewer: a presence at most every 0.25 s, an intent or an
+	// explain per click, a resync after a refusal or a reconnect. A
+	// connection over the limit is read more slowly, so nothing it sent
+	// is lost; TCP slows its sender.
+	msgRate, msgBurst float64
+	// helloWait is how long a new connection may stay silent: a socket
+	// that sends nothing in that time is closed (GR-04). The app says
+	// hello at once.
+	helloWait time.Duration
+}
 
-// A client's messages are paced by a token bucket per connection
-// (EV-71): msgBurst at once, then msgRate a second. The app sends far
-// fewer: a presence at most every 0.25 s, an intent or an explain per
-// click, a resync after a refusal or a reconnect. A connection over the
-// limit is read more slowly, so nothing it sent is lost; TCP slows its
-// sender. Vars so tests can change them.
-var (
-	msgRate  = 20.0
-	msgBurst = 50.0
-)
-
-// helloWait is how long a new connection may stay silent: a socket that
-// sends nothing in that time is closed (GR-04). The app says hello at
-// once. A var so tests can shorten it.
-var helloWait = 10 * time.Second
+// defaultConn is every new hub's connConfig. Only TestMain changes it,
+// before any test runs.
+var defaultConn = connConfig{pingEvery: 30 * time.Second, msgRate: 20, msgBurst: 50, helloWait: 10 * time.Second}
 
 // readWait is how long a connection may send nothing after its first
 // message. The server pings every pingEvery and a client answers each
@@ -160,9 +163,10 @@ func refuseConn(ws *websocket.Conn, m engine.Msg) {
 // serveWS runs one client's connection with the server's limits; the
 // hub gets its messages (wsconn).
 func serveWS(h *Hub, ws *websocket.Conn, ip netip.Addr) {
+	cc := h.conn
 	o := wsconn.Options{
-		Rate: msgRate, Burst: msgBurst, Ping: pingEvery, Queue: sendQueue,
-		HelloWait: helloWait, ReadWait: readWait(pingEvery),
+		Rate: cc.msgRate, Burst: cc.msgBurst, Ping: cc.pingEvery, Queue: sendQueue,
+		HelloWait: cc.helloWait, ReadWait: readWait(cc.pingEvery),
 		ReadLimit: protocol.MaxClientMessage, IP: ip,
 	}
 	wsconn.Serve(ws, o, func(c wsconn.Conn) wsconn.Peer { return h.Connect(c) })

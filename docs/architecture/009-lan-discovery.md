@@ -57,7 +57,7 @@ Use option 1.
 5. The joining app collects answers for one second.
    1. Answers from one server `id` merge; a LAN address beats loopback.
    2. Each found game shows its address; a click connects there.
-6. `server.Config.Discovery` turns answering on.
+6. `server.Config.App.Discovery` turns answering on.
    1. Only the app's `Host` sets it.
    2. It has no JSON name, so a dedicated server cannot turn it on.
 7. Messages are capped at 8 KiB; anything else is ignored.

@@ -94,6 +94,7 @@ func (tb *driver) ended(step int, why string) {
 // others decide: 2 players, the opponent; 3, both others; 4, two of
 // three (ADR 020, items 5.1 to 5.6).
 func TestSoftMajority(t *testing.T) {
+	t.Parallel()
 	for _, n := range []int{2, 3, 4} {
 		t.Run(strconv.Itoa(n), func(t *testing.T) {
 			h := startHub(t)
@@ -130,6 +131,7 @@ func TestSoftMajority(t *testing.T) {
 // changes their mind, and the rollback passes (items 5.2, 5.8, 5.12,
 // 5.14).
 func TestSoftDeclinedAndAskedAgain(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	tb := startSoft(t, h, 3, protocol.Options{})
 	target := tb.toTarget()
@@ -172,6 +174,7 @@ func TestSoftDeclinedAndAskedAgain(t *testing.T) {
 
 // TestSoftCancel: only whoever opened the vote cancels it (item 5.13).
 func TestSoftCancel(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	tb := startSoft(t, h, 3, protocol.Options{})
 	target := tb.toTarget()
@@ -216,6 +219,7 @@ func TestSoftVoteTimeout(t *testing.T) {
 // TestSoftNoVoteWithoutTimer: with no response timer the vote stays
 // open until it is decided (item 5.9).
 func TestSoftNoVoteWithoutTimer(t *testing.T) {
+	t.Parallel()
 	h := startHubWith(t, time.Millisecond)
 	tb := startSoft(t, h, 2, protocol.Options{})
 	target := tb.toTarget()
@@ -233,6 +237,7 @@ func TestSoftNoVoteWithoutTimer(t *testing.T) {
 // steps before it are no targets and a rollback to them is refused
 // (item 3.1).
 func TestSoftBarrierInGame(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	tb := startSoft(t, h, 2, protocol.Options{})
 	target := tb.toTarget()
@@ -257,6 +262,7 @@ func TestSoftBarrierInGame(t *testing.T) {
 // pause ends the vote; once the game goes on without them, a vote
 // needs a voter who is still there (items 5.4 and 5.7).
 func TestSoftLeaveEndsVote(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	tb := startSoft(t, h, 2, protocol.Options{})
 	target := tb.toTarget()

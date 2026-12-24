@@ -37,6 +37,7 @@ func checkKrampus(t *testing.T, v engine.GameView, d string) {
 // whatever the option said; the game list names the challenge; the
 // game starts as a challenge with the challenge's own set.
 func TestChallengeCreate(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	host, _ := arrive(t, h, "Ann", "")
 	opts := krampus(engine.DifficultyHard)
@@ -83,6 +84,7 @@ func TestChallengeCreate(t *testing.T) {
 // ADR 028, Decision 10.2: refusals carry a protocol error and a message
 // key.
 func TestChallengeRefusals(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	for name, c := range map[string]struct {
@@ -113,6 +115,7 @@ func TestChallengeRefusals(t *testing.T) {
 // the deck ratios, the room deck, a draft, ban rounds, rollback, random
 // seats.
 func TestChallengeWithOptions(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	all := []string{"b2", "g2", "fsp2", "r"}
 	hello := func(name string) *player {
@@ -174,12 +177,13 @@ func TestChallengeWithOptions(t *testing.T) {
 // ADR 028, Decision 8.5: a lost challenge ends the game: the record
 // ends finished with no winners, and the room is over (RP-05).
 func TestChallengeLossFinishes(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	opts := *krampus(engine.DifficultyNormal)
 	if msg := checkChallenge(&opts, 2); !msg.IsZero() {
 		t.Fatal(msg)
 	}
-	if err := checkOptions(&opts, []string{"b2"}, 2); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, []string{"b2"}, 2); err != nil {
 		t.Fatal(err)
 	}
 	setup := engineSetup(3, 2, []string{"b2"}, opts)
@@ -187,7 +191,7 @@ func TestChallengeLossFinishes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	room.recDir, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
+	room.rc.records, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
 	room.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
 	room.play([]engine.CardRef{"isaac", "cain"})
 	if room.game.Challenge == nil || room.over.Load() {
@@ -216,9 +220,10 @@ func TestChallengeLossFinishes(t *testing.T) {
 // challenge and its difficulty; the game replays from it with every
 // checksum.
 func TestChallengeRecordReplays(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -278,6 +283,7 @@ func TestChallengeRecordReplays(t *testing.T) {
 
 // N-11: a saved challenge loads again and goes on as the same challenge.
 func TestChallengeSaveAndLoad(t *testing.T) {
+	t.Parallel()
 	h := startHubWithSaves(t, t.TempDir())
 	players := startTableWith(t, h, protocol.Create{Seats: 2, Options: krampus(engine.DifficultyHard)})
 	var before protocol.Update
@@ -310,6 +316,7 @@ func TestChallengeSaveAndLoad(t *testing.T) {
 // ADR 019, ADR 028 Decision 10.6: a challenge kept over a server
 // restart goes on as the same challenge.
 func TestChallengeRestart(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bots, _ := stoppedGameWith(t, dir, krampus(engine.DifficultyUltra))
 	next := startKeeping(t, dir)
@@ -323,6 +330,7 @@ func TestChallengeRestart(t *testing.T) {
 // ADR 033, Decision 15.1: a challenge table takes a bot in its second
 // seat; the game starts as the challenge with the bot as the partner.
 func TestChallengeBot(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	host, _ := arrive(t, h, "Ann", "")
 	host.say(protocol.TypeCreate, protocol.Create{Seats: 2, Options: krampus(engine.DifficultyNormal)})
@@ -340,11 +348,12 @@ func TestChallengeBot(t *testing.T) {
 // TestFinishedGameLeavesLobby: when a challenge ends, the lobby hears
 // at once and no longer lists it (19.166).
 func TestFinishedGameLeavesLobby(t *testing.T) {
+	t.Parallel()
 	opts := *krampus(engine.DifficultyNormal)
 	if msg := checkChallenge(&opts, 2); !msg.IsZero() {
 		t.Fatal(msg)
 	}
-	if err := checkOptions(&opts, []string{"b2"}, 2); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, []string{"b2"}, 2); err != nil {
 		t.Fatal(err)
 	}
 	room, err := NewRoom(engineSetup(3, 2, []string{"b2"}, opts), opts, []roomSeat{{name: "Ann", token: "a"}, {name: "Bo", token: "b"}})

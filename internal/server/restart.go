@@ -114,9 +114,6 @@ func (h *Hub) restore() {
 // panic itself is logged with its stack.
 var errRestorePanic = errors.New("its restore panicked")
 
-// resumeGame is engine.Resume; a test makes it panic (34.3).
-var resumeGame = engine.Resume
-
 func (h *Hub) restoreFile(f *store.Restart) {
 	switch f.Kind {
 	case store.KindTable:
@@ -131,7 +128,7 @@ func (h *Hub) restoreFile(f *store.Restart) {
 func (h *Hub) restoreTable(f *store.Restart) {
 	t := &table{n: f.N, id: f.Game, host: f.Host, sets: f.Sets, opts: f.Options, password: f.Password, seats: make([]tableSeat, len(f.Seats))}
 	t.emptySince = f.Saved // the downtime counts (N-20)
-	t.born = h.now()       // the unready limit starts again (GR-07)
+	t.born = h.rc.now()    // the unready limit starts again (GR-07)
 	for i, s := range f.Seats {
 		switch {
 		case s.Bot == "":
@@ -156,7 +153,7 @@ func (h *Hub) restoreRoom(f *store.Restart) {
 	var g *engine.Game
 	if f.Kind == store.KindGame {
 		var err error
-		if g, err = resumeGame(f.State, f.Meaning, gameSets(f.Sets, f.Options)...); err != nil {
+		if g, err = h.resumeGame(f.State, f.Meaning, gameSets(f.Sets, f.Options)...); err != nil {
 			h.lose(f, err)
 			return
 		}
@@ -252,7 +249,7 @@ func (r *Room) restartFile() (*store.Restart, error) {
 // first; the file holds where it stood, for the next start to cut it
 // there. The file stays until the game ends cleanly (dropCrashKeep).
 func (r *Room) crashKeep(now bool) {
-	if r.crashKeepEvery <= 0 || r.over.Load() || r.stopped {
+	if r.rc.crashKeep <= 0 || r.over.Load() || r.stopped {
 		return
 	}
 	key := crashKeepKey{playing: r.game != nil, steps: r.steps}
@@ -281,7 +278,7 @@ func (r *Room) crashKeep(now bool) {
 // dropCrashKeep deletes the room's restart file at a clean end: a
 // save, a finished game, a limit or the host's end (GR-27).
 func (r *Room) dropCrashKeep() {
-	if r.crashKeepEvery <= 0 {
+	if r.rc.crashKeep <= 0 {
 		return
 	}
 	err := os.Remove(store.RestartPath(r.hub.restart, r.recInfo.game))
@@ -321,8 +318,8 @@ func (r *Room) resumeKept() {
 	r.step, r.steps = f.Step, f.Steps
 	r.restoreHistory(f)
 	r.resetMemory() // no memory is kept over a restart (ADR 033, Decision 19.12)
-	r.grace = time.Now().Add(voteGrace * r.second)
-	if r.recDir != "" && f.Record != "" && cutRecord(f) {
+	r.grace = time.Now().Add(voteGrace * r.rc.second)
+	if r.rc.records != "" && f.Record != "" && cutRecord(f) {
 		r.appendRecord(f.Record)
 	}
 	r.forgetKept()
@@ -335,7 +332,7 @@ func (r *Room) resumeKept() {
 func (h *Hub) lose(f *store.Restart, why error) {
 	log.Printf("server: game %s cannot go on after the restart: %v", f.Game, why)
 	// Only a running game has a record; a table or bans and picks none.
-	if h.records != "" && f.Kind == store.KindGame && f.Record != "" && cutRecord(f) {
+	if h.rc.records != "" && f.Kind == store.KindGame && f.Record != "" && cutRecord(f) {
 		now := time.Now().UTC()
 		w, err := record.Append(f.Record, f.Steps, now)
 		if err == nil {
@@ -366,7 +363,7 @@ func (h *Hub) dropLost(path string, f *store.Restart) {
 // remember keeps a notice for the players of tokens until they come back.
 func (h *Hub) remember(n protocol.Notice, tokens []string) {
 	if len(tokens) > 0 {
-		h.lost = append(h.lost, lostGame{notice: n, tokens: tokens, until: h.now().Add(lostFor)})
+		h.lost = append(h.lost, lostGame{notice: n, tokens: tokens, until: h.rc.now().Add(lostFor)})
 	}
 }
 
@@ -384,7 +381,7 @@ func (h *Hub) tellLost(c *Client) {
 
 // forgetLost drops the notices everyone heard or nobody came for.
 func (h *Hub) forgetLost() {
-	now := h.now()
+	now := h.rc.now()
 	h.lost = slices.DeleteFunc(h.lost, func(l lostGame) bool { return now.After(l.until) || len(l.tokens) == 0 })
 }
 

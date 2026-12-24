@@ -70,7 +70,7 @@ func (tb *driver) act() int {
 func startGodmode(t *testing.T, dir string) (*driver, context.CancelFunc, chan struct{}) {
 	t.Helper()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -99,6 +99,7 @@ func viewJSON(t *testing.T, u protocol.Update) string {
 // included (ADR 020, items 6 to 9). The record keeps every step and
 // both rollbacks, and replays without the undone ones.
 func TestGodmodeRollback(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	tb, cancel, stopped := startGodmode(t, dir)
 	if u := tb.last[0]; u.RollbackMode != protocol.RollbackGod || u.RollbackFrom != 1 || u.Rollback != nil {
@@ -170,6 +171,7 @@ func TestGodmodeRollback(t *testing.T) {
 // TestRollbackRefused: no rollback in a game without the mode, nor
 // for a seat that does not play (ADR 020, item 2); no unknown mode.
 func TestRollbackRefused(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := startTable(t, h, 2)
 	var u protocol.Update
@@ -245,6 +247,7 @@ func checkRollbackRecord(t *testing.T, dir string, rollbacks int) {
 // is its new base, so nothing before it can be rolled back, and every
 // update says where the history was cut (ADR 020, item 10).
 func TestRestartOldFileIsRollbackBase(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bots, path := stoppedGameWith(t, dir, &protocol.Options{Rollback: protocol.RollbackGod})
 	data, err := os.ReadFile(path) //nolint:gosec // test

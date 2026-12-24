@@ -104,6 +104,7 @@ func TestShutdownWithinContext(t *testing.T) {
 
 // TestStillRunningNamesGames: the games whose rooms run are named.
 func TestStillRunningNamesGames(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
 	h.running.Store(&Room{}, "g2")
 	h.running.Store(&Room{}, "g1")
@@ -116,9 +117,10 @@ func TestStillRunningNamesGames(t *testing.T) {
 // thinkers, even one deaf to its context, so a stopped server leaves
 // no bot goroutine behind (GR-18).
 func TestRoomEndWaitsForThinkers(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
 	var started, finished atomic.Int64
-	h.worldFor = func(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
+	h.rc.worldFor = func(g *engine.Game, p engine.PlayerID, known engine.Known, seed uint64) (world.Func, error) {
 		worlds, err := world.For(g, p, known, seed)
 		return func(i int) (*engine.Game, error) {
 			started.Add(1)
@@ -127,7 +129,7 @@ func TestRoomEndWaitsForThinkers(t *testing.T) {
 			return worlds(i)
 		}, err
 	}
-	h.second = time.Millisecond
+	h.rc.second = time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()

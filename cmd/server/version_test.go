@@ -8,6 +8,7 @@ import (
 
 	engine "github.com/FourSoulsRepo/rules_engine"
 
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 )
 
@@ -40,7 +41,7 @@ func TestVersionFlag(t *testing.T) {
 // TestVersionEnvIgnored: FOUR_SOULS_VERSION does not stop the server,
 // so a stray variable cannot turn a container into a one-shot.
 func TestVersionEnvIgnored(t *testing.T) {
-	t.Setenv(envPrefix+"VERSION", "true")
+	t.Setenv(config.EnvPrefix+"VERSION", "true")
 	if _, _, err := parseAll(nil); err != nil {
 		t.Fatalf("FOUR_SOULS_VERSION=true: %v, want a normal parse", err)
 	}

@@ -10,6 +10,7 @@ import (
 // TestLocalAddressesNeverNil: the list is empty, not nil, so Wails sends
 // [] and never null (19.248).
 func TestLocalAddressesNeverNil(t *testing.T) {
+	t.Parallel()
 	if LocalAddresses() == nil {
 		t.Error("LocalAddresses is nil")
 	}
@@ -18,6 +19,7 @@ func TestLocalAddressesNeverNil(t *testing.T) {
 // TestLanAddresses: friends get up, non-loopback IPv4 addresses, not
 // link-local ones; with none the list is empty, not nil (19.248).
 func TestLanAddresses(t *testing.T) {
+	t.Parallel()
 	ipnet := func(s string) net.Addr { return &net.IPNet{IP: net.ParseIP(s), Mask: net.CIDRMask(24, 32)} }
 	byName := map[string][]net.Addr{
 		"lo0": {ipnet("127.0.0.1")},

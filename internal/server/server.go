@@ -2,13 +2,11 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -20,208 +18,29 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/assets"
 	"github.com/FourSoulsRepo/four_souls/internal/lan"
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	"github.com/FourSoulsRepo/four_souls/internal/server/helppage"
 	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
 	"github.com/FourSoulsRepo/record"
 )
 
-// Config is the server's settings, from flags or a JSON file (6.3).
-type Config struct {
-	Addr      string `json:"addr"`      // listen address; empty: all
-	Port      int    `json:"port"`      // TCP port
-	Records   string `json:"records"`   // folder for match records (6.9)
-	Retention int    `json:"retention"` // days to keep records; 0 keeps them
-	Saves     string `json:"saves"`     // folder for saved games (N-11)
-	// Seed makes game seeds reproducible: game n gets Seed+n. 0 seeds
-	// from crypto/rand (GR-01). For tests and bug reports.
-	Seed uint64 `json:"seed,omitempty"`
-	// TestSeeds lets a create choose its game's seed (options.seed,
-	// ADR 032). Only the e2e test server sets it, by flag or ENV: a
-	// player on a real server could rig their own deal.
-	TestSeeds bool `json:"-"`
-	// Discovery answers LAN probes while a game waits (N-13, ADR 009).
-	// Only the app's host sets it; a dedicated server never announces.
-	Discovery bool `json:"-"`
-	// HostOnly lets only a client on this computer create or load a
-	// game: the app's host. Friends join (N-17). A dedicated server
-	// lets everyone create.
-	HostOnly bool `json:"-"`
-	// Presence relays live aiming and hover (15.35, ADR 016). An
-	// operator short of CPU or bandwidth may turn it off.
-	Presence bool `json:"presence"`
-	// Name is shown in the app instead of the address (N-18); empty
-	// shows the address. Up to protocol.MaxServerName characters.
-	Name string `json:"name"`
-	// EmptyMinutes ends a game with no player connected for that long;
-	// GameHours ends a game that long after it started (N-20). 0: never.
-	EmptyMinutes int `json:"empty_minutes"`
-	GameHours    int `json:"game_hours"`
-	// KeepGames keeps the tables and games over a restart, in the saves
-	// folder (N-20). The dedicated server sets it; an app's host does not.
-	KeepGames bool `json:"-"`
-	// Bots is which bot levels a host may seat: BotsOff, BotsStandard or
-	// BotsAll (ADR 033, Decision 17). An app's own host keeps BotsAll.
-	Bots string `json:"bots"`
-	// BotThink is the hard bot's time budget per move, a Go duration
-	// such as "1.5s" (ADR 033, Decision 17.2.1): minBotThink to
-	// maxBotThink. An app's own host keeps the default.
-	BotThink string `json:"bot_think"`
-	// HelpPage serves a help page on "/" for a browser that opens the
-	// server's address (N-24). Only the dedicated server sets it; an
-	// app's host answers 404 there.
-	HelpPage bool `json:"-"`
-	// WebPort also serves the help page, and nothing else, over plain
-	// HTTP on this port, e.g. 80 (N-24). 0: off. Only with HelpPage.
-	WebPort int `json:"web_port"`
-	// Tutorials lets a create ask for a tutorial game (options.tutorial,
-	// ADR 043, Decision 1). Only the app's tutorial server sets it; a
-	// dedicated server never does, but for the e2e tests'
-	// -test_tutorials flag (30.4).
-	Tutorials bool `json:"-"`
-	// MaxGames caps the tables and games at once; a create or load over
-	// it is refused (EV-70). 0: no cap. The default fits the smallest
-	// setup, 1 CPU and 1 GB (defaultMaxGames).
-	MaxGames int `json:"max_games"`
-	// MaxConns caps the open WebSocket connections; one over it hears
-	// the server is full and is closed (GR-04). 0: no cap. The default
-	// fits the smallest setup, 1 CPU and 1 GB (defaultMaxConns).
-	MaxConns int `json:"max_conns"`
-	// BehindProxy reads the client address of per-IP limits from the
-	// last X-Forwarded-For entry when the peer is a private, loopback
-	// or link-local address: a reverse proxy such as Caddy in the same
-	// compose (clientIP; owner answer 4 of step 35). Off: the socket's
-	// address.
-	BehindProxy bool `json:"behind_proxy"`
-	// IPConns caps one address's open connections (defaultIPConns);
-	// IPTables its open lobby tables (defaultIPTables, GR-07). 0: no
-	// cap. A client on this computer has no per-IP limit (ipKey).
-	IPConns  int `json:"ip_conns"`
-	IPTables int `json:"ip_tables"`
-	// TableMinutes closes a lobby table whose game has not started that
-	// many minutes after it opened (GR-07). 0: never. The app's host
-	// sets 0: only its own player opens tables there.
-	TableMinutes int `json:"table_minutes"`
-	// KickSeconds is how long a seat must be away before the others may
-	// vote to go on without it (GR-11, owner answer 6: 30). 0: at once.
-	KickSeconds int `json:"kick_seconds"`
-	// SaveDays deletes a saved game that many days after it was saved;
-	// 0 keeps saves (owner answer 5 of step 35). A dedicated server also
-	// keeps at most savesPerToken saves per player. The app's host keeps
-	// its own player's saves: neither limit holds there.
-	SaveDays int `json:"save_days"`
-}
+// Config is the server's settings (package config). The app's hosted
+// and tutorial servers fill in Config.App.
+type Config = config.Config
 
-// defaultMaxConns is Config.MaxConns by default. A connection that
-// waits in the lobby holds about 40 KB (35.1, GR-04): 1,000 take about
-// 40 MB. That is 10 a game at defaultMaxGames: players, players coming
-// back and the lobby.
-const defaultMaxConns = 1000
+// DefaultConfig is used for settings the flags and file leave out.
+func DefaultConfig() Config { return config.Default() }
 
-// defaultMaxGames is Config.MaxGames by default. A room with rollback
-// holds about 3.8 MB and its record writer about 0.73 MB (34.1, EV-69):
-// 100 rooms take about 450 MB. That fits the smallest setup's
-// GOMEMLIMIT, 576 MiB under systemd (ADR 018, item 7), with room left
-// for a hard bot's garbage (about 50 MB a move) and the lobby.
-const defaultMaxGames = 100
-
-// The bounds of Config.BotThink: below a tenth of a second hard is
-// hardly more than standard; above ten seconds the table waits long.
-const (
-	minBotThink = 100 * time.Millisecond
-	maxBotThink = 10 * time.Second
-)
-
-// botThink is the duration of a Config.BotThink value, and whether it
-// is one within the bounds.
-func botThink(s string) (time.Duration, bool) {
-	d, err := time.ParseDuration(s)
-	return d, err == nil && d >= minBotThink && d <= maxBotThink
-}
+// LoadConfig reads a JSON config file over the defaults.
+func LoadConfig(path string) (Config, error) { return config.Load(path) }
 
 // Values of Config.Bots.
 const (
-	BotsOff      = "off"      // no bots
-	BotsStandard = "standard" // standard bots only: hard ones cost CPU
-	BotsAll      = "all"      // every level a player meets
+	BotsOff      = config.BotsOff
+	BotsStandard = config.BotsStandard
+	BotsAll      = config.BotsAll
 )
-
-// botLevels returns the levels a Config.Bots value allows, and whether
-// the value is known.
-func botLevels(mode string) ([]string, bool) {
-	switch mode {
-	case BotsOff:
-		return nil, true
-	case BotsStandard:
-		return []string{protocol.BotStandard}, true
-	case BotsAll:
-		return protocol.BotLevels(), true
-	}
-	return nil, false
-}
-
-// DefaultConfig is used for settings the flags and file leave out.
-func DefaultConfig() Config {
-	return Config{Port: protocol.DefaultPort, Records: "records", Retention: 30, Saves: "saves", Presence: true, EmptyMinutes: 30, GameHours: 24, Bots: BotsAll, BotThink: hardThink.String(), MaxGames: defaultMaxGames, MaxConns: defaultMaxConns, IPConns: defaultIPConns, IPTables: defaultIPTables, TableMinutes: defaultTableMinutes, KickSeconds: int(kickAwayDefault / time.Second), SaveDays: defaultSaveDays}
-}
-
-// LoadConfig reads a JSON config file over the defaults.
-func LoadConfig(path string) (Config, error) {
-	c := DefaultConfig()
-	data, err := os.ReadFile(path) //nolint:gosec // the operator names the file
-	if err != nil {
-		return c, fmt.Errorf("server: config: %w", err)
-	}
-	if err := json.Unmarshal(data, &c); err != nil {
-		return c, fmt.Errorf("server: config %s: %w", path, err)
-	}
-	return c, c.Check()
-}
-
-// Check reports settings that cannot work.
-func (c Config) Check() error {
-	// The app's tutorial server takes a free port, 0 (ADR 043, Decision 1.2).
-	if (c.Port < 1 && (c.Port != 0 || !c.Tutorials)) || c.Port > 65535 {
-		return fmt.Errorf("server: port %d is not 1 to 65535", c.Port)
-	}
-	switch {
-	case c.WebPort < 0 || c.WebPort > 65535:
-		return fmt.Errorf("server: web_port %d is not 0 to 65535", c.WebPort)
-	case c.WebPort != 0 && c.WebPort == c.Port:
-		return fmt.Errorf("server: web_port %d is the game port", c.WebPort)
-	case c.Retention < 0:
-		return errors.New("server: retention is days, 0 or more")
-	case c.EmptyMinutes < 0 || c.GameHours < 0:
-		return errors.New("server: empty_minutes and game_hours are 0 or more")
-	case c.MaxGames < 0:
-		return errors.New("server: max_games is 0 (no cap) or more")
-	case c.MaxConns < 0:
-		return errors.New("server: max_conns is 0 (no cap) or more")
-	case c.IPConns < 0 || c.IPTables < 0:
-		return errors.New("server: ip_conns and ip_tables are 0 (no cap) or more")
-	case c.TableMinutes < 0:
-		return errors.New("server: table_minutes is 0 (never) or more")
-	case c.KickSeconds < 0:
-		return errors.New("server: kick_seconds is 0 (at once) or more")
-	case c.Name != "" && !validName(c.Name):
-		return fmt.Errorf("server: name must be 1–%d characters, without control characters", protocol.MaxServerName)
-	case c.SaveDays < 0:
-		return errors.New("server: save_days is 0 (keep saves) or more")
-	}
-	if _, ok := botLevels(c.Bots); !ok {
-		return fmt.Errorf("server: bots %q is not %s, %s or %s", c.Bots, BotsOff, BotsStandard, BotsAll)
-	}
-	if _, ok := botThink(c.BotThink); !ok {
-		return fmt.Errorf("server: bot_think %q is not a duration from %s to %s", c.BotThink, minBotThink, maxBotThink)
-	}
-	return nil
-}
-
-// validName reports whether a server name passes CleanServerName.
-func validName(name string) bool {
-	_, ok := protocol.CleanServerName(name)
-	return ok
-}
 
 // Server listens for clients and runs their rooms.
 type Server struct {
@@ -238,7 +57,14 @@ type Server struct {
 // Start listens and runs the lobby and its games until Shutdown or
 // until ctx ends.
 func Start(ctx context.Context, cfg Config) (*Server, error) {
-	if err := cfg.Check(); err != nil {
+	return start(ctx, cfg, nil)
+}
+
+// start is Start; tune, if not nil, changes the hub before it runs: a
+// test's seams (GR-70).
+func start(ctx context.Context, cfg Config, tune func(*Hub)) (*Server, error) {
+	p, err := cfg.Parse()
+	if err != nil {
 		return nil, err
 	}
 	var lc net.ListenConfig
@@ -247,7 +73,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("server: %w", err)
 	}
 	var webLn net.Listener
-	if cfg.HelpPage && cfg.WebPort != 0 {
+	if cfg.App.HelpPage && cfg.WebPort != 0 {
 		if webLn, err = lc.Listen(ctx, "tcp", net.JoinHostPort(cfg.Addr, strconv.Itoa(cfg.WebPort))); err != nil {
 			_ = ln.Close() //nolint:errcheck // the listen error is the one to report
 			return nil, fmt.Errorf("server: web_port: %w", err)
@@ -256,24 +82,9 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	s := &Server{cfg: cfg, ln: ln, webLn: webLn, cancel: cancel}
 	hub := NewHub()
-	hub.records, hub.seed, hub.saves = cfg.Records, cfg.Seed, cfg.Saves
-	if cfg.Records != "" { // only records carry card text; the tutorial server has none
-		hub.cards = cardTexts()
-	}
-	hub.hostOnly, hub.presence, hub.testSeeds, hub.tutorials = cfg.HostOnly, cfg.Presence, cfg.TestSeeds, cfg.Tutorials
-	hub.bots, _ = botLevels(cfg.Bots)
-	hub.botThink, _ = botThink(cfg.BotThink)
-	hub.name, _ = protocol.CleanServerName(cfg.Name)
-	hub.emptyLimit = time.Duration(cfg.EmptyMinutes) * time.Minute
-	hub.gameLimit = time.Duration(cfg.GameHours) * time.Hour
-	hub.maxGames = cfg.MaxGames
-	hub.maxConns = cfg.MaxConns
-	hub.behindProxy, hub.maxIPConns, hub.maxIPTables = cfg.BehindProxy, cfg.IPConns, cfg.IPTables
-	hub.tableLimit = time.Duration(cfg.TableMinutes) * time.Minute
-	hub.kickAway = time.Duration(cfg.KickSeconds) * time.Second
-	hub.saveDays = cfg.SaveDays
-	if cfg.KeepGames && cfg.Saves != "" {
-		hub.restart = filepath.Join(cfg.Saves, store.RestartFolder)
+	hub.configure(cfg, p)
+	if tune != nil {
+		tune(hub)
 	}
 	s.h = hub
 	s.hub.Add(2)
@@ -285,7 +96,7 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 		defer s.hub.Done()
 		hub.Run(ctx)
 	}()
-	if cfg.Discovery {
+	if cfg.App.Discovery {
 		port := cfg.Port
 		if a, ok := ln.Addr().(*net.TCPAddr); ok {
 			port = a.Port // the real one when cfg.Port is 0
@@ -300,8 +111,8 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	mux.HandleFunc("/healthz", hub.healthz)
 	mux.HandleFunc("/seat", hub.seat)
 	mux.HandleFunc("/status", hub.status)
-	if cfg.HelpPage {
-		help := helppage.Handler(hub.name, cfg.Port)
+	if cfg.App.HelpPage {
+		help := helppage.Handler(hub.rc.name, cfg.Port)
 		mux.Handle("/", help)
 		if webLn != nil {
 			s.web = newHTTPServer(help)
@@ -311,6 +122,28 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	s.http = newHTTPServer(mux)
 	go func() { _ = s.http.Serve(ln) }() //nolint:errcheck // ends with ErrServerClosed on Shutdown
 	return s, nil
+}
+
+// configure gives a new hub the server's settings, from cfg and its
+// parsed values p, once: rooms get them from the hub (GR-66).
+func (h *Hub) configure(cfg Config, p config.Parsed) {
+	h.rc.records, h.rc.saves, h.seed = cfg.Records, cfg.Saves, cfg.Seed
+	if cfg.Records != "" { // only records carry card text; the tutorial server has none
+		h.rc.cards = cardTexts()
+	}
+	h.hostOnly, h.rc.presence, h.testSeeds, h.tutorials = cfg.App.HostOnly, cfg.Presence, cfg.App.TestSeeds, cfg.App.Tutorials
+	h.bots, h.rc.botThink, h.rc.name = p.Bots, p.BotThink, p.Name
+	h.rc.emptyLimit = time.Duration(cfg.EmptyMinutes) * time.Minute
+	h.rc.gameLimit = time.Duration(cfg.GameHours) * time.Hour
+	h.maxGames = cfg.MaxGames
+	h.maxConns = cfg.MaxConns
+	h.behindProxy, h.maxIPConns, h.maxIPTables = cfg.BehindProxy, cfg.IPConns, cfg.IPTables
+	h.tableLimit = time.Duration(cfg.TableMinutes) * time.Minute
+	h.rc.kickAway = time.Duration(cfg.KickSeconds) * time.Second
+	h.saveDays = cfg.SaveDays
+	if cfg.App.KeepGames && cfg.Saves != "" {
+		h.restart = filepath.Join(cfg.Saves, store.RestartFolder)
+	}
 }
 
 // HTTP limits of both servers (GR-09). A keep-alive socket with no

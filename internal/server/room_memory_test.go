@@ -27,6 +27,7 @@ import (
 // data for records, and a server without records, as the tutorial
 // server, holds none (GR-46).
 func TestCardDataOncePerProcess(t *testing.T) {
+	t.Parallel()
 	start := func(records string) *Server {
 		t.Helper()
 		cfg := DefaultConfig()
@@ -39,14 +40,14 @@ func TestCardDataOncePerProcess(t *testing.T) {
 		return srv
 	}
 	a, b := start(t.TempDir()), start(t.TempDir())
-	if len(a.h.cards) == 0 {
+	if len(a.h.rc.cards) == 0 {
 		t.Fatal("a server with records has no card text (RP-10)")
 	}
-	if len(b.h.cards) == 0 || &a.h.cards[0] != &b.h.cards[0] {
+	if len(b.h.rc.cards) == 0 || &a.h.rc.cards[0] != &b.h.rc.cards[0] {
 		t.Error("each server read its own copy of the card data")
 	}
-	if tut := start(""); tut.h.cards != nil {
-		t.Errorf("a server without records holds %d card texts", len(tut.h.cards))
+	if tut := start(""); tut.h.rc.cards != nil {
+		t.Errorf("a server without records holds %d card texts", len(tut.h.rc.cards))
 	}
 }
 
@@ -139,13 +140,14 @@ func TestGodmodeDepth(t *testing.T) {
 // checkpoints and bot memory (GR-48); later updates still name the mode
 // and the same first step, and a rollback is refused as over.
 func TestOverFreesHistory(t *testing.T) {
+	t.Parallel()
 	r := longRoom(t, protocol.RollbackGod, 600)
-	r.memory = make([]*world.Memory, len(r.seats))
+	r.bots.memory = make([]*world.Memory, len(r.seats))
 	from := r.hist.From()
 	r.game.Over = true // as the engine sets it at the end
 	r.freeOver()
-	if r.hist.On() || r.hist.Live() != nil || r.hist.Checkpoints() != 0 || r.memory != nil {
-		t.Fatalf("kept: base %v, %d live steps, %d checkpoints, memory %v", r.hist.On(), len(r.hist.Live()), r.hist.Checkpoints(), r.memory != nil)
+	if r.hist.On() || r.hist.Live() != nil || r.hist.Checkpoints() != 0 || r.bots.memory != nil {
+		t.Fatalf("kept: base %v, %d live steps, %d checkpoints, memory %v", r.hist.On(), len(r.hist.Live()), r.hist.Checkpoints(), r.bots.memory != nil)
 	}
 	c := &Client{conn: newMemConn(), seat: 0}
 	r.update(c, nil, r.viewBase())
@@ -283,6 +285,7 @@ func TestNoWriteBufferPerConn(t *testing.T) {
 // go of the file once it runs (GR-47): the file holds the whole state
 // and history, and nothing reads it later.
 func TestResumeDropsFile(t *testing.T) {
+	t.Parallel()
 	a := longRoom(t, protocol.RollbackGod, 300)
 	state, err := a.game.Save()
 	if err != nil {
@@ -297,7 +300,7 @@ func TestResumeDropsFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	kept := &Room{game: g, setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, kept: f}
+	kept := &Room{game: g, setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), rc: roomConfig{now: time.Now}, kept: f}
 	kept.resumeKept()
 	if kept.kept != nil {
 		t.Error("a room resumed after a restart still holds its restart file")
@@ -305,12 +308,12 @@ func TestResumeDropsFile(t *testing.T) {
 	if len(kept.hist.Live()) == 0 {
 		t.Error("the resumed room lost its rollback history")
 	}
-	setup := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, kept: &store.Restart{Kind: store.KindSetup}}
+	setup := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), rc: roomConfig{now: time.Now}, kept: &store.Restart{Kind: store.KindSetup}}
 	setup.resumeKept()
 	if setup.kept != nil {
 		t.Error("a room whose bans start over still holds its restart file")
 	}
-	loaded := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), now: time.Now, saves: t.TempDir()}
+	loaded := &Room{setup: a.setup, opts: a.opts, seats: make([]roomSeat, a.setup.Players), rc: roomConfig{now: time.Now, saves: t.TempDir()}}
 	loaded.loaded = &store.Save{Game: "g1", Step: a.step, Steps: a.steps, State: state}
 	loaded.resumeLoaded()
 	if loaded.loaded != nil || loaded.game == nil {

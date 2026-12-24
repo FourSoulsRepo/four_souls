@@ -21,7 +21,7 @@ import (
 func keepingHub(t *testing.T, dir string) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
+	h.restart, h.rc.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -101,6 +101,7 @@ func comeBack(t *testing.T, dir string, tokens []string) (*driver, func()) {
 // past the restart to the exact table from before (ADR 020, item 10).
 // The record's live steps still replay from the start.
 func TestRestartKeepsGodmodeHistory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	tb, stop := startKept(t, dir, protocol.Options{Rollback: protocol.RollbackGod})
 	for range 12 {
@@ -138,6 +139,7 @@ func TestRestartKeepsGodmodeHistory(t *testing.T) {
 // TestRestartKeepsSoftHistory: Soft keeps its targets and barriers over
 // the restart; a vote rolls back past it (ADR 020, item 10).
 func TestRestartKeepsSoftHistory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	tb, stop := startKept(t, dir, protocol.Options{Rollback: protocol.RollbackSoft})
 	target := tb.toTarget()
@@ -167,6 +169,7 @@ func TestRestartKeepsSoftHistory(t *testing.T) {
 // restart: the kept state is the new base, the game goes on, and every
 // update says where the history was cut (ADR 020, items 10.5 and 10.6).
 func TestRestartCutsChangedHistory(t *testing.T) {
+	t.Parallel()
 	edits := map[string]func(*store.Restart){
 		"no live steps": func(f *store.Restart) { f.Live = nil }, // the base alone is not the kept state
 		"a base that does not resume": func(f *store.Restart) {
@@ -218,6 +221,7 @@ func TestRestartCutsChangedHistory(t *testing.T) {
 // TestRestartDisabledKeepsNoHistory: a game without a rollback mode
 // writes no history into its restart file, and no cut.
 func TestRestartDisabledKeepsNoHistory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	tb, stop := startKept(t, dir, protocol.Options{})
 	for range 4 {

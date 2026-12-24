@@ -12,11 +12,9 @@ import (
 )
 
 // The save limits of a dedicated server (owner answer 5 of step 35;
-// GR-34). Anyone may make saves there, so they are bounded.
+// GR-34). Anyone may make saves there, so they are bounded: by
+// Config.SaveDays (config.DefaultSaveDays) and by this.
 const (
-	// defaultSaveDays is Config.SaveDays by default: a save older than
-	// that is deleted.
-	defaultSaveDays = 30
 	// savesPerToken is the most saves one player token holds a seat in.
 	// A new save over it deletes that token's oldest.
 	savesPerToken = 10
@@ -31,7 +29,7 @@ const (
 // indexSaves reads the saves folder into the index, then applies the
 // save limits.
 func (h *Hub) indexSaves() {
-	h.savedGames = listSaves(h.saves)
+	h.savedGames = listSaves(h.rc.saves)
 	h.pruneSaves()
 }
 
@@ -61,7 +59,7 @@ func (h *Hub) dropSave(id string) bool {
 // saveLimits reports whether the save limits hold here: on a dedicated
 // server. On the app's host only its own player saves (N-17); those
 // saves are theirs to keep.
-func (h *Hub) saveLimits() bool { return !h.hostOnly && h.saves != "" }
+func (h *Hub) saveLimits() bool { return !h.hostOnly && h.rc.saves != "" }
 
 // saveInUse reports whether a table here continues the save, or a game
 // goes on from it: a limit never deletes that one.
@@ -108,7 +106,7 @@ func (h *Hub) pruneSaves() {
 	if !h.saveLimits() || h.saveDays <= 0 {
 		return
 	}
-	cutoff := h.now().Add(-time.Duration(h.saveDays) * 24 * time.Hour)
+	cutoff := h.rc.now().Add(-time.Duration(h.saveDays) * 24 * time.Hour)
 	var old []string
 	for _, s := range h.savedGames {
 		if s.saved.Before(cutoff) && !h.saveInUse(s.info.ID) {
@@ -127,7 +125,7 @@ func (h *Hub) pruneSaves() {
 // record is no longer kept for it: the records' retention may prune it
 // (recordsInUse).
 func (h *Hub) deleteSave(id, why string) {
-	if err := os.Remove(store.SavePath(h.saves, id)); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(store.SavePath(h.rc.saves, id)); err != nil && !os.IsNotExist(err) {
 		log.Printf("server: save %s: %v", id, err)
 		return // still on disk: still listed
 	}

@@ -99,7 +99,7 @@ var (
 func ask[T any](ctx context.Context, h *Hub, wait int, run func(*Hub) T) (T, error) {
 	var none T
 	reply := make(chan T, 1) // the hub never blocks on a caller that gave up
-	timeout := time.NewTimer(time.Duration(wait) * h.second)
+	timeout := time.NewTimer(time.Duration(wait) * h.rc.second)
 	defer timeout.Stop()
 	select {
 	case h.in <- hubRequest{run: func(h *Hub) { reply <- run(h) }}:

@@ -59,6 +59,7 @@ func playing(t *testing.T, h *Hub, n int) ([]*player, []protocol.Update) {
 // TestPresenceReachesOthers: an aim reaches the other players with the
 // sender's seat, never the sender (15.35).
 func TestPresenceReachesOthers(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	if _, w := arrive(t, h, "Ann", ""); !w.Presence {
 		t.Error("welcome says presence is off")
@@ -89,6 +90,7 @@ func TestPresenceReachesOthers(t *testing.T) {
 // TestPresenceHidesHandCards: a hidden card aims as its hand slot; its
 // object never reaches the others (A-16).
 func TestPresenceHidesHandCards(t *testing.T) {
+	t.Parallel()
 	players, ups := playing(t, startHub(t), 2)
 	hand := ups[0].View.Players[0].Hand
 	if len(hand) == 0 {
@@ -207,6 +209,7 @@ func TestPresenceSamples(t *testing.T) {
 
 // TestPresenceGoesOnDrop: a player who leaves takes their arrow along.
 func TestPresenceGoesOnDrop(t *testing.T) {
+	t.Parallel()
 	players, _ := playing(t, startHub(t), 2)
 	players[0].c.Leave()
 	got := players[1].presences(200 * time.Millisecond)
@@ -217,9 +220,10 @@ func TestPresenceGoesOnDrop(t *testing.T) {
 
 // TestPresenceNotRecorded: the record has no presence messages (15.35).
 func TestPresenceNotRecorded(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -270,8 +274,9 @@ func TestPresenceNotRecorded(t *testing.T) {
 
 // TestPresenceOff: a server with presence off says so and relays none.
 func TestPresenceOff(t *testing.T) {
+	t.Parallel()
 	h := NewHub()
-	h.presence = false
+	h.rc.presence = false
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)

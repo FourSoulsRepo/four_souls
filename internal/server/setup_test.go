@@ -51,6 +51,7 @@ var baseCharacters = []engine.CardRef{"blue_baby", "cain", "eden", "eve", "isaac
 
 // GS-02: host bans are never dealt.
 func TestHostBans(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	// Ban all but Isaac and Samson: those two must be dealt.
 	bans := slices.DeleteFunc(slices.Clone(baseCharacters), func(c engine.CardRef) bool { return c == "isaac" || c == "samson" })
@@ -69,9 +70,10 @@ func TestHostBans(t *testing.T) {
 // GS-13: the host may ban any card; banned cards are in no deck, and
 // the record keeps the list.
 func TestHostBansAnyCard(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -120,6 +122,7 @@ func TestHostBansAnyCard(t *testing.T) {
 
 // GS-04: ban rounds go in snake order; bans leave the pool.
 func TestBanRounds(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := setupTable(t, h, 3, protocol.Options{BanRounds: 2})
 	want := []int{0, 1, 2, 2, 1, 0}
@@ -152,6 +155,7 @@ func TestBanRounds(t *testing.T) {
 
 // GS-04: when the ban timer runs out, that player makes no ban.
 func TestBanTimer(t *testing.T) {
+	t.Parallel()
 	h := startHubWith(t, time.Millisecond)
 	players := setupTable(t, h, 2, protocol.Options{BanRounds: 1, BanTimer: 5})
 	var s protocol.Setup
@@ -168,6 +172,7 @@ func TestBanTimer(t *testing.T) {
 // GS-01, GS-03: a draft offers each player their own characters to pick
 // from.
 func TestDraft(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := setupTable(t, h, 2, protocol.Options{Picking: protocol.PickDraft, DraftSize: 3})
 	var offers [2][]engine.CardRef
@@ -218,6 +223,7 @@ func checkItems(t *testing.T, s protocol.Setup) {
 // Every character a draft can offer either has a starting item or picks
 // one at the start; the pick screen shows one or the other (14.11).
 func TestEveryCharacterHasAStartingItem(t *testing.T) {
+	t.Parallel()
 	sets := cards.Sets()
 	refs := characters(sets)
 	items := startingItems(sets, refs)
@@ -236,6 +242,7 @@ func TestEveryCharacterHasAStartingItem(t *testing.T) {
 
 // Eden shows no item in an offer.
 func TestStartingItemsEden(t *testing.T) {
+	t.Parallel()
 	got := startingItems(cards.Sets(), []engine.CardRef{"isaac", "eden", "cain"})
 	if got[0] != "the_d6" || got[1] != "" || got[2] != "sleight_of_hand" {
 		t.Errorf("starting items %v", got)
@@ -254,6 +261,7 @@ func findDef(sets []engine.CardSet, ref engine.CardRef) engine.CardDef {
 }
 
 func TestOptionChecks(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	for name, o := range map[string]protocol.Options{
@@ -275,9 +283,10 @@ func TestOptionChecks(t *testing.T) {
 // them, off with too few cards or when the host turns them off; the
 // record keeps whether a game used them.
 func TestDeckRatiosOption(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -339,9 +348,10 @@ func TestDeckRatiosOption(t *testing.T) {
 // R-SETUP-16, 14.13: the room deck is off by default and needs room
 // cards; a game with it shows its room slot, and the record says so.
 func TestRoomDeckOption(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
+	h.rc.records = dir
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -403,6 +413,7 @@ func TestRoomDeckOption(t *testing.T) {
 
 // ADR 023: a back face is never dealt, so the pool holds only fronts.
 func TestBackFacesAreNotDealt(t *testing.T) {
+	t.Parallel()
 	pool := characters(cards.Sets())
 	if !slices.Contains(pool, "the_enigma") {
 		t.Fatal("The Enigma is not in the pool")

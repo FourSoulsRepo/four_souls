@@ -23,7 +23,7 @@ func startAbuseHub(t *testing.T, set func(*Hub)) (*Hub, *fakeClock) {
 	t.Helper()
 	clock := &fakeClock{t: time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)}
 	h := NewHub()
-	h.now, h.limitTick = clock.Now, 5*time.Millisecond
+	h.rc.now, h.rc.limitTick = clock.Now, 5*time.Millisecond
 	if set != nil {
 		set(h)
 	}
@@ -56,6 +56,7 @@ func arriveFrom(t *testing.T, h *Hub, name, ip string) *player {
 // is private, loopback or link-local; then the last X-Forwarded-For
 // entry, the one the proxy added. A public peer is never trusted.
 func TestClientIP(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, peer string
 		xff        []string
@@ -97,6 +98,7 @@ func TestClientIP(t *testing.T) {
 // TestIPKey: IPv4 counts as itself, IPv6 by its /64; loopback and no
 // address have no per-IP limit.
 func TestIPKey(t *testing.T) {
+	t.Parallel()
 	for ip, want := range map[string]string{
 		"198.51.100.1":          "198.51.100.1",
 		"2001:db8:1:2:aaaa::1":  "2001:db8:1:2::",
@@ -118,6 +120,7 @@ func TestIPKey(t *testing.T) {
 // still connects. Without behind_proxy the header counts for nothing,
 // and the test's loopback clients have no per-IP cap.
 func TestIPConnCap(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	h.maxIPConns, h.behindProxy = 2, true
 	srv := httptest.NewServer(Handler(h))
@@ -178,6 +181,7 @@ func TestIPConnCap(t *testing.T) {
 // address is refused, another address still opens one, and a closed
 // table makes room (GR-07).
 func TestIPTableCap(t *testing.T) {
+	t.Parallel()
 	h, _ := startAbuseHub(t, func(h *Hub) { h.maxIPTables = 3 })
 	var hosts []*player
 	for range 3 {
@@ -207,6 +211,7 @@ func TestIPTableCap(t *testing.T) {
 // gets its guess checked, then waits too, as the table is under attack.
 // The numbers are the rule of 35.8 (iplimits.go guess* constants).
 func TestPasswordBackoff(t *testing.T) {
+	t.Parallel()
 	h, clock := startAbuseHub(t, nil)
 	host := arriveFrom(t, h, "Host", "198.51.100.9")
 	host.say(protocol.TypeCreate, protocol.Create{Seats: 4, Password: "secret"})
@@ -269,6 +274,7 @@ func TestPasswordBackoff(t *testing.T) {
 // closes 30 minutes after it opened; its players hear why and are back
 // in the lobby. A game that started is not touched (GR-07).
 func TestUnreadyTableCloses(t *testing.T) {
+	t.Parallel()
 	h, clock := startAbuseHub(t, func(h *Hub) { h.tableLimit = 30 * time.Minute })
 	seatedTwo(t, h) // a game that runs
 	ann := arriveFrom(t, h, "Ann", "198.51.100.1")
@@ -303,6 +309,7 @@ func TestUnreadyTableCloses(t *testing.T) {
 // player has been away 30 s (GR-11; owner answer 6 of step 35), even
 // in a game of two, where the one left would win the vote alone.
 func TestKickVoteWaitsAway(t *testing.T) {
+	t.Parallel()
 	h, clock := startAbuseHub(t, nil)
 	players, _ := seatedTwo(t, h)
 	ann, bo := players[0], players[1]

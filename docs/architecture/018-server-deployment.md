@@ -157,6 +157,12 @@ Use option 3.
    8. Compose has an empty `GOMAXPROCS` an admin may set.
    9. The server does not set `GOMAXPROCS` itself.
    10. Numbers: wiki "Load-test" (35.9).
+23. The config file refuses keys it does not know (35.16, GR-32).
+   1. The server does not start: `json: unknown field "max_game"`.
+   2. A typo never keeps a default.
+   3. `Config.App` (app and test knobs) has no key; naming one is refused too.
+   4. Each key has a flag and an ENV variable of the same name, but `seed`.
+   5. One table binds them (`config.Bind`); a test checks both ways (GR-66).
 
 ## Consequences
 

@@ -17,6 +17,7 @@ import (
 // one with it refuses an unknown tutorial. A host never seats the
 // scripted level (Decision 4.1).
 func TestTutorialRefused(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2, Options: &protocol.Options{Tutorial: "controls"}})
@@ -53,9 +54,10 @@ func TestTutorialRefused(t *testing.T) {
 // Isaac's turn, Judas plays Bomb! on Isaac in her first action phase
 // (Script 4.1). No record and no save is written (owner's answer 4).
 func TestTutorialGame(t *testing.T) {
+	t.Parallel()
 	records, saves := t.TempDir(), t.TempDir()
 	h := NewHub()
-	h.second, h.records, h.saves, h.tutorials = time.Millisecond, records, saves, true
+	h.rc.second, h.rc.records, h.rc.saves, h.tutorials = time.Millisecond, records, saves, true
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go h.Run(ctx)
@@ -94,13 +96,14 @@ func TestTutorialGame(t *testing.T) {
 		}
 	}
 	room := ann.c.room.Load()
-	if room == nil || room.recDir != "" || room.saves != "" || room.opts.Rollback != "" || room.opts.ResponseTimer != 0 {
+	if room == nil || room.rc.records != "" || room.rc.saves != "" || room.opts.Rollback != "" || room.opts.ResponseTimer != 0 {
 		t.Fatal("the tutorial room records, saves, rolls back or times answers (ADR 043, Decision 2.4)")
 	}
 }
 
 // TestBotLevelScript: a tutorial's scripted seat plays the scripted level.
 func TestBotLevelScript(t *testing.T) {
+	t.Parallel()
 	if got, err := botLevel(protocol.BotScript); err != nil || got != botai.Scripted {
 		t.Fatalf("botLevel(script) = %q, %v", got, err)
 	}

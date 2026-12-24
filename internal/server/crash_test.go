@@ -23,8 +23,8 @@ import (
 func crashHub(t *testing.T, dir string, every time.Duration) (*Hub, func()) {
 	t.Helper()
 	h := NewHub()
-	h.restart, h.records, h.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), dir
-	h.crashKeep = every
+	h.restart, h.rc.records, h.rc.saves = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records"), dir
+	h.rc.crashKeep = every
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -81,6 +81,7 @@ func copyDir(t *testing.T, from, to string) {
 // the steps after the checkpoint died with the crash (GR-27, owner
 // answer 3; GR-28).
 func TestCrashKeepsGame(t *testing.T) {
+	t.Parallel()
 	dir, disk := t.TempDir(), t.TempDir()
 	h, stop := crashHub(t, dir, 20*time.Millisecond)
 	tb := &driver{t: t, players: startTableWith(t, h, protocol.Create{Seats: 2}), last: make([]protocol.Update, 2)}
@@ -154,6 +155,7 @@ func TestCrashKeepsGame(t *testing.T) {
 // checkpoint goes; a loaded save is checkpointed at once, before the
 // save is deleted, so a crash right after the load keeps it (GR-27).
 func TestCrashCheckpointAndSaves(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h, _ := crashHub(t, dir, 20*time.Millisecond)
 	tb := &driver{t: t, players: startTableWith(t, h, protocol.Create{Seats: 2}), last: make([]protocol.Update, 2)}
@@ -227,7 +229,7 @@ func TestCrashCheckpointAndSaves(t *testing.T) {
 func BenchmarkCrashKeep(b *testing.B) {
 	dir := b.TempDir()
 	h := NewHub()
-	h.restart, h.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
+	h.restart, h.rc.records = filepath.Join(dir, store.RestartFolder), filepath.Join(dir, "records")
 	setup := engine.Setup{Seed: 11, Players: 2, Sets: []engine.CardSet{b2.Set}, BonusSouls: true, Banned: []engine.CardRef{"blue_baby", "smelter", "portable_slot_machine"}}
 	room, err := NewRoom(setup, protocol.Options{}, []roomSeat{{name: "Ann", token: newToken()}, {name: "Bob", token: newToken()}})
 	if err != nil {
@@ -239,7 +241,7 @@ func BenchmarkCrashKeep(b *testing.B) {
 		b.Fatal(err)
 	}
 	room.game = g
-	room.path = recordPath(h.records, "g1", room.seats, time.Now())
+	room.path = recordPath(h.rc.records, "g1", room.seats, time.Now())
 	room.openRecord(setup)
 	defer room.closeRecord(false)
 	rng := rand.New(rand.NewPCG(11, 11)) //nolint:gosec // a benchmark, not a secret

@@ -16,6 +16,7 @@ import (
 // visible deck tops by trying every nanosecond of a ±1 ms window; a seed
 // from crypto/rand is in a ±1 s window only once in about 10 billion.
 func TestSeedNotFromClock(t *testing.T) {
+	t.Parallel()
 	near := func(s uint64, from, to int64) bool {
 		return int64(s) >= from-int64(time.Second) && int64(s) <= to+int64(time.Second) //nolint:gosec // a seed compared as a clock reading
 	}
@@ -49,6 +50,7 @@ func TestSeedNotFromClock(t *testing.T) {
 // restart file of an earlier run (GR-23). In the 35.1 probe this run's
 // first game was g1 again, and its save overwrote the earlier g1.
 func TestGameIDsAfterRestart(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	saves := filepath.Join(dir, "saves")
 	writeSave(t, saves, "g1", engine.Version)
@@ -85,6 +87,7 @@ func TestGameIDsAfterRestart(t *testing.T) {
 // and lost notices (GR-23). The file came in while the game ran, as an
 // operator's copy.
 func TestLoadedSaveKeepsItsOwnID(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := startHubWithSaves(t, dir)
 	startTable(t, h, 2)[0].next(protocol.TypeUpdate, nil) // g1 runs

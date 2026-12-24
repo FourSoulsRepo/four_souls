@@ -45,7 +45,7 @@ func playMemoryGame(t *testing.T, seed uint64, steps int) int {
 	t.Helper()
 	seats := memorySeats
 	r := memoryRoom(t, seed, seats)
-	for i, m := range r.memory {
+	for i, m := range r.bots.memory {
 		if (m != nil) != (seats[i] == protocol.BotHard) {
 			t.Fatalf("seed %d: seat %d (%q) has memory %v", seed, i, seats[i], m != nil)
 		}
@@ -78,8 +78,8 @@ func playMemoryGame(t *testing.T, seed uint64, steps int) int {
 			if m == nil {
 				continue
 			}
-			if !reflect.DeepEqual(m, r.memory[i]) {
-				t.Fatalf("seed %d, step %d: seat %d's memory in the room differs from the arena's:\nroom  %+v\narena %+v", seed, done, i, r.memory[i].Known(), m.Known())
+			if !reflect.DeepEqual(m, r.bots.memory[i]) {
+				t.Fatalf("seed %d, step %d: seat %d's memory in the room differs from the arena's:\nroom  %+v\narena %+v", seed, done, i, r.bots.memory[i].Known(), m.Known())
 			}
 			k := m.Known()
 			for _, h := range k.Hands {
@@ -124,7 +124,7 @@ func memoryRoom(t *testing.T, seed uint64, seats []string) *Room {
 		codes = append(codes, s.Code)
 	}
 	opts := protocol.Options{Rollback: protocol.RollbackGod}
-	if err := checkOptions(&opts, codes, len(seats)); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, codes, len(seats)); err != nil {
 		t.Fatal(err)
 	}
 	rs := make([]roomSeat, len(seats))
@@ -142,7 +142,7 @@ func memoryRoom(t *testing.T, seed uint64, seats []string) *Room {
 	// A playout count, not a time: with 2 ms a loaded machine gave hard
 	// no playout at all, so it only passed, and no game remembered a
 	// card (check phase of step 23).
-	r.second, r.botThink, r.botPlayouts = time.Millisecond, time.Minute, 8
+	r.rc.second, r.rc.botThink, r.rc.botPlayouts = time.Millisecond, time.Minute, 8
 	r.recInfo.game = "g1"
 	t.Cleanup(r.stopThinkers)
 	r.play(characters(setsOf(codes))[:len(seats)])
@@ -156,6 +156,7 @@ func memoryRoom(t *testing.T, seed uint64, seats []string) *Room {
 // from the restored game, as after a load or a restart (ADR 033,
 // Decision 19.12): its undone steps stay in no memory.
 func TestBotsMemoryReset(t *testing.T) {
+	t.Parallel()
 	r := memoryRoom(t, 3, memorySeats)
 	deadline := time.Now().Add(time.Minute)
 	for wake(t, r); len(r.hist.Live()) < 60; wake(t, r) {
@@ -196,8 +197,8 @@ func TestBotsMemoryReset(t *testing.T) {
 		feedArena(ref, mems, st.Events)
 	}
 	for i, m := range mems {
-		if m != nil && !reflect.DeepEqual(m, r.memory[i]) {
-			t.Errorf("seat %d: after the rollback the memory did not start over: %+v", i, r.memory[i].Known())
+		if m != nil && !reflect.DeepEqual(m, r.bots.memory[i]) {
+			t.Errorf("seat %d: after the rollback the memory did not start over: %+v", i, r.bots.memory[i].Known())
 		}
 	}
 }

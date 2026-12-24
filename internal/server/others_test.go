@@ -12,6 +12,7 @@ import (
 // besides the app's own player is in an unfinished game (owner answer
 // 13, 35.15). The app's own player is one client on this computer.
 func TestOthersPlaying(t *testing.T) {
+	t.Parallel()
 	running, over := &Room{}, &Room{}
 	over.over.Store(true)
 	client := func(local bool, r *Room) *Client {
@@ -45,6 +46,7 @@ func TestOthersPlaying(t *testing.T) {
 // TestServerOthersPlaying: over the network, two players in a game on
 // this computer count as one other player; a table not yet.
 func TestServerOthersPlaying(t *testing.T) {
+	t.Parallel()
 	srv := startKeeping(t, t.TempDir())
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

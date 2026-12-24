@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -52,6 +53,31 @@ const botPanicLimit = 5
 // errBotOff: the seat plays forced answers only, its bot switched off
 // for the game or for the turn (19.210, 19.211).
 var errBotOff = errors.New("server: the bot plays forced answers only")
+
+// botSeats is a room's bot state (ADR 033, Decisions 11 – 14, 19):
+// the open thinker of each seat, the seats Run starts thinkers for, the
+// last thinker's number, the bots' random source, each hard seat's
+// memory (nil for the others), the guard, and the bots' work.
+type botSeats struct {
+	thinkers []*thinker
+	due      []int // bot seats to think, for Run to start (startThinkers)
+	n        int   // the last thinker's number
+	rand     *rand.Rand
+	memory   []*world.Memory
+	// guard counts each bot seat's panics this game and its moves this
+	// turn; a seat past either limit plays forced answers only (19.210,
+	// 19.211). Room goroutine only.
+	guard botGuard
+	// panicLogged: a bot panic of this room already logged its stack;
+	// later ones log one line (19.211). Any goroutine.
+	panicLogged atomic.Bool
+	// work is the longest time the driver held the room, in
+	// nanoseconds.
+	work atomic.Int64
+	// thinking counts the open thinker goroutines; the room's end waits
+	// for them (GR-18).
+	thinking sync.WaitGroup
+}
 
 // botGuard holds what switches a bot seat to forced answers: its panics
 // this game and its moves this turn (19.210, 19.211).
@@ -139,7 +165,7 @@ func botLevel(level string) (botai.Level, error) {
 // standard needs none (Decision 8.10).
 func (r *Room) botBudget(level string) botai.Budget {
 	if level == protocol.BotHard {
-		return botai.Budget{Time: r.botThink, Playouts: r.botPlayouts}
+		return botai.Budget{Time: r.rc.botThink, Playouts: r.rc.botPlayouts}
 	}
 	return botai.Budget{}
 }
@@ -151,15 +177,15 @@ func (r *Room) hasBots() bool {
 
 // botRng is the room's source of the bots' seeds; room goroutine only.
 func (r *Room) botRng() *rand.Rand {
-	if r.botRand == nil {
-		r.botRand = rand.New(rand.NewPCG(r.setup.Seed, r.setup.Seed^0xb075)) //nolint:gosec // bot play, not security
+	if r.bots.rand == nil {
+		r.bots.rand = rand.New(rand.NewPCG(r.setup.Seed, r.setup.Seed^0xb075)) //nolint:gosec // bot play, not security
 	}
-	return r.botRand
+	return r.bots.rand
 }
 
 // botSecond is a part of the room's second.
 func (r *Room) botSecond(f float64) time.Duration {
-	return time.Duration(f * float64(r.second))
+	return time.Duration(f * float64(r.rc.second))
 }
 
 // resetMemory starts each hard seat's memory over from the game as it
@@ -167,7 +193,7 @@ func (r *Room) botSecond(f float64) time.Duration {
 // server restart or a rollback, whose steps in between no memory saw
 // (Decision 19.12). Standard and the other seats get none (19.1).
 func (r *Room) resetMemory() {
-	r.memory = nil
+	r.bots.memory = nil
 	if r.game == nil {
 		return
 	}
@@ -175,10 +201,10 @@ func (r *Room) resetMemory() {
 		if s.bot != protocol.BotHard {
 			continue
 		}
-		if r.memory == nil {
-			r.memory = make([]*world.Memory, len(r.seats))
+		if r.bots.memory == nil {
+			r.bots.memory = make([]*world.Memory, len(r.seats))
 		}
-		r.memory[i] = world.NewMemory(engine.PlayerID(i))
+		r.bots.memory[i] = world.NewMemory(engine.PlayerID(i))
 	}
 	r.remember(nil) // the first Observe takes the view as it is
 }
@@ -189,15 +215,15 @@ func (r *Room) resetMemory() {
 // after every step, the server's own passes and forced answers among
 // them, so no step goes unseen.
 func (r *Room) remember(events []engine.Event) {
-	if r.memory == nil {
+	if r.bots.memory == nil {
 		return
 	}
 	base := r.viewBase()
-	for i, m := range r.memory {
+	for i, m := range r.bots.memory {
 		if m == nil {
 			continue
 		}
-		if i < len(r.botGuard.off) && r.botGuard.off[i] {
+		if i < len(r.bots.guard.off) && r.bots.guard.off[i] {
 			continue // switched off for its panics: nothing of the bot runs
 		}
 		r.observe(i, m, base, events)
@@ -210,7 +236,7 @@ func (r *Room) remember(events []engine.Event) {
 func (r *Room) observe(i int, m *world.Memory, base engine.ViewBase, events []engine.Event) {
 	defer func() {
 		if v := recover(); v != nil {
-			logBotPanic(&r.panicLogged, r.recInfo.game, r.setup.Seed, 0, r.step, i, v)
+			logBotPanic(&r.bots.panicLogged, r.recInfo.game, r.setup.Seed, 0, r.step, i, v)
 			if m != nil {
 				m.Reset()
 			}
@@ -224,8 +250,8 @@ func (r *Room) observe(i int, m *world.Memory, base engine.ViewBase, events []en
 // known is what bot seat i remembers now: its memory's Known for a hard
 // seat, nothing for the others.
 func (r *Room) known(i int) engine.Known {
-	if i < len(r.memory) && r.memory[i] != nil {
-		return r.memory[i].Known()
+	if i < len(r.bots.memory) && r.bots.memory[i] != nil {
+		return r.bots.memory[i].Known()
 	}
 	return engine.Known{}
 }
@@ -234,14 +260,14 @@ func (r *Room) known(i int) engine.Known {
 // seats that must think now (Decision 12). Run starts their thinkers
 // (startThinkers) with its context, once the request is handled.
 func (r *Room) drive() {
-	r.due = r.due[:0]
+	r.bots.due = r.bots.due[:0]
 	if r.game == nil || !r.hasBots() {
 		return
 	}
 	start := time.Now()
 	defer r.noteBotWork(start)
-	if len(r.thinkers) != len(r.seats) {
-		r.thinkers = make([]*thinker, len(r.seats))
+	if len(r.bots.thinkers) != len(r.seats) {
+		r.bots.thinkers = make([]*thinker, len(r.seats))
 	}
 	if r.game.Over || r.paused() || r.rbVote != nil {
 		r.stopThinkers()
@@ -249,12 +275,12 @@ func (r *Room) drive() {
 	}
 	for i := range r.seats {
 		wanted := r.wantsMove(i)
-		if t := r.thinkers[i]; t != nil && (!wanted || t.step != r.step) {
+		if t := r.bots.thinkers[i]; t != nil && (!wanted || t.step != r.step) {
 			t.cancel()
-			r.thinkers[i] = nil
+			r.bots.thinkers[i] = nil
 		}
-		if wanted && r.thinkers[i] == nil {
-			r.due = append(r.due, i)
+		if wanted && r.bots.thinkers[i] == nil {
+			r.bots.due = append(r.bots.due, i)
 		}
 	}
 }
@@ -272,25 +298,25 @@ func (r *Room) wantsMove(i int) bool {
 // startThinkers starts a thinker for each seat drive noted, under the
 // room's context: the room's end ends them all.
 func (r *Room) startThinkers(ctx context.Context) {
-	if len(r.due) == 0 {
+	if len(r.bots.due) == 0 {
 		return
 	}
 	start := time.Now()
 	defer r.noteBotWork(start)
-	for _, i := range r.due {
-		if r.thinkers[i] == nil && r.wantsMove(i) {
+	for _, i := range r.bots.due {
+		if r.bots.thinkers[i] == nil && r.wantsMove(i) {
 			r.think(ctx, i)
 		}
 	}
-	r.due = r.due[:0]
+	r.bots.due = r.bots.due[:0]
 }
 
 // stopThinkers cancels every open thinker.
 func (r *Room) stopThinkers() {
-	for i, t := range r.thinkers {
+	for i, t := range r.bots.thinkers {
 		if t != nil {
 			t.cancel()
-			r.thinkers[i] = nil
+			r.bots.thinkers[i] = nil
 		}
 	}
 }
@@ -314,9 +340,9 @@ func (r *Room) think(ctx context.Context, i int) {
 		worlds, err = r.botWorlds(i, seed)
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	r.thinkN++
-	t := &thinker{id: r.thinkN, step: r.step, done: ctx.Done(), cancel: cancel}
-	r.thinkers[i] = t
+	r.bots.n++
+	t := &thinker{id: r.bots.n, step: r.step, done: ctx.Done(), cancel: cancel}
+	r.bots.thinkers[i] = t
 	in := botai.Input{
 		Seat: p, Level: level, Rand: rand.New(rand.NewPCG(seed, rng.Uint64())), //nolint:gosec // bot play, not security
 		Budget: r.botBudget(s.bot), World: botai.World(worlds),
@@ -324,10 +350,10 @@ func (r *Room) think(ctx context.Context, i int) {
 	if tut, ok := tutorial.Find(r.opts.Tutorial); ok {
 		in.Script = tut.Script // the tutorial's own moves (ADR 043, Decision 4.4)
 	}
-	game, gameSeed, slots, wait := r.recInfo.game, r.setup.Seed, r.thinkSlots, r.botThink
-	r.thinking.Add(1)
+	game, gameSeed, slots, wait := r.recInfo.game, r.setup.Seed, r.rc.thinkSlots, r.rc.botThink
+	r.bots.thinking.Add(1)
 	go func() {
-		defer r.thinking.Done()
+		defer r.bots.thinking.Done()
 		// The thinker's context ends with its goroutine: else each move's
 		// context stays a child of the room's until the room ends (19.204).
 		// botMove checks the answer's id and step, never its context.
@@ -337,7 +363,7 @@ func (r *Room) think(ctx context.Context, i int) {
 		if err == nil {
 			use, release, ok := thinkSlot(ctx, slots, r, in, wait)
 			if ok {
-				botChoose(ctx, use, a, func(v any) { logBotPanic(&r.panicLogged, game, gameSeed, seed, t.step, i, v) })
+				botChoose(ctx, use, a, func(v any) { logBotPanic(&r.bots.panicLogged, game, gameSeed, seed, t.step, i, v) })
 			}
 			release()
 		}
@@ -353,7 +379,7 @@ func (r *Room) think(ctx context.Context, i int) {
 		case <-wait.C:
 		}
 		if ctx.Err() == nil {
-			r.send(request{bot: a})
+			r.send(botReq(a))
 		}
 	}()
 }
@@ -365,12 +391,12 @@ func (r *Room) think(ctx context.Context, i int) {
 func (r *Room) botWorlds(i int, seed uint64) (worlds world.Func, err error) {
 	defer func() {
 		if v := recover(); v != nil {
-			logBotPanic(&r.panicLogged, r.recInfo.game, r.setup.Seed, seed, r.step, i, v)
+			logBotPanic(&r.bots.panicLogged, r.recInfo.game, r.setup.Seed, seed, r.step, i, v)
 			r.notePanic(i)
 			worlds, err = nil, fmt.Errorf("server: bot panic: %v", v)
 		}
 	}()
-	worldFor := r.worldFor
+	worldFor := r.rc.worldFor
 	if worldFor == nil {
 		worldFor = world.For
 	}
@@ -408,10 +434,10 @@ func logBotPanic(logged *atomic.Bool, game string, gameSeed, botSeed uint64, ste
 // plays forced answers only for the rest of the game, said in one line
 // (19.211). Room goroutine only.
 func (r *Room) notePanic(i int) {
-	r.botGuard.grow(len(r.seats))
-	r.botGuard.panics[i]++
-	if r.botGuard.panics[i] == botPanicLimit && !r.botGuard.off[i] {
-		r.botGuard.off[i] = true
+	r.bots.guard.grow(len(r.seats))
+	r.bots.guard.panics[i]++
+	if r.bots.guard.panics[i] == botPanicLimit && !r.bots.guard.off[i] {
+		r.bots.guard.off[i] = true
 		log.Printf("server: game %s: %s panicked %d times: forced answers only for the rest of the game", r.recInfo.game, r.seats[i].name, botPanicLimit)
 	}
 }
@@ -419,7 +445,7 @@ func (r *Room) notePanic(i int) {
 // botHeld reports whether bot seat i gives only forced answers now:
 // switched off by its panics, or past botTurnActs this turn.
 func (r *Room) botHeld(i int) bool {
-	g := &r.botGuard
+	g := &r.bots.guard
 	g.grow(len(r.seats))
 	if g.off[i] {
 		return true
@@ -435,7 +461,7 @@ func (r *Room) noteAct(i int, in engine.Intent) {
 	if in.Kind == engine.IntentPass || r.game == nil {
 		return
 	}
-	g := &r.botGuard
+	g := &r.bots.guard
 	g.grow(len(r.seats))
 	if n := r.game.Turn.Number; g.turn != n {
 		g.turn = n
@@ -454,14 +480,14 @@ func (r *Room) noteAct(i int, in engine.Intent) {
 // fallback move, and is logged (Decision 12.10): the response timer may
 // be off, so a bot never waits for it.
 func (r *Room) botMove(a *botAnswer) {
-	if a.seat < 0 || a.seat >= len(r.thinkers) {
+	if a.seat < 0 || a.seat >= len(r.bots.thinkers) {
 		return
 	}
-	t := r.thinkers[a.seat]
+	t := r.bots.thinkers[a.seat]
 	if t == nil || t.id != a.id {
 		return // dropped already
 	}
-	r.thinkers[a.seat] = nil
+	r.bots.thinkers[a.seat] = nil
 	if r.game == nil || r.game.Over || r.paused() || r.rbVote != nil || a.step != r.step {
 		r.drive()
 		return
@@ -536,8 +562,8 @@ func (r *Room) botFallbacks(p engine.PlayerID) []engine.Intent {
 // logs a slow one as "a bot's move".
 func (r *Room) noteBotWork(start time.Time) {
 	d := time.Since(start)
-	if int64(d) > r.botWork.Load() {
-		r.botWork.Store(int64(d))
+	if int64(d) > r.bots.work.Load() {
+		r.bots.work.Store(int64(d))
 	}
 }
 
@@ -548,7 +574,7 @@ func (r *Room) botBanTurn() bool {
 		return false
 	}
 	gen := m.gen
-	m.timer = time.AfterFunc(r.botSecond(botAnswerPace), func() { r.send(request{botBan: gen}) })
+	m.timer = time.AfterFunc(r.botSecond(botAnswerPace), func() { r.send(request{what: "a bot's move", run: func(r *Room) { r.botBan(gen) }}) })
 	return true
 }
 

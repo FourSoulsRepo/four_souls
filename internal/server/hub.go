@@ -20,8 +20,6 @@ import (
 	"github.com/FourSoulsRepo/four_souls/internal/server/store"
 	"github.com/FourSoulsRepo/four_souls/internal/tutorial"
 	"github.com/FourSoulsRepo/four_souls/internal/version"
-	"github.com/FourSoulsRepo/four_souls/internal/world"
-	"github.com/FourSoulsRepo/record"
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
 )
@@ -113,9 +111,9 @@ func isResync(msg []byte) bool {
 // (GR-15). A room drops a client once; the other leave changes nothing.
 func (c *Client) Leave() {
 	if r := c.room.Load(); r != nil {
-		r.send(request{client: c, leave: true})
+		r.send(leaveReq(c))
 	}
-	c.hub.send(hubRequest{client: c, leave: true})
+	c.hub.send(hubRequest{client: c, run: func(h *Hub) { h.disconnect(c) }})
 }
 
 func (c *Client) send(typ string, id int, data any) {
@@ -189,11 +187,11 @@ type started struct {
 	record string
 }
 
+// hubRequest is one piece of work for the hub's goroutine: a client's
+// message, or run (GR-65).
 type hubRequest struct {
-	client *Client
-	msg    []byte
-	join   bool
-	leave  bool
+	client *Client    // the sender, if any: a panic tells it
+	msg    []byte     // a client's message, when run is nil
 	run    func(*Hub) // runs in the hub goroutine
 }
 
@@ -209,52 +207,32 @@ type Hub struct {
 	tables  []*table
 	games   []started
 	seq     int
-	// second is one second of the rooms' timers; tests shorten it.
-	second time.Duration
-	// records is the folder for match records; "" records nothing.
-	records string
-	// cards is the text of every known card, for records (RP-10).
-	cards []record.Card
+	// rc is the settings every room gets a copy of; the hub reads them
+	// too (GR-66).
+	rc roomConfig
+	// conn paces and times the WebSocket connections (Handler); the
+	// HTTP handlers read it, so it is set before the hub serves.
+	conn connConfig
+	// trialGame is engine.NewGame for checkOptions' trial deal, and
+	// resumeGame engine.Resume for a kept game; a test makes either
+	// panic (34.3, GR-70). Hub goroutine only.
+	trialGame  func(engine.Setup) (*engine.Game, []engine.Event, error)
+	resumeGame func(state []byte, meaning int, sets ...engine.CardSet) (*engine.Game, error)
 	// seed, if not 0, makes game n's seed seed+n.
 	seed uint64
 	// testSeeds lets a create choose its game's seed (ADR 032).
 	testSeeds bool
 	// tutorials lets a create ask for a tutorial game (ADR 043).
 	tutorials bool
-	// saves is the folder for saved games (N-11); "" keeps none.
-	saves string
 	// hostOnly lets only local clients create or load games (N-17).
 	hostOnly bool
-	// presence relays live aiming and hover (15.35); off drops it.
-	presence bool
 	// bots are the bot levels a host may seat (ADR 033, Decision 17).
 	bots []string
-	// botThink is the hard bot's time budget per move (Decision 9.8);
-	// tests shorten it.
-	botThink time.Duration
-	// botPlayouts caps a hard move's playouts in every room (0: none);
-	// tests set it (Room.botPlayouts).
-	botPlayouts int
-	// thinkSlots lets at most thinkLimit hard bots think at once, in
-	// every room, and rooms take turns at it (Decision 17.2; GR-08).
-	thinkSlots *thinkShare
-	// worldFor stands in for world.For in every room when set: a test
-	// checks where the bots think (Room.worldFor; 19.282).
-	worldFor func(*engine.Game, engine.PlayerID, engine.Known, uint64) (world.Func, error)
-	// name is the server's name for the welcome (N-18).
-	name string
 	// restart is the folder for restart files (N-20); "" keeps nothing.
 	restart string
 	// lost are the games that ended while their players were away: they
 	// hear why when they come back (N-20).
 	lost []lostGame
-	// emptyLimit ends a game or table nobody is connected to for that
-	// long; gameLimit a game that long after it started. 0: never (N-20).
-	emptyLimit time.Duration
-	gameLimit  time.Duration
-	// now and limitTick drive the limits; tests use a fake clock.
-	now       func() time.Time
-	limitTick time.Duration
 	// maxGames caps the tables and games on this server at once; a create
 	// or load over it is refused (EV-70). 0: no cap.
 	maxGames int
@@ -275,9 +253,6 @@ type Hub struct {
 	conns       atomic.Int64
 	connsLogged atomic.Bool
 
-	// crashKeep is how often a room with restart files writes its own
-	// while its game changes (GR-27); tests shorten it.
-	crashKeep time.Duration
 	// running holds the ids of the rooms whose goroutine runs, for a
 	// shutdown that runs out of time to name them (GR-25). Any goroutine.
 	running sync.Map
@@ -295,9 +270,6 @@ type Hub struct {
 	tableLimit time.Duration
 	// guesses are the wrong passwords per address and table (GR-06).
 	guesses guesses
-	// kickAway is how long a seat must be away before a kick vote
-	// opens (GR-11); tests set 0.
-	kickAway time.Duration
 
 	// savedGames is the save index (save_index.go; GR-34): a list
 	// reads no file. saveDays deletes saves older than that; 0 keeps
@@ -317,7 +289,12 @@ type Hub struct {
 
 // NewHub makes a lobby with the card sets the engine knows.
 func NewHub() *Hub {
-	return &Hub{in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), second: time.Second, presence: true, bots: protocol.BotLevels(), botThink: hardThink, thinkSlots: newThinkShare(thinkLimit()), now: time.Now, limitTick: time.Minute, crashKeep: crashKeepEvery, kickAway: kickAwayDefault, lobbyGap: lobbyGap}
+	rc := baseRoomConfig()
+	rc.presence, rc.thinkSlots, rc.crashKeep, rc.kickAway = true, newThinkShare(thinkLimit()), crashKeepEvery, kickAwayDefault
+	return &Hub{
+		in: make(chan hubRequest, 64), done: make(chan struct{}), sets: cards.Sets(), rc: rc, conn: defaultConn,
+		trialGame: engine.NewGame, resumeGame: engine.Resume, bots: protocol.BotLevels(), lobbyGap: lobbyGap,
+	}
 }
 
 // Connect adds a connection; its first message must be hello.
@@ -329,7 +306,7 @@ func (h *Hub) Connect(conn Conn) *Client {
 	if a, ok := conn.(ipConn); ok {
 		c.ip = ipKey(a.IP())
 	}
-	h.send(hubRequest{client: c, join: true})
+	h.send(hubRequest{client: c, run: func(h *Hub) { h.clients = append(h.clients, c) }})
 	return c
 }
 
@@ -362,13 +339,13 @@ func (h *Hub) Run(ctx context.Context) {
 	}()
 	// Game ids go on after the highest one on disk, so a new game never
 	// takes the id of a save or a restart file of an earlier run (GR-23).
-	h.seq = max(h.seq, store.LastGameN(h.saves), store.LastGameN(h.restart))
+	h.seq = max(h.seq, store.LastGameN(h.rc.saves), store.LastGameN(h.restart))
 	if h.restart != "" {
 		h.restore()
 	}
 	h.indexSaves() // after restore: a kept table may continue a save
 	h.storeStatus()
-	tick := time.NewTicker(h.limitTick)
+	tick := time.NewTicker(h.rc.limitTick)
 	defer tick.Stop()
 	// Each piece of work runs safely: a panic costs it, not the server
 	// (ADR 048, Decision 4; 34.3).
@@ -401,14 +378,6 @@ func (h *Hub) handle(req hubRequest) {
 		return
 	}
 	c := req.client
-	switch {
-	case req.join:
-		h.clients = append(h.clients, c)
-		return
-	case req.leave:
-		h.disconnect(c)
-		return
-	}
 	env, err := protocol.Decode(req.msg)
 	if err != nil {
 		c.fail(0, protocol.ErrBadMessage, errBadMessage.Msg(engine.Str("error", err.Error())))
@@ -467,7 +436,7 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 	}
 	c.hello, c.name, c.sets, c.dice = true, name, knownSets(m.Sets), protocol.CleanDice(m.Dice)
 	v := version.Get()
-	welcome := protocol.Welcome{Protocol: protocol.Version, App: v.App, Engine: v.Engine, Seat: -1, Create: h.mayCreate(c), Presence: h.presence, Name: h.name, Bots: h.bots}
+	welcome := protocol.Welcome{Protocol: protocol.Version, App: v.App, Engine: v.Engine, Seat: -1, Create: h.mayCreate(c), Presence: h.rc.presence, Name: h.rc.name, Bots: h.bots}
 	if m.Token != "" {
 		if t, i := h.tableSeat(m.Token); t != nil {
 			welcome.Token, welcome.Seat = m.Token, i
@@ -489,7 +458,7 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 				welcome.Token, welcome.Seat = m.Token, g.room.seatOf(m.Token)
 				c.send(protocol.TypeWelcome, env.ID, welcome)
 				c.room.Store(g.room)
-				if !g.room.post(request{client: c, attach: m.Token, dice: c.dice}) {
+				if !g.room.post(attachReq(c, m.Token, c.dice)) {
 					// The room stopped and the hub has not heard yet:
 					// the app reconnects and finds the lobby.
 					c.room.CompareAndSwap(g.room, nil)
@@ -621,7 +590,7 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 		c.fail(env.ID, protocol.ErrBadSetup, msg)
 		return
 	}
-	if err := checkOptions(&opts, m.Sets, m.Seats); err != nil {
+	if err := checkOptions(h.trialGame, &opts, m.Sets, m.Seats); err != nil {
 		c.fail(env.ID, protocol.ErrBadSetup, errBadMessage.Msg(engine.Str("error", err.Error())))
 		return
 	}
@@ -635,7 +604,7 @@ func (h *Hub) create(c *Client, env protocol.Envelope) {
 	h.seq++
 	t := &table{
 		n: h.seq, id: "g" + strconv.Itoa(h.seq), host: c.name, sets: m.Sets, opts: opts,
-		seats: make([]tableSeat, m.Seats), password: m.Password, ip: c.ip, born: h.now(),
+		seats: make([]tableSeat, m.Seats), password: m.Password, ip: c.ip, born: h.rc.now(),
 	}
 	h.tables = append(h.tables, t)
 	h.sit(c, t, 0)
@@ -720,7 +689,7 @@ func (h *Hub) join(c *Client, env protocol.Envelope) {
 // for repeated wrong ones (GR-06): a try that comes too soon is refused
 // unchecked. It tells c why when it reports false.
 func (h *Hub) passwordOK(c *Client, env protocol.Envelope, t *table, password string) bool {
-	now := h.now()
+	now := h.rc.now()
 	if d := h.guesses.wait(c.ip, t.id, now); d > 0 {
 		c.fail(env.ID, protocol.ErrPassword, errPasswordWait.Msg(engine.N("s", seconds(d))))
 		return false
@@ -930,11 +899,11 @@ func (h *Hub) start(t *table) {
 		}
 		return
 	}
-	now := h.now()
+	now := h.rc.now()
 	h.setUpRoom(room, t.n, t.id, t.host, t.sets)
-	room.loaded, room.path, room.born = t.loaded, recordPath(h.records, t.id, seats, now), now
+	room.loaded, room.path, room.born = t.loaded, recordPath(h.rc.records, t.id, seats, now), now
 	if t.opts.Tutorial != "" {
-		room.recDir, room.path, room.saves = "", "", "" // no record, no save (ADR 043, Decision 2.4)
+		room.rc.records, room.path, room.rc.saves = "", "", "" // no record, no save (ADR 043, Decision 2.4)
 	}
 	h.tables = slices.DeleteFunc(h.tables, func(x *table) bool { return x == t })
 	for _, s := range t.seats {
@@ -968,19 +937,15 @@ func (t *table) gameSeats(seed uint64) []roomSeat {
 	return seats
 }
 
-// setUpRoom gives a new room the server's settings.
+// setUpRoom gives a new room the server's settings: a copy of the
+// hub's (GR-66).
 func (h *Hub) setUpRoom(room *Room, n int, id, host string, sets []string) {
-	room.second, room.hub, room.saves, room.botThink, room.thinkSlots = h.second, h, h.saves, h.botThink, h.thinkSlots
-	room.botPlayouts, room.worldFor = h.botPlayouts, h.worldFor
-	room.presenceOn = h.presence
-	room.kickAway = h.kickAway
-	room.recDir = h.records
-	room.recInfo = recordInfo{game: id, server: h.name, sets: sets, cards: h.cards}
-	room.n, room.host = n, host
-	room.emptyLimit, room.gameLimit, room.now, room.limitTick = h.emptyLimit, h.gameLimit, h.now, h.limitTick
-	if h.restart != "" {
-		room.crashKeepEvery = h.crashKeep // a crash keeps the games too (GR-27)
+	room.rc, room.hub = h.rc, h
+	if h.restart == "" {
+		room.rc.crashKeep = 0 // a crash keeps the games only with restart files (GR-27)
 	}
+	room.recInfo = recordInfo{game: id, server: h.rc.name, sets: sets, cards: h.rc.cards}
+	room.n, room.host = n, host
 }
 
 // run lists a room's game and runs the room.
@@ -1047,7 +1012,7 @@ func (h *Hub) leaveTable(c *Client) {
 // order; so a leave never overtakes the attach of the same client.
 func (h *Hub) disconnect(c *Client) {
 	if r := c.room.Load(); r != nil {
-		r.post(request{client: c, leave: true})
+		r.post(leaveReq(c))
 	}
 	h.leaveTable(c)
 	h.clients = slices.DeleteFunc(h.clients, func(x *Client) bool { return x == c })

@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/FourSoulsRepo/four_souls/internal/protocol"
+	"github.com/FourSoulsRepo/four_souls/internal/server/config"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -131,9 +132,16 @@ func startHub(t *testing.T) *Hub {
 // startHubWith runs a hub whose timers count second as one second.
 func startHubWith(t *testing.T, second time.Duration) *Hub {
 	t.Helper()
+	return startHubSet(t, func(h *Hub) { h.rc.second = second })
+}
+
+// startHubSet runs a hub as startHub does; set changes it first, so a
+// test has its own seams (GR-70).
+func startHubSet(t *testing.T, set func(*Hub)) *Hub {
+	t.Helper()
 	h := NewHub()
-	h.second = second
-	h.kickAway = 0 // a kick vote at once; TestKickVoteWaitsAway checks the wait
+	h.rc.kickAway = 0 // a kick vote at once; TestKickVoteWaitsAway checks the wait
+	set(h)
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)
@@ -179,6 +187,7 @@ func startTableWith(t *testing.T, h *Hub, m protocol.Create) []*player {
 }
 
 func TestLobby(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, w := arrive(t, h, "Ann", "")
 	if w.Seat != -1 || w.Token == "" {
@@ -227,6 +236,7 @@ func TestLobby(t *testing.T) {
 }
 
 func TestLobbyRefusals(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 5})
@@ -273,6 +283,7 @@ func TestLobbyRefusals(t *testing.T) {
 }
 
 func TestBadMessages(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	p := &player{t: t, conn: newMemConn()}
 	p.c = h.Connect(p.conn)
@@ -297,6 +308,7 @@ func TestBadMessages(t *testing.T) {
 // TestReconnect: a player comes back with their token, at the table and
 // during the game (N-08).
 func TestReconnect(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, w := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2})
@@ -337,6 +349,7 @@ func TestReconnect(t *testing.T) {
 // TestFinishedGameLetsGo: a token from a finished game gets the lobby,
 // keeps the token, and takes its player to a new game instead (19.32).
 func TestFinishedGameLetsGo(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	const token = "0123456789abcdef0123456789abcdef"
 	old := &Room{tokens: []string{token, "other"}}
@@ -398,6 +411,7 @@ func arriveWithDice(t *testing.T, h *Hub, name, token, dice string) *player {
 // TestSeatsShowDice: each seat's dice look reaches the other players,
 // at the table and in the game; a bad ID is the default (V-19).
 func TestSeatsShowDice(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann := arriveWithDice(t, h, "Ann", "", "tear")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2})
@@ -434,6 +448,7 @@ func TestSeatsShowDice(t *testing.T) {
 // TestFourClientsRace: four clients play random allowed intents at the
 // same time; run with -race (6.2).
 func TestFourClientsRace(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	players := startTable(t, h, 4)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -486,6 +501,7 @@ func TestFourClientsRace(t *testing.T) {
 }
 
 func TestWebSocket(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
@@ -529,6 +545,7 @@ func TestWebSocket(t *testing.T) {
 
 // A game password keeps others out (N-14); it is never sent back.
 func TestGamePassword(t *testing.T) {
+	t.Parallel()
 	const secret = "s3cret-pw"
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
@@ -568,6 +585,7 @@ func TestGamePassword(t *testing.T) {
 }
 
 func TestWithBaseGame(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ in, want []string }{
 		{nil, []string{"b2"}},
 		{[]string{"g2"}, []string{"b2", "g2"}},
@@ -596,6 +614,7 @@ func arriveLocal(t *testing.T, h *Hub, name string) (*player, protocol.Welcome) 
 }
 
 func TestDedicatedLetsAnyoneCreate(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, w := arrive(t, h, "Ann", "")
 	if !w.Create {
@@ -606,12 +625,13 @@ func TestDedicatedLetsAnyoneCreate(t *testing.T) {
 }
 
 func TestHostOnlyCreates(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeSave(t, dir, "g1", engine.Version)
 	// hostOnly is set before Run: the save limits read it at the start
 	// (indexSaves); set after, it raced with Run (found in 35.16).
 	h := NewHub()
-	h.saves, h.hostOnly = dir, true
+	h.rc.saves, h.hostOnly = dir, true
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)
@@ -647,11 +667,12 @@ func TestHostOnlyCreates(t *testing.T) {
 // TestServerName: the welcome carries the server's name; an app's own
 // host has none (N-18).
 func TestServerName(t *testing.T) {
+	t.Parallel()
 	if _, w := arrive(t, startHub(t), "Ann", ""); w.Name != "" {
 		t.Errorf("default hub sends name %q", w.Name)
 	}
 	h := NewHub()
-	h.name = "Basement"
+	h.rc.name = "Basement"
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)
@@ -703,6 +724,7 @@ func (p *player) seatBot(seat int, level string) protocol.Table {
 // named "Bot N", is ready, and its seat counts as taken; a joining
 // player gets a free seat, never a bot's (ADR 033, Decision 10).
 func TestBotSeats(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := openTable(t, h, 4)
 	tb := ann.seatBot(1, protocol.BotStandard)
@@ -747,6 +769,7 @@ func TestBotSeats(t *testing.T) {
 
 // TestBotNames: a bot never takes the name of a player called "Bot 1".
 func TestBotNames(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := openTable(t, h, 3)
 	b1, _ := arrive(t, h, "Bot 1", "")
@@ -762,6 +785,7 @@ func TestBotNames(t *testing.T) {
 // TestBotRefusals: only the host, only a free seat or a bot's, only a
 // level the server allows; each refusal is a translated message.
 func TestBotRefusals(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	lone, _ := arrive(t, h, "Lone", "")
 	lone.say(protocol.TypeBot, protocol.Bot{Seat: 1, Level: protocol.BotStandard})
@@ -805,13 +829,14 @@ func TestBotRefusals(t *testing.T) {
 // TestBotsServerLevels: the server allows bots of its -bots levels
 // only, and tells which in the welcome (ADR 033, Decision 17).
 func TestBotsServerLevels(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		mode   string
 		levels []string
 	}{{BotsOff, nil}, {BotsStandard, []string{protocol.BotStandard}}, {BotsAll, protocol.BotLevels()}} {
 		t.Run(tc.mode, func(t *testing.T) {
 			h := NewHub()
-			h.bots, _ = botLevels(tc.mode)
+			h.bots, _ = config.BotLevels(tc.mode)
 			ctx, cancel := context.WithCancel(context.Background())
 			go h.Run(ctx)
 			t.Cleanup(cancel)
@@ -841,7 +866,7 @@ func TestBotsServerLevels(t *testing.T) {
 			}
 		})
 	}
-	if _, ok := botLevels("some"); ok {
+	if _, ok := config.BotLevels("some"); ok {
 		t.Error("an unknown -bots value accepted")
 	}
 	cfg := DefaultConfig()
@@ -858,6 +883,7 @@ func TestBotsServerLevels(t *testing.T) {
 // the game list and waits only for the player to be ready (23.7, Done
 // when); then it starts (23.8).
 func TestBotsTableWaitsForHuman(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := openTable(t, h, 4)
 	for i := 1; i < 4; i++ {
@@ -891,6 +917,7 @@ func TestBotsTableWaitsForHuman(t *testing.T) {
 // the host's seat and the table keeps its bots; when no player is left,
 // the table closes (23.7).
 func TestBotsHostLeaves(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := openTable(t, h, 4)
 	ann.seatBot(1, protocol.BotStandard)
@@ -930,6 +957,7 @@ func TestBotsHostLeaves(t *testing.T) {
 // its host leaves, as before bots; the first bot the next player seats
 // moves that player into seat 0 first (Decision 10.12).
 func TestBotsAfterHostLeft(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := openTable(t, h, 3)
 	bo, _ := arrive(t, h, "Bo", "")
@@ -957,6 +985,7 @@ func TestBotsAfterHostLeft(t *testing.T) {
 // time: the player moves into seat 0 and the bot takes the seat the
 // player left (Decision 10.12.4 – 5; 19.206).
 func TestBotsAddOnFreedHostSeat(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, tb := openTable(t, h, 3)
 	bo, _ := arrive(t, h, "Bo", "")
@@ -987,6 +1016,7 @@ func TestBotsAddOnFreedHostSeat(t *testing.T) {
 // and sit down again; a level the new server does not allow leaves its
 // seat free (N-20, ADR 033, Decision 17).
 func TestBotsKeptOverRestart(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	srv := startKeeping(t, dir)
 	ann := dialBot(t, "ws://"+srv.Addr()+"/ws", "Ann", 1)
@@ -1011,7 +1041,7 @@ func TestBotsKeptOverRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := DefaultConfig()
-	cfg.Addr, cfg.Port, cfg.KeepGames, cfg.Bots = "127.0.0.1", freePort(t), true, BotsStandard
+	cfg.Addr, cfg.Port, cfg.App.KeepGames, cfg.Bots = "127.0.0.1", freePort(t), true, BotsStandard
 	cfg.Records, cfg.Saves = filepath.Join(dir, "records"), filepath.Join(dir, "saves")
 	next, err := Start(context.Background(), cfg)
 	if err != nil {
@@ -1048,6 +1078,7 @@ func helloNoSeat(t *testing.T, h *Hub, token, where string) {
 // bot's seat: at a lobby table, in a game, and after a server restart
 // (ADR 033, Decision 11.1; 23.7).
 func TestBotSeatsHoldNoToken(t *testing.T) {
+	t.Parallel()
 	r := botRoom(t, protocol.Options{}, "", protocol.BotStandard)
 	for _, token := range []string{"", " ", "not-a-token"} {
 		if r.hasToken(token) || r.seatOf(token) != -1 {
@@ -1113,6 +1144,7 @@ func askSeat(t *testing.T, h *Hub, token string) protocol.SeatInfo {
 // seed; the same seed deals the same game. Any other server refuses a
 // create that names a seed (ADR 032).
 func TestTestSeed(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	ann, _ := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 2, Options: &protocol.Options{Seed: 42}})

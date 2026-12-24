@@ -12,10 +12,8 @@ import (
 // TestIdleConnectionGetsPings checks that the server pings a connection
 // that sends and gets nothing, so a proxy keeps it open (19.148).
 func TestIdleConnectionGetsPings(t *testing.T) {
-	old := pingEvery
-	pingEvery = 20 * time.Millisecond
-	t.Cleanup(func() { pingEvery = old })
-	h := startHub(t)
+	t.Parallel()
+	h := startHubSet(t, func(h *Hub) { h.conn.pingEvery = 20 * time.Millisecond })
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
 	url := "ws" + strings.TrimPrefix(srv.URL, "http")

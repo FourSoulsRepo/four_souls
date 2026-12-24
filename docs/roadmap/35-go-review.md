@@ -640,7 +640,7 @@ Three stages, cheapest first:
    8. UC-62; UC-03, UC-43, UC-44, UC-45; ADR 029 item 14, ADR 030 items 5 and 6; wiki Client, Layers.
    9. A late `Close` leaves a newer opening open (handle from `Open`); e2e layers case for `close-ask`.
 
-### [ ] 35.16 Server packages (GR-63, GR-65, GR-66, GR-32, GR-70, GR-71)
+### [x] 35.16 Server packages (GR-63, GR-65, GR-66, GR-32, GR-70, GR-71)
 
 1. Goal: `internal/server` splits into parts that each do one job, with their own tests.
 2. Tasks:
@@ -663,6 +663,24 @@ Three stages, cheapest first:
    9. Left for 35.16b: config, `roomConfig`, `request`, `botSeats`.
    10. Left for 35.16b: the package vars of `ws.go` now reach `wsconn` only in `serveWS`.
    11. `TestHostOnlyCreates` set `hostOnly` after `Run`: a race with `indexSaves` (35.7); now before.
+5. 35.16b done (2026-12-24): `config`, `roomConfig`, `run` closures, `botSeats`, hub seams.
+   1. `internal/server/config`: `Config`, `Default`, `Load`, `Check`, `Parse`, `Bind(fs)`, `SetFromEnv`.
+   2. One table binds each flag to its field; names, ENV, keys and defaults unchanged.
+   3. `server.Config` is an alias; `DefaultConfig`, `LoadConfig`, `Bots*` re-exported.
+   4. GR-32: the file refuses an unknown key (`json: unknown field "…"`); ADR 018 item 23.
+   5. GR-71: `Config.App` holds TestSeeds, Tutorials, Discovery, HostOnly, KeepGames, HelpPage.
+   6. `seed` stays file-only, as before: no flag added.
+   7. GR-66: `Start` parses once (`Config.Parse`); `Hub.configure`; `Hub.rc` copied into `Room.rc`.
+   8. GR-65: `request` and `hubRequest` are a client message or a `run` closure.
+   9. `Room.handle` complexity 23 → 16; `Hub.handle` 16 → 14; `parseAll` 32 → 4.
+   10. GR-63: `Room.bots` (`botSeats`); `Room` 72 → 51 fields, `Hub` 52 → 40.
+   11. GR-70: `Hub.conn`, `Hub.trialGame`, `Hub.resumeGame`; `start(ctx, cfg, tune)` for tests.
+   12. 212 of 244 server tests run in parallel: 59.6 s → 28.3 s (`-parallel 1` vs default).
+   13. Serial: tests that capture the log, set ENV, time, count goroutines or swap `upgrader`.
+   14. `httpIdle` and `httpHeaders` stay package vars: two serial tests set them.
+   15. Tests: `config` (keys ↔ flags ↔ ENV, unknown keys, Check, Parse).
+   16. Changed: `TestParseTestSeeds`, `TestParseTestTutorials` now expect the key refused.
+6. Done (2026-12-24): `history`, `store`, `wsconn`, `helppage`, `config` packages; `Room` 78 → 51 fields.
 
 ### [ ] 35.17 Cleanups (GR-64, GR-67, GR-68, GR-69, GR-72, GR-33)
 

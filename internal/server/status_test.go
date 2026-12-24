@@ -32,6 +32,7 @@ func getStatus(t *testing.T, srv *Server) protocol.ServerStatus {
 // /status counts the tables a player may still sit at (15.100): not a
 // full one, not a started game.
 func TestStatusCountsOpenGames(t *testing.T) {
+	t.Parallel()
 	srv, _ := startLAN(t, false)
 	url := "ws://" + srv.Addr() + "/ws"
 	if got := getStatus(t, srv); got.Open != 0 {

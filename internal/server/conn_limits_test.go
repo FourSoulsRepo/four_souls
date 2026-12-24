@@ -79,10 +79,8 @@ func closedWithin(t *testing.T, c net.Conn, br *bufio.Reader, d time.Duration) b
 // TestSilentSocketClosed: a socket that never says anything is closed
 // after the hello deadline (GR-04; probe H3, TestProbeIdleConns).
 func TestSilentSocketClosed(t *testing.T) {
-	old := helloWait
-	helloWait = 200 * time.Millisecond
-	t.Cleanup(func() { helloWait = old })
-	h := startHub(t)
+	t.Parallel()
+	h := startHubSet(t, func(h *Hub) { h.conn.helloWait = 200 * time.Millisecond })
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
 	c, br := rawSocket(t, strings.TrimPrefix(srv.URL, "http://"))
@@ -95,10 +93,8 @@ func TestSilentSocketClosed(t *testing.T) {
 // closed after readWait, two pings and a half (GR-04: a half-open peer).
 // A peer that answers pings stays.
 func TestQuietPeerClosed(t *testing.T) {
-	old := pingEvery
-	pingEvery = 100 * time.Millisecond
-	t.Cleanup(func() { pingEvery = old })
-	h := startHub(t)
+	t.Parallel()
+	h := startHubSet(t, func(h *Hub) { h.conn.pingEvery = 100 * time.Millisecond })
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
 	hello, err := protocol.Encode(protocol.TypeHello, 1, protocol.Hello{Protocol: protocol.Version, Name: "Quiet", Sets: []string{"b2"}})
@@ -141,6 +137,7 @@ func TestQuietPeerClosed(t *testing.T) {
 // refused before the hub loops over them; a hello keeps only the sets
 // the server knows (GR-03, GR-04; probes H3 and H8).
 func TestFatHello(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	many := make([]string, protocol.MaxSets+1)
 	for i := range many {
@@ -170,11 +167,9 @@ func TestFatHello(t *testing.T) {
 // TestPingFlood: pings pay the message bucket, so a flood gets about one
 // pong per paid ping, not one per ping (GR-05; probe H6).
 func TestPingFlood(t *testing.T) {
+	t.Parallel()
 	// The real bucket (EV-71, ADR 018 item 9): TestMain lifts it.
-	oldRate, oldBurst := msgRate, msgBurst
-	msgRate, msgBurst = 20, 50
-	t.Cleanup(func() { msgRate, msgBurst = oldRate, oldBurst })
-	h := startHub(t)
+	h := startHubSet(t, func(h *Hub) { h.conn.msgRate, h.conn.msgBurst = 20, 50 })
 	srv := httptest.NewServer(Handler(h))
 	defer srv.Close()
 	c, br := rawSocket(t, strings.TrimPrefix(srv.URL, "http://"))
@@ -287,6 +282,7 @@ func TestRecordDownloadNotCut(t *testing.T) {
 // TestOrigins: the WebSocket takes the app's own origins and pages on
 // this computer, and refuses another site's page (GR-10).
 func TestOrigins(t *testing.T) {
+	t.Parallel()
 	allowed := []string{
 		"",                              // a Go client or tool
 		"null",                          // a webview may send it for its own scheme
@@ -336,6 +332,7 @@ func originRequest(origin string) *http.Request {
 // TestConnCap: a connection over maxConns hears why and is closed; one
 // that closes makes room (GR-04).
 func TestConnCap(t *testing.T) {
+	t.Parallel()
 	h := startHub(t)
 	h.maxConns = 2
 	srv := httptest.NewServer(Handler(h))

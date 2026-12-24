@@ -39,7 +39,7 @@ func startHelp(t *testing.T, help bool, webPort int) *Server {
 	t.Helper()
 	cfg := DefaultConfig()
 	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves = "127.0.0.1", freePort(t), t.TempDir(), t.TempDir()
-	cfg.Name, cfg.HelpPage, cfg.WebPort = "Basement", help, webPort
+	cfg.Name, cfg.App.HelpPage, cfg.WebPort = "Basement", help, webPort
 	srv, err := Start(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -52,6 +52,7 @@ func startHelp(t *testing.T, help bool, webPort int) *Server {
 // name, the version and the address to type (N-24, 18.39); other
 // paths answer as before.
 func TestHelpPage(t *testing.T) {
+	t.Parallel()
 	srv := startHelp(t, true, 0)
 	base := "http://" + srv.Addr()
 	code, body := get(t, base+"/", "")
@@ -80,6 +81,7 @@ func TestHelpPage(t *testing.T) {
 // TestHelpPageLanguage: the page follows Accept-Language; a language
 // without texts gives English (owner, 2026-12-04).
 func TestHelpPageLanguage(t *testing.T) {
+	t.Parallel()
 	srv := startHelp(t, true, 0)
 	url := "http://" + srv.Addr() + "/"
 	for _, c := range []struct{ header, want string }{
@@ -101,6 +103,7 @@ func TestHelpPageLanguage(t *testing.T) {
 // TestHelpPageOff: an app's host, without HelpPage, answers 404 on
 // "/" (owner, 2026-12-04: only the dedicated server).
 func TestHelpPageOff(t *testing.T) {
+	t.Parallel()
 	srv := startHelp(t, false, freePort(t))
 	if code, _ := get(t, "http://"+srv.Addr()+"/", ""); code != http.StatusNotFound {
 		t.Errorf("/: %d", code)
@@ -112,6 +115,7 @@ func TestHelpPageOff(t *testing.T) {
 
 // TestHelpWebPort: the web port serves the page and nothing else.
 func TestHelpWebPort(t *testing.T) {
+	t.Parallel()
 	srv := startHelp(t, true, freePort(t))
 	base := "http://" + srv.WebAddr()
 	if code, body := get(t, base+"/", ""); code != http.StatusOK || !strings.Contains(body, "Basement") {

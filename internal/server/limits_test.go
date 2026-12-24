@@ -36,8 +36,8 @@ func startLimitHub(t *testing.T) (*Hub, *fakeClock) {
 	t.Helper()
 	clock := &fakeClock{t: time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)}
 	h := NewHub()
-	h.now, h.limitTick = clock.Now, 5*time.Millisecond
-	h.emptyLimit, h.gameLimit = 30*time.Minute, 24*time.Hour
+	h.rc.now, h.rc.limitTick = clock.Now, 5*time.Millisecond
+	h.rc.emptyLimit, h.rc.gameLimit = 30*time.Minute, 24*time.Hour
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.Run(ctx)
 	t.Cleanup(cancel)
@@ -90,6 +90,7 @@ func untilNoGames(t *testing.T, h *Hub) {
 // TestEmptyGameEnds: a game nobody is connected to ends after 30
 // minutes; a player who comes back hears why, once (8.25).
 func TestEmptyGameEnds(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
 	players, tokens := seatedTwo(t, h)
 	for _, p := range players {
@@ -118,6 +119,7 @@ func TestEmptyGameEnds(t *testing.T) {
 // TestLongGameEnds: a game ends 24 hours after it started, even with
 // its players connected; they hear why (8.25).
 func TestLongGameEnds(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
 	players, _ := seatedTwo(t, h)
 	clock.Add(23 * time.Hour)
@@ -138,8 +140,9 @@ func TestLongGameEnds(t *testing.T) {
 
 // TestNoLimits: 0 turns both limits off (8.25).
 func TestNoLimits(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
-	h.send(hubRequest{run: func(h *Hub) { h.emptyLimit, h.gameLimit = 0, 0 }})
+	h.send(hubRequest{run: func(h *Hub) { h.rc.emptyLimit, h.rc.gameLimit = 0, 0 }})
 	players, _ := seatedTwo(t, h)
 	players[0].c.Leave()
 	players[1].c.Leave()
@@ -154,6 +157,7 @@ func TestNoLimits(t *testing.T) {
 // TestEmptyKeptTableCloses: a table kept over a restart that nobody
 // comes back to closes after 30 minutes, downtime included (8.25).
 func TestEmptyKeptTableCloses(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
 	h.send(hubRequest{run: func(h *Hub) {
 		f := &store.Restart{Save: store.Save{Game: "g7", Sets: []string{"b2"}, Saved: clock.Now().Add(-20 * time.Minute)}, Kind: store.KindTable, N: 7, Host: "Ann"}
@@ -171,6 +175,7 @@ func TestEmptyKeptTableCloses(t *testing.T) {
 // TestHostEndsGame: only the host ends a game; the players hear why,
 // one who is away when they come back (19.84).
 func TestHostEndsGame(t *testing.T) {
+	t.Parallel()
 	h, _ := startLimitHub(t)
 	players, tokens := seatedTwo(t, h)
 	ann, bo := players[0], players[1]
@@ -201,6 +206,7 @@ func TestHostEndsGame(t *testing.T) {
 // game of bots whose player left ends after 30 minutes like any (ADR
 // 030, Decision 11.7; 23.9).
 func TestBotsEmptyGameEnds(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
 	ann, w := arrive(t, h, "Ann", "")
 	ann.say(protocol.TypeCreate, protocol.Create{Seats: 3})
@@ -241,6 +247,7 @@ func roomsLeft(h *Hub) (int, *Room) {
 // room stays while a player is connected, then closes. The record link
 // then answers 404 (19.166).
 func TestFinishedGameCloses(t *testing.T) {
+	t.Parallel()
 	h, _ := startLimitHub(t)
 	players, tokens := seatedTwo(t, h)
 	_, room := roomsLeft(h)
@@ -278,6 +285,7 @@ func TestFinishedGameCloses(t *testing.T) {
 // TestFinishedGameAtLimitCloses: a player who stays on the end screen
 // does not keep the room past the game limit (19.166).
 func TestFinishedGameAtLimitCloses(t *testing.T) {
+	t.Parallel()
 	h, clock := startLimitHub(t)
 	seatedTwo(t, h)
 	_, room := roomsLeft(h)

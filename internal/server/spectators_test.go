@@ -19,7 +19,7 @@ func (c *keepConn) Close()             {}
 func spectatedRoom(t *testing.T) (*Room, []*keepConn, []*keepConn) {
 	t.Helper()
 	opts := protocol.Options{}
-	if err := checkOptions(&opts, []string{"b2"}, 2); err != nil {
+	if err := checkOptions(engine.NewGame, &opts, []string{"b2"}, 2); err != nil {
 		t.Fatal(err)
 	}
 	var seats []roomSeat
@@ -49,6 +49,7 @@ func spectatedRoom(t *testing.T) (*Room, []*keepConn, []*keepConn) {
 // spectators (GR-42). Each still gets what it would get alone: the view
 // of a spectator, no intents, no hand, "you": -1 (N-04, ADR 006).
 func TestSpectatorsShareOneUpdate(t *testing.T) {
+	t.Parallel()
 	r, players, watchers := spectatedRoom(t)
 	for _, kc := range append(players, watchers...) {
 		kc.msgs = nil

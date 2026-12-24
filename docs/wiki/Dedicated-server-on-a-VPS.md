@@ -96,7 +96,9 @@ Every option is a flag, an ENV variable, or a value in a JSON config file. ENV o
 {"port": 4774, "records": "/var/lib/four-souls/records", "retention": 30, "saves": "/var/lib/four-souls/saves", "presence": true, "name": "Basement", "empty_minutes": 30, "game_hours": 24, "bots": "all", "bot_think": "1.5s", "max_games": 100, "max_conns": 1000, "behind_proxy": false, "ip_conns": 32, "ip_tables": 3, "table_minutes": 30, "kick_seconds": 30, "save_days": 30}
 ```
 
-`-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
+The file may hold only these keys, and `seed` for tests and bug reports. A key the server does not know, such as a typo like `max_game`, stops it at start with `json: unknown field "max_game"`, so a mistyped setting never silently keeps its default.
+
+`-test_seeds` and `-test_tutorials` have no config file key: a copied config can never turn them on, and a file that names them is refused. Without it, a game that asks for a seed is refused ("This server does not let a game choose its own deal."): a player could rig their own deal.
 
 `GET /healthz` answers `ok` while the server runs; the Docker setups use it as their healthcheck.
 

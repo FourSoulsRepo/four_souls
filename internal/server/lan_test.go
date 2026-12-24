@@ -13,7 +13,7 @@ import (
 func startLAN(t *testing.T, discovery bool) (*Server, int) {
 	t.Helper()
 	cfg := DefaultConfig()
-	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves, cfg.Discovery = "127.0.0.1", freePort(t), t.TempDir(), t.TempDir(), discovery
+	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves, cfg.App.Discovery = "127.0.0.1", freePort(t), t.TempDir(), t.TempDir(), discovery
 	srv, err := Start(t.Context(), cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -34,6 +34,7 @@ func find(t *testing.T, port int) []lan.Found {
 // A hosting app answers with its games: waiting, full, and started, so
 // a player who held a seat finds it again (N-13, 15.97, ADR 009).
 func TestLANFindsGamesUntilTheyEnd(t *testing.T) {
+	t.Parallel()
 	srv, port := startLAN(t, true)
 	if found := find(t, port); len(found) != 0 {
 		t.Fatalf("found %+v with no game, want nothing", found)
@@ -80,6 +81,7 @@ func TestLANFindsGamesUntilTheyEnd(t *testing.T) {
 }
 
 func TestDedicatedServerNeverAnswers(t *testing.T) {
+	t.Parallel()
 	srv, port := startLAN(t, false)
 	ann := dialBot(t, "ws://"+srv.Addr()+"/ws", "Ann", 1)
 	ann.send(protocol.TypeCreate, protocol.Create{Seats: 2})

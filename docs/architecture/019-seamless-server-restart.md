@@ -31,7 +31,7 @@
 Use option 1.
 
 1. Only the dedicated server keeps games.
-   1. `Config.KeepGames`; `cmd/server` sets it.
+   1. `Config.App.KeepGames`; `cmd/server` sets it.
    2. An app's own host ends its games when it stops.
 2. On stop
    1. HTTP stops taking connections.

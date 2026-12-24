@@ -106,45 +106,48 @@ func TestParse(t *testing.T) {
 }
 
 // TestParseTestSeeds: test seeds are off unless the flag or ENV turns
-// them on; a config file cannot (ADR 032).
+// them on; a config file cannot: it is refused (ADR 032, GR-32).
 func TestParseTestSeeds(t *testing.T) {
-	if cfg, err := parse(nil); err != nil || cfg.TestSeeds {
+	if cfg, err := parse(nil); err != nil || cfg.App.TestSeeds {
 		t.Fatalf("default %+v, %v", cfg, err)
 	}
-	if cfg, err := parse([]string{"-test_seeds"}); err != nil || !cfg.TestSeeds {
+	if cfg, err := parse([]string{"-test_seeds"}); err != nil || !cfg.App.TestSeeds {
 		t.Fatalf("flag %+v, %v", cfg, err)
 	}
 	file := filepath.Join(t.TempDir(), "server.json")
 	if err := os.WriteFile(file, []byte(`{"test_seeds": true, "TestSeeds": true}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if cfg, err := parse([]string{"-config", file}); err != nil || cfg.TestSeeds {
-		t.Fatalf("file %+v, %v", cfg, err)
+	// A key the file does not know is refused, never read (GR-32).
+	if _, err := parse([]string{"-config", file}); err == nil || !strings.Contains(err.Error(), `"test_seeds"`) {
+		t.Fatalf("file with test_seeds: %v, want it refused by name", err)
 	}
 	t.Setenv("FOUR_SOULS_TEST_SEEDS", "true")
-	if cfg, err := parse(nil); err != nil || !cfg.TestSeeds {
+	if cfg, err := parse(nil); err != nil || !cfg.App.TestSeeds {
 		t.Fatalf("env %+v, %v", cfg, err)
 	}
 }
 
 // TestParseTestTutorials: a tutorial create is refused unless the flag
-// or ENV turns it on for e2e tests; a config file cannot (ADR 043).
+// or ENV turns it on for e2e tests; a config file cannot: it is refused
+// (ADR 043, GR-32).
 func TestParseTestTutorials(t *testing.T) {
-	if cfg, err := parse(nil); err != nil || cfg.Tutorials {
+	if cfg, err := parse(nil); err != nil || cfg.App.Tutorials {
 		t.Fatalf("default %+v, %v", cfg, err)
 	}
-	if cfg, err := parse([]string{"-test_tutorials"}); err != nil || !cfg.Tutorials {
+	if cfg, err := parse([]string{"-test_tutorials"}); err != nil || !cfg.App.Tutorials {
 		t.Fatalf("flag %+v, %v", cfg, err)
 	}
 	file := filepath.Join(t.TempDir(), "server.json")
 	if err := os.WriteFile(file, []byte(`{"tutorials": true, "Tutorials": true}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if cfg, err := parse([]string{"-config", file}); err != nil || cfg.Tutorials {
-		t.Fatalf("file %+v, %v", cfg, err)
+	// A key the file does not know is refused, never read (GR-32).
+	if _, err := parse([]string{"-config", file}); err == nil || !strings.Contains(err.Error(), `"tutorials"`) {
+		t.Fatalf("file with tutorials: %v, want it refused by name", err)
 	}
 	t.Setenv("FOUR_SOULS_TEST_TUTORIALS", "true")
-	if cfg, err := parse(nil); err != nil || !cfg.Tutorials {
+	if cfg, err := parse(nil); err != nil || !cfg.App.Tutorials {
 		t.Fatalf("env %+v, %v", cfg, err)
 	}
 }

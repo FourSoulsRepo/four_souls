@@ -22,7 +22,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	case r.game == nil || r.game.Over:
 		c.fail(env.ID, protocol.ErrBadMessage, errNoRunningGame.Msg())
 		return
-	case r.saves == "":
+	case r.rc.saves == "":
 		c.fail(env.ID, protocol.ErrBadMessage, errNoSaves.Msg())
 		return
 	}
@@ -49,7 +49,7 @@ func (r *Room) save(c *Client, env protocol.Envelope) {
 	if recorded {
 		f.Record = r.path
 	}
-	if err := store.WriteSave(r.saves, &f); err != nil {
+	if err := store.WriteSave(r.rc.saves, &f); err != nil {
 		if recorded {
 			r.appendRecord(r.path) // the game goes on, and so does its record
 		}
@@ -136,7 +136,7 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	if h.full(c, env) {
 		return
 	}
-	f, err := store.ReadSave(h.saves, m.Save)
+	f, err := store.ReadSave(h.rc.saves, m.Save)
 	if err != nil {
 		if h.dropSave(m.Save) { // gone or bad since it was listed
 			h.lobbyChanged()
@@ -159,7 +159,7 @@ func (h *Hub) load(c *Client, env protocol.Envelope) {
 	if h.ipFull(c, env) {
 		return
 	}
-	t := &table{id: f.Game, host: f.Seats[0].Name, sets: f.Sets, opts: f.Options, loaded: f, seats: make([]tableSeat, len(f.Seats)), ip: c.ip, born: h.now()}
+	t := &table{id: f.Game, host: f.Seats[0].Name, sets: f.Sets, opts: f.Options, loaded: f, seats: make([]tableSeat, len(f.Seats)), ip: c.ip, born: h.rc.now()}
 	for i, s := range f.Seats {
 		t.seats[i] = tableSeat{name: s.Name, token: s.Token}
 		if s.Bot != "" {
@@ -251,11 +251,11 @@ func (r *Room) resumeLoaded() {
 	r.game, r.step, r.steps, r.path = g, f.Step, f.Steps, f.Record
 	r.setBase() // a loaded game is a new base: no rollback behind it
 	r.resetMemory()
-	if r.recDir != "" && f.Record != "" {
+	if r.rc.records != "" && f.Record != "" {
 		r.appendRecord(f.Record)
 	}
 	r.crashKeep(true) // the save goes; a crash from now on keeps the game (GR-27)
-	if err := os.Remove(store.SavePath(r.saves, f.Game)); err != nil {
+	if err := os.Remove(store.SavePath(r.rc.saves, f.Game)); err != nil {
 		log.Printf("server: save %s: %v", f.Game, err)
 	}
 	if r.hub != nil {

@@ -34,6 +34,7 @@ func getSeat(t *testing.T, srv *Server, token string) protocol.SeatInfo {
 // /seat tells a restarted app whether its token still holds a seat
 // (15.99): at a table, in a running game, never in a finished one.
 func TestSeatTellsALiveSeat(t *testing.T) {
+	t.Parallel()
 	srv, _ := startLAN(t, false)
 	url := "ws://" + srv.Addr() + "/ws"
 	ann, bo := dialBot(t, url, "Ann", 1), dialBot(t, url, "Bo", 2)
@@ -73,6 +74,7 @@ func TestSeatTellsALiveSeat(t *testing.T) {
 // Random seats (UC-37): a shuffle keeps every player, the same seed
 // gives the same order, and over many seeds each player gets seat 0.
 func TestShuffleSeats(t *testing.T) {
+	t.Parallel()
 	names := []string{"A", "B", "C", "D"}
 	first := map[string]bool{}
 	for seed := uint64(1); seed <= 200; seed++ {
@@ -105,6 +107,7 @@ func TestShuffleSeats(t *testing.T) {
 // seat 0, the host's; the swap is the seed's, so equal seeds seat alike
 // (ADR 033, Decision 10.12; 19.205).
 func TestShuffleSeatsKeepsBotOffSeat0(t *testing.T) {
+	t.Parallel()
 	for seed := uint64(1); seed <= 200; seed++ {
 		seats := []roomSeat{{name: "P"}, {name: "Bot 1", bot: "standard"}, {name: "Bot 2", bot: "hard"}, {name: "Bot 3", bot: "standard"}}
 		again := append([]roomSeat(nil), seats...)
@@ -152,6 +155,7 @@ func movingSeed(t *testing.T) uint64 {
 // 1, 3, so lobby seat 1 plays game seat 2 (ADR 040, item 3.4). The
 // seat whose hand the update shows is the client's own (A-07).
 func TestGameSeatSent(t *testing.T) {
+	t.Parallel()
 	type tc struct {
 		name string
 		opts protocol.Options

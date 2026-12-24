@@ -29,11 +29,12 @@ import (
 // header names the server (N-18). Every step keeps the judge view after
 // it, as the engine builds it (ADR 031).
 func TestRecordReplays(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h := NewHub()
-	h.records = dir
-	h.cards = []record.Card{{Ref: "the_d6", Name: "The D6"}}
-	h.name = "Basement"
+	h.rc.records = dir
+	h.rc.cards = []record.Card{{Ref: "the_d6", Name: "The D6"}}
+	h.rc.name = "Basement"
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { h.Run(ctx); close(stopped) }()
@@ -173,6 +174,7 @@ func replaySetup(t *testing.T, s record.Setup) engine.Setup {
 // TestDownloadRecord: only the game's players, only after it is over
 // (RP-05).
 func TestDownloadRecord(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "g1_Иван"+record.Ext)
 	if err := os.WriteFile(path, []byte("rec"), 0o600); err != nil {
@@ -258,6 +260,7 @@ func TestBackFacesMatchCardData(t *testing.T) {
 // one resume, the bots' moves are steps like any, and it replays with
 // every checksum (ADR 033, Decision 16.5; ADR 007, item 2.20; 23.9).
 func TestBotsRecord(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	h, stop := botHub(t, dir, time.Millisecond)
 	ann, w := arrive(t, h, "Ann", "")
@@ -325,6 +328,7 @@ func TestBotsRecord(t *testing.T) {
 // request with an empty, a missing or an invalid token gets nothing
 // from a game with bots, even once it is over (RP-05, 23.7).
 func TestBotSeatRecordToken(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "g1"+record.Ext)
 	if err := os.WriteFile(path, []byte("rec"), 0o600); err != nil {
@@ -356,6 +360,7 @@ func TestBotSeatRecordToken(t *testing.T) {
 // ADR 040 item 6: a 2 vs 2 game's record keeps its teams, and the game
 // replays from the header with every checksum and judge view (ADR 031).
 func TestTeamRecordReplays(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	teams := []int{0, 1, 0, 1}                   // A B A B (R-WIN-06)
 	opts := protocol.Options{NoDeckRatios: true} // b2 alone is short of the deck ratios
@@ -366,7 +371,7 @@ func TestTeamRecordReplays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	room.recDir, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
+	room.rc.records, room.path = dir, filepath.Join(dir, "g1"+record.Ext)
 	room.recInfo = recordInfo{game: "g1", sets: []string{"b2"}}
 	room.play([]engine.CardRef{"isaac", "cain", "samson", "judas"})
 	g := room.game
