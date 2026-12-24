@@ -206,6 +206,10 @@ type Room struct {
 	voteGen      int
 	voteEnd      *protocol.RollbackEnd
 	keepDeadline bool
+	// Each seat's response clock over a pause (GR-102, pauseclock.go):
+	// when it stopped, and the time it stood still.
+	clockStop  []time.Time
+	clockExtra []time.Duration
 
 	// bots is the bot seats' state (ADR 033, Decisions 11 – 14).
 	bots botSeats
@@ -487,6 +491,8 @@ func (r *Room) attach(c *Client, token, dice string) {
 	r.seats[i].client, r.seats[i].dice = c, dice
 	c.seat = i
 	r.clients = append(r.clients, c)
+	// Its clock stops if the pause goes on (GR-102).
+	r.syncClocks()
 	r.tellEngine(c) // only a game kept over a restart has a notice
 	if r.setupWait && r.everyoneBack() {
 		r.setupWait = false
@@ -643,8 +649,14 @@ func (r *Room) updateMsg(c *Client, events []engine.Event, base engine.ViewBase)
 		Step: r.step, Events: engine.FilterEvents(events, v), View: r.game.ViewFor(base, v), Allowed: allowed, Seats: r.seatViews(),
 		Aims: r.game.Aims(allowed), Blocked: blocked, You: c.seat,
 	}
-	if !r.deadline.IsZero() {
-		u.Deadline = r.deadline.UnixMilli()
+	// A seat that must answer sees its own deadline, the others the
+	// next one; a paused game shows none (GR-102).
+	if !r.deadline.IsZero() && !r.paused() {
+		d := r.nextDue()
+		if c.seat >= 0 && r.answers(c.seat) {
+			d = r.seatDeadline(c.seat)
+		}
+		u.Deadline = d.UnixMilli()
 	}
 	if c.seat >= 0 {
 		u.WaitTurn = r.seats[c.seat].wait
@@ -677,6 +689,8 @@ func (r *Room) drop(c *Client) {
 		r.seats[c.seat].awaySince = r.rc.now()
 		r.dropPresence(c.seat)
 		r.relayPresence(c, protocol.Presence{Seat: c.seat}) // its arrow goes
+		// Its own clock runs; the others' stop (GR-102).
+		r.syncClocks()
 		if r.rbVote != nil && r.paused() {
 			// The pause ends the vote; it may be asked again (ADR 020).
 			r.endVote(protocol.VoteLeft)
@@ -684,7 +698,7 @@ func (r *Room) drop(c *Client) {
 			return
 		}
 		if r.paused() {
-			r.restartTimer() // stops it while paused
+			r.stopTimer() // the deadline stays (GR-102)
 		}
 		r.broadcast(nil)
 	}

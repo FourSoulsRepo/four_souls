@@ -919,3 +919,16 @@ Three stages, cheapest first:
    14. Tests: `TestSoftVoteLoopKeepsDeadline`; `TestSoftVoteTimeout` and `openVote` check the kept deadline.
    15. The loop test fails on the old code (deadline 0 in the vote, moved by a cancel).
    16. Docs: ADR 020 item 5.20; UC-31 4g; wiki Server (Rollback).
+7. 35.22e done (2026-12-24): task 15 (GR-102, owner answer 25).
+   1. One room deadline; each answering seat has its own clock on top (`pauseclock.go`).
+   2. Its clock stops while paused and it is connected; it runs while it is away.
+   3. `syncClocks` on every drop, rejoin and kick; the stopped time goes to `clockExtra`.
+   4. A drop stops the timer but keeps the deadline (`stopTimer`).
+   5. `resume` and a kick keep the deadline (`keepDeadline`); with no step `resumeTimer` arms the earliest seat deadline.
+   6. A deadline that passed while away answers at once; a step starts a fresh timer.
+   7. Several answering seats (20.22): `timeUp` answers only those whose own deadline passed.
+   8. `update` shows a seat that must answer its own deadline, others the next one; none while paused.
+   9. A kicked seat that must answer is answered at once, as before (a step).
+   10. Tests: `TestRejoinLoopKeepsDeadline`, `TestOtherDropFreezesClock`, `TestClocksPerSeat`.
+   11. The first two fail on the old `resume` (full new timer at each rejoin).
+   12. Docs: ADR 006 item 8.43; UC-07 2i; wiki Server (Flow item 5).

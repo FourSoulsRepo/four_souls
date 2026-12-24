@@ -63,6 +63,11 @@
 * **2h. A kick vote right after the drop (35.8, GR-11):** it is refused until every away player has been away 30 s.
   * The player reads "A kick vote opens once the missing player has been away 30 s: in N s."
   * A vote to wait still counts at once.
+* **2i. The response timer is on (35.22, GR-102):** a pause gives no new time.
+  * The player who must answer and drops keeps their deadline; their time runs while away.
+  * Back after it passed: the server answers for them at once.
+  * Dropping and coming back again and again cannot hold the game.
+  * Another player's drop stops the waiting player's time; it goes on after the pause.
 
 ## Postconditions
 

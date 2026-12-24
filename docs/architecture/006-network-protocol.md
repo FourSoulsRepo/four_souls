@@ -156,6 +156,12 @@ Use options 1, 3, 5 and 10.
    40. `table` and `update` seats carry `bot` (the level) and `bot_n`; `welcome` → `bots` lists the levels the server allows.
    41. 2 vs 2 (ADR 040): `create` options and `games` carry `teams`, `aabb` or `abab`.
    42. The host sends `swap` `{a, b}`: two of lobby seats 1–3 change places before the start.
+   43. A pause gives the response timer no new time (35.22, GR-102, owner answer 25).
+       1. The seat that must answer keeps its deadline through its own drop.
+       2. A rejoin does not reset it; a deadline that passed answers at once.
+       3. Another seat's drop stops the waiting seat's clock; it goes on after the pause.
+       4. Each answering seat has its own clock; `update` shows a seat its own deadline.
+       5. Only a step starts a fresh timer.
 9. Playing over the internet, until a relay exists
    1. A virtual LAN (Tailscale, ZeroTier, Hamachi, Radmin VPN), or port forwarding.
    2. Or a dedicated server on a rented VPS.

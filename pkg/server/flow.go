@@ -179,6 +179,7 @@ func (r *Room) restartTimer() {
 	}
 	r.timerGen++
 	r.deadline = time.Time{}
+	r.forgetClocks()
 	if r.opts.ResponseTimer == 0 || r.game.Over || r.paused() || r.rbVote != nil {
 		return
 	}
@@ -188,22 +189,27 @@ func (r *Room) restartTimer() {
 	r.timer = time.AfterFunc(d, func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
 }
 
-// resumeTimer arms the response timer again for the deadline it had: a
-// Soft vote that ended with no rollback moved nothing, so it gives no
-// new time (GR-101). A deadline that passed during the vote answers at
-// once. With no deadline, or a game that cannot run a timer now, it is
-// restartTimer.
+// resumeTimer arms the response timer again for the deadline it had:
+// nothing moved, so it gives no new time. A Soft vote that ended with
+// no rollback (GR-101), a pause that ended (GR-102), a kick that made
+// no step. A deadline that passed meanwhile answers at once; each
+// answering seat's clock may add the time it stood still (pauseclock.go).
+// While still paused it stops the timer and keeps the deadline. With no
+// deadline, or a game that cannot run a timer now, it is restartTimer.
 func (r *Room) resumeTimer() {
+	if !r.deadline.IsZero() && r.paused() && !r.game.Over {
+		r.syncClocks()
+		r.stopTimer()
+		return
+	}
 	if r.deadline.IsZero() || r.opts.ResponseTimer == 0 || r.game.Over || r.paused() || r.rbVote != nil {
 		r.restartTimer()
 		return
 	}
-	if r.timer != nil {
-		r.timer.Stop()
-	}
-	r.timerGen++
+	r.syncClocks()
+	r.stopTimer()
 	gen := r.timerGen
-	r.timer = time.AfterFunc(max(time.Until(r.deadline), 0), func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
+	r.timer = time.AfterFunc(max(time.Until(r.nextDue()), 0), func() { r.send(request{run: func(r *Room) { r.timeUp(gen) }}) })
 }
 
 // timeUp answers for a player whose response timer ran out (N-07): pass
@@ -211,12 +217,25 @@ func (r *Room) resumeTimer() {
 // first option. Start-of-game choices open at once share the timer:
 // each player still choosing gets the answer (20.22). When no answer
 // goes, the timer starts again, so it never stays at zero (19.255).
+// Only seats whose own deadline passed are answered (GR-102); if none
+// has, the timer waits for the next one.
 func (r *Room) timeUp(gen int) {
 	if gen != r.timerGen || r.game == nil || r.game.Over || r.paused() || r.rbVote != nil {
 		return
 	}
-	answered := false
+	now := time.Now()
+	var due []engine.PlayerID
 	for _, p := range r.game.Prompt().Who() {
+		if !now.Before(r.seatDeadline(int(p))) {
+			due = append(due, p)
+		}
+	}
+	if len(due) == 0 && len(r.game.Prompt().Who()) > 0 {
+		r.resumeTimer()
+		return
+	}
+	answered := false
+	for _, p := range due {
 		if r.game.Over || !slices.Contains(r.game.Prompt().Who(), p) {
 			continue
 		}
@@ -260,7 +279,11 @@ func (r *Room) resume() {
 	}
 	if !r.paused() {
 		r.votes = nil
+		// The pause gives no new time (GR-102): the deadline goes on,
+		// with the time each answering seat's clock stood still.
+		r.keepDeadline = true
 		r.after(nil, false)
+		r.keepDeadline = false
 		return
 	}
 	r.broadcast(nil)
@@ -308,7 +331,11 @@ func (r *Room) vote(c *Client, env protocol.Envelope) {
 		r.seats[i].kicked = true
 	}
 	r.votes = nil
+	// A kicked seat that must answer is answered at once, a step; a
+	// kick of the others gives the waiting seat no new time (GR-102).
+	r.keepDeadline = true
 	r.after(nil, false)
+	r.keepDeadline = false
 }
 
 // kickAwayDefault is how long a seat must be away before the others
