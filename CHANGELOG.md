@@ -6,7 +6,27 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-24
+
 - Pilfering Krampus: the random attack it makes you owe now shows as a forced attack.
+- Closing the app while friends play in a game you host now asks first.
+- The update screen has a Cancel button while a download runs; a stalled download stops by itself, and a failed update puts the old app back.
+- Error messages are translated where they still showed English (busy port, record downloads, card files, LAN search).
+- Settings survive more: two saves at once, a damaged file or a newer app's settings no longer reset them.
+- Nicknames may hold emoji; invisible characters that make two names look alike are refused.
+- Online play is fairer:
+  - The others can vote to go on without a player only after that player has been away 30 seconds.
+  - A player who must answer can no longer hold the game by leaving and rejoining, opening votes, or waiting.
+  - A hard bot no longer slows the other tables on a small server.
+- Saved games on a dedicated server: only their own players see and continue them.
+- Servers:
+  - A server keeps its games through a crash, not only a restart: each game is saved about once a minute.
+  - Game ids stay unique over restarts, so a new save never replaces an old one.
+  - New limits against abuse: connections, tables and wrong passwords per address; idle tables close after 30 minutes. The app's own hosting has none of them.
+  - Saved games are deleted after 30 days (`-save_days`); an optional `-max_saves` caps them per server.
+  - The server is ready as an image: `ghcr.io/foursoulsrepo/four-souls-server`; `-version` prints its versions.
+  - An unknown key in the config file is now refused by name.
+  - Lighter on a 1 CPU, 1 GB machine: cheaper records, lobby and rooms.
 
 ## 0.8.0 - 2026-12-23
 
