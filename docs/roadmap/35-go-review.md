@@ -836,7 +836,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Only after the owner chooses stage 3.
 
-### [ ] 35.22 Follow-ups (GR-89 to GR-102)
+### [x] 35.22 Follow-ups (GR-89 to GR-102)
 
 1. Goal: the small open points the fix agents found.
 2. Tasks:
@@ -946,3 +946,5 @@ Three stages, cheapest first:
    11. Hard move 48.3 → 37.1 MB, 35.8 → 34.8 ms; standard move 1.12 → 0.64 MB, 850 → 790 µs.
    12. `TestValuesFile` passes; `values.json` not regenerated (the copy is the same game).
    13. Docs: ADR 033 Decision 9.8.3.7; wiki Bots.
+9. Done (2026-12-24): every task fixed or closed by an owner answer.
+   1. Final gate on the merged branch: lint, test, frontend, sims, e2e (790 passed), all exit 0.
