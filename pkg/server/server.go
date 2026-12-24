@@ -143,6 +143,10 @@ func (s *Server) Failed() <-chan error { return s.failed }
 // configure gives a new hub the server's settings, from cfg and its
 // parsed values p, once: rooms get them from the hub (GR-66).
 func (h *Hub) configure(cfg Config, p config.Parsed) {
+	if cfg.App.NoLimits { // the app's own servers (owner answer 20 of step 35)
+		config.LimitsOff(&cfg)
+		h.noLimits = true
+	}
 	h.rc.records, h.rc.saves, h.seed = cfg.Records, cfg.Saves, cfg.Seed
 	if cfg.Records != "" { // only records carry card text; the tutorial server has none
 		h.rc.cards = readCardTexts(cfg.App.Cards)

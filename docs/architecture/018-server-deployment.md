@@ -187,6 +187,16 @@ Use option 3.
    2. That check comes before the engine version, sets and bots.
    3. A join of its open table answers as a missing table: `no_game`.
    4. The app's host keeps its own messages (`not_in_save`, `save_version`).
+27. The app's own servers have no step 35 limits (35.22c; owner answer 20).
+   1. The hosted and the tutorial server set `Config.App.NoLimits`.
+   2. `config.LimitsOff` then zeroes `max_games`, `max_conns`, `ip_conns`, `ip_tables`.
+   3. Also `table_minutes`, `save_days`, `max_saves`; `behind_proxy` is off.
+   4. The hub drops the password backoff and the 10 saves per token.
+   5. Kept: `kick_seconds` (30 s), `empty_minutes`, `game_hours`, bots, `bot_think`.
+   6. Kept too: the message pacing (item 9), the hello wait and HTTP limits (item 10).
+   7. Kept: the LAN answer rules (item 17); they guard the LAN, not the load.
+   8. `TestAppHostNoLimits` lists every `Config` field as off or kept.
+   9. A new field fails it until it is listed.
 
 ## Consequences
 

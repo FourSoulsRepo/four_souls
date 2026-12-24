@@ -319,3 +319,16 @@ func TestStartErrors(t *testing.T) {
 		}
 	}
 }
+
+// TestAppServersHaveNoLimits: the friends' and the tutorial server both
+// turn the step 35 limits off (owner answer 20 of step 35); the server's
+// TestAppHostNoLimits checks what that turns off.
+func TestAppServersHaveNoLimits(t *testing.T) {
+	h := New(t.TempDir(), t.TempDir())
+	if !h.hostConfig(4774).App.NoLimits {
+		t.Error("the hosted server keeps the step 35 limits")
+	}
+	if !tutorialConfig().App.NoLimits {
+		t.Error("the tutorial server keeps the step 35 limits")
+	}
+}

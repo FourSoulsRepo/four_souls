@@ -932,3 +932,10 @@ Three stages, cheapest first:
    10. Tests: `TestRejoinLoopKeepsDeadline`, `TestOtherDropFreezesClock`, `TestClocksPerSeat`.
    11. The first two fail on the old `resume` (full new timer at each rejoin).
    12. Docs: ADR 006 item 8.43; UC-07 2i; wiki Server (Flow item 5).
+8. 35.22c done (2026-12-24): tasks 10 and 11 (owner answers 20 and 21).
+   1. Task 10: `Config.App.NoLimits`; `bindings/host` sets it for the hosted and the tutorial server.
+   2. `config.LimitsOff` zeroes `max_games`, `max_conns`, `ip_conns`, `ip_tables`, `table_minutes`, `save_days`, `max_saves`; `behind_proxy` off.
+   3. The hub skips the password backoff and the 10 saves per token (`Hub.noLimits`).
+   4. Kept: kick wait, idle limits, bots, message pacing, hello wait, HTTP limits, LAN answer rules.
+   5. Tests: `TestAppHostNoLimits` (every `Config` field listed as off or kept), `TestAppHostPasswords`, `TestAppServersHaveNoLimits`.
+   6. Docs: ADR 018 item 27; UC-57 1f; wiki Client, Server.

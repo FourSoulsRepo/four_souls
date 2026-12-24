@@ -73,21 +73,27 @@ func (h *Host) startOn(port int) (Info, error) {
 	if h.srv != nil {
 		return h.info(), msgerr.New(errHosting.Msg(), ErrHosting)
 	}
-	cfg := server.DefaultConfig()
-	cfg.Port = port
-	cfg.Records, cfg.Retention = h.records, 0 // kept until the user deletes them (RP-07)
-	cfg.Saves = h.saves
-	cfg.App.Discovery = true            // friends on the LAN find the game (N-13)
-	cfg.App.HostOnly = true             // friends join; only this app opens games (N-17)
-	cfg.TableMinutes = 0                // friends may take their time to come (GR-07)
-	cfg.App.Cards = assets.CardDataFS() // the app's own card data, for records (GR-85)
-	// TestSeeds stays off: no player picks the deal (ADR 032).
+	cfg := h.hostConfig(port)
 	srv, err := server.Start(context.Background(), cfg)
 	if err != nil {
 		return Info{}, startError(err, port)
 	}
 	h.srv, h.cfg = srv, cfg
 	return h.info(), nil
+}
+
+// hostConfig is the friends' server's settings on port.
+func (h *Host) hostConfig(port int) server.Config {
+	cfg := server.DefaultConfig()
+	cfg.Port = port
+	cfg.Records, cfg.Retention = h.records, 0 // kept until the user deletes them (RP-07)
+	cfg.Saves = h.saves
+	cfg.App.Discovery = true            // friends on the LAN find the game (N-13)
+	cfg.App.HostOnly = true             // friends join; only this app opens games (N-17)
+	cfg.App.NoLimits = true             // no step 35 caps for friends (owner answer 20)
+	cfg.App.Cards = assets.CardDataFS() // the app's own card data, for records (GR-85)
+	// TestSeeds stays off: no player picks the deal (ADR 032).
+	return cfg
 }
 
 // startError gives a start error the player's words: a busy port, a
@@ -169,17 +175,23 @@ func (h *Host) StartTutorial() (ti TutorialInfo, err error) {
 	if h.tut != nil {
 		return TutorialInfo{Running: true, Address: h.tut.Addr()}, nil
 	}
-	cfg := server.DefaultConfig()
-	cfg.Addr, cfg.Port = "127.0.0.1", 0 // loopback only, a free port
-	cfg.Records, cfg.Saves = "", ""     // no record, no save (owner's answer 4)
-	cfg.App.HostOnly = true
-	cfg.App.Tutorials = true
-	srv, err := server.Start(context.Background(), cfg)
+	srv, err := server.Start(context.Background(), tutorialConfig())
 	if err != nil {
 		return TutorialInfo{}, startError(err, 0)
 	}
 	h.tut = srv
 	return TutorialInfo{Running: true, Address: srv.Addr()}, nil
+}
+
+// tutorialConfig is the tutorial server's settings.
+func tutorialConfig() server.Config {
+	cfg := server.DefaultConfig()
+	cfg.Addr, cfg.Port = "127.0.0.1", 0 // loopback only, a free port
+	cfg.Records, cfg.Saves = "", ""     // no record, no save (owner's answer 4)
+	cfg.App.HostOnly = true
+	cfg.App.Tutorials = true
+	cfg.App.NoLimits = true // the app's own server (owner answer 20 of step 35)
+	return cfg
 }
 
 // StopTutorial ends the tutorial server within stopLimit; the app calls

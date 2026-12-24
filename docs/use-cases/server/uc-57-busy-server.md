@@ -51,6 +51,10 @@
   * Its players read "The game did not start in time, so its table closed." and see the lobby.
 * **4h. One room's hard bots and another's want the one think slot:** the rooms take turns, one move each.
 * **4i. A LAN probe from a public address reaches the app's host:** it gets no answer; at most 10 answers go out a second.
+* **1f. The server is the app's own (hosting for friends, or the tutorial):** none of the caps above holds.
+  * No game, connection, per-address or save cap; no table closes unstarted.
+  * Wrong passwords never make a friend wait.
+  * The 30 s kick wait and the idle and game-length limits stay.
 
 ## Postconditions
 

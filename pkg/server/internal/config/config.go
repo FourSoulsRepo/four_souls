@@ -125,6 +125,24 @@ type App struct {
 	// dedicated server: the server finds it alone, with no dev folder
 	// (GR-85).
 	Cards fs.FS
+	// NoLimits turns off the resource limits of step 35 (LimitsOff):
+	// the app's hosted and tutorial servers set it (owner answer 20 of
+	// step 35). Its player and their friends play there, nobody else;
+	// a cap would only stand in their way.
+	NoLimits bool
+}
+
+// LimitsOff turns off c's resource limits of step 35, for a server
+// with App.NoLimits: the connection and game caps, the per-IP caps
+// and behind_proxy, the unready-table close, and the save expiry and
+// cap. The hub drops the password backoff and the per-player save cap
+// too. Kept, as before step 35: kick_seconds, empty_minutes,
+// game_hours, bots and bot_think; they shape the game, not the load.
+func LimitsOff(c *Config) {
+	c.MaxGames, c.MaxConns = 0, 0
+	c.BehindProxy, c.IPConns, c.IPTables = false, 0, 0
+	c.TableMinutes = 0
+	c.SaveDays, c.MaxSaves = 0, 0
 }
 
 // DefaultMaxConns is Config.MaxConns by default. A connection that

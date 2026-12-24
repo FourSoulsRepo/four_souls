@@ -286,6 +286,10 @@ type Hub struct {
 	tableLimit time.Duration
 	// guesses are the wrong passwords per address and table (GR-06).
 	guesses guesses
+	// noLimits is the app's own server (Config.App.NoLimits): no
+	// password backoff and no per-player save cap; configure zeroes the
+	// other limits (owner answer 20 of step 35).
+	noLimits bool
 
 	// savedGames is the save index (save_index.go; GR-34): a list
 	// reads no file. saveDays deletes saves older than that; 0 keeps
@@ -718,7 +722,7 @@ func (h *Hub) join(c *Client, env protocol.Envelope) {
 // unchecked. It tells c why when it reports false.
 func (h *Hub) passwordOK(c *Client, env protocol.Envelope, t *table, password string) bool {
 	now := h.rc.now()
-	if d := h.guesses.wait(c.ip, t.id, now); d > 0 {
+	if d := h.guesses.wait(c.ip, t.id, now); d > 0 && !h.noLimits {
 		c.fail(env.ID, protocol.ErrPassword, errPasswordWait.Msg(engine.N("s", seconds(d))))
 		return false
 	}
@@ -728,7 +732,7 @@ func (h *Hub) passwordOK(c *Client, env protocol.Envelope, t *table, password st
 	reason := errPasswordWrong
 	if password == "" {
 		reason = errPasswordNeeded // no guess: the app asks for it
-	} else {
+	} else if !h.noLimits {
 		h.guesses.fail(c.ip, t.id, now)
 	}
 	c.fail(env.ID, protocol.ErrPassword, reason.Msg())

@@ -60,8 +60,8 @@ func (h *Hub) dropSave(id string) bool {
 
 // saveLimits reports whether the save limits hold here: on a dedicated
 // server. On the app's host only its own player saves (N-17); those
-// saves are theirs to keep.
-func (h *Hub) saveLimits() bool { return !h.hostOnly && h.rc.saves != "" }
+// saves are theirs to keep (owner answer 20 of step 35: noLimits).
+func (h *Hub) saveLimits() bool { return !h.hostOnly && !h.noLimits && h.rc.saves != "" }
 
 // saveInUse reports whether a table here continues the save, or a game
 // goes on from it: a limit never deletes that one.
