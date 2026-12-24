@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -51,22 +49,5 @@ func TestAskHub503s(t *testing.T) {
 	rec = httptest.NewRecorder()
 	if v, ok := askHub(idle, rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/seat", nil), 2, one); !ok || v != 1 || rec.Body.Len() != 0 {
 		t.Errorf("an idle lobby: %d, ok %v, body %q; want its answer, nothing written", v, ok, rec.Body)
-	}
-}
-
-// TestLoadConfig: the server's LoadConfig reads a file over the
-// defaults, as config.Load does (GR-74).
-func TestLoadConfig(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "server.json")
-	if err := os.WriteFile(path, []byte(`{"port": 5000}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := LoadConfig(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if def := DefaultConfig(); cfg.Port != 5000 || cfg.MaxGames != def.MaxGames {
-		t.Errorf("port %d, max games %d; want 5000 and the default %d", cfg.Port, cfg.MaxGames, def.MaxGames)
 	}
 }

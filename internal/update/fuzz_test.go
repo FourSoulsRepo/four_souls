@@ -22,8 +22,8 @@ func FuzzParseVersion(f *testing.F) {
 	f.Fuzz(func(t *testing.T, a, b string) {
 		v, ok := parseVersion(a)
 		if ok {
-			again, ok2 := parseVersion(fmt.Sprintf("%d.%d.%d", v[0], v[1], v[2]))
-			if !ok2 || again != v || v[0] < 0 || v[1] < 0 || v[2] < 0 {
+			again, ok2 := parseVersion(fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch))
+			if !ok2 || again.Compare(v) != 0 || v.Major < 0 || v.Minor < 0 || v.Patch < 0 {
 				t.Errorf("parseVersion(%q) = %v; its print reads %v, %v", a, v, again, ok2)
 			}
 		}

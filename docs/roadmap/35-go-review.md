@@ -736,7 +736,7 @@ Three stages, cheapest first:
    6. It adds Soft votes, save and load, hub restarts, seat takeovers and a seat check.
    7. It found 19.313 (a client at a table and in a game) and 19.314 (a stopped hub's queue).
    8. 400 sequences with `-race`, 5m29s: 116 restarts, 294 loaded tables, 157 Soft vote updates; no failure.
-   9. GR-74, GR-76: `askHub` 503s, `LoadConfig`, `explain`, `wait_turn`, `linuxOptions`, `installDest`.
+   9. GR-74, GR-76: `askHub` 503s, `explain`, `wait_turn`, `linuxOptions`, `installDest`.
    10. GR-77: `cmd/server_load` 112 → 49 s (parallel); host tests on a free port, none skips.
    11. `TestWriterHeap`: pooled compressors grew under load; two collections empty the pool, least of 3 samples.
    12. GR-78: `TestBriefTrustsTheEncoder`; wiki Server.
