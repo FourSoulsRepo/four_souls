@@ -220,6 +220,7 @@ Package candidates inside `internal/server` (small API, own tests):
 | GR-76 | L | Desktop code behind Wails is untested | root 21.6%; `linuxOptions` 0% (pure); `installDest` macOS branch; `SaveRecord` 20% | `-coverprofile` |
 | GR-77 | L | Tests are slow and serial; host tests skip on a busy port | `server`: 196 tests, one `t.Parallel`; `cmd/server_load` 106 s; `bindings/host/host_test.go:24` | `-v` timings; `runs.tsv` 92 to 217 s |
 | GR-78 | L | `ReadBrief` and `Read` disagree on a hand-edited duplicate key | `pkg/record/record.go:367-380` | Fuzz: `{"kind":"step","n":0,"n":1}`. Informational |
+| GR-100 | L | `aim.spec.ts` "the other player sees the arrow and the red mark" failed once on WebKit: the hover mark did not clear in 5 s | `e2e/tests/aim.spec.ts:484`; `server/presence.go` | 2026-12-24, during fuzz runs (12.4 s against about 8 s); 8 of 8 passed on rerun. Watch for a repeat |
 
 ### I. Server extraction
 
@@ -770,7 +771,7 @@ Three stages, cheapest first:
 3. Done when:
    1. Only after the owner chooses stage 3.
 
-### [ ] 35.22 Follow-ups (GR-89 to GR-99)
+### [ ] 35.22 Follow-ups (GR-89 to GR-100)
 
 1. Goal: the small open points the fix agents found.
 2. Tasks:
@@ -782,5 +783,6 @@ Three stages, cheapest first:
    6. GR-95 to GR-97: translated errors; a Cancel button; a PowerShell run in CI on Windows.
    7. GR-98: the app and website builds check their version stamp.
    8. GR-99: a hard bot lets the scheduler reach netpoll (e.g. a 1 µs park instead of `Gosched`); measure with `GOMAXPROCS=1`.
+   9. GR-100: if the presence test fails again, find why a cleared hover can lag over 5 s under load.
 3. Done when:
    1. Each item is fixed or parked with a reason.
