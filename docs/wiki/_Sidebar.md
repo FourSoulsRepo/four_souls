@@ -46,6 +46,7 @@
 * [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md)
 * [Website wasm](Website-wasm)
 * [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)
+* [Fuzz and sequence tests](Fuzz-and-sequence-tests)
 * [Bots](Bots)
 * [Server](Server)
 * [Banned cards](Banned-cards)

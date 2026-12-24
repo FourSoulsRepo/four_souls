@@ -4,7 +4,7 @@ Every test and check task logs how long it took, so the time of real runs can be
 
 ## Which tasks
 
-`mise run test`, `vet`, `lint`, `frontend`, `e2e`, `e2e-games`, `screenshots`, `sims`, `bots` and `bot-values`. Each runs its body (the hidden task `_test`, `_e2e`, …) through `scripts/timed.sh`, which prints one line at the end:
+`mise run test`, `vet`, `lint`, `frontend`, `e2e`, `e2e-games`, `screenshots`, `sims`, `fuzz-game`, `bots` and `bot-values`. Each runs its body (the hidden task `_test`, `_e2e`, …) through `scripts/timed.sh`, which prints one line at the end:
 
 ```text
 timing: e2e took 11m42s (exit 0), logged in .cache/timings/runs.tsv

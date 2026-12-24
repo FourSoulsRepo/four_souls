@@ -197,6 +197,8 @@ func TestDropFormat(t *testing.T) {
 		"Ann\u200b":                  "Ann",
 		"\u202eAnn\ufeff":            "Ann",
 		"\U0001f468\u200d\U0001f4bb": "\U0001f468\u200d\U0001f4bb",
+		// 19.312: the tag goes, then the joiner it left at the start.
+		"\U000e0020\u200d\U0001f600": "\U0001f600",
 	} {
 		if got := DropFormat(in); got != want {
 			t.Errorf("DropFormat(%q) = %q, want %q", in, got, want)

@@ -101,6 +101,13 @@ func ask[T any](ctx context.Context, h *Hub, wait int, run func(*Hub) T) (T, err
 	reply := make(chan T, 1) // the hub never blocks on a caller that gave up
 	timeout := time.NewTimer(time.Duration(wait) * h.rc.second)
 	defer timeout.Stop()
+	// A stopped hub's queue may still have room: select picks either
+	// ready case, so done is looked at first, and again below (19.314).
+	select {
+	case <-h.done:
+		return none, errHubStopped
+	default:
+	}
 	select {
 	case h.in <- hubRequest{run: func(h *Hub) { reply <- run(h) }}:
 	case <-h.done:
@@ -110,10 +117,18 @@ func ask[T any](ctx context.Context, h *Hub, wait int, run func(*Hub) T) (T, err
 	case <-ctx.Done():
 		return none, ctx.Err()
 	}
-	// The hub took it: it answers unless run panics (Hub.safely).
+	// The hub took it: it answers unless run panics (Hub.safely), or it
+	// stops first.
 	select {
 	case v := <-reply:
 		return v, nil
+	case <-h.done:
+		select {
+		case v := <-reply: // it answered just before it stopped
+			return v, nil
+		default:
+			return none, errHubStopped
+		}
 	case <-timeout.C:
 		return none, errHubBusy
 	case <-ctx.Done():

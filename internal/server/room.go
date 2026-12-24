@@ -257,8 +257,13 @@ func (r *Room) seatOf(token string) int {
 }
 
 // send passes a request to the room unless it has stopped. It reports
-// whether the room was still running.
+// whether the room was still running. A stopped room's queue may still
+// have room, and select picks either ready case: done goes first
+// (19.314).
 func (r *Room) send(req request) bool {
+	if r.isShut() {
+		return false
+	}
 	select {
 	case r.in <- req:
 		return true

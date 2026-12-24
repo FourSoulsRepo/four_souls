@@ -715,7 +715,7 @@ Three stages, cheapest first:
    18. `cmd/server` then keeps the games and exits non-zero; ADR 018 item 24.
    19. Tests: `TestForced`, `TestParse`, `TestCompare`, `TestReportFile`, `TestServeFailureReported`, `TestShutdownSendsNoFailure`, `TestWaitServeFailure`; relnotes refusals.
 
-### [ ] 35.18 Fuzz and sequence tests (GR-73, GR-74, GR-75, GR-76, GR-77, GR-78)
+### [x] 35.18 Fuzz and sequence tests (GR-73, GR-74, GR-75, GR-76, GR-77, GR-78)
 
 1. Goal: the parsers and the room flow are fuzzed and randomly driven.
 2. Tasks:
@@ -727,6 +727,21 @@ Three stages, cheapest first:
    6. `pkg/record` `TestWriterHeap` fails under load: 136,793 B against 131,072 B, twice with parallel agents (2026-12-23); passes alone.
 3. Done when:
    1. Each target ran 60 s with no crasher; timings in `runs.tsv`.
+4. Done (2026-12-24):
+   1. 15 new fuzz targets; with `FuzzAppendUpdate` and `FuzzStepLine`, 17 in `mise run fuzz-game` (`FUZZTIME`, 60 s).
+   2. Protocol decode, names; record read, written records, cut copies; saves, restart files; settings; LAN; update; website; bot values.
+   3. 60 s each (M4, 17m44s): 21 k (`FuzzUnpack`) to 9.0 M (`FuzzAnswer`) runs; no crasher.
+   4. A seed found 19.312: `DropFormat` left a joiner `CleanName` refuses; fixed.
+   5. `TestSequences` (`FOUR_SOULS_SEQUENCES=1`): only in `mise run sims`, with `-race`; `SEQ_ITERS` 300.
+   6. It adds Soft votes, save and load, hub restarts, seat takeovers and a seat check.
+   7. It found 19.313 (a client at a table and in a game) and 19.314 (a stopped hub's queue).
+   8. 400 sequences with `-race`, 5m29s: 116 restarts, 294 loaded tables, 157 Soft vote updates; no failure.
+   9. GR-74, GR-76: `askHub` 503s, `LoadConfig`, `explain`, `wait_turn`, `linuxOptions`, `installDest`.
+   10. GR-77: `cmd/server_load` 112 → 49 s (parallel); host tests on a free port, none skips.
+   11. `TestWriterHeap`: pooled compressors grew under load; two collections empty the pool, least of 3 samples.
+   12. GR-78: `TestBriefTrustsTheEncoder`; wiki Server.
+   13. Production: `Hub.handle`, `ask`, `Room.send`, `DropFormat`; ADR 053 items 7.3, 8.
+   14. Wiki Fuzz-and-sequence-tests (new), Developer-setup, Repo-layout, Test-timings, Server.
 
 ### [x] 35.19 Server release artifact (GR-83, GR-87)
 

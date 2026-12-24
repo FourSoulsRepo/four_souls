@@ -92,7 +92,8 @@ The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the
 | `mise run internal` | play-test app with card images; `PLATFORM=windows/amd64` |
 | `mise run screenshots` | `mise run e2e`, saving UI screenshots into `.cache/screenshots/` |
 | `mise run doctor` | checks the tools each task needs ([Developer setup](Developer-setup)) |
-| `mise run sims` | the bot memory's long stress test (`TestMemoryStress`) |
+| `mise run sims` | the bot memory's long stress test (`TestMemoryStress`), then random hub and room sequences |
+| `mise run fuzz-game` | each of the game's fuzz targets for `FUZZTIME` ([Fuzz and sequence tests](Fuzz-and-sequence-tests)) |
 
 `mise tasks` prints every task; the variables are in [Developer setup](Developer-setup#tasks). The engine's fuzz and sims tasks are in its repo ([Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)).
 

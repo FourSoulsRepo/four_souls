@@ -49,6 +49,11 @@ Use option 1.
 7. HTTP and LAN callers ask the hub through `ask`, with a timeout.
    1. `/record`, `/seat`, `/status`, `/healthz` and LAN probes (GR-19).
    2. An HTTP caller also stops when its request ends.
+   3. A stopped hub answers "server stopping" at once (19.314).
+8. A client is in one place: a lobby table or a room (19.313).
+   1. A message the hub gets for a client in a room goes to that room.
+   2. E.g. one queued behind the hello that took a game seat back.
+   3. `Room.post`, as `Receive` would send it now.
 
 ## Consequences
 

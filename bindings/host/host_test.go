@@ -14,15 +14,34 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
+// startFree hosts as Start does, on a port that was free a moment ago,
+// and returns it: a port 4774 held by another app or server fails no
+// test and skips none (GR-77). The server takes no port 0 here: only
+// the tutorial server does (ADR 043, Decision 1.2).
+func startFree(t *testing.T, h *Host) int {
+	t.Helper()
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port //nolint:errcheck,forcetypeassert // a TCP listener
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.startOn(port); err != nil {
+		t.Fatal(err)
+	}
+	return port
+}
+
 // TestHostAndRemoteClient: the app hosts; the host joins over loopback,
 // as the app does, and a friend over the LAN address; both play (6.4).
 // Only the host may open the game (N-17).
 func TestHostAndRemoteClient(t *testing.T) {
 	h := New(t.TempDir(), t.TempDir())
-	info, err := h.Start()
-	if err != nil {
-		t.Skipf("cannot host here: %v", err)
-	}
+	port := startFree(t, h)
+	info := h.Info()
 	defer func() {
 		if err := h.Stop(); err != nil {
 			t.Error(err)
@@ -48,7 +67,7 @@ func TestHostAndRemoteClient(t *testing.T) {
 	var players [2]*websocket.Conn
 	var seats [2]int
 	for i := range players {
-		url := "ws://" + net.JoinHostPort(addrs[i], strconv.Itoa(info.Port)) + "/ws"
+		url := "ws://" + net.JoinHostPort(addrs[i], strconv.Itoa(port)) + "/ws"
 		ws, resp, err := websocket.DefaultDialer.Dial(url, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -154,7 +173,7 @@ func TestTutorialServer(t *testing.T) {
 	h := New(t.TempDir(), t.TempDir())
 	info, err := h.StartTutorial()
 	if err != nil {
-		t.Skipf("cannot listen here: %v", err)
+		t.Fatal(err) // a free loopback port: nothing to skip (GR-77)
 	}
 	defer func() {
 		if stopErr := h.StopTutorial(); stopErr != nil {
@@ -196,9 +215,7 @@ func TestTutorialServer(t *testing.T) {
 // answers meanwhile (GR-25).
 func TestStopBothSideBySide(t *testing.T) {
 	h := New(t.TempDir(), t.TempDir())
-	if _, err := h.Start(); err != nil {
-		t.Skipf("cannot host here: %v", err)
-	}
+	startFree(t, h)
 	if _, err := h.StartTutorial(); err != nil {
 		t.Fatal(err)
 	}

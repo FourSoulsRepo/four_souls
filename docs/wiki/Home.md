@@ -52,6 +52,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) — sandbox situations and rules tests.
 * [Website wasm](Website-wasm) — the rules website: the engine in the browser, the page, its routes and links, build, size, deploy.
 * [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md) — random games that check the engine state.
+* [Fuzz and sequence tests](Fuzz-and-sequence-tests) — the game's fuzz targets, and random hub and room sequences.
 * [Bots](Bots) — bot levels, their worlds, card values, server options, a new set's rule, and the arena that measures them.
 * [Server](Server) — how the lobby, game rooms and transport fit together.
 * [Banned cards](Banned-cards) — cards no game deals, and how to lift a ban.

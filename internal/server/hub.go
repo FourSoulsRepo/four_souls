@@ -389,6 +389,14 @@ func (h *Hub) handle(req hubRequest) {
 		return
 	}
 	c := req.client
+	if r := c.room.Load(); r != nil {
+		// A hello before it took a game seat back: the message was
+		// queued here first. It is the room's now, as Receive would
+		// send it; else the client sits at a table and in a game at
+		// once (19.313).
+		r.post(request{client: c, msg: req.msg})
+		return
+	}
 	env, err := protocol.Decode(req.msg)
 	if err != nil {
 		c.failErr(0, err)

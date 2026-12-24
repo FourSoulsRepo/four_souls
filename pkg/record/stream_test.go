@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -53,13 +54,17 @@ func writeGame(t *testing.T, w *Writer, steps int) {
 // TestWriterHeap: an open record holds far less than a gzip.Writer's
 // compressor, about 1 MB (34.18, EV-69): no compressor between flushes,
 // only the last primed bytes of lines.
+//
+// The compressors are shared through a sync.Pool, one per flush that
+// runs at the same time: on a loaded machine more flushes overlap, and
+// each extra compressor added about 27 KB a record here (136,793 B
+// against 131,072 B, 2026-12-23). They are no record's, so liveHeap
+// empties the pool first, and takes the least of a few samples (35.18).
 func TestWriterHeap(t *testing.T) {
 	const rooms = 40
 	dir := t.TempDir()
 	ws := make([]*Writer, rooms)
-	runtime.GC()
-	var before, after runtime.MemStats
-	runtime.ReadMemStats(&before)
+	before := liveHeap()
 	for i := range ws {
 		w, err := Create(filepath.Join(dir, fmt.Sprintf("g%d%s", i, Ext)), header())
 		if err != nil {
@@ -68,20 +73,33 @@ func TestWriterHeap(t *testing.T) {
 		writeGame(t, w, 30)
 		ws[i] = w
 	}
-	runtime.GC()
-	runtime.ReadMemStats(&after)
-	per := (int64(after.HeapAlloc) - int64(before.HeapAlloc)) / rooms //nolint:gosec // heap sizes fit
+	per := (int64(liveHeap()) - int64(before)) / rooms //nolint:gosec // heap sizes fit
 	for _, w := range ws {
 		if err := w.Stop(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// The primed 16 KB, a waiting line and the shared compressors.
+	// The primed 16 KB and a waiting line.
 	const limit = 128 << 10
 	t.Logf("live heap per open record: %d B", per)
 	if per > limit {
 		t.Errorf("live heap per open record %d B, want at most %d B", per, limit)
 	}
+}
+
+// liveHeap is the heap in use with the compressor pool empty: two
+// collections free what a sync.Pool holds (its victim cache too). The
+// least of three samples drops what another goroutine had just made.
+func liveHeap() uint64 {
+	least := uint64(math.MaxUint64)
+	for range 3 {
+		runtime.GC()
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		least = min(least, m.HeapAlloc)
+	}
+	return least
 }
 
 // TestFlushesCompressTogether: matches reach back across flushes, so a

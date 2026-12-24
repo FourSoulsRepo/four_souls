@@ -80,6 +80,7 @@ func TestRunAgainstServer(t *testing.T) {
 	if testing.Short() {
 		t.Skip("plays whole games")
 	}
+	t.Parallel() // each has its own server (GR-77)
 	dir := t.TempDir()
 	cfg := server.DefaultConfig()
 	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves, cfg.Seed = "127.0.0.1", freePort(t), filepath.Join(dir, "records"), filepath.Join(dir, "saves"), 5
@@ -108,6 +109,7 @@ func TestRunAgainstServer(t *testing.T) {
 // TestServerBotsStartTheGame: with -bots the host seats the server's
 // bots in the other seats, and the game starts with the host alone.
 func TestServerBotsStartTheGame(t *testing.T) {
+	t.Parallel() // its own server (GR-77)
 	dir := t.TempDir()
 	scfg := server.DefaultConfig()
 	scfg.Addr, scfg.Port, scfg.Records, scfg.Saves = "127.0.0.1", freePort(t), filepath.Join(dir, "records"), filepath.Join(dir, "saves")
@@ -180,6 +182,7 @@ func TestStopAtAgainstServer(t *testing.T) {
 	if testing.Short() {
 		t.Skip("plays whole games")
 	}
+	t.Parallel() // each has its own server (GR-77)
 	dir := t.TempDir()
 	cfg := server.DefaultConfig()
 	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves, cfg.Seed = "127.0.0.1", freePort(t), filepath.Join(dir, "records"), filepath.Join(dir, "saves"), 9
@@ -208,6 +211,7 @@ func TestReconnectAfterDrop(t *testing.T) {
 	if testing.Short() {
 		t.Skip("plays whole games")
 	}
+	t.Parallel() // each has its own server (GR-77)
 	dir := t.TempDir()
 	cfg := server.DefaultConfig()
 	cfg.Addr, cfg.Port, cfg.Records, cfg.Saves, cfg.Seed = "127.0.0.1", freePort(t), filepath.Join(dir, "records"), filepath.Join(dir, "saves"), 11

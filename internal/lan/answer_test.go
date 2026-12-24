@@ -14,6 +14,7 @@ import (
 type read struct {
 	from string // "ip:port"
 	err  error
+	data []byte // the packet; nil: a probe
 }
 
 // fakeConn plays reads in order, then ErrClosed; it keeps the writes.
@@ -39,6 +40,9 @@ func (c *fakeConn) ReadFrom(b []byte) (int, net.Addr, error) {
 	msg, err := json.Marshal(probe{Magic: magic, Kind: kindProbe})
 	if err != nil {
 		panic(err)
+	}
+	if r.data != nil {
+		msg = r.data
 	}
 	return copy(b, msg), net.UDPAddrFromAddrPort(netip.MustParseAddrPort(r.from)), nil
 }

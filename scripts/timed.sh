@@ -32,7 +32,7 @@ load=$(sysctl -n vm.loadavg 2> /dev/null | tr -d '{}' | awk '{print $1}')
 if [ -z "$load" ] && [ -r /proc/loadavg ]; then
 	load=$(cut -d' ' -f1 /proc/loadavg)
 fi
-vars="TAGS=${TAGS:-} E2E_WORKERS=${E2E_WORKERS:-} LOCALE=${LOCALE:-} SIMS=${SIMS:-} BOT_GAMES=${BOT_GAMES:-}"
+vars="TAGS=${TAGS:-} E2E_WORKERS=${E2E_WORKERS:-} LOCALE=${LOCALE:-} SIMS=${SIMS:-} BOT_GAMES=${BOT_GAMES:-} FUZZTIME=${FUZZTIME:-} SEQ_ITERS=${SEQ_ITERS:-}"
 
 # A handler, not an ignore: the command still gets Ctrl-C, and the
 # row is still written after it stops.

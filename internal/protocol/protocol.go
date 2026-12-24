@@ -824,17 +824,24 @@ func emojiPart(r rune) bool {
 func isTag(r rune) bool { return r >= 0xe0020 && r <= 0xe007f }
 
 // DropFormat removes the format characters (Cf) that cleanText refuses,
-// for a name saved before the rule (GR-13); emoji keep theirs.
+// for a name saved before the rule (GR-13); emoji keep theirs. A drop
+// can leave a joiner without its pictograph, so it drops again until
+// nothing changes (19.312); each pass is shorter or the last.
 func DropFormat(name string) string {
 	runes := []rune(name)
-	out := runes[:0:0]
-	for i, r := range runes {
-		if unicode.Is(unicode.Cf, r) && !inEmoji(runes, i) {
-			continue
+	for {
+		out := runes[:0:0]
+		for i, r := range runes {
+			if unicode.Is(unicode.Cf, r) && !inEmoji(runes, i) {
+				continue
+			}
+			out = append(out, r)
 		}
-		out = append(out, r)
+		if len(out) == len(runes) {
+			return string(out)
+		}
+		runes = out
 	}
-	return string(out)
 }
 
 // MaxDice is the longest dice look ID, in bytes.
