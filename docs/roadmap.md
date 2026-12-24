@@ -37,7 +37,7 @@ Each step ends in something that runs and is tested.
 | 32 | Magic Marker numbers | Magic Marker changes every printed number; unbanned (ADR 046) | 14 | Done |
 | 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
-| 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | In progress |
+| 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -84,6 +84,7 @@ Step 33 added (owner, 2026-12-23): the rules engine moves to `FourSoulsRepo/rule
 Step 34 added (owner, 2026-12-23): engine review; findings first, fixes later.
 Step 34 done (owner, 2026-12-23): merged into `main`.
 Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, fixes later.
+Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
 
 ---
 
