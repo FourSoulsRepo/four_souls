@@ -24,6 +24,10 @@ Order: 36.1 to 36.5, one at a time.
    1. Its status changes with the switch, in 36.2.
 2. The default clone path stays `../rules_engine`.
 3. Ask before any push.
+4. Add an easy setup guide: clone every Go module into sibling folders.
+   1. The server becomes a module in its own repo later; the guide must fit it.
+   2. Today only the engine has its own repo.
+   3. `server`, `card_db` data and `record` still live in the game repo.
 
 ## What exists
 
@@ -117,6 +121,9 @@ Order: 36.1 to 36.5, one at a time.
    2. `mise.local.toml` in `.gitignore`.
    3. `engine-link` keeps other keys of an existing `mise.local.toml`.
    4. `doctor` says linked or pinned, with the commit.
+   5. A missing clone: `engine-link` stops and prints the `git clone` command.
+   6. The script keeps its modules in one list: name, repo, sibling folder.
+      1. The list holds the engine only; a server repo adds one line later.
 3. Done when:
    1. Linked: `mise run build`, `mise run dev` and `cardgen` use the clone.
    2. Linked, then unlinked: `git status` is clean.
@@ -133,9 +140,16 @@ Order: 36.1 to 36.5, one at a time.
    4. Paths `pkg/rules_engine/…` in the wiki name the engine repo.
    5. The engine repo's own `CLAUDE.md` and `README.md`, if they name the submodule.
       1. That is an engine commit; it needs no bump.
+   6. `Developer-setup`: a short section "Work on the modules side by side".
+      1. The folder tree: `four_souls_wails/` and `rules_engine/` as siblings.
+      2. Commands from clone to a linked, running game, in order.
+      3. How to check the link, unlink, and move the pin.
+      4. A table of the modules: its repo, or "in the game repo" for now.
+      5. `README.md` links to it.
 3. Done when:
    1. A search for "submodule" finds only the images and history.
    2. The "Adding a card" steps work from start to end on a scratch card.
+   3. The side-by-side commands work as written, in an empty folder.
 
 ### 36.5 Final check [ ]
 
