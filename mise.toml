@@ -83,6 +83,13 @@ hide = true
 dir = "e2e"
 run = "npm install --no-audit --no-fund && npx playwright install chromium webkit"
 
+# The engine files the frontend and e2e read (rules text, event kinds,
+# Base Game situations), copied from the engine Go builds with into
+# .cache/engine (ADR 055). The tasks that read them depend on it.
+[tasks._engine-files]
+hide = true
+run = "scripts/engine-files.sh"
+
 # --- Go --------------------------------------------------------------
 
 # The test, check and long tasks log their wall time into
@@ -255,6 +262,7 @@ run = "go run ./pkg/server/cmd/bot_values $BOT_VALUES"
 # private images submodule, and the budget grows to 6 MB. The full
 # images must never reach the .wasm; the go list check fails if they do.
 [tasks.site]
+depends = ["_engine-files"]
 description = "Build the rules website into frontend/dist-site: size check, smoke test, page (TAGS=cardimages: thumbnails; VERSION)"
 env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
 run = '''
@@ -317,11 +325,13 @@ run = "scripts/timed.sh frontend mise run _frontend"
 
 [tasks._frontend]
 hide = true
+depends = ["_engine-files"]
 dir = "frontend"
 run = "npm run typecheck && npm run lint && npm test"
 
 # Fake Wails bindings; no Go process needed. site first: site.spec.ts
-# tests the built rules website (12.2). E2E_WORKERS: how many Playwright
+# tests the built rules website (12.2), and copies the engine files
+# the specs read (_engine-files). E2E_WORKERS: how many Playwright
 # workers run at once (19.38).
 [tasks.e2e]
 description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS)"
@@ -342,6 +352,7 @@ run = "scripts/timed.sh e2e-games mise run _e2e-games"
 
 [tasks._e2e-games]
 hide = true
+depends = ["_engine-files"]
 run = [
 	{ task = "_e2e-deps" },
 	"cd e2e && FULL_GAMES=1 npx playwright test games --project chromium --workers 1",
@@ -385,6 +396,7 @@ wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
 
 # Dev mode: the app with hot reload, Vite serving the frontend.
 [tasks.dev]
+depends = ["_engine-files"]
 description = "Run the app with hot reload (wails dev; TAGS)"
 run = '''
 case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac

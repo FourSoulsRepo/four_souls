@@ -15,6 +15,10 @@ It runs five Playwright workers at once (`workers` in `e2e/playwright.config.ts`
 
 The automatic fixture in `e2e/tests/fixtures.ts` closes every context a test opened when the test ends. Before that, `startGame`'s pages stayed open until the worker ended: about 175 live game pages per browser by the end of a run, each with a WebSocket and a looping glow animation. The laptop ran out of memory and swapped, and whichever test ran then timed out (19.38). A test that opens its own contexts needs no cleanup of its own.
 
+## Engine files
+
+Some tests, and the rules website, read files of the rules engine: `docs/rules/`, `testdata/event_kinds.txt` and the Base Game situations in `cards/b2/testdata/situations/`. They read a copy in `.cache/engine/`, never the engine's own folder (ADR 055). `scripts/engine-files.sh` makes the copy from the engine Go builds with (`go list -m`). `mise run frontend`, `site`, `e2e`, `e2e-games`, `screenshots` and `dev` run it first. Before `npx vitest` or `npx playwright` by hand, run one of them, or `mise run _engine-files`; run it again after a change in the engine.
+
 ## Keep it simple
 
 The frontend follows the same KISS rules as the backend:

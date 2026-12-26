@@ -99,7 +99,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. A test in `cmd/cardgen` fails if a listed set has a stub card.
    3. A set joins the list when step 14 finishes it.
 5. Rules text
-   1. Vite imports `pkg/rules_engine/docs/rules/*.md` as text.
+   1. Vite imports `.cache/engine/docs/rules/*.md` as text (ADR 055).
    2. The renderer knows headings, numbered lists, bold, italics, links and tables.
    3. A `**R-XXX-NN**` at the start of a list item is an anchor.
    4. Any other `R-XXX-NN` in the text links to that anchor.

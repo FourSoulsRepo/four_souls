@@ -277,7 +277,7 @@ cd pkg/rules_engine && go test ./cards/...
 cd ../.. && go run ./cmd/cardgen -report
 ```
 
-`-report` reads the cards in `-out` and writes `pkg/rules_engine/docs/card-status.md`; `-report-file` writes another file instead.
+`-report` reads the cards in `-out` (by default the engine's `cards/`) and writes the engine's `docs/card-status.md`; `-report-file` writes another file instead. `cardgen` asks Go where the engine is, and stops when that is Go's read-only module cache (ADR 055).
 
 The engine's whole check is its own task: `cd pkg/rules_engine && mise run check` (build, vet, test, lint, wasm). This repo's `mise run test` and `mise run lint` no longer cover the engine.
 

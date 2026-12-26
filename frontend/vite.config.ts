@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
+import {hasRulesFile} from './src/site/rulesFiles.ts'
 
 // The rules website (ADR 026) is a second entry: vite --mode site and
 // vite build --mode site. It is served under /four_souls/ as on GitHub
@@ -46,9 +47,24 @@ function noTestHooks() {
   }
 }
 
+// needRules fails the site build when it holds no rules file (ADR 055):
+// a glob that matches nothing gives a site without rules, silently.
+function needRules() {
+  return {
+    name: 'need-rules',
+    apply: (_, env) => env.command === 'build' && env.mode === 'site',
+    generateBundle(_, bundle) {
+      const ids = Object.values(bundle).flatMap((file) => (file.type === 'chunk' ? file.moduleIds : []))
+      if (!hasRulesFile(ids)) {
+        this.error('no rules file in the site: .cache/engine/docs/rules is empty; run it as mise run site (ADR 055)')
+      }
+    },
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), noTestHooks()],
+  plugins: [react(), noTestHooks(), needRules()],
   // Replaced as text at build time, so the default build keeps no hook code.
   define: { __TEST_HOOKS__: JSON.stringify(command === 'serve' || mode === 'e2e') },
   ...(mode === 'site' ? site : {}),
@@ -60,7 +76,7 @@ export default defineConfig(({ command, mode }) => ({
     fs: {
       // The dev-only fake bridge reads the real card text (src/fakeBridge.ts);
       // the site reads the rules text and the sample payloads.
-      allow: ['.', '../pkg/card_db/data', '../pkg/rules_engine/docs/rules', '../internal/website/testdata', '../.cache/site'],
+      allow: ['.', '../pkg/card_db/data', '../.cache/engine', '../internal/website/testdata', '../.cache/site'],
     },
   },
   test: {

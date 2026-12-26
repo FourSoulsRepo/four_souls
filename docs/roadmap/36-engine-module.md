@@ -66,7 +66,7 @@ Order: 36.1 to 36.5, one at a time.
 
 ## Sub-steps
 
-### 36.1 Find engine files through the module [ ]
+### 36.1 Find engine files through the module [x]
 
 1. Goal: nothing but `go.mod`, `go.work` and setup knows the folder.
 2. The submodule stays; `go list -m` then names `pkg/rules_engine`.
@@ -89,6 +89,17 @@ Order: 36.1 to 36.5, one at a time.
    1. A search for `rules_engine/` in Go, TS and `mise.toml` finds only comments and imports.
    2. `mise run test lint frontend site e2e` pass.
    3. The built site shows the same rules topics as before.
+5. Result (2026-12-26):
+   1. App helper: `internal/enginedir`; `cmd/cardgen` uses it too.
+   2. The server's helper is in its history test.
+   3. `scripts/engine-files.sh` makes the copy; `_engine-files` runs it.
+      1. It replaces only its own folders, so a `go.work` there stays (36.3).
+   4. The built site: the same 12 rules files, the same text.
+   5. Tried in a scratch clone with the engine from the module cache.
+      1. The copy, `cardgen` and the Go tests of "What exists" 2 work.
+   6. For 36.2: drop both `require` lines before `go get`.
+      1. With only `replace` gone, Go looks for `v0.0.0` and fails.
+      2. `go get` then marks the engine `// indirect`; fix that by hand.
 
 ### 36.2 Switch to the module [ ]
 

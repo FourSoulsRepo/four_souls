@@ -139,7 +139,7 @@ Allowed or Refused, with the payload's `title`. A refusal shows `say` through `s
 
 ### Rules text
 
-Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and `open-questions.md`. `markdown.ts` reads headings, paragraphs, numbered and bulleted lists nested by indent, tables, bold, italics, code and links; `RulesText.tsx` draws them as React elements, never as HTML. A `**R-XXX-NN**` at the start of a list item is the anchor `rule-R-XXX-NN`; any other rule ID links to it. A link to another rules file opens that file's first rule; one to a file the site lacks stays plain text. The topic index is built from each file's title, in README's order. `markdown.test.ts` checks that every rule ID in the real files has exactly one anchor and that every mentioned ID exists.
+Vite imports `.cache/engine/docs/rules/*.md` as text, except `README.md` and `open-questions.md`. The folder is a copy of the engine's `docs/rules/`, made by `mise run site` ([Frontend tests](Frontend-tests#engine-files)); the site build fails when it finds no rules file there (`needRules` in `frontend/vite.config.ts`). `markdown.ts` reads headings, paragraphs, numbered and bulleted lists nested by indent, tables, bold, italics, code and links; `RulesText.tsx` draws them as React elements, never as HTML. A `**R-XXX-NN**` at the start of a list item is the anchor `rule-R-XXX-NN`; any other rule ID links to it. A link to another rules file opens that file's first rule; one to a file the site lacks stays plain text. The topic index is built from each file's title, in README's order. `markdown.test.ts` checks that every rule ID in the real files has exactly one anchor and that every mentioned ID exists.
 
 ### Tests
 
@@ -152,6 +152,8 @@ Vite imports `pkg/rules_engine/docs/rules/*.md` as text, except `README.md` and 
 ```sh
 mise run site
 ```
+
+The task first copies the engine's rules text into `.cache/engine/`. Then it:
 
 1. Builds `cmd/website` for `js/wasm` with `-tags embed` (card data inside, no images) and `-ldflags "-s -w"`.
 2. Gzips it to `.cache/site/site.wasm.gz` and deletes the raw file; the page unpacks it with `DecompressionStream("gzip")`.

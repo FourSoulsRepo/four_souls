@@ -19,6 +19,7 @@ cmd/stampcheck/        prints version.App: the app and site builds check their -
 internal/assets/       app files, embedded or read from disk
 internal/cardinfo/     card display info from card_db, for app and website
 internal/diag/         --diagnose: system report, probe runs, frame rates (ADR 035)
+internal/enginedir/    finds the rules engine's folder with go list, for cardgen and tests (ADR 055)
 internal/instance/     one slot per running app copy
 internal/msgerr/       player messages out of the bindings (ADR 021)
 internal/replay/       reads a record's live steps and views for the replay player, no engine (ADR 031)
@@ -57,7 +58,7 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp; engine-files.sh copies the engine files the frontend and e2e read into .cache/engine
 ```
 
 ## Go modules

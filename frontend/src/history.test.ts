@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import kindList from '../../pkg/rules_engine/testdata/event_kinds.txt?raw';
+import kindList from '../../.cache/engine/testdata/event_kinds.txt?raw';
 import { PromptKind } from './actions';
 import {
   entriesFor as entries,

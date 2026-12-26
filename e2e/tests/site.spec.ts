@@ -873,9 +873,10 @@ test('the table step fits a phone', async ({ browser }) => {
   await shot(page, 'site-build-table-phone');
 });
 
-// fileSituation reads a b2 situation test file (ADR 034).
+// fileSituation reads a b2 situation test file (ADR 034), from the copy
+// of the engine's files mise run e2e makes (ADR 055).
 function fileSituation(path: string): { title: string; setup: unknown; action: unknown; expect?: unknown } {
-  return JSON.parse(readFileSync(join(root, 'pkg', 'rules_engine', 'cards', 'b2', 'testdata', 'situations', path), 'utf8')) as {
+  return JSON.parse(readFileSync(join(root, '.cache', 'engine', 'cards', 'b2', 'testdata', 'situations', path), 'utf8')) as {
     title: string;
     setup: unknown;
     action: unknown;

@@ -25,7 +25,7 @@ import {
 } from './draft';
 
 // The b2 test file the e2e test rebuilds by clicks (26.9, done-when 3.2).
-const luckyFootBombFile = import.meta.glob<unknown>('../../../pkg/rules_engine/cards/b2/testdata/situations/interactions/lucky-foot-bomb.json', { import: 'default', eager: true });
+const luckyFootBombFile = import.meta.glob<unknown>('../../../.cache/engine/cards/b2/testdata/situations/interactions/lucky-foot-bomb.json', { import: 'default', eager: true });
 
 const two: Draft = {
   players: 2,

@@ -1,11 +1,12 @@
-// The rules text on the site (ADR 026, 5): every file of
-// pkg/rules_engine/docs/rules, read by Vite as text and parsed here.
+// The rules text on the site (ADR 026, 5): every file of the
+// engine's docs/rules, read by Vite as text and parsed here. mise
+// run site copies them into .cache/engine first (ADR 055).
 // open-questions.md is research and stays off the site; README.md's
 // file table becomes the topic index the page builds itself.
 import { anchorsOf, parseMarkdown, plainText, type Block } from './markdown';
 
 const files = import.meta.glob<string>(
-  ['../../../pkg/rules_engine/docs/rules/*.md', '!../../../pkg/rules_engine/docs/rules/README.md', '!../../../pkg/rules_engine/docs/rules/open-questions.md'],
+  ['../../../.cache/engine/docs/rules/*.md', '!../../../.cache/engine/docs/rules/README.md', '!../../../.cache/engine/docs/rules/open-questions.md'],
   { query: '?raw', import: 'default', eager: true },
 );
 
