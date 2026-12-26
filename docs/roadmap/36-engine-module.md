@@ -1,0 +1,148 @@
+# Step 36. The rules engine as a Go module
+
+Goal: the game takes the engine from `go.mod`; the submodule at `pkg/rules_engine` is gone.
+
+Ideas: A-01; decision: ADR 055 (supersedes ADR 047).
+
+Order: 36.1 to 36.5, one at a time.
+
+## Owner request (2026-12-26)
+
+1. Replace the engine submodule with a Go module.
+2. First the ADR and this plan, for review; no code yet.
+
+## Questions for the owner
+
+1. **Owner:** is ADR 055 accepted as written?
+2. **Owner:** where does your engine clone live?
+   1. Proposed: `../rules_engine`, the clone from step 33.
+   2. It is at `23aeea6`, behind the pin `e69aea3`; pull it first.
+
+## Owner answers (2026-12-26)
+
+1. ADR 055 is accepted as written; do the whole step, 36.1 to 36.5.
+   1. Its status changes with the switch, in 36.2.
+2. The default clone path stays `../rules_engine`.
+3. Ask before any push.
+
+## What exists
+
+1. The engine is required as `v0.0.0` with a `replace` line.
+   1. In `go.mod` and `pkg/server/go.mod`; `go.work` lists it too.
+2. Go code that reads engine files by path:
+   1. `cmd/cardgen/main.go`: the defaults of `-out` and `-report-file`.
+   2. `cmd/cardgen/report_test.go`: three tests.
+   3. `internal/website/stack_test.go`: `TestEventRulesExist`.
+   4. `pkg/server/internal/history/checkpoint_test.go`: `TestSoftBarrierKinds`.
+      1. It skips when the folder is missing.
+   5. `lint_rules_test.go`: skips a folder named `rules_engine`.
+3. Frontend and e2e code that does:
+   1. `frontend/src/site/rules.ts`, `markdown.test.ts`: `docs/rules/*.md`.
+   2. `frontend/src/history.test.ts`: `testdata/event_kinds.txt`.
+   3. `frontend/src/site/stack.test.ts`: `lucky-foot-bomb.json`.
+   4. `frontend/vite.config.ts`: `server.fs.allow`.
+   5. `e2e/tests/site.spec.ts`: `fileSituation`, Base Game situations.
+4. Setup that inits the submodule:
+   1. `.github/actions/tools/action.yml`.
+   2. `scripts/setup.sh`: `check_engine` and the `engine` step.
+5. `mise run update-deps` runs `go get -t -u` in every module.
+   1. Without a guard it moves the engine to its newest tag.
+
+## Rules for this step
+
+1. ADR 055 is the design; follow it.
+2. Branch `step-36-engine-module`; gates as CLAUDE.md 5.7 to 5.10.
+3. Every sub-step ends with a repo that builds and passes its gates.
+4. No engine code changes in this step.
+5. Never delete `pkg/rules_engine` before checking it.
+   1. No uncommitted files, no stash, no unpushed branch.
+   2. Anything found: stop and ask the owner.
+6. Push only with the owner's go-ahead.
+7. Stop after 36.5 for owner review.
+
+## Sub-steps
+
+### 36.1 Find engine files through the module [ ]
+
+1. Goal: nothing but `go.mod`, `go.work` and setup knows the folder.
+2. The submodule stays; `go list -m` then names `pkg/rules_engine`.
+3. Tasks:
+   1. A test helper that returns the engine's folder from `go list -m`.
+      1. One in the app, one in `pkg/server`: the modules share no test code.
+   2. The Go tests of "What exists" 2 use it.
+   3. `TestSoftBarrierKinds` fails, not skips, on a missing file.
+   4. `cmd/cardgen`: `-out` and `-report-file` default to that folder.
+      1. It stops with a hint when the folder is in the module cache.
+      2. A test covers that stop.
+   5. `_engine-files` task: copies into `.cache/engine/`.
+      1. `docs/rules/`, `testdata/event_kinds.txt`, `cards/b2/testdata/situations/`.
+      2. It empties its target first, so no old file stays.
+      3. The copies are writable: module cache files are read-only.
+   6. `frontend`, `site`, `e2e`, `e2e-games`, `screenshots` and `dev` run it first.
+   7. The frontend and e2e code of "What exists" 3 reads `.cache/engine/`.
+   8. The site build fails when it finds no rules file.
+4. Done when:
+   1. A search for `rules_engine/` in Go, TS and `mise.toml` finds only comments and imports.
+   2. `mise run test lint frontend site e2e` pass.
+   3. The built site shows the same rules topics as before.
+
+### 36.2 Switch to the module [ ]
+
+1. Goal: the engine comes from `go.mod`.
+2. Tasks:
+   1. Check `pkg/rules_engine` (rule 5), then remove the submodule.
+      1. `.gitmodules` keeps the images entry.
+   2. Both `go.mod`: drop `replace`, require the commit pinned today.
+      1. It stays a direct requirement, not `// indirect`.
+   3. `go.work`: drop the `use` line.
+   4. A check in `mise run lint`: both `go.mod` name one engine version.
+   5. `update-deps` keeps the engine version.
+   6. CI action: the submodule step goes.
+   7. `setup.sh`: the submodule step goes; `doctor` shows the pinned version.
+   8. `lint_rules_test.go`: the `rules_engine` skip goes.
+   9. `mise.toml`, `release.yml`: comments that say submodule.
+   10. ADR 055 Accepted; ADR 047 Superseded; both rows in `INDEX.md`.
+   11. ADR 003 and ADR 054: small drift, in place.
+3. Done when:
+   1. A fresh clone with no submodule builds: `wails build -m -tags embed`.
+   2. `mise run build vet test lint wasm` pass.
+   3. `mise run frontend` and `mise run e2e` pass.
+   4. `rulesengine.Version` and the engine commit are the same as before.
+
+### 36.3 Work on a local engine [ ]
+
+1. Goal: engine and game can change together without touching tracked files.
+2. Tasks:
+   1. `engine-link`, `engine-unlink`, `engine-bump` tasks (ADR 055, items 2 and 3).
+   2. `mise.local.toml` in `.gitignore`.
+   3. `engine-link` keeps other keys of an existing `mise.local.toml`.
+   4. `doctor` says linked or pinned, with the commit.
+3. Done when:
+   1. Linked: `mise run build`, `mise run dev` and `cardgen` use the clone.
+   2. Linked, then unlinked: `git status` is clean.
+   3. `engine-bump` to the pinned commit changes nothing.
+   4. `engine-bump` to an unpushed commit fails and changes nothing.
+
+### 36.4 Docs [ ]
+
+1. Goal: no doc tells a reader to init the engine submodule.
+2. Tasks:
+   1. `README.md`: the clone steps.
+   2. `CLAUDE.md`: 3.7, 3.20, 4.10, 4.13, 4.29, 5.27.
+   3. Wiki: `Developer-setup`, `Repo-layout`, `Adding-a-card`, `Releases`, `Linters`, `Website-wasm`.
+   4. Paths `pkg/rules_engine/…` in the wiki name the engine repo.
+   5. The engine repo's own `CLAUDE.md` and `README.md`, if they name the submodule.
+      1. That is an engine commit; it needs no bump.
+3. Done when:
+   1. A search for "submodule" finds only the images and history.
+   2. The "Adding a card" steps work from start to end on a scratch card.
+
+### 36.5 Final check [ ]
+
+1. Goal: the game is green without the submodule, locally and on GitHub.
+2. Tasks:
+   1. A fresh public clone: `scripts/setup.sh`, then every gate.
+   2. `mise run internal`: the build with card images.
+   3. With the owner's go-ahead: push the branch; CI, site and server image jobs.
+3. Done when:
+   1. CI is green; the owner reviews.

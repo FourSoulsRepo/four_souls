@@ -402,6 +402,7 @@ Each idea has a stable ID; new ideas are appended to the end of their group.
    7. Imported in code under the alias `engine`.
    8. Module path prefix: `github.com/FourSoulsRepo` (may change later).
    9. Moves to its own repo (owner, 2026-12-23); planned in step 33.
+   10. Becomes a plain Go module, no submodule (owner, 2026-12-26); planned in step 36.
 2. A-02. The app shows two versions:
    1. App version.
    2. Rules engine version.

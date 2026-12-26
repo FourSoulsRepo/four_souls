@@ -38,6 +38,7 @@ Each step ends in something that runs and is tested.
 | 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
 | 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
+| 36 | Engine module | The engine comes from `go.mod`, not a submodule (ADR 055) | 33, 35 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -85,6 +86,7 @@ Step 34 added (owner, 2026-12-23): engine review; findings first, fixes later.
 Step 34 done (owner, 2026-12-23): merged into `main`.
 Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, fixes later.
 Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
+Step 36 added (owner, 2026-12-26): the engine as a Go module (ADR 055).
 
 ---
 
@@ -499,6 +501,13 @@ Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays 
 3. Angles: concurrency, lifecycle, hostile input, CPU, memory, KISS, server extraction, tests, desktop app.
 4. Target server: 1 CPU, 1 GB RAM in Docker.
 5. Findings first (`GR-NN` in the step file); fixes later, one sub-step at a time.
+
+## 36. Engine module
+
+1. The engine comes from `go.mod`, pinned to a commit of its `main` (owner, 2026-12-26).
+2. The submodule at `pkg/rules_engine` goes.
+3. mise tasks link a local engine clone and move the pin.
+4. Ideas: A-01; decision: ADR 055.
 
 ## Future
 
