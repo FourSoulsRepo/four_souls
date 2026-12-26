@@ -138,7 +138,7 @@ Order: 36.1 to 36.5, one at a time.
    5. Docs that told a reader to init the submodule are fixed already.
       1. Card work steps wait for `engine-link`: 36.3, 36.4.
 
-### 36.3 Work on a local engine [ ]
+### 36.3 Work on a local engine [x]
 
 1. Goal: engine and game can change together without touching tracked files.
 2. Tasks:
@@ -154,6 +154,19 @@ Order: 36.1 to 36.5, one at a time.
    2. Linked, then unlinked: `git status` is clean.
    3. `engine-bump` to the pinned commit changes nothing.
    4. `engine-bump` to an unpushed commit fails and changes nothing.
+4. Result (2026-12-26):
+   1. `scripts/engine-link.sh`: link, unlink, state; it holds the module list.
+      1. The workspace: the modules of `go.work`, plus the clone.
+   2. `scripts/engine-bump.sh`: a failure restores all four files.
+      1. It drops the old version's lines from `go.sum`.
+   3. `lint`, `test` and `doctor` name a linked clone.
+   4. `update-deps` ignores the link.
+   5. Tried in a scratch clone, with a marker in the engine's version.
+      1. The server, `wails build -m` and `mise run dev` had it.
+      2. `cardgen -report` wrote into the clone.
+   6. Tests: `internal/enginedir/scripts_test.go`, without the network.
+   7. For 36.4: `mise run dev` does not watch the clone.
+      1. Restart it after an engine change.
 
 ### 36.4 Docs [ ]
 

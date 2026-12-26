@@ -64,6 +64,8 @@ run = 'scripts/setup.sh --check --profile "$PROFILE"'
 [tasks.update-deps]
 description = "Update Go modules and npm packages to their latest versions, but not the rules engine"
 run = '''
+# A linked engine has no version to keep (engine-link).
+export GOWORK="{{config_root}}/go.work"
 engine=github.com/FourSoulsRepo/rules_engine
 pin=$(scripts/engine-version.sh)
 for m in {{vars.modules}}; do
@@ -99,6 +101,21 @@ run = "npm install --no-audit --no-fund && npx playwright install chromium webki
 hide = true
 run = "scripts/engine-files.sh"
 
+# A local clone of the rules engine instead of the pinned version, for
+# work on both at once (ADR 055, Decision 3). lint, test and doctor say
+# when one is linked: the gates before a commit run unlinked.
+[tasks.engine-link]
+description = "Build with a local clone of the rules engine (ENGINE=<path>, default ../rules_engine)"
+run = "scripts/engine-link.sh link"
+
+[tasks.engine-unlink]
+description = "Build with the pinned rules engine again"
+run = "scripts/engine-link.sh unlink"
+
+[tasks.engine-bump]
+description = "Pin the newest rules engine, or REF=<pushed commit or tag>, in both go.mod"
+run = 'scripts/engine-bump.sh "$REF"'
+
 # --- Go --------------------------------------------------------------
 
 # The test, check and long tasks log their wall time into
@@ -119,6 +136,7 @@ run = '''
 go test -tags "$TAGS" {{vars.packages}}
 pkgs=$(scripts/tag-packages.sh embed "$TAGS" {{vars.packages}})
 if [ -n "$pkgs" ]; then go test -tags "$TAGS embed" $pkgs; fi
+scripts/engine-link.sh state
 '''
 
 [tasks.vet]
@@ -165,7 +183,7 @@ run = "scripts/timed.sh lint mise run _lint"
 hide = true
 run = '''
 pin=$(scripts/engine-version.sh)
-echo "rules engine: $pin"
+echo "rules engine, pinned: $pin"
 for m in {{vars.modules}}; do
 	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
 	(cd "$m" &&
@@ -178,6 +196,7 @@ if command -v shellcheck > /dev/null; then
 else
 	echo "shellcheck not found: shell scripts not checked (mise install)"
 fi
+scripts/engine-link.sh state
 '''
 
 # The engine's fuzz tasks and its random-game sims run in its own repo

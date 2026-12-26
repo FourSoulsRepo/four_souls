@@ -157,9 +157,24 @@ check_git() {
 check_engine() {
 	local v
 	if v=$("$root/scripts/engine-version.sh" 2> /dev/null); then
-		row "rules engine" "$v" go.mod OK
+		row "rules engine" "$v" pinned OK
 	else
-		row "rules engine" - go.mod "wrong: run scripts/engine-version.sh"
+		row "rules engine" - pinned "wrong: run scripts/engine-version.sh"
+	fi
+}
+
+# A linked clone of the engine is used instead of that version. Not an
+# error, but the gates before a commit run without it.
+check_engine_link() {
+	local state
+	if ! mx go version > /dev/null 2>&1; then
+		return
+	fi
+	if ! state=$(mx "$root/scripts/engine-link.sh" state 2> /dev/null); then
+		row "engine link" - - "wrong: run mise run engine-unlink"
+	elif [ -n "$state" ]; then
+		row "engine link" linked "not linked" "see the notes" optional
+		hint "$state"
 	fi
 }
 
@@ -363,6 +378,7 @@ check_all() {
 	check_mise
 	check_tools
 	check_go_floor
+	check_engine_link
 	check_npm frontend frontend-deps
 	check_npm e2e e2e-deps
 	check_playwright

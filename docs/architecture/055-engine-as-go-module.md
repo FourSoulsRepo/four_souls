@@ -65,6 +65,9 @@ Use options 2, 5 and 8.
    2. It changes both `go.mod` and both `go.sum` files.
    3. `mise run update-deps` keeps the pin.
       1. A new engine can change rules; that is its own commit.
+   4. `engine-bump` resolves `REF` in the engine repo, not on Go's proxy.
+      1. The proxy may answer `@main` with an old commit after a push.
+      2. A commit that is not on engine `main` gives a warning.
 3. Local engine work
    1. The engine clone lies next to the game: `../rules_engine`.
    2. `mise run engine-link` (`ENGINE=<path>`) makes the game use it.
@@ -74,6 +77,8 @@ Use options 2, 5 and 8.
    3. `mise run engine-unlink` goes back to the pin.
    4. `mise run doctor` says which engine is in use.
    5. The gates before a commit run unlinked.
+   6. `lint` and `test` end with a line that names a linked clone.
+   7. `engine-link` never replaces a `GOWORK` it did not write.
 4. Where engine files are
    1. One question, everywhere: `go list -m -f '{{.Dir}}'` on the engine module.
    2. It names the module cache, or the clone when linked.
@@ -107,7 +112,7 @@ Use options 2, 5 and 8.
 
 1. Engine and game work together needs a second clone and a link.
 2. A forgotten link tests against code that is not pinned.
-   1. `doctor` shows it; CI always runs unlinked.
+   1. `doctor`, `lint` and `test` show it; CI always runs unlinked.
 3. A tool that does not run through mise ignores the link.
    1. An IDE needs `GOWORK` set by hand.
 4. The first build needs the network for the engine, as for Wails.
