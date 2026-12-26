@@ -16,7 +16,7 @@
    4. `docs/use-cases/`: user-visible scenarios.
    5. `docs/wiki/`: package notes.
    6. `pkg/server/cmd/server`, `cmd/website`: server and wasm website entry points.
-   7. `pkg/rules_engine`, `pkg/card_db`, `pkg/record`, `pkg/server`: own Go modules (ADR 054).
+   7. `pkg/card_db`, `pkg/record`, `pkg/server`: own Go modules (ADR 054).
    8. `internal/`: app-only packages (assets, settings, update, …).
        1. Protocol, version, legal: public packages of `pkg/server`.
    9. `frontend/src/bridge/`: the only code that imports Wails.
@@ -30,10 +30,10 @@
    17. `scripts/`: `setup.sh` installs mise and the system packages.
    18. `pkg/server/cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
-   20. `pkg/rules_engine`: submodule of `FourSoulsRepo/rules_engine` (ADR 047).
+   20. Rules engine: Go module `FourSoulsRepo/rules_engine`, pinned in `go.mod` (ADR 055).
        1. Its own `CLAUDE.md` and rules apply inside it.
        2. Its history is linear: rebase, then `--ff-only`.
-       3. Init: `git submodule update --init pkg/rules_engine`.
+       3. Both `go.mod` pin one version; `mise run lint` checks it.
        4. Never `--recurse-submodules`: it tries the private images.
 4. Commands
    1. `mise run dev` (`wails dev -m`): run with hot reload.

@@ -33,9 +33,9 @@ task.run_auto_install = false
 
 [vars]
 # The game's Go modules in the workspace (see go.work). The rules engine
-# (pkg/rules_engine, a submodule) is not one of them: its build, vet,
-# test, lint, fuzz and sims run in its own repo (ADR 047). The game's
-# builds still compile it.
+# is not one of them: go.mod pins its version (ADR 055), and its build,
+# vet, test, lint, fuzz and sims run in its own repo. The game's builds
+# still compile it.
 modules = ". ./pkg/card_db ./pkg/record ./pkg/server"
 # Their packages, for one go test or go vet call: then the packages of
 # all modules share the CPUs, not one module at a time.
@@ -59,14 +59,23 @@ run = 'scripts/setup.sh --check --profile "$PROFILE"'
 # in the build and are left to Wails. npm: ncu raises package.json, then
 # npm install. typescript stays on 6.0.x: typescript-eslint accepts only
 # typescript below 6.1. Afterwards keep the wails tool above equal to
-# go.mod's wails/v2.
+# go.mod's wails/v2. The rules engine keeps its version: a new one can
+# change rules, so it is a commit of its own (ADR 055, Decision 2).
 [tasks.update-deps]
-description = "Update Go modules and npm packages to their latest versions"
+description = "Update Go modules and npm packages to their latest versions, but not the rules engine"
 run = '''
+engine=github.com/FourSoulsRepo/rules_engine
+pin=$(scripts/engine-version.sh)
 for m in {{vars.modules}}; do
 	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
-	(cd "$m" && go get -t -u $pk && go mod tidy) || exit 1
+	# Named with its version, the engine is not updated by -u.
+	keep=; if grep -q "$engine " "$m/go.mod"; then keep=$engine@$pin; fi
+	(cd "$m" && go get -t -u $pk $keep && go mod tidy) || exit 1
 done
+if [ "$(scripts/engine-version.sh)" != "$pin" ]; then
+	echo "update-deps moved the rules engine from $pin (ADR 055)"
+	exit 1
+fi
 (cd frontend && npx --yes npm-check-updates -u --reject typescript && npm install --no-audit --no-fund)
 (cd e2e && npx --yes npm-check-updates -u && npm install --no-audit --no-fund)
 echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
@@ -147,14 +156,16 @@ go test -v -tags "embed cardimages" ./internal/assets/
 
 # Strict linters with security rules (PR-03); one config for every module.
 # shellcheck is optional for translators: without it the shell scripts
-# are skipped.
+# are skipped. First: both go.mod pin one engine version (ADR 055).
 [tasks.lint]
-description = "Run golangci-lint in every Go module, plus embed mode, i18n, shellcheck (TAGS)"
+description = "Run golangci-lint in every Go module, plus embed mode, engine version, i18n, shellcheck (TAGS)"
 run = "scripts/timed.sh lint mise run _lint"
 
 [tasks._lint]
 hide = true
 run = '''
+pin=$(scripts/engine-version.sh)
+echo "rules engine: $pin"
 for m in {{vars.modules}}; do
 	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
 	(cd "$m" &&

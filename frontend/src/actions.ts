@@ -4,7 +4,7 @@ import type { Kind } from './cards';
 import { abilityWords, say, t } from './i18n';
 import type { Block, GameView, Intent, ModeView, Msg, MsgNames, OptionView, OutcomeView, Prompt, Update } from './protocol';
 
-// Engine enums, in Go's order (pkg/rules_engine/prompt.go, choice.go).
+// Engine enums, in Go's order (rules_engine/prompt.go, choice.go).
 export const IntentKind = {
   pass: 0,
   endTurn: 1,

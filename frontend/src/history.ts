@@ -1093,7 +1093,7 @@ export function lookGroups(cards: Looked[]): { owner?: number; cards: Looked[] }
   return groups;
 }
 
-// stepName names a turn step, in Go's order (pkg/rules_engine/turn.go).
+// stepName names a turn step, in Go's order (rules_engine/turn.go).
 export function stepName(step: number): string {
   switch (step) {
     case 0:

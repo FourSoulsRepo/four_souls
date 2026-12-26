@@ -101,7 +101,7 @@ Order: 36.1 to 36.5, one at a time.
       1. With only `replace` gone, Go looks for `v0.0.0` and fails.
       2. `go get` then marks the engine `// indirect`; fix that by hand.
 
-### 36.2 Switch to the module [ ]
+### 36.2 Switch to the module [x]
 
 1. Goal: the engine comes from `go.mod`.
 2. Tasks:
@@ -123,6 +123,20 @@ Order: 36.1 to 36.5, one at a time.
    2. `mise run build vet test lint wasm` pass.
    3. `mise run frontend` and `mise run e2e` pass.
    4. `rulesengine.Version` and the engine commit are the same as before.
+4. Result (2026-12-26):
+   1. The pin: `v0.5.21-0.20261223210736-e69aea3e1fe9`, engine 0.5.20.
+      1. Its files equal commit `e69aea3`, file by file.
+   2. `scripts/engine-version.sh` prints the pin.
+      1. It fails on two versions, a missing one, or a `replace` line.
+      2. `lint`, `doctor` and `update-deps` use it.
+   3. `update-deps` names the engine with its version, so `-u` leaves it.
+      1. Tried in a scratch clone pinned to `v0.5.15`: it stayed.
+      2. The old task moved it to `v0.5.20`.
+   4. The submodule held only a timing log that git ignores.
+      1. Kept as `.cache/timings/rules_engine-runs.tsv`.
+      2. `.git/modules/pkg/rules_engine` stays on the owner's disk.
+   5. Docs that told a reader to init the submodule are fixed already.
+      1. Card work steps wait for `engine-link`: 36.3, 36.4.
 
 ### 36.3 Work on a local engine [ ]
 

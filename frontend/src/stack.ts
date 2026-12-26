@@ -13,7 +13,7 @@ export function beforeStart(view: GameView): boolean {
   return view.first_roll !== undefined || view.turn.number < 1;
 }
 
-// Stack item kinds, in Go's order (pkg/rules_engine/stack.go).
+// Stack item kinds, in Go's order (rules_engine/stack.go).
 export const StackKind = {
   loot: 0,
   ability: 1,
@@ -26,7 +26,7 @@ export const StackKind = {
 } as const;
 
 // actionStep and endStep are turn steps, in Go's order
-// (pkg/rules_engine/turn.go).
+// (rules_engine/turn.go).
 const actionStep = 4;
 const endStep = 5;
 

@@ -30,8 +30,8 @@ func TestDepguardGlobs(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case ".git", ".cache", "node_modules", "rules_engine":
-				return filepath.SkipDir // not linted here (ADR 047), or not ours
+			case ".git", ".cache", "node_modules":
+				return filepath.SkipDir // not ours
 			}
 			return nil
 		}

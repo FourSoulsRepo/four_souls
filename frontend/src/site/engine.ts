@@ -30,7 +30,7 @@ export interface NoticeLine {
   parts: { text: string; url?: string }[];
 }
 
-// Answer is the engine's answer to a situation (pkg/rules_engine Answer).
+// Answer is the engine's answer to a situation (rules_engine Answer).
 export interface Answer {
   allowed: boolean;
   rule?: string;

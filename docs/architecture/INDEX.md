@@ -48,10 +48,10 @@
 | [044](044-e2e-on-a-production-build.md) | e2e on a production build | Accepted |
 | [045](045-mise-tasks-and-tools.md) | mise for tasks and tool versions | Accepted |
 | [046](046-magic-marker-numbers.md) | Magic Marker changes every printed number | Accepted |
-| [047](047-engine-repo.md) | The rules engine in its own repo | Accepted |
+| [047](047-engine-repo.md) | The rules engine in its own repo | Superseded by [055](055-engine-as-go-module.md) |
 | [048](048-engine-input-safety.md) | Engine input safety | Accepted |
 | [049](049-engine-keeps-no-old-formats.md) | The engine keeps no old formats | Accepted |
 | [050](050-compact-objects-and-binary-checksums.md) | Compact objects and binary checksums | Accepted |
 | [053](053-hub-and-room-handoff.md) | Hub and room handoff | Accepted |
 | [054](054-server-module.md) | The server is its own Go module | Accepted |
-| [055](055-engine-as-go-module.md) | The rules engine as a versioned Go module | Proposed |
+| [055](055-engine-as-go-module.md) | The rules engine as a versioned Go module | Accepted |

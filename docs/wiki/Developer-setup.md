@@ -6,15 +6,14 @@ Translators need only `--profile translator`; their guides are [Translate the in
 
 ## Run it
 
-The rules engine is a submodule of [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) at `pkg/rules_engine` (ADR 047); every Go build needs it. Clone, then init that submodule only:
+The rules engine is a Go module, [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine), pinned in `go.mod` and `pkg/server/go.mod` (ADR 055); Go fetches it. A plain clone is enough:
 
 ```sh
 git clone https://github.com/FourSoulsRepo/four_souls.git
 cd four_souls
-git submodule update --init pkg/rules_engine
 ```
 
-Never `git clone --recurse-submodules`: it also tries the private card images submodule. The setup script inits the engine submodule itself (after its question), and `mise run doctor` shows a missing one.
+Never `git clone --recurse-submodules`: it also tries the private card images submodule. `mise run doctor` shows the pinned engine version, and `mise run lint` fails when the two `go.mod` differ.
 
 The engine's own tests, fuzz targets and long random games run in its repo, with its own mise tasks: see its [README](https://github.com/FourSoulsRepo/rules_engine) and [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md). Here `mise run sims` runs the bot memory's long stress test (`TestMemoryStress`) and the random hub and room sequences, and `mise run fuzz-game` the game's own fuzz targets ([Fuzz and sequence tests](Fuzz-and-sequence-tests)).
 
@@ -105,7 +104,7 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 
 When the script cannot run (another distribution, no `sudo`), install these yourself, then run `mise run doctor`:
 
-1. git; then `git submodule update --init pkg/rules_engine` in the clone.
+1. git.
 2. mise: [mise.jdx.dev](https://mise.jdx.dev/getting-started.html).
 3. `mise trust mise.toml`, then `mise install` (translators: `mise install go node`).
 4. `mise run frontend-deps`, then `cd e2e && mise exec -- npm ci`.

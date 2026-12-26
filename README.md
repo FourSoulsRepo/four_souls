@@ -55,13 +55,7 @@ mise run dev
 
 ## Build
 
-The rules engine is a public submodule ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)); after cloning:
-
-```sh
-git submodule update --init pkg/rules_engine
-```
-
-Never `--recurse-submodules`: that also tries the private card images.
+Clone without `--recurse-submodules`: it tries the private card images. Go fetches the rules engine ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)) itself.
 
 ```sh
 go generate ./pkg/card_db/images

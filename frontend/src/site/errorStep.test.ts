@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { errorStep } from './errorStep';
 
-// The messages are the engine's own (pkg/rules_engine situation*.go,
+// The messages are the engine's own (rules_engine situation*.go,
 // setup.go), so a reworded error shows up here.
 describe('errorStep (ADR 038, 12.2)', () => {
   it.each([

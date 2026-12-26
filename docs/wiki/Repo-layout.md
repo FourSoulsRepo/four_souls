@@ -46,8 +46,6 @@ pkg/server/cmd/server/         dedicated server (no UI)
 pkg/server/cmd/server_load/    load test: plays whole games against a running server
 pkg/server/cmd/bot_arena/      bot arena: whole games between bot levels (mise run bots)
 pkg/server/cmd/bot_values/     measures the bots' card values (mise run bot-values)
-pkg/rules_engine/      submodule of FourSoulsRepo/rules_engine: the rules engine (package rulesengine, ADR 047)
-pkg/rules_engine/cards/  card sets: one package per set, one file per card
 pkg/card_db/           Go module: card display data; images/ is a private submodule
 pkg/record/            Go module: match record format
 frontend/              React + TypeScript (Vite)
@@ -58,7 +56,7 @@ docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp; engine-files.sh copies the engine files the frontend and e2e read into .cache/engine
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp; engine-files.sh copies the engine files the frontend and e2e read into .cache/engine; engine-version.sh prints the pinned engine version
 ```
 
 ## Go modules
@@ -67,7 +65,7 @@ Every folder under `pkg/` is its own Go module with its own `go.mod`, so it can 
 
 The server is the module `github.com/FourSoulsRepo/server` in `pkg/server` (ADR 054). The app imports it to host games in its own process (`bindings/host`); the server never imports the app. Its public packages are only what the app or the tools import: the root `server`, `protocol`, `lan`, `legal`, `version`, `tracing` and `atomicfile`; the rest is `pkg/server/internal/`. It builds and tests alone (`cd pkg/server && GOWORK=off go test ./...`): its tests that read the frontend or `release/` skip when those files are missing. The card data reaches it from `carddb.Locate` or from the app (`Config.App.Cards`), never from a path guessed from the working folder (GR-85).
 
-The rules engine has moved: `pkg/rules_engine` is a git submodule of the public [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). Init it with `git submodule update --init pkg/rules_engine` ([Developer setup](Developer-setup)). The engine's own `CLAUDE.md` and rules apply inside it: a linear history, rebase only. Its tests, lint, fuzz targets and random-game sims run there, with its own mise tasks and CI; this repo's tasks only build it.
+The rules engine has its own public repo, [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine): the root `go.mod` and `pkg/server/go.mod` pin one version of it (ADR 055). Its card sets are in `cards/`, one package per set. The engine's own `CLAUDE.md` and rules apply there: a linear history, rebase only. Its tests, lint, fuzz targets and random-game sims run there, with its own mise tasks and CI; this repo's tasks only build it.
 
 The module path prefix is `github.com/FourSoulsRepo`. The rules engine is imported under the alias `engine`:
 

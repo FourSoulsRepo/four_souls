@@ -334,7 +334,7 @@ export const plainNames: MsgNames = {
   card: (ref) => ref,
 };
 
-// Engine types (pkg/rules_engine), as updates carry them. Enums are
+// Engine types (rules_engine), as updates carry them. Enums are
 // numbers in Go's order; see the constants below.
 
 // Deck order in deck_sizes and discards.

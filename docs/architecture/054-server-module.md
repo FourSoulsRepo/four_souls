@@ -42,6 +42,7 @@ Use option 2.
 1. Module `github.com/FourSoulsRepo/server` in `pkg/server`.
    1. `go.work` joins it; the app has a `replace` line, as for the other modules.
    2. `pkg/server` never imports the app module or Wails (depguard).
+   3. The engine has no `replace` line: both `go.mod` pin one version (ADR 055).
 2. Public packages: only what the app or the tools import.
    1. `server` (root): `Start`, `Server`, `Config`, `DefaultConfig`.
    2. `protocol`, `lan`, `legal`, `version`, `tracing`.

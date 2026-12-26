@@ -6,7 +6,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { tr, trRe } from './locale';
 
 // Engine enums the waits read, in Go's order (frontend/src/actions.ts
-// and stack.ts; pkg/rules_engine).
+// and stack.ts; rules_engine).
 export const Intent = { pass: 0, endTurn: 1, discard: 2, playLoot: 3, choose: 4, attack: 5, purchase: 6, activate: 7, order: 8, throw: 9, give: 10 } as const;
 export const Ask = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
 export const Purpose = {

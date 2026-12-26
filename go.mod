@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/FourSoulsRepo/card_db v0.0.0
 	github.com/FourSoulsRepo/record v0.0.0
-	github.com/FourSoulsRepo/rules_engine v0.0.0
+	github.com/FourSoulsRepo/rules_engine v0.5.21-0.20261223210736-e69aea3e1fe9
 	github.com/FourSoulsRepo/server v0.0.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/wailsapp/wails/v2 v2.17.2
@@ -40,8 +40,6 @@ require (
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )
-
-replace github.com/FourSoulsRepo/rules_engine => ./pkg/rules_engine
 
 replace github.com/FourSoulsRepo/card_db => ./pkg/card_db
 

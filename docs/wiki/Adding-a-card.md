@@ -1,6 +1,6 @@
 # Adding a card
 
-This guide takes you from nothing to a working, tested card. You need Go (see `go.mod` for the version) and a clone of this repository with the engine submodule (`git submodule update --init pkg/rules_engine`, [Developer setup](Developer-setup)). Card images are not needed.
+This guide takes you from nothing to a working, tested card. You need Go (see `go.mod` for the version) and a clone of this repository ([Developer setup](Developer-setup)) and of the engine's ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)). Card images are not needed.
 
 Cards are Go values. Each card is one short file built from the blocks listed on [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md); a card the blocks cannot express gets a small Go function.
 

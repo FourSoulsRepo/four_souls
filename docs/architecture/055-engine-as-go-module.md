@@ -1,6 +1,6 @@
 # 55. The rules engine as a versioned Go module
 
-* **Status:** Proposed
+* **Status:** Accepted
 * **Date:** 2026-12-26
 * **Authors:** @HardDie
 

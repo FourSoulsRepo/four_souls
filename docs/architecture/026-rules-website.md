@@ -116,7 +116,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. Above 2000 characters, the page warns that some chats cut links.
    3. Copying the payload itself always works.
 8. Russian rules text
-   1. Folder: `pkg/rules_engine/docs/rules/ru/`, same file names.
+   1. Folder: `docs/rules/ru/` in the engine repo, same file names.
    2. Each Russian rule keeps its English ID.
    3. A missing rule shows the English text, marked (LO-06).
    4. `ru/source.json`: per rule ID, a hash of the English text it translates.
