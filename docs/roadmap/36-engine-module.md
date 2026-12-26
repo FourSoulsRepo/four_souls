@@ -213,3 +213,20 @@ Order: 36.1 to 36.5, one at a time.
    3. With the owner's go-ahead: push the branch; CI, site and server image jobs.
 3. Done when:
    1. CI is green; the owner reviews.
+4. Result, local part (2026-12-26):
+   1. Open: the push, CI and the owner's review; so the box stays empty.
+   2. A fresh clone of `75fbc9d4`, no submodule, empty Go caches.
+      1. Go downloaded the pinned engine; `go.sum` matched.
+      2. `setup.sh --check` passed after `npm ci` in `frontend/` and `e2e/`.
+   3. Every gate passed there: `build`, `vet`, `test`, `lint`, `wasm`, `frontend`, `site`, `e2e`.
+      1. e2e: 790 passed, 26 skipped: 24 whole-game tests, 2 WebKit growth checks.
+      2. `wails build -m -tags embed` works, also without `.cache/engine/`.
+   4. `mise run internal` and `test-images` passed in the owner's repo.
+      1. `internal` leaves a file mode change in `frontend/wailsjs/go/`.
+      2. It is older than this step; not fixed here.
+   5. No workflow expects the engine submodule or its folder.
+      1. The server image takes the release's binaries; it builds no Go.
+   6. The Linux and Windows packages without cgo build and vet.
+      1. `server-archives` passed on macOS.
+      2. In a Linux container: the engine scripts and the tests that read engine files.
+   7. Not tried before CI: the Linux and Windows app builds.
