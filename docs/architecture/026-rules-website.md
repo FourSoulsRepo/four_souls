@@ -20,7 +20,7 @@
    1. `cmd/website` builds for `js/wasm`; it exports only the version.
    2. `engine.RunSituation` answers a payload, with a rule ID.
    3. A refusal carries `Say`: a message key with values (ADR 021).
-   4. Rules text: 12 Markdown files in `pkg/rules_engine/docs/rules/`.
+   4. Rules text: 12 Markdown files in `docs/rules/` of the engine repo.
    5. `frontend/` has `t()`, the locale loader and the card component.
    6. `bindings/assets/cards.go` builds `CardInfo` from card_db for the app.
 4. Size, measured 2026-11-06, every set, `-ldflags "-s -w"`:

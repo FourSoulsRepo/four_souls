@@ -8,7 +8,7 @@
 
 ## Context
 
-1. The engine implements our rules text (`pkg/rules_engine/docs/rules`).
+1. The engine implements our rules text (`docs/rules` in the engine repo).
 2. It runs on the server, in tests, and in the browser (A-03, A-09).
    1. No `os`, `net`, `time`, `math/rand` (enforced by depguard).
 3. It must be deterministic for replays and checksums (A-08, RP-12).

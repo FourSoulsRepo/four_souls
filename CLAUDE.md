@@ -45,14 +45,15 @@
    7. Linter setup and versions: `docs/wiki/Linters.md`.
    8. `mise run screenshots`: UI PNGs in `.cache/screenshots/` (not tracked).
    9. Use it to check UI changes; a real-window screenshot shows nothing.
-   10. `go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
-       1. It writes into the submodule; that is an engine commit (5.27).
-   11. `go run ./cmd/cardgen -report`: card status report; rerun after card work.
+   10. `mise exec -- go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
+       1. It writes into the linked engine clone; that is an engine commit (5.27).
+       2. Unlinked, it stops: `mise run engine-link` first.
+   11. `mise exec -- go run ./cmd/cardgen -report`: card status report; rerun after card work.
    12. `mise tasks` lists every task; variables are env vars: `TAGS=… mise run test`.
-   13. `mise run fuzz`, `fuzz-sets`, `sims`: long engine checks, run in `pkg/rules_engine`.
+   13. `mise run fuzz`, `fuzz-sets`, `sims`: long engine checks, run in the engine clone.
        1. Details: https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md.
        2. The game's own `mise run sims`: only the bot memory stress.
-       3. Engine checks: `mise run check` in `pkg/rules_engine`.
+       3. Engine checks: `mise run check` in the engine clone.
    14. `mise run frontend`: typecheck, lint, Vitest.
    15. `mise run e2e`: Playwright UI tests in `e2e/`.
    16. Frontend testing rules: `docs/wiki/Frontend-tests.md`.
@@ -86,7 +87,7 @@
    28. `FourSouls --diagnose`: webview report and frame rates (ADR 035).
        1. Details: `docs/wiki/Diagnostics.md`.
    29. Situation files: card tests as JSON (ADR 034).
-       1. Run from `pkg/rules_engine`.
+       1. Run from the engine clone, `../rules_engine`.
        2. One set: `go test ./cards/r -run TestSituations`.
        3. One card: `-run 'TestSituations/^ibs$/'`.
        4. One file: `-run 'TestSituations/^ibs$/^<case>$'`.
@@ -105,6 +106,13 @@
        1. `scripts/setup.sh` installs mise; mise installs Go, Node and the rest.
        2. CI runs the same tasks (`.github/actions/tools`).
        3. Never `{{` or `{#` in a task script: mise reads it as a template.
+   33. `mise run engine-link`: build with the engine clone `../rules_engine` (ADR 055).
+       1. `mise run engine-unlink`: back to the pin.
+       2. `mise run engine-bump`: pin engine `main`, or `REF=<commit or tag>`.
+       3. `mise run doctor` says which engine is in use.
+       4. Plain `go` ignores the link; use `mise exec -- go …`.
+       5. Gates before a commit run unlinked.
+       6. Details: `docs/wiki/Developer-setup.md` (Work on the modules side by side).
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.
@@ -195,10 +203,10 @@
        4. E.g. a copy mark drawn for players but not monsters (19.157).
        5. Fix them all in the same change.
        6. The bug entry lists every component checked.
-   27. An engine change takes two repos, in order (ADR 047, Decision 6).
-       1. Commit it in `pkg/rules_engine` on a branch; `mise run check` there.
+   27. An engine change takes two repos, in order (ADR 055, Decision 6).
+       1. Link; commit it in the engine clone on a branch; `mise run check` there.
        2. Rebase onto engine `main`, merge `--ff-only`, push.
-       3. Then commit the submodule bump in the game repo.
+       3. Then unlink, `mise run engine-bump`, run the gates, commit in the game repo.
        4. Never bump to an engine commit that is not pushed.
        5. Push only with the owner's go-ahead.
 6. Licenses

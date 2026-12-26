@@ -63,7 +63,7 @@ wails build -m -tags "embed cardimages"
 ```
 
 Card images come from a private submodule (`pkg/card_db/images`). Without access, build with `-tags embed`; cards then show as text.
-`-m` skips `go mod tidy`, which fails without the submodule.
+`-m` skips `go mod tidy`, which fails without the images submodule.
 
 The binary lands in `build/bin/`.
 
@@ -71,6 +71,8 @@ The binary lands in `build/bin/`.
 
 Tools: `scripts/setup.sh` (macOS, Linux), then `mise run doctor`;
 see [Developer setup](docs/wiki/Developer-setup.md).
+To change the rules engine too, clone it next to the game:
+[Work on the modules side by side](docs/wiki/Developer-setup.md#work-on-the-modules-side-by-side).
 
 ```sh
 mise tasks          # every task

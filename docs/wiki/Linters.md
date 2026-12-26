@@ -4,7 +4,7 @@ Both linters are strict and include security rules. CI fails on any finding.
 
 ## Go: golangci-lint
 
-Config: `.golangci.yml` (golangci-lint config v2), shared by every game module. The rules engine (`pkg/rules_engine`, a submodule) is linted in its own repo with a copy of this file (ADR 047); `mise run lint` here skips it.
+Config: `.golangci.yml` (golangci-lint config v2), shared by every game module. The [rules engine](https://github.com/FourSoulsRepo/rules_engine) is linted in its own repo with a copy of this file. `mise run lint` here skips it, a linked clone too; it only checks that both `go.mod` pin one engine version (ADR 055).
 
 ```sh
 mise run lint

@@ -1,6 +1,6 @@
 # UC-18: See a hidden card
 
-**Module:** `frontend/src`, `pkg/rules_engine`
+**Module:** `frontend/src`, `rules_engine` (engine repo)
 **Status:** Implemented
 **Actors:** Player
 **Goal:** The player sees the cards an effect lets them look at

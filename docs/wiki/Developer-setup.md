@@ -42,6 +42,63 @@ The script first checks every tool and prints a table: found version, wanted ver
 
 A second run skips what is already there at the right version, so it is safe to run again after a `git pull`.
 
+## Work on the modules side by side
+
+To play or to change the game, the plain clone above is enough. To change the rules engine too, clone it next to the game and link the two:
+
+```
+any-folder/
+├── four_souls/      the game
+└── rules_engine/    the rules engine
+```
+
+Start in an empty folder:
+
+```sh
+git clone https://github.com/FourSoulsRepo/four_souls.git
+git clone https://github.com/FourSoulsRepo/rules_engine.git
+cd four_souls
+scripts/setup.sh
+mise run engine-link
+mise run dev
+```
+
+`scripts/setup.sh` is needed only the first time: it installs the tools and asks before it does. `engine-link` makes the game build with `../rules_engine` from now on. `mise run dev` opens the game, running your engine; on Linux it is `TAGS=webkit2_41 mise run dev`. Cards show as text without the private images.
+
+The engine has its own checks. The first time, let mise read its tasks and install its tools:
+
+```sh
+cd ../rules_engine
+mise trust && mise install
+mise run check
+```
+
+Then, in `four_souls/`:
+
+| To | Do |
+|---|---|
+| see which engine the game uses | `mise run doctor`: the row "engine link" and the notes under the table; no such row means the pinned one |
+| try an engine edit in the game | stop `mise run dev` and start it again: it does not watch the engine's folder |
+| go back to the pinned engine | `mise run engine-unlink` |
+| pin the newest pushed engine | `mise run engine-bump`; another one: `REF=<commit or tag> mise run engine-bump` |
+| use a clone in another folder | `ENGINE=<path> mise run engine-link` |
+
+* **Before a commit in the game:** `mise run engine-unlink`, then `mise run lint` and the other checks. They must pass with the pinned engine.
+* **Only mise knows the link.** Plain `go` builds with the pinned engine; write `mise exec -- go …`. An IDE needs the variable `GOWORK` set to the full path of `four_souls/.cache/engine/go.work`; remove it after an unlink, which deletes that file.
+* **An engine change goes first:** commit and push it there, then pin it here ([Where the commits go](Adding-a-card#where-the-commits-go)).
+
+The modules, and where each one lives:
+
+| Module | What it is | Repo |
+|---|---|---|
+| `four_souls` | the app | [FourSoulsRepo/four_souls](https://github.com/FourSoulsRepo/four_souls) |
+| `rules_engine` | the rules and the cards | its own: [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) |
+| `server` | the game server | in the game repo for now, `pkg/server`; it gets its own repo later |
+| `card_db` | card names and texts | in the game repo for now, `pkg/card_db` |
+| `record` | the match record format | in the game repo for now, `pkg/record` |
+
+A module that gets its own repo becomes one more folder next to these.
+
 ## What each profile installs
 
 | Tool | translator | developer | macOS | Linux |

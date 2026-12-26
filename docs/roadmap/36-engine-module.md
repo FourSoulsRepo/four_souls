@@ -168,7 +168,7 @@ Order: 36.1 to 36.5, one at a time.
    7. For 36.4: `mise run dev` does not watch the clone.
       1. Restart it after an engine change.
 
-### 36.4 Docs [ ]
+### 36.4 Docs [x]
 
 1. Goal: no doc tells a reader to init the engine submodule.
 2. Tasks:
@@ -188,6 +188,21 @@ Order: 36.1 to 36.5, one at a time.
    1. A search for "submodule" finds only the images and history.
    2. The "Adding a card" steps work from start to end on a scratch card.
    3. The side-by-side commands work as written, in an empty folder.
+4. Result (2026-12-26):
+   1. The guide: `Developer-setup`, "Work on the modules side by side".
+      1. The clone command makes `four_souls/`, so the tree shows that name.
+      2. Run in an empty folder; the game came from the local repo.
+      3. `setup.sh` ran with `--check` only; `mise run dev` opened the game.
+   2. "Adding a card" walked with a scratch card, from stub to new pin.
+      1. The push went to a scratch copy of the engine repo.
+      2. The commands use `mise exec -- go`: plain `go` ignores the link.
+      3. It lacked the `Version` raise and the golden file; added.
+      4. A card in an old set shifts its shuffles; the page now says so.
+   3. The old paths in ADRs 005, 026, 028, 034 and three use cases are fixed.
+   4. Engine docs: branch `step-36-docs` of the engine repo, not merged.
+      1. It needs a merge and a push; no new pin.
+   5. Left: one engine test message still says `pkg/rules_engine/docs/rules`.
+      1. It is in `enginetest/situations.go`; this step changes no engine code.
 
 ### 36.5 Final check [ ]
 

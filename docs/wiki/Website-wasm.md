@@ -174,7 +174,7 @@ To work on the page: `mise run site` once, then `cd frontend && npx vite --mode 
 
 The `.wasm` goes to `.cache/site/` because `.cache/` is git-ignored and Vite empties its own `frontend/dist-site/` on every build. CI runs `mise run site` in the `wasm` job.
 
-`mise run wasm` still only checks that the website builds; without `-tags embed` its `cards()` answers an error. The engine's own `js/wasm` build check runs in the engine repo (`mise run wasm` there, ADR 047).
+`mise run wasm` still only checks that the website builds; without `-tags embed` its `cards()` answers an error. The engine's own `js/wasm` build check runs in the engine repo (`mise run wasm` there).
 
 Size on 2026-11-06, sets b2, g2, fsp2 and r: 8,874,685 bytes raw, 2,156,660 bytes gzip.
 

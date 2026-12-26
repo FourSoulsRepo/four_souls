@@ -11,8 +11,8 @@
 
 1. The situation payload exists since 4.11 (LR-04, LR-07).
    1. The sandbox and the rules website read it.
-   2. `pkg/rules_engine/testdata/situations/` holds 6 test files.
-2. Card tests are Go: about 930 tests in `pkg/rules_engine/cards/`.
+   2. The engine's `testdata/situations/` holds 6 test files.
+2. Card tests are Go: about 930 tests in the engine's `cards/`.
    1. They build tables from `engine.SituationSetup` already.
    2. About 380 are one action and a plain state check.
 3. New tests stayed in Go because the format is too narrow.
