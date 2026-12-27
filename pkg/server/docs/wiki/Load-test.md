@@ -135,4 +135,4 @@ The setups use `GOGC=400` and leave `GOMAXPROCS` to Go (ADR 018, item 22): half 
 * The bots play random legal moves, so one game can take far longer than a real game of the same length.
 * The server reads each connection at most 20 messages a second after the first 50 (EV-71). Without `-bots` the tool's seats answer each update at once, so their games run at that pace, not at the server's top speed. With `-bots` only the host's seat talks to the server.
 * The server takes at most `-max_games` tables and games at once (100 by default). For a bigger `-max-games` here, raise it on the server too, or the extra creates are refused with `server_full`.
-* To see where the server spends its time under this load, record a profile: [Profiling](Profiling).
+* To see where the server spends its time under this load, record a profile: [Profiling](https://github.com/FourSoulsRepo/four_souls/blob/main/docs/wiki/Profiling.md).

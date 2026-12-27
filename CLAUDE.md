@@ -35,6 +35,11 @@
        2. Its history is linear: rebase, then `--ff-only`.
        3. Both `go.mod` pin one version; `mise run lint` checks it.
        4. Never `--recurse-submodules`: it tries the private images.
+   21. Server wiki: `pkg/server/docs/wiki/` (ADR 054).
+       1. Server admin pages, `Server`, `Bots`, `Load-test`.
+       2. It has its own `Home.md`, `_Sidebar.md` and `images/`.
+       3. A link between the two wikis is a full GitHub URL.
+       4. The game's `Home.md` and `_Sidebar.md` list its pages too.
 4. Commands
    1. `mise run dev` (`wails dev -m`): run with hot reload.
    2. `wails build -m`: release binary to `build/bin/`.
@@ -80,7 +85,7 @@
        2. Details: `docs/wiki/Website-wasm.md` (ADR 026).
        3. Then the page: `frontend/dist-site/`; `mise run e2e` runs it first.
    26. `mise run bots`: whole games between bot levels; prints wins (slow).
-       1. Details: `docs/wiki/Bots.md` (ADR 033).
+       1. Details: `pkg/server/docs/wiki/Bots.md` (ADR 033).
    27. `mise run bot-values`: measures the bots' card values into `pkg/server/internal/bot/values.json`.
        1. Run it after adding cards: `BOT_VALUES=-missing` measures only the new ones.
        2. Never edit the file by hand; `TestValuesFile` fails while a card is missing.

@@ -309,7 +309,7 @@ cd ../rules_engine
 FUZZTIME=2m mise run fuzz-sets
 ```
 
-Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`pkg/server/internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
+Then give the bots its value (see [Bots](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Bots.md), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`pkg/server/internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
 
 ```sh
 cd ../four_souls

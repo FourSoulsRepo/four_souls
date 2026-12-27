@@ -20,7 +20,7 @@ A friend who joins later takes a free seat, never a bot's. To make room for a fr
 No **Add bot** on a free seat? Then:
 
 * you are not the host;
-* the server allows no bots: a server's operator chooses the levels (see [Dedicated server on a VPS](Dedicated-server-on-a-VPS)), and a server that allows only Standard shows one button; the app's own server allows both;
+* the server allows no bots: a server's operator chooses the levels (see [Dedicated server on a VPS](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Dedicated-server-on-a-VPS.md)), and a server that allows only Standard shows one button; the app's own server allows both;
 * the table continues a saved game: its seats wait for its players.
 
 ## Standard or hard

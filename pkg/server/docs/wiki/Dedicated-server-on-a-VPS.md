@@ -1,6 +1,6 @@
 # Dedicated server on a VPS
 
-Any player can rent a small server on the internet (a VPS) and run the game's dedicated server there. Friends then join its address from anywhere; nobody needs a virtual LAN or port forwarding (see [Playing over the internet](Playing-over-the-internet)).
+Any player can rent a small server on the internet (a VPS) and run the game's dedicated server there. Friends then join its address from anywhere; nobody needs a virtual LAN or port forwarding (see [Playing over the internet](https://github.com/FourSoulsRepo/four_souls/blob/main/docs/wiki/Playing-over-the-internet.md)).
 
 This page has what every setup shares. Then pick one way to run the server:
 

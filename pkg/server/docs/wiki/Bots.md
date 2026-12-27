@@ -1,6 +1,6 @@
 # Bots
 
-Bots fill free seats of a network game (ADR 033, step 23). This page is for developers: where the code lives, the levels, and the arena that measures them. Players read [Playing with bots](Playing-with-bots); the use case is UC-47 (`docs/use-cases/app/uc-47-play-with-bots.md`).
+Bots fill free seats of a network game (ADR 033, step 23). This page is for developers: where the code lives, the levels, and the arena that measures them. Players read [Playing with bots](https://github.com/FourSoulsRepo/four_souls/blob/main/docs/wiki/Playing-with-bots.md); the use case is UC-47 (`docs/use-cases/app/uc-47-play-with-bots.md`).
 
 ## Layout
 

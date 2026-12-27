@@ -46,6 +46,7 @@ pkg/server/cmd/server/         dedicated server (no UI)
 pkg/server/cmd/server_load/    load test: plays whole games against a running server
 pkg/server/cmd/bot_arena/      bot arena: whole games between bot levels (mise run bots)
 pkg/server/cmd/bot_values/     measures the bots' card values (mise run bot-values)
+pkg/server/docs/wiki/          the server's wiki: admin guides, Server, Bots, Load test
 pkg/card_db/           Go module: card display data; images/ is a private submodule
 pkg/record/            Go module: match record format
 frontend/              React + TypeScript (Vite)

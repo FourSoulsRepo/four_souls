@@ -69,6 +69,10 @@ Use option 2.
    1. A test checks that every depguard `files` glob matches a file (GR-82).
    2. It is `TestDepguardGlobs` in the app's root package.
 9. `release/SERVER-NOTICE` stays the server's notice; it lists only what the server links.
+10. Server wiki pages live in `pkg/server/docs/wiki/`.
+    1. Admin guides, `Server`, `Bots`, `Load-test`.
+    2. Links between it and the game's wiki are full GitHub URLs.
+    3. ADRs and use cases stay in the game's `docs/`.
 
 ## Consequences
 
