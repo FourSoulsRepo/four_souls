@@ -40,11 +40,11 @@ To see it from the app, type its address on the Online screen (**Play → Online
 
 ## 3. Run it as a service
 
-Download the unit file from the repository (`deploy/systemd/four-souls.service`):
+Download the unit file from the repository (`pkg/server/deploy/systemd/four-souls.service`):
 
 ```sh
 curl -fsSL -o /etc/systemd/system/four-souls.service \
-  https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/deploy/systemd/four-souls.service
+  https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/pkg/server/deploy/systemd/four-souls.service
 systemctl daemon-reload
 systemctl enable --now four-souls
 systemctl status four-souls        # is it running?

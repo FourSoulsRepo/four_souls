@@ -160,7 +160,7 @@ npm (build only, not shipped):
   globals                                   MIT
 
 --------------------------------------------------------------------------
-Server setups in deploy/ (not shipped)
+Server setups in pkg/server/deploy/ (not shipped)
 --------------------------------------------------------------------------
 Pulled by Docker on the operator's machine when the image is built or
 the compose file is started; nothing of them is in this repository or

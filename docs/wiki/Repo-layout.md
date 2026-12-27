@@ -46,6 +46,7 @@ pkg/server/cmd/server/         dedicated server (no UI)
 pkg/server/cmd/server_load/    load test: plays whole games against a running server
 pkg/server/cmd/bot_arena/      bot arena: whole games between bot levels (mise run bots)
 pkg/server/cmd/bot_values/     measures the bots' card values (mise run bot-values)
+pkg/server/deploy/             server setups: systemd unit, Dockerfile, compose with Caddy
 pkg/server/docs/wiki/          the server's wiki: admin guides, Server, Bots, Load test
 pkg/card_db/           Go module: card display data; images/ is a private submodule
 pkg/record/            Go module: match record format
@@ -55,7 +56,6 @@ frontend/src/bridge/   the only code that talks to Wails
 frontend/src/site/     the rules website's page: a second Vite entry (site.html)
 docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
-deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
 scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp; engine-files.sh copies the engine files the frontend and e2e read into .cache/engine; engine-version.sh prints the pinned engine version; engine-link.sh and engine-bump.sh link a local engine clone and move the pin
 ```

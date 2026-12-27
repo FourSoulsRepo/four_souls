@@ -73,6 +73,9 @@ Use option 2.
     1. Admin guides, `Server`, `Bots`, `Load-test`.
     2. Links between it and the game's wiki are full GitHub URLs.
     3. ADRs and use cases stay in the game's `docs/`.
+11. Server setups live in `pkg/server/deploy/` (ADR 018).
+    1. The files that pack a release stay in `release/`.
+    2. `server-image.yml` falls back to `deploy/docker` for older tags.
 
 ## Consequences
 

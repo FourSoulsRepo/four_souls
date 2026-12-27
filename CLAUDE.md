@@ -26,7 +26,7 @@
    13. `e2e/`: Playwright UI tests; also makes screenshots.
    14. Wiki groups: players, server admins, translators, developers.
    15. A new wiki page goes into one group in `Home.md` and `_Sidebar.md`.
-   16. `deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
+   16. `pkg/server/deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
    17. `scripts/`: `setup.sh` installs mise and the system packages.
    18. `pkg/server/cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).

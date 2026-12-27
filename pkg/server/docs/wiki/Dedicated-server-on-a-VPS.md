@@ -25,7 +25,7 @@ Each release has server archives apart from the game, with no version in their n
 https://github.com/FourSoulsRepo/four_souls/releases/latest/download/four-souls-server-linux-amd64.tar.gz
 ```
 
-The archive holds `four_souls_server`, a static binary that runs on any Linux distribution. The ready setup files live in the repository under `deploy/`.
+The archive holds `four_souls_server`, a static binary that runs on any Linux distribution. The ready setup files live in the repository under `pkg/server/deploy/`.
 
 ## Open the port
 

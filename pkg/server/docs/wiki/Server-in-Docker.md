@@ -25,11 +25,11 @@ You need Docker with BuildKit (any Docker from version 23 on). Install it with y
 
 ## 1. Build
 
-Put the Dockerfile and `build.sh` from the repository (`deploy/docker/`) into an empty folder and build:
+Put the Dockerfile and `build.sh` from the repository (`pkg/server/deploy/docker/`) into an empty folder and build:
 
 ```sh
 mkdir -p ~/four-souls && cd ~/four-souls
-base=https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/deploy/docker
+base=https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/pkg/server/deploy/docker
 curl -fsSLO "$base/Dockerfile"
 curl -fsSLO "$base/build.sh"
 chmod +x build.sh

@@ -10,11 +10,11 @@ You need:
 
 ## 1. Download
 
-The four files live in the repository under `deploy/docker/`; put them into one folder:
+The four files live in the repository under `pkg/server/deploy/docker/`; put them into one folder:
 
 ```sh
 mkdir -p ~/four-souls && cd ~/four-souls
-base=https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/deploy/docker
+base=https://raw.githubusercontent.com/FourSoulsRepo/four_souls/main/pkg/server/deploy/docker
 curl -fsSLO "$base/Dockerfile"
 curl -fsSLO "$base/build.sh"
 curl -fsSLO "$base/docker-compose.yml"

@@ -71,13 +71,13 @@ The rules website is not part of a release for now: every push to `main` deploys
 
 ## Server setups
 
-`deploy/` holds the operator setups (ADR 018): the systemd unit, the Dockerfile, and compose with Caddy. The Dockerfile downloads the server of the latest release, so a release needs no change there. A release must be published as a full release, not a pre-release, or `releases/latest` skips it.
+`pkg/server/deploy/` holds the operator setups (ADR 018): the systemd unit, the Dockerfile, and compose with Caddy. The Dockerfile downloads the server of the latest release, so a release needs no change there. A release must be published as a full release, not a pre-release, or `releases/latest` skips it.
 
-The base images are pinned and bumped by hand: `ARG ALPINE=` in `deploy/docker/Dockerfile` and `image: caddy:…` in `deploy/docker/docker-compose.yml`. Pick a tag at least two weeks old, then check both files once: `docker build` and `docker compose up -d --build` with `DOMAIN=localhost` in `.env` (`curl -k https://localhost/healthz` answers `ok`). Operators get the new pins by downloading the files again, as their wiki pages say.
+The base images are pinned and bumped by hand: `ARG ALPINE=` in `pkg/server/deploy/docker/Dockerfile` and `image: caddy:…` in `pkg/server/deploy/docker/docker-compose.yml`. Pick a tag at least two weeks old, then check both files once: `docker build` and `docker compose up -d --build` with `DOMAIN=localhost` in `.env` (`curl -k https://localhost/healthz` answers `ok`). Operators get the new pins by downloading the files again, as their wiki pages say.
 
 ## Server image
 
-Publishing a release (not the draft) starts `.github/workflows/server-image.yml`. It downloads the release's two Linux server archives, checks them against `SHA256SUMS.txt`, checks the binary's `-version`, and builds `deploy/docker/Dockerfile` with its download stage replaced by the unpacked archive (`--build-context download=…`): no Go build, the image holds the release's own binary. One build per CPU (`amd64`, `arm64`, the latter under QEMU), each pushed by digest, then one multi-arch tag over both: `ghcr.io/foursoulsrepo/four-souls-server:<version>`, and `:latest` unless it is a pre-release. Last, it runs the image's `-version`.
+Publishing a release (not the draft) starts `.github/workflows/server-image.yml`. It downloads the release's two Linux server archives, checks them against `SHA256SUMS.txt`, checks the binary's `-version`, and builds `pkg/server/deploy/docker/Dockerfile` with its download stage replaced by the unpacked archive (`--build-context download=…`): no Go build, the image holds the release's own binary. One build per CPU (`amd64`, `arm64`, the latter under QEMU), each pushed by digest, then one multi-arch tag over both: `ghcr.io/foursoulsrepo/four-souls-server:<version>`, and `:latest` unless it is a pre-release. Last, it runs the image's `-version`.
 
 * It pushes with the workflow's own `GITHUB_TOKEN` (`packages: write`); no secret.
 * A new GHCR package starts private: after the first push, set `four-souls-server` to public once (organization → Packages → package settings), and link it to this repository if GitHub has not.

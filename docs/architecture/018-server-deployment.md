@@ -38,7 +38,7 @@ Use option 3.
 2. Settings by ENV: `FOUR_SOULS_` and the flag name in capitals.
    1. Order: defaults, JSON file, ENV, flags.
    2. An empty variable counts as unset.
-3. Three setups under `deploy/`, one wiki page each.
+3. Three setups under `pkg/server/deploy/`, one wiki page each.
    1. `systemd/four-souls.service`.
    2. `docker/Dockerfile`: Alpine, non-root user, `/data` volume.
    3. `docker/docker-compose.yml` with Caddy for HTTPS (ADR 017).
@@ -50,7 +50,7 @@ Use option 3.
    1. The Dockerfile and compose healthchecks use it.
    2. Caddy starts once the server is healthy.
 6. Base images are pinned: `alpine:3.24.2`, `caddy:2.11.7-alpine`.
-   1. Bumped by hand in `deploy/docker/`.
+   1. Bumped by hand in `pkg/server/deploy/docker/`.
 7. Every setup is sized for 1 CPU and 1 GB (34.18, EV-67).
    1. `GOMEMLIMIT` about 75% of the memory limit; `GOGC=400` (35.9).
    2. Dockerfile: `GOMEMLIMIT=768MiB`.
@@ -124,7 +124,7 @@ Use option 3.
    2. linux/amd64 and linux/arm64, one multi-arch tag.
    3. `server-image.yml` runs when the owner publishes the release, not at the tag.
    4. It takes the release's Linux archives, checked against `SHA256SUMS.txt`.
-   5. `deploy/docker/Dockerfile` builds it; `--build-context download=` replaces the download stage.
+   5. `pkg/server/deploy/docker/Dockerfile` builds it; `--build-context download=` replaces the download stage.
    6. No Go build in the image; one Dockerfile for users and CI.
    7. Pushed with `GITHUB_TOKEN`, `packages: write`.
    8. `-version` prints `app X, rules engine Y` and exits 0.

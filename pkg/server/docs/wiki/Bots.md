@@ -124,7 +124,7 @@ Players meet two levels, `standard` and `hard`; the host seats them per seat in 
 * A hard seat's memory lives in the room, is fed every step and starts over after a load, a restart or a rollback; it is never saved.
 * The app's own server allows every level and keeps the default budget.
 
-The options table for operators is in [Dedicated server on a VPS](Dedicated-server-on-a-VPS); `deploy/docker/.env.example` and the compose file carry both variables.
+The options table for operators is in [Dedicated server on a VPS](Dedicated-server-on-a-VPS); `pkg/server/deploy/docker/.env.example` and the compose file carry both variables.
 
 ## Memory
 
