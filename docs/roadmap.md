@@ -39,6 +39,7 @@ Each step ends in something that runs and is tested.
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
 | 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
 | 36 | Engine module | The engine comes from `go.mod`, not a submodule (ADR 055) | 33, 35 | In progress |
+| 37 | Frontend review | Frontend stable, fast and simple; animation and layer lists that cannot lie | 35 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -87,6 +88,7 @@ Step 34 done (owner, 2026-12-23): merged into `main`.
 Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, fixes later.
 Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
 Step 36 added (owner, 2026-12-26): the engine as a Go module (ADR 055).
+Step 37 added (owner, 2026-12-27): frontend review; findings first, fixes later.
 
 ---
 
@@ -508,6 +510,13 @@ Step 36 added (owner, 2026-12-26): the engine as a Go module (ADR 055).
 2. The submodule at `pkg/rules_engine` goes.
 3. mise tasks link a local engine clone and move the pin.
 4. Ideas: A-01; decision: ADR 055.
+
+## 37. Frontend review
+
+1. Ten agents review the frontend, each from one angle (owner, 2026-12-27).
+2. Angles: stability, render cost, load and memory, KISS, React and TypeScript.
+3. And: animations, layers and CSS, duplication, tests, website with accessibility.
+4. Findings first (`FR-NN` in the step file); fixes later, one sub-step at a time.
 
 ## Future
 
