@@ -615,7 +615,7 @@ export const feel = {
   pop: {
     time: 0.25,
   },
-  // flip: a two-sided card turns over (Card.tsx, ADR 023): half of time
+  // flip: a two-sided card turns over (useCardFlip.ts, ADR 023): half of time
   // turns the old face away with outCurve, half turns the new face in
   // with inCurve.
   flip: {
@@ -623,7 +623,7 @@ export const feel = {
     outCurve: curves.easeIn,
     inCurve: curves.easeOut,
   },
-  // icon: an effect icon on a card comes or goes (Card.tsx, 15.93). One
+  // icon: an effect icon on a card comes or goes (CardBadges.tsx, 15.93). One
   // that waits for the next roll takes nextRoll.
   icon: {
     time: 0.6,
