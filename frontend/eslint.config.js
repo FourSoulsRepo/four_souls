@@ -14,6 +14,13 @@ const rawHTML = {
   message: 'Raw HTML is not allowed.',
 };
 
+// systemLanguage bans a date, a number or a case in the system's language
+// (FR-109).
+const systemLanguage = {
+  selector: 'CallExpression[arguments.length=0][callee.property.name=/^toLocale/]',
+  message: "This writes in the system's language: use dateText or decimalText (i18n.ts), or pass language().",
+};
+
 // Text the player reads comes from en.json through t() (ADR 021): no
 // letters in JSX text, in a text attribute, or in a string or template
 // shown as a child. Numbers and symbols (·, ¢, …, ×) may stay.
@@ -74,7 +81,7 @@ export default defineConfig(
       'no-new-func': 'error',
       'no-script-url': 'error',
       // Raw HTML injection, and UI text outside en.json.
-      'no-restricted-syntax': ['error', rawHTML, ...hardText],
+      'no-restricted-syntax': ['error', rawHTML, systemLanguage, ...hardText],
       // Only the bridge may talk to Wails (A-14).
       'no-restricted-imports': [
         'error',

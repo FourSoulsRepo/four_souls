@@ -1,10 +1,10 @@
 // The Update screen's words and numbers (18.24, ADR 029).
 import type { UpdateProgress, UpdateReason } from './bridge';
-import { t } from './i18n';
+import { decimalText, t } from './i18n';
 
 // megabytes is a byte count in MB (2^20 bytes) with one decimal.
 export function megabytes(bytes: number): string {
-  return (Math.max(bytes, 0) / (1 << 20)).toFixed(1);
+  return decimalText(Math.max(bytes, 0) / (1 << 20));
 }
 
 // percentOf is how much of the download is done, 0 to 100; null when

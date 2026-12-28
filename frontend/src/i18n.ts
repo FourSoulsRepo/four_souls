@@ -68,6 +68,22 @@ export function language(): string {
   return current;
 }
 
+// written is the language Intl writes in: the app's, never the system's; one
+// Intl does not know, as the test language, is written as English.
+const written = () => [current, 'en'];
+
+// dateText is a time (Unix ms) as a date with hours and minutes, in the
+// app's language (FR-109); '' for none.
+export function dateText(ms: number): string {
+  return ms > 0 ? new Intl.DateTimeFormat(written(), { dateStyle: 'medium', timeStyle: 'short' }).format(ms) : '';
+}
+
+// decimalText is a number with one decimal, in the app's language: 12.5
+// or 12,5.
+export function decimalText(n: number): string {
+  return new Intl.NumberFormat(written(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(n);
+}
+
 // wordKeys are the server lines whose text is an ability's own words.
 const wordKeys = new Set(['event.words', 'ask.words', 'ask.ability']);
 

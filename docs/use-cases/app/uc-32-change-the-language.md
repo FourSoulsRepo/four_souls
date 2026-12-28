@@ -28,15 +28,16 @@
     1. On the stack, in the history, in the ability and mode dialogs.
     2. In trigger order options and the website's stack.
     3. They are the card's own line in that language.
+11. Dates and numbers are written in that language too (37.27).
+    1. The saved games, the records, the update's download.
+    2. Never in the system's language.
 
 ## Alternative scenarios and errors
 
 * **2a. First start:** no language is saved yet.
   * The app takes the OS language, if it is listed.
   * Else English.
-* **3a. Russian (12.12):** its interface file is partial.
-  * Main menu, settings and host setup are Russian.
-  * Other screens stay English until 12.11.
+* **3a. Russian:** its interface file has every line.
   * Card names are Russian (16.5).
 * **5a. A line missing in the language:** the English line shows.
 * **6a. A saved language this build lacks:** as on the first start.

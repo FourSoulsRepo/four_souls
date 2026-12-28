@@ -1,7 +1,7 @@
 // The prompt banner (15.28, V-20): what the game waits for, in a few
 // words. Pure, so every prompt is tested without a browser.
 import { choiceTitle, PromptKind, Purpose, type Actions } from './actions';
-import { say, t } from './i18n';
+import { language, say, t } from './i18n';
 import type { GameView } from './protocol';
 import { monsterRows } from './challenge';
 import { attackTarget, beforeStart, findCard, partsOf, StackKind, stackLine, type LinePart, type Names } from './stack';
@@ -135,7 +135,7 @@ function turnHint(actions: Actions): string {
   }
   const last = can.pop() ?? '';
   const words = can.length > 0 ? t('banner.can.or', { list: can.join(', '), last }) : last;
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+  return words.charAt(0).toLocaleUpperCase(language()) + words.slice(1);
 }
 
 // picking: the player picks a target on the table now, so the cards

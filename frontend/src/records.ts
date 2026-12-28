@@ -1,6 +1,6 @@
 // The Records screen's words (M-01, ADR 031).
 import type { RecordEntry, RecordWhy } from './bridge';
-import { language, t } from './i18n';
+import { dateText, t } from './i18n';
 import { seatName, seatNameOf } from './lobby';
 import { teamName, teamWin, type TeamWin } from './teams';
 
@@ -13,19 +13,6 @@ export function whyText(why: RecordWhy): string {
       return t('error.record_unreadable');
     case '':
       return '';
-  }
-}
-
-// dateText is a record's start in the player's language; '' for none.
-export function dateText(ms: number): string {
-  if (ms <= 0) {
-    return '';
-  }
-  const options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
-  try {
-    return new Intl.DateTimeFormat(language(), options).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(ms);
   }
 }
 

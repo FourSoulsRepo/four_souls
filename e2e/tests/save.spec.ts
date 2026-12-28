@@ -30,6 +30,17 @@ test('the host saves the game; everyone comes back and plays on', async ({ brows
   await gil.getByRole('button', { name: tr('lobby.back') }).click();
   await gil.getByRole('button', { name: tr('host.continue_saved') }).click();
   const save = gil.getByRole('listitem').filter({ hasText: 'Gil, Hob' });
+  // Its date is in the app's language, not the browser's (FR-109);
+  // WebKit writes English with "at".
+  const settings = await gil.evaluate(() => window.fourSouls.store.getState().settings.language);
+  for (const [language, date] of [
+    ['ru', / г\., \d{2}:\d{2}/],
+    ['en', /[A-Z][a-z]{2} \d{1,2}, \d{4}(,| at) \d{1,2}:\d{2}\s[AP]M/],
+    [settings, /\d{4}/],
+  ] as const) {
+    await gil.evaluate((l) => window.fourSouls.store.getState().patchSettings({ language: l }), language);
+    await expect(save).toContainText(date);
+  }
   await save.getByRole('button', { name: tr('lobby.games.continue') }).click();
   await expect(gil.getByRole('heading', { name: tr('lobby.seats.saved_title') })).toBeVisible();
   const seats = gil.getByRole('list', { name: tr('lobby.seats.seats') });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useHere } from '../here';
-import { t } from '../i18n';
+import { dateText, t } from '../i18n';
 import { useEscape } from '../keys';
 import { canCreate, challengeText, lanRows, rollbackText, serverLabel, teamsText, upText } from '../lobby';
 import { protocolVersion } from '../protocol';
@@ -411,7 +411,7 @@ function GameList() {
             {lobby.saves.map((s) => (
               <li key={s.id}>
                 <span>
-                  {(s.seats ?? []).join(', ')} · {new Date(s.saved).toLocaleString()}
+                  {(s.seats ?? []).join(', ')} · {dateText(s.saved)}
                 </span>
                 <button
                   type="button"

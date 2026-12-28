@@ -628,6 +628,8 @@ The notes of `en.json` and `server-keys.json` never ship (37.20, FR-32): togethe
 
 `mise run lint` fails on letters in JSX text, in the text attributes (`title`, `aria-label`, `placeholder`, `alt`, `label`), and in strings or templates shown as JSX children (`no-restricted-syntax` in `eslint.config.js`). `i18n.test.ts` fails on a key used in code but missing from `en.json`, on a key no code uses (or `locales/server-keys.json` lists, 16.4), and on a `t()` call whose key is not a literal.
 
+A date or a number with decimals is written in the app's language, never the system's (37.27): `dateText` and `decimalText` in `i18n.ts`. `mise run lint` fails on `toLocaleString()` and its kind without a language.
+
 ## Translation checks
 
 `mise run i18n` checks the translations (16.7, ADR 021 items 10 and 16). The checks are pure functions in `locale.ts` (`checkLanguage`, `todoOf`, `mergeDone`), tested on test tables in `locale.test.ts`; `translations.test.ts` runs them on the real files under Vitest, reading and writing them through `node:fs` (declared in `src/node-fs.d.ts`, since the frontend has no `@types/node`).
