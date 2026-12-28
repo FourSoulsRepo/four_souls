@@ -106,7 +106,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('random runs of the store', () => {
+// 200 runs a test: under 1 s, but past 5 s on a very busy Mac (37.18). A
+// test cut off there runs on and disturbs the next one.
+describe('random runs of the store', { timeout: 60_000 }, () => {
   it('a live game ends on the last update, with nothing left over', async () => {
     const bad = problems();
     for (let seed = 1; seed <= runs; seed++) {
