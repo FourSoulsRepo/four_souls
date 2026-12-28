@@ -1,0 +1,5 @@
+/* The card gallery is a test screen bigger than the window. */
+.gallery {
+  justify-content: flex-start;
+  overflow-y: auto;
+}

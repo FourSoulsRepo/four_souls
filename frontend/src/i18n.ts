@@ -10,12 +10,12 @@ import { unprintedWords } from './unprinted';
 export type Key = keyof typeof en;
 
 const english = textOf(en);
-const files = import.meta.glob<Record<string, Text>>('./locales/*.json', { eager: true, import: 'default' });
+const files = import.meta.glob<Record<string, Text>>(['./locales/*.json', '!./locales/server-keys.json'], { eager: true, import: 'default' });
 
 const locales = new Map<string, Locale>([['en', english]]);
 for (const [path, table] of Object.entries(files)) {
-  // Other files sit there too: server keys (16.4); the glossary is a
-  // folder, which the pattern skips (16.7). A language is a code.
+  // The pattern skips the glossary, a folder (16.7), and the server keys
+  // (16.4), which must not ship (FR-32). A language is a code.
   const lang = languageOfFile(path.split('/').pop() ?? '');
   if (lang) {
     locales.set(lang, localeOf(table));

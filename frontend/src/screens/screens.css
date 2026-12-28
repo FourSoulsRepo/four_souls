@@ -338,12 +338,6 @@
   width: 8.75rem;
 }
 
-/* The card gallery is a test screen bigger than the window. */
-.gallery {
-  justify-content: flex-start;
-  overflow-y: auto;
-}
-
 /* The draft pick (14.11): the offers in a row, each with its starting
    item under it; a picked card lifts and keeps its bright glow until
    Confirm, as the start-of-game screen's (20.22). */

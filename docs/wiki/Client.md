@@ -58,6 +58,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/fakeBridge.ts` | Dev only: fake Wails bindings for tests (`?fake`), at `window.go.<package>.<Struct>`. |
 | `src/testing.ts` | Helpers for unit tests only: `must`, `message`. |
 | `src/i18n.ts` | `t()`, the language files and the chosen language ([Languages](#languages)). |
+| `src/leftovers.ts` | No page code: what a release build must not hold, for `vite.config.ts` ([Languages](#languages)). |
 | `src/words.ts` | An ability's words in the chosen language, from its card's text ([Languages](#languages)). |
 | `src/locale.ts` | Pure: lookup, plural forms, the test language, the language list, the translation checks. |
 | `src/locales/` | One JSON file per language; `en.json` is the source; `glossary/` holds the game terms. |
@@ -551,6 +552,8 @@ To add a UI string:
 2. Give it a `note`: where it shows and what each `{value}` is. A line with a count uses plural forms with the value `n`: `{ "one": "{n} card", "other": "{n} cards" }`.
 3. Show it with `t('area.key', { values })`. The key is a string literal; to pick among keys, pick among `t()` calls (`switch`, `?:`), never build a key.
 4. Find it in e2e tests with `tr(key, values)`, or `trRe(key, values)` for a pattern ([Frontend tests](Frontend-tests)).
+
+The notes of `en.json` and `server-keys.json` never ship (37.20, FR-32): together they were 190 kB of the app's and of the website's bundle. The Vite plugin `dropNotes` takes the notes out of every build; dev and Vitest keep them. `i18n.ts` does not import the server keys. The plugin `noLeftovers` then reads the finished bundle and fails the app's and the website's build when the notes, the server keys or the test-only card gallery are back; what it looks for is in `src/leftovers.ts`.
 
 `mise run lint` fails on letters in JSX text, in the text attributes (`title`, `aria-label`, `placeholder`, `alt`, `label`), and in strings or templates shown as JSX children (`no-restricted-syntax` in `eslint.config.js`). `i18n.test.ts` fails on a key used in code but missing from `en.json`, on a key no code uses (or `locales/server-keys.json` lists, 16.4), and on a `t()` call whose key is not a literal.
 

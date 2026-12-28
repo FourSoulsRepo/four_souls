@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Boundary } from './components/Boundary';
 import { CardZoom } from './components/CardZoom';
 import { CloseAskOverlay, NoticeOverlay } from './components/Overlays';
 import { Effects } from './components/Effects';
 import { Sky } from './components/Sky';
 import { CrashScreen } from './screens/CrashScreen';
-import { CardGallery } from './screens/CardGallery';
 import { GameScreen } from './screens/GameScreen';
 import { HostScreen } from './screens/HostScreen';
 import { JoinScreen } from './screens/JoinScreen';
@@ -23,6 +22,10 @@ import { report } from './report';
 import { onSky } from './sky';
 import { checkConnection, useApp, type Screen as ScreenName } from './store';
 import { onReturn } from './store/connectionWatch';
+
+// CardGallery is a test screen (FR-37): a release build drops the import,
+// and the build checks it (leftovers.ts).
+const CardGallery = __TEST_HOOKS__ ? lazy(async () => ({ default: (await import('./screens/CardGallery')).CardGallery })) : null;
 
 export function App() {
   const screen = useApp((s) => s.screen);
@@ -152,7 +155,13 @@ function Screen({ screen, onSplashDone }: { screen: ScreenName; onSplashDone: ()
     case 'game':
       return <GameScreen />;
     case 'cards':
-      return <CardGallery />;
+      return (
+        CardGallery && (
+          <Suspense>
+            <CardGallery />
+          </Suspense>
+        )
+      );
     case 'update':
       return <UpdateScreen />;
     case 'records':

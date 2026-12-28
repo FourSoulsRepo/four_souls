@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
+import {readFileSync} from 'node:fs'
+import {leftovers, withoutNotes} from './src/leftovers.ts'
 import {hasRulesFile} from './src/site/rulesFiles.ts'
 
 // The rules website (ADR 026) is a second entry: vite --mode site and
@@ -47,6 +49,41 @@ function noTestHooks() {
   }
 }
 
+const english = new URL('./src/locales/en.json', import.meta.url)
+
+// dropNotes leaves the translator notes of en.json out of every build
+// (FR-32); the file keeps them (ADR 021), and so do dev and Vitest.
+function dropNotes() {
+  return {
+    name: 'drop-notes',
+    apply: 'build',
+    enforce: 'pre',
+    transform(json, id) {
+      return id.endsWith('/src/locales/en.json') ? { code: withoutNotes(json), map: null } : null
+    },
+  }
+}
+
+// noLeftovers fails the app's and the site's build when it holds what
+// must not ship: notes, server keys, the card gallery (leftovers.ts).
+function noLeftovers() {
+  return {
+    name: 'no-leftovers',
+    apply: (_, env) => env.command === 'build' && env.mode !== 'e2e',
+    generateBundle(_, bundle) {
+      const files = Object.values(bundle).map((file) =>
+        file.type === 'chunk'
+          ? { name: file.fileName, text: file.code, sources: file.moduleIds }
+          : { name: file.fileName, text: typeof file.source === 'string' ? file.source : '', sources: [] },
+      )
+      const left = leftovers(files, readFileSync(english, 'utf8'))
+      if (left.length > 0) {
+        this.error(`left in the build: ${left.join('; ')} (FR-32, FR-37)`)
+      }
+    },
+  }
+}
+
 // needRules fails the site build when it holds no rules file (ADR 055):
 // a glob that matches nothing gives a site without rules, silently.
 function needRules() {
@@ -64,7 +101,7 @@ function needRules() {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), noTestHooks(), needRules()],
+  plugins: [react(), dropNotes(), noTestHooks(), noLeftovers(), needRules()],
   // Replaced as text at build time, so the default build keeps no hook code.
   define: { __TEST_HOOKS__: JSON.stringify(command === 'serve' || mode === 'e2e') },
   ...(mode === 'site' ? site : {}),
