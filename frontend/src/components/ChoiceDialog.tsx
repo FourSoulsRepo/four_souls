@@ -18,6 +18,7 @@ import { Card } from './Card';
 import { CardDialog } from './CardDialog';
 import { Die } from './Die';
 import { deckBox, flyBack, keepCard } from './ChoiceBack';
+import { growIn, useGrowIn } from './growIn';
 import './Actions.css';
 import { rem } from '../uiScale';
 import { keptZone } from '../zones';
@@ -62,16 +63,13 @@ function enter(root: HTMLElement, entry: Entry, deck: Kind | undefined, scale: n
   const c = feel.choice;
   const parts: (Animation | undefined)[] = [];
   const timers: number[] = [];
-  const grow = (el: HTMLElement) =>
-    // anim: choice-grow
-    el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: ms(c.grow * scale), easing: c.growCurve });
   if (back) {
     // anim: choice-grow
     parts.push(root.closest('.choice-backdrop')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(c.grow * scale), easing: c.growCurve }));
   }
   const box = entry === 'deal' && deck ? deckBox(deck) : null;
   if (entry === 'grow' || (entry === 'deal' && !box)) {
-    parts.push(...els.map(grow));
+    parts.push(...els.map((el) => growIn(el, c.grow * scale, c.growCurve)));
   } else if (entry === 'deal' && box) {
     const objectOf = (el: HTMLElement) => (el.dataset.object ? Number(el.dataset.object) : undefined);
     const may = claimDeal(
@@ -263,19 +261,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
 // StartBanner is the start-of-game screen's banner: a headline and a
 // caption over the cards (20.22). It grows in as the screen opens.
 function StartBanner({ caption }: { caption: string }) {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || reducedMotion()) {
-      return;
-    }
-    const s = feel.start;
-    // anim: start-banner
-    const a = el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: ms(s.banner * viewScale(useApp.getState())), easing: s.bannerCurve });
-    return () => {
-      a.cancel();
-    };
-  }, []);
+  const ref = useGrowIn<HTMLElement>(true, feel.start.banner, feel.start.bannerCurve);
   return (
     <header ref={ref} className="start-banner">
       <h2>{t('start.title')}</h2>
