@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { feel } from './feel';
-import { answer, dragged, gapMoves, into, release } from './hold';
+import { answer, dragged, gapMoves, into, landsOn, release } from './hold';
+import type { GameView } from './protocol';
 
 describe('picking a hand card up (20.20)', () => {
   it('drags only past the threshold, either way', () => {
@@ -74,5 +75,34 @@ describe('a played card into its stack row (20.20)', () => {
     expect(p.to).toBe(0.5);
     expect(p.dx + (natural.w * p.to) / 2).toBeCloseTo(50);
     expect(p.dy + (natural.h * p.to) / 2).toBeCloseTo(70);
+  });
+});
+
+// ADR 012, Decision 1: an animation that brings a card to its place
+// claims it. A stack row is not the card (Animations.md, hand-play).
+describe('where a played card lands (FR-44)', () => {
+  const penny = { id: 7, card: 'a_penny' };
+  const view = ({ hand = [], play = [], stack = [], top = null }: { hand?: object[]; play?: object[]; stack?: object[]; top?: object | null }) =>
+    ({ players: [{ id: 0, hand: [], in_play: [] }, { id: 1, hand, in_play: play }], stack, discards: [null, top, null, null] }) as unknown as GameView;
+  const held = view({ hand: [penny] });
+
+  it('lands on its own place on the table', () => {
+    expect(landsOn(penny, held, view({ play: [penny] }), 1)).toEqual({ to: 'obj-7', object: 7 });
+  });
+
+  it('lands on the loot discard, under the object it has there', () => {
+    expect(landsOn(penny, held, view({ top: { id: 9, card: 'a_penny' } }), 1)).toEqual({ to: 'discard-loot', object: 9 });
+  });
+
+  it('brings no card while it is on the stack, or gone elsewhere', () => {
+    expect(landsOn(penny, held, view({ stack: [{ id: 3, card: 'a_penny' }], top: { id: 9, card: 'a_penny' } }), 1)).toBeNull();
+    expect(landsOn(penny, held, view({ top: { id: 9, card: 'bomb' } }), 1)).toBeNull();
+    expect(landsOn(penny, held, view({}), 1)).toBeNull();
+  });
+
+  it('lands once: in the first view without it in the hand', () => {
+    expect(landsOn(penny, held, held, 1)).toBeNull();
+    expect(landsOn(penny, view({}), view({ play: [penny] }), 1)).toBeNull();
+    expect(landsOn(penny, held, view({ play: [penny] }), -1)).toBeNull();
   });
 });

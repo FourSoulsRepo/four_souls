@@ -539,11 +539,15 @@ export function DropLayer({ you }: { you: number }) {
 
 // rowOf is where a played card goes: its stack row (the newest item of
 // its card), else its place on the table (a trinket), else the loot
-// discard (it resolved at once).
+// discard (it resolved at once). An effect that brought the card there
+// already owns its arrival: then it goes nowhere (FR-44).
 function rowOf(d: Dropped): DOMRect | null {
   const items = (useApp.getState().game?.view.stack ?? []).filter((it) => it.card === d.card);
   const top = items.reduce<number | undefined>((m, it) => (m === undefined || it.id > m ? it.id : m), undefined);
-  const el = (top === undefined ? null : findStackRow(top)) ?? firstZone([objectZone(d.id), discardZone('loot')]);
+  const row = top === undefined ? null : findStackRow(top);
+  const by = arrivedBy(d.card);
+  const free = by === undefined || by === 'hand-play';
+  const el = row ?? (free ? firstZone([objectZone(d.id), discardZone('loot')]) : null);
   return el?.getBoundingClientRect() ?? null;
 }
 

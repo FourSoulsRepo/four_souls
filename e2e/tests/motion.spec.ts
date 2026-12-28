@@ -1,17 +1,24 @@
 // Motions that meet the table (37.15): a shot leaves the card, not the
 // card with its caption; an effect that takes backs over gives them
-// back. Each state is built through the store, so no test depends on the
-// deal (CLAUDE.md 5.16).
+// back; a played card arrives once (ADR 012). Each state is built
+// through the store, so no test depends on the deal (CLAUDE.md 5.16).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 
+interface CardView {
+  id: number;
+  card: string;
+}
 interface Player {
   id: number;
+  hand: CardView[] | null;
+  in_play: CardView[] | null;
 }
 interface View {
   players: Player[];
   stack: unknown[] | null;
+  discards: (CardView | null)[];
   waiting: { player: number; look?: { deck: number; count: number } };
 }
 interface Game {
@@ -110,4 +117,82 @@ test('the backs a tuck took over show again when the look goes on (FR-45)', asyn
   await shown(page, step);
   // The new view looks at three cards: three backs.
   await expect.poll(seen).toEqual(['visible', 'visible', 'visible']);
+});
+
+for (const place of ['in play', 'loot discard'] as const) {
+  // ADR 012, Decision 1: an effect that brings a card owns its arrival;
+  // the card's own pop-in plays only for cards none brought.
+  test(`an own card that lands on the card itself arrives once: ${place} (FR-44)`, async ({ browser }) => {
+    const page = await table(browser);
+    const low = await page.evaluate(async (place) => {
+      const { store } = (window as unknown as W).fourSouls;
+      const s = store.getState();
+      const game = structuredClone(s.game);
+      const me = game?.view.players.find((p) => p.id === s.lobby.table?.you);
+      const card = me?.hand?.shift();
+      if (!game || !me || !card) {
+        throw new Error('no hand card');
+      }
+      // The card waits over the board for the server's answer, played.
+      const r = document.querySelector(`[data-zone="obj-${String(card.id)}"]`)?.getBoundingClientRect();
+      store.setState({ dropped: { id: card.id, card: card.card, step: game.step, x: 400, y: 200, w: r?.width ?? 100, h: r?.height ?? 140 } });
+      if (place === 'in play') {
+        me.in_play = [...(me.in_play ?? []), card];
+      } else {
+        game.view.discards[1] = card;
+      }
+      const zone = place === 'in play' ? '' : '[data-zone="discard-loot"] ';
+      game.step++;
+      s.receive({ type: 'update', data: { ...game, events: [] } });
+      // The scales the card shows at on its place while the ghost flies.
+      const low: number[] = [];
+      let ghost = false;
+      for (const start = performance.now(); performance.now() - start < 800; ) {
+        await new Promise(requestAnimationFrame);
+        ghost ||= document.querySelector('.hand-drop') !== null;
+        const el = document.querySelector(`${zone}[data-zone="obj-${String(card.id)}"]:not(.hand-card *)`);
+        if (el) {
+          low.push(new DOMMatrix(getComputedStyle(el).transform).a);
+        }
+      }
+      if (!ghost) {
+        throw new Error('the played card did not fly');
+      }
+      return low;
+    }, place);
+    expect(low.length).toBeGreaterThan(0);
+    expect(Math.min(...low)).toBe(1);
+  });
+}
+
+test('a played card an effect took to the discard does not fly there again (FR-44)', async ({ browser }) => {
+  const page = await table(browser);
+  const way = await page.evaluate(async () => {
+    const { store } = (window as unknown as W).fourSouls;
+    const s = store.getState();
+    const game = structuredClone(s.game);
+    const card = game?.view.players.find((p) => p.id === s.lobby.table?.you)?.hand?.shift();
+    if (!game || !card) {
+      throw new Error('no hand card');
+    }
+    store.setState({ dropped: { id: card.id, card: card.card, step: game.step, x: 400, y: 200, w: 100, h: 140 } });
+    // It left the stack in the same update: its fly brings it.
+    const object = card.id + 9000;
+    game.view.discards[1] = { ...card, id: object };
+    game.step++;
+    s.receive({ type: 'update', data: { ...game, events: [{ kind: 'discarded', player: -1, text: 'stack', card: card.card, prev: card.id, object }] } });
+    let ghost: Element | null = null;
+    while (!ghost?.getAnimations().length) {
+      await new Promise(requestAnimationFrame);
+      ghost = document.querySelector('.hand-drop');
+    }
+    const end = (ghost.getAnimations()[0]?.effect as KeyframeEffect).getKeyframes().at(-1);
+    const m = new DOMMatrix(String(end?.transform));
+    return { x: m.e, y: m.f };
+  });
+  // It shrinks to its own middle, 100 × 140 px where it was held.
+  expect(way.x).toBeGreaterThan(0);
+  expect(way.x).toBeLessThan(50);
+  expect(way.y).toBeGreaterThan(0);
+  expect(way.y).toBeLessThan(70);
 });

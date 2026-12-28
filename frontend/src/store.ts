@@ -35,6 +35,7 @@ import {
   type Rejoin,
   type Settings,
 } from './bridge';
+import { landsOn } from './hold';
 import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
 import { loadFonts } from './fonts';
@@ -52,7 +53,7 @@ import { createAttempts, type Attempt } from './attempts';
 import { waitForAnswer, type HelloWait } from './hello';
 import { createSettingsQueue, type SettingsChange } from './settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
-import { claimEffect, forgetClaims, nextBeat } from './animations';
+import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animations';
 import { stopMarks } from './components/lunge';
 import { lastRollAfter, type LastRoll } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
@@ -683,6 +684,13 @@ export const useApp = create<AppState>()((set, get) => {
       // the undone steps left on screen goes (ADR 020, item 8.5).
       if (u.rollback) {
         stopMarks();
+      }
+      // A played card's flight to its own place brings it there, unless
+      // an effect just did (FR-44).
+      const { dropped, game } = get();
+      const lands = dropped && game && !u.rollback ? landsOn(dropped, game.view, u.view, viewerOf(get())) : null;
+      if (dropped && lands && !claimed(dropped.card, 'arrive')) {
+        claim(dropped.card, 'arrive', 'hand-play', lands);
       }
       set({
         ...(u.rollback ? freshScreen() : freshStep()),
