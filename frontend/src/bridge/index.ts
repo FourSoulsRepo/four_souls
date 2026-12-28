@@ -45,7 +45,7 @@ import {
   Download as wailsDownloadUpdate,
   OpenReleases as wailsOpenReleases,
 } from '../../wailsjs/go/updater/Updater';
-import { BrowserOpenURL, EventsOn, Quit, WindowFullscreen, WindowUnfullscreen } from '../../wailsjs/runtime/runtime';
+import { BrowserOpenURL, EventsOn, LogError, Quit, WindowFullscreen, WindowUnfullscreen } from '../../wailsjs/runtime/runtime';
 
 export interface Versions {
   app: string;
@@ -545,6 +545,13 @@ export function setFullscreen(on: boolean): void {
 // quitApp closes the app (M-02).
 export function quitApp(): void {
   Quit();
+}
+
+// logError writes an error to the webview's console and, through Wails'
+// logger, to stderr; the app has no log file.
+export function logError(message: string): void {
+  console.error(message);
+  LogError(message);
 }
 
 // Opens an https link in the system browser; anything else is ignored.

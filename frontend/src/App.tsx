@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { Boundary } from './components/Boundary';
 import { CardZoom } from './components/CardZoom';
 import { CloseAskOverlay, NoticeOverlay } from './components/Overlays';
 import { Effects } from './components/Effects';
 import { Sky } from './components/Sky';
+import { CrashScreen } from './screens/CrashScreen';
 import { CardGallery } from './screens/CardGallery';
 import { GameScreen } from './screens/GameScreen';
 import { HostScreen } from './screens/HostScreen';
@@ -17,6 +19,7 @@ import { UpdateScreen } from './screens/UpdateScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { onCloseAsk, probeVariant } from './bridge';
 import { runProbe } from './probe';
+import { report } from './report';
 import { onSky } from './sky';
 import { useApp, type Screen as ScreenName } from './store';
 
@@ -63,13 +66,66 @@ export function App() {
 
   return (
     <>
-      {onSky(screen) && <Sky />}
-      <Screen screen={screen} onSplashDone={showMenu} />
-      <Effects />
-      <CardZoom />
+      <Boundary failed={logged('sky')}>{onSky(screen) && <Sky />}</Boundary>
+      {/* The effects go with their table: none plays over the crash screen. */}
+      <Crashable of={screen}>
+        <Screen screen={screen} onSplashDone={showMenu} />
+        <SafeEffects />
+        <SafeZoom />
+      </Crashable>
       <NoticeOverlay />
       <CloseAskOverlay />
     </>
+  );
+}
+
+// logged tells the log which part failed.
+function logged(where: string): (error: unknown, stack: string) => void {
+  return (error, stack) => {
+    report(where, error, stack);
+  };
+}
+
+// Crashable shows the crash screen when what it holds fails to draw.
+export function Crashable({ of, children }: { of?: unknown; children: ReactNode }) {
+  return (
+    <Boundary of={of} failed={logged('screen')} fallback={(error, again) => <CrashScreen error={error} again={again} />}>
+      {children}
+    </Boundary>
+  );
+}
+
+// SafeEffects: an effect that fails to draw ends at once, and what it
+// left goes, so playback and the next effect go on.
+function SafeEffects() {
+  const of = useApp((s) => `${String(s.playing?.key)} ${String(s.big?.key)} ${String(s.placed.length)}`);
+  return (
+    <Boundary
+      of={of}
+      failed={(error, stack) => {
+        report('effects', error, stack);
+        useApp.setState({ big: null, placed: [] });
+        useApp.getState().playing?.done();
+      }}
+    >
+      <Effects />
+    </Boundary>
+  );
+}
+
+// SafeZoom: a zoom that fails to draw closes; the next one may do.
+function SafeZoom() {
+  const zoom = useApp((s) => s.zoom);
+  return (
+    <Boundary
+      of={zoom}
+      failed={(error, stack) => {
+        report('zoom', error, stack);
+        useApp.getState().setZoom(null);
+      }}
+    >
+      <CardZoom />
+    </Boundary>
   );
 }
 

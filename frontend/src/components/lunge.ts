@@ -37,6 +37,43 @@ export function layer(): HTMLElement {
   return el;
 }
 
+// timers are the marks' steps still to come.
+const timers = new Set<number>();
+
+// later runs a mark's next step after ms, unless stopMarks comes first.
+export function later(step: () => void, ms: number): void {
+  const id = window.setTimeout(() => {
+    timers.delete(id);
+    step();
+  }, ms);
+  timers.add(id);
+}
+
+// stopMarks takes every mark off the screen at once, landed or not: the
+// player left the game, or the table jumped to another step (37.6). No
+// step still to come runs, so nothing lands, sounds or shakes later.
+export function stopMarks(): void {
+  for (const id of timers) {
+    window.clearTimeout(id);
+  }
+  timers.clear();
+  // A lunge also hides its card on the table: its own end shows it.
+  for (const end of [...held.values()]) {
+    end();
+  }
+  live.clear();
+  if (typeof document === 'undefined') {
+    return; // the store's unit tests have no page
+  }
+  const el = document.querySelector<HTMLElement>('.effects-trail');
+  for (const a of el?.getAnimations({ subtree: true }) ?? []) {
+    a.onfinish = null;
+    a.oncancel = null;
+    a.cancel();
+  }
+  el?.replaceChildren();
+}
+
 const svgNS = 'http://www.w3.org/2000/svg';
 
 // starPolygon is the starburst's points in a 100 × 100 box; the strip's

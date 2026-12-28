@@ -444,7 +444,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. e2e over scales and sizes, in English and `qps`: each control is reachable.
 
-### [ ] 37.6 Leaving a game and failing safely (FR-03, FR-04, FR-11, FR-12, FR-46)
+### [x] 37.6 Leaving a game and failing safely (FR-03, FR-04, FR-11, FR-12, FR-46)
 
 1. Goal: nothing of an old game stays, and one error never locks the app.
 2. Tasks:
@@ -457,6 +457,26 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. A test sets every table field, leaves, and finds a fresh table.
    2. e2e: leave in mid-effect; the menu is empty and `game` is null.
+4. Done (2026-12-28).
+   1. Question 4 answered: "Back to the table", "Main menu", where the log is.
+      1. The app has no log file; the crash screen says so and shows the error.
+      2. Details go to stderr through Wails' `LogError`.
+   2. FR-03: `leaveGame` cancels the update playing now and calls `stopMarks`.
+      1. `clear` left the `Playback` interface.
+   3. FR-04: `freshTable` is the start state and every way out's.
+      1. `flight` and `kept` moved from `ChoiceBack.tsx` into the store.
+      2. Also kept before: `held`, `why`, `jumped`, `zoom`, `restarting`, `error`.
+      3. A quit from a replay now ends the replay first.
+   4. FR-11: `Boundary`; around the screen, the app, effects, zoom, sky, the website.
+      1. It never draws again by itself, so a repeated crash cannot loop.
+   5. FR-12: playback skips what fails; the view shows.
+      1. The same for an error in the history rows.
+   6. FR-46: a rollback and a replay jump take the marks off.
+   7. Found on the way: a replay step played again skipped its reveal.
+      1. The first show's animation claim was still there; `forgetClaims` drops it.
+   8. Marks wait with `later` (`lunge.ts`), so `stopMarks` can stop them.
+   9. Tests: `leave.test.ts`, `playback.test.ts`, `crash.spec.ts`, `site.spec.ts`.
+      1. Each failed on the old code.
 
 ### [x] 37.7 Replay steps and settings saves (FR-13, FR-14, FR-15, FR-16, FR-17)
 

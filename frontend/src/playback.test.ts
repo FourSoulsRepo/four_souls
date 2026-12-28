@@ -769,12 +769,17 @@ function update(n: number): Update {
 }
 
 describe('createPlayback', () => {
+  // An error no test expects fails the run.
+  const rethrow = (e: unknown) => {
+    throw e;
+  };
   function setup() {
     const shown: number[] = [];
     const played: Effect[] = [];
     let current: Update | null = null;
     const playback = createPlayback({
       begin: () => undefined,
+      failed: rethrow,
       show: (u) => {
         current = u;
         shown.push(u.step);
@@ -805,6 +810,7 @@ describe('createPlayback', () => {
     let current: Update | null = null;
     const playback = createPlayback({
       begin: () => undefined,
+      failed: rethrow,
       show: (u) => {
         current = u;
         shown.push(u.step);
@@ -855,14 +861,44 @@ describe('createPlayback', () => {
     expect(played.filter((e) => e.kind === 'popup').length).toBeLessThan(5);
   });
 
-  it('clear drops what is still queued', async () => {
-    const { playback, shown } = setup();
-    playback.push(update(1));
+  it('an error in one update costs its effects only: every view shows (FR-12)', async () => {
+    const shown: number[] = [];
+    const played: number[] = [];
+    const failed: string[] = [];
+    let current: Update | null = null;
+    const playback = createPlayback({
+      begin: () => undefined,
+      failed: (e) => failed.push(e instanceof Error ? e.message : ''),
+      show: (u) => {
+        current = u;
+        shown.push(u.step);
+        if (u.step === 4) {
+          throw new Error('show');
+        }
+      },
+      run: (e) => {
+        const value = e.kind === 'dice' ? e.value : 0;
+        played.push(value);
+        return value === 3 ? Promise.reject(new Error('run')) : Promise.resolve();
+      },
+      effects: (u) => {
+        if (u.step === 2) {
+          throw new Error('effects');
+        }
+        return effectsFor(u.events ?? [], ctx);
+      },
+      speed: () => 'normal',
+      shown: () => current,
+    });
+    playback.push({ ...update(1), events: [] });
     playback.push(update(2));
-    playback.push(update(3));
-    playback.clear();
+    playback.push({ ...update(3), events: [3, 5].map((amount) => ({ kind: 'dice_rolled', player: 0, amount })) });
+    playback.push(update(4));
+    playback.push(update(5));
     await playback.idle();
-    expect(shown.length).toBeLessThan(3);
+    expect(shown).toEqual([1, 2, 3, 4, 5]);
+    expect(played).toEqual([3, 5, 4, 5]);
+    expect(failed).toEqual(['effects', 'run', 'show']);
   });
 
   it('cancel also stops the update playing now: no more effects, no view (10.2)', async () => {
@@ -872,6 +908,7 @@ describe('createPlayback', () => {
     let current: Update | null = null;
     const playback = createPlayback({
       begin: () => undefined,
+      failed: rethrow,
       show: (u) => {
         current = u;
         shown.push(u.step);
@@ -904,6 +941,7 @@ describe('createPlayback', () => {
     let current: Update | null = null;
     const playback = createPlayback({
       begin: () => undefined,
+      failed: rethrow,
       show: (u) => {
         current = u;
       },

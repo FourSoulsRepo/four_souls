@@ -61,7 +61,7 @@ export function onMessage(s: Session, env: Envelope): Session {
       return s.screen === 'game' ? next : { ...next, screen: 'game', error: '' };
     }
     case 'saved':
-      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: env.data.save, seat: null }, game: null };
+      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: env.data.save, seat: null }, game: null, error: '' };
     case 'error':
       return { ...s, error: errorText(env.data) };
     default:

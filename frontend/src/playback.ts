@@ -799,14 +799,17 @@ interface Deps {
   rate?: () => number;
   // shown is the update on screen now, if any.
   shown: () => Update | null;
+  // failed hears of an error in the calls above: what it stopped is
+  // skipped, and playback goes on (FR-12).
+  failed: (e: unknown) => void;
 }
 
 // Playback is the queue of updates waiting to be shown.
 export interface Playback {
   push: (u: Update) => void;
-  clear: () => void;
   // cancel drops the queue and the update playing now: its effects
-  // left are skipped and its view is not shown (a replay's jump).
+  // left are skipped and its view is not shown (a left game, a replay's
+  // jump).
   cancel: () => void;
   // idle resolves when everything queued is shown.
   idle: () => Promise<void>;
@@ -851,12 +854,31 @@ export function createPlayback(deps: Deps): Playback {
   }
 
   async function playEffects(u: Update, from: number): Promise<void> {
-    const rate = deps.rate?.() ?? 1;
-    for (const { effect, scale } of catchUp(deps.effects(u), deps.speed(), queue.length)) {
+    let plan: Planned[] = [];
+    let rate = 1;
+    try {
+      rate = deps.rate?.() ?? 1;
+      plan = catchUp(deps.effects(u), deps.speed(), queue.length);
+    } catch (e) {
+      deps.failed(e);
+    }
+    for (const { effect, scale } of plan) {
       if (from !== epoch) {
         return;
       }
-      await deps.run(effect, scale / rate);
+      try {
+        await deps.run(effect, scale / rate);
+      } catch (e) {
+        deps.failed(e);
+      }
+    }
+  }
+
+  function show(u: Update): void {
+    try {
+      deps.show(u);
+    } catch (e) {
+      deps.failed(e);
     }
   }
 
@@ -868,13 +890,13 @@ export function createPlayback(deps: Deps): Playback {
       // first, then its effects play on it. Only a game start brings
       // events then: who goes first without a roll (Cain, 15.43).
       if (deps.shown() === null) {
-        deps.show(u);
+        show(u);
         await playEffects(u, from);
         continue;
       }
       await playEffects(u, from);
       if (from === epoch) {
-        deps.show(u);
+        show(u);
       }
     }
   }
@@ -885,9 +907,6 @@ export function createPlayback(deps: Deps): Playback {
       if (!busy) {
         start();
       }
-    },
-    clear: () => {
-      queue = [];
     },
     cancel: () => {
       queue = [];

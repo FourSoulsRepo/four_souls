@@ -52,13 +52,15 @@ import { createAttempts, type Attempt } from './attempts';
 import { waitForAnswer, type HelloWait } from './hello';
 import { createSettingsQueue, type SettingsChange } from './settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
-import { claimEffect, forgetDeals, nextBeat } from './animations';
+import { claimEffect, forgetClaims, nextBeat } from './animations';
+import { stopMarks } from './components/lunge';
 import { lastRollAfter, type LastRoll } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, scaleFor, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
 import { empty } from './presence';
 import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards, type Replaying, type ReplaySpeed } from './replay';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
+import { report } from './report';
 import { createRetry } from './retry';
 import {
   httpBases,
@@ -199,6 +201,27 @@ export interface Placed {
   y: number;
 }
 
+// Flight is a choice's cards on their way back to their deck (20.18).
+export interface Flight {
+  key: number;
+  deck: Kind;
+  scale: number;
+  cards: { card: string; box: DOMRect }[];
+  // under: the cards from this place on go to the bottom.
+  under: number;
+}
+
+// Kept is a start-of-game pick after Confirm (20.22): the card waits
+// at its place in the window, under zone, until playback flies it to
+// its player from there. step is the update it was picked in.
+export interface Kept {
+  key: number;
+  card: string;
+  box: DOMRect;
+  zone: string;
+  step: number;
+}
+
 interface AppState extends Session {
   // playing is the event effect on screen, if any.
   playing: Playing | null;
@@ -253,6 +276,9 @@ interface AppState extends Session {
   // its stack row from there (20.20).
   dropped: Dropped | null;
   setDropped: (dropped: Dropped | null) => void;
+  // flight and kept are a choice's cards after the pick (ChoiceBack.tsx).
+  flight: Flight | null;
+  kept: Kept | null;
   // cost is the price of the purchase option the pointer is on; the own
   // cents counter previews it (20.11). A new view forgets it.
   cost: number | null;
@@ -425,6 +451,12 @@ interface AppState extends Session {
   // quit closes the connection, stops hosting, and goes to the menu,
   // or to another screen: the join screen, one level up from its games.
   quit: (to?: Screen) => Promise<void>;
+  // redraw is the crash screen's "Back to the table" (37.6): what plays
+  // stops, the updates still queued go, and the server is asked for the
+  // state. game is another object once there is one to draw.
+  redraw: () => void;
+  // crashMenu is its "Main menu": quit, and no question stays open.
+  crashMenu: () => void;
   // tutorial is the running tutorial's id (ADR 043); '' outside one.
   // Leaving it stops the tutorial server.
   tutorial: string;
@@ -544,6 +576,48 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
   return new Map([...cards].map(([ref, c]) => [ref, inLanguage(c, language())]));
 }
 
+// freshStep is what one update's effects leave on the table until its
+// view shows.
+const freshStep = () => ({ placed: [], left: [], lifted: [], charged: [], cost: null }) satisfies Partial<AppState>;
+
+// freshScreen is a table with nothing on it that belongs to its last
+// steps: a rollback and a replay's jump show such a one.
+const freshScreen = () =>
+  ({
+    ...freshStep(),
+    big: null,
+    lastRoll: null,
+    looking: [],
+    aiming: null,
+    aimed: null,
+    selected: null,
+    sent: null,
+    zoom: null,
+    dropped: null,
+    flight: null,
+    kept: null,
+  }) satisfies Partial<AppState>;
+
+// freshTable is the table before a game: the app starts with it, and
+// every way out of a game leaves it behind. A field of the game goes
+// here; leave.test.ts fails for one that is missing.
+const freshTable = () =>
+  ({
+    ...freshScreen(),
+    game: null,
+    replay: null,
+    playing: null,
+    history: [],
+    moves: [],
+    behind: false,
+    jumped: false,
+    explained: [],
+    held: null,
+    why: null,
+    presence: {},
+    restarting: false,
+  }) satisfies Partial<AppState>;
+
 export const useApp = create<AppState>()((set, get) => {
   let effectKey = 0;
   // names reads players from an update and cards from the card data.
@@ -554,53 +628,66 @@ export const useApp = create<AppState>()((set, get) => {
   // diedAt is where each dead card died, by its held object, until it
   // flies to the discard or a soul (19.73).
   const diedAt = new Map<number, Death>();
+  // toldBy is what an update adds to the match's words: the history, the
+  // moves, the last roll and the cards looked at.
+  const toldBy = (s: AppState, u: Update): Partial<AppState> => {
+    // A rollback greys the undone entries and adds its row (ADR 020).
+    // A vote that ended with no rollback gets a row too (item 5).
+    // A server restart that cut the history gets a row (item 10.6).
+    const kept = u.rollback_cut ? restartCut(s.history, u.rollback_cut, u.view.turn.number) : s.history;
+    const history = u.rollback
+      ? rolledBack(kept, u.rollback, u.step, u.view.turn.number, viewerOf(s), names(u))
+      : u.rollback_end
+        ? voteEnded(kept, u.rollback_end, u.view.turn.number, viewerOf(s), names(u))
+        : kept;
+    const entries = entriesFor(
+      u.events ?? [],
+      s.game?.view.turn.number ?? u.view.turn.number,
+      viewerOf(s),
+      names(u),
+      (history.at(-1)?.key ?? 0) + 1,
+      u.view,
+    );
+    // Each entry keeps the first step of its update: a rollback's target.
+    const first = s.game ? s.game.step + 1 : u.step;
+    // The moves, for the Undo button: a rollback forgets those it
+    // undid (17.7).
+    const r = u.rollback;
+    const moves = u.rollback_mode
+      ? [...s.moves.filter((m) => !r || m.from < r.to), moveOf(u.events ?? [], entries, first, u.step, viewerOf(s), names(u))]
+      : [];
+    const looked = lookedAt(u.events ?? [], viewerOf(s), shownByChoices(s.game, u, viewerOf(s)));
+    return {
+      history: linkMarks(history, entries.map((e) => ({ ...e, step: first }))),
+      moves,
+      ...(u.rollback ? {} : { lastRoll: lastRollAfter(s.lastRoll, u.events ?? []), ...(looked.length > 0 ? { looking: looked } : {}) }),
+    };
+  };
+  const failed = (e: unknown) => {
+    report('playback', e);
+  };
   const playback = createPlayback({
     begin: nextBeat,
+    failed,
     show: (u) => {
-      const s = get();
-      // A rollback greys the undone entries and adds its row (ADR 020).
-      // A vote that ended with no rollback gets a row too (item 5).
-      // A server restart that cut the history gets a row (item 10.6).
-      const kept = u.rollback_cut ? restartCut(s.history, u.rollback_cut, u.view.turn.number) : s.history;
-      const history = u.rollback
-        ? rolledBack(kept, u.rollback, u.step, u.view.turn.number, viewerOf(s), names(u))
-        : u.rollback_end
-          ? voteEnded(kept, u.rollback_end, u.view.turn.number, viewerOf(s), names(u))
-          : kept;
-      const entries = entriesFor(
-        u.events ?? [],
-        s.game?.view.turn.number ?? u.view.turn.number,
-        viewerOf(s),
-        names(u),
-        (history.at(-1)?.key ?? 0) + 1,
-        u.view,
-      );
-      // Each entry keeps the first step of its update: a rollback's target.
-      const first = s.game ? s.game.step + 1 : u.step;
-      // The moves, for the Undo button: a rollback forgets those it
-      // undid (17.7).
-      const r = u.rollback;
-      const moves = u.rollback_mode
-        ? [...s.moves.filter((m) => !r || m.from < r.to), moveOf(u.events ?? [], entries, first, u.step, viewerOf(s), names(u))]
-        : [];
-      const looked = lookedAt(u.events ?? [], viewerOf(s), shownByChoices(s.game, u, viewerOf(s)));
+      // An error in the words costs only them: the view shows (FR-12).
+      let told: Partial<AppState> = {};
+      try {
+        told = toldBy(get(), u);
+      } catch (e) {
+        failed(e);
+      }
       // A rollback jumps to the restored table: no animation, and what
-      // the undone steps left on screen goes (item 8.5).
-      const jump = u.rollback
-        ? { lastRoll: null, looking: [], aiming: null, aimed: null, selected: null, sent: null, zoom: null, big: null, dropped: null }
-        : { lastRoll: lastRollAfter(s.lastRoll, u.events ?? []), ...(looked.length > 0 ? { looking: looked } : {}) };
+      // the undone steps left on screen goes (ADR 020, item 8.5).
+      if (u.rollback) {
+        stopMarks();
+      }
       set({
+        ...(u.rollback ? freshScreen() : freshStep()),
+        ...told,
         game: u,
-        placed: [],
-        left: [],
-        lifted: [],
-        charged: [],
-        cost: null,
         behind: playback.pending() > 0,
         jumped: u.rollback !== undefined,
-        history: linkMarks(history, entries.map((e) => ({ ...e, step: first }))),
-        moves,
-        ...jump,
       });
     },
     run: (effect, scale) =>
@@ -771,36 +858,25 @@ export const useApp = create<AppState>()((set, get) => {
     set({ presence: {} });
   };
 
-  // stopPlayback drops queued updates and the effect on screen. Every
-  // way out of a game runs it, so it also forgets what was keyed on the
-  // game's steps: the next game counts from 0 again, and a step the old
-  // one acted at would hold its buttons (19.227).
-  const stopPlayback = () => {
-    playback.clear();
+  // stopEffects stops what plays, on the table and over it: the queue,
+  // the update playing now, its effect, and every mark.
+  const stopEffects = () => {
+    playback.cancel();
     get().playing?.done();
-    clearPresence();
+    stopMarks();
     diedAt.clear();
-    forgetDeals();
+    forgetClaims();
+  };
+
+  // leaveGame leaves nothing of a game, played or watched. Every way out
+  // of one runs it. The next game counts its steps from 0 again, and a
+  // step the old one acted at would hold its buttons (19.227).
+  const leaveGame = () => {
+    stopEffects();
+    clearPresence();
     serverStep = -1;
     explainedStep = -1;
-    set({
-      history: [],
-      moves: [],
-      lastRoll: null,
-      looking: [],
-      placed: [],
-      big: null,
-      left: [],
-      lifted: [],
-      charged: [],
-      cost: null,
-      sent: null,
-      aimed: null,
-      aiming: null,
-      selected: null,
-      explained: [],
-      behind: false,
-    });
+    set(freshTable());
   };
 
   // A replay's moves (10.2). opened counts the records opened and
@@ -869,22 +945,13 @@ export const useApp = create<AppState>()((set, get) => {
   // what earlier steps left on screen goes, and the history keeps only
   // the rows up to it.
   const showAt = (u: Update) => {
-    playback.cancel();
-    get().playing?.done();
-    diedAt.clear();
+    stopEffects();
     set((s) => ({
+      ...freshScreen(),
       game: u,
       jumped: true,
       behind: false,
       history: s.history.filter((e) => (e.step ?? 0) <= u.step),
-      placed: [],
-      left: [],
-      lifted: [],
-      charged: [],
-      big: null,
-      looking: [],
-      lastRoll: null,
-      zoom: null,
       error: '',
     }));
   };
@@ -983,15 +1050,15 @@ export const useApp = create<AppState>()((set, get) => {
     }
     forgetSeat();
     retry.stop();
-    stopPlayback();
-    set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null }));
+    leaveGame();
+    set((s) => leftTable(s));
   };
 
   // dropped: the server or the network closed the connection.
   const dropped = () => {
     // A game keeps its table and history, to reconnect to.
     if (get().screen !== 'game') {
-      stopPlayback();
+      leaveGame();
     }
     clearPresence();
     set((s) => ({ ...lost(s), connected: false, autoJoin: null }));
@@ -1112,29 +1179,16 @@ export const useApp = create<AppState>()((set, get) => {
   }
 
   return {
-    playing: null,
-    placed: [],
-    big: null,
-    left: [],
-    lifted: [],
-    charged: [],
-    history: [],
-    moves: [],
-    lastRoll: null,
-    looking: [],
+    ...freshTable(),
     endLook: () => {
       set({ looking: [] });
     },
-    behind: false,
-    sent: null,
-    selected: null,
-    explained: [],
     explain: (object) => {
       send('explain', { object });
     },
     receive: (env) => {
       if (env.type === 'table' || env.type === 'saved') {
-        stopPlayback();
+        leaveGame();
       }
       set((s) => onMessage(s, env));
       const auto = get().autoJoin;
@@ -1210,25 +1264,20 @@ export const useApp = create<AppState>()((set, get) => {
       send('intent', { intent });
       set({ sent: get().game?.step ?? null, selected: null, error: '' });
     },
-    aiming: null,
     setAiming: (aiming) => {
       set({ aiming, selected: null });
     },
-    held: null,
     setHeld: (held) => {
       set({ held });
     },
-    dropped: null,
     setDropped: (dropped) => {
       set({ dropped });
     },
-    cost: null,
     setCost: (cost) => {
       if (get().cost !== cost) {
         set({ cost });
       }
     },
-    why: null,
     showWhy: (text, x, y) => {
       // A refusal sounds as it shows (20.20, ADR 027 "Playing from the hand" 11).
       playSound('playRefused');
@@ -1237,7 +1286,6 @@ export const useApp = create<AppState>()((set, get) => {
     endWhy: () => {
       set({ why: null });
     },
-    aimed: null,
     playAt: (intent, target) => {
       get().act(intent);
       set({ aiming: null, aimed: { step: get().game?.step ?? 0, target } });
@@ -1263,8 +1311,6 @@ export const useApp = create<AppState>()((set, get) => {
     rollbackCancel: () => {
       send('rollback_cancel', {});
     },
-    jumped: false,
-    presence: {},
     sendPresence: (p) => {
       if (get().lobby.welcome?.presence) {
         send('presence', p);
@@ -1284,7 +1330,6 @@ export const useApp = create<AppState>()((set, get) => {
     },
     reconnecting: false,
     lostLong: false,
-    restarting: false,
     notice: null,
     endNotice: () => {
       set({ notice: null });
@@ -1310,7 +1355,6 @@ export const useApp = create<AppState>()((set, get) => {
     },
     screen: 'splash',
     lobby: emptyLobby,
-    game: null,
     error: '',
     settings: {
       nickname: '',
@@ -1338,7 +1382,6 @@ export const useApp = create<AppState>()((set, get) => {
     mats: [],
     backs: new Map(),
     icons: { coin: '', sword: '', banner: '', sky: [] },
-    zoom: null,
     loadCards: async () => {
       try {
         const [list, dice, mats, backs, icons, fonts, sounds] = await Promise.all([
@@ -1525,16 +1568,14 @@ export const useApp = create<AppState>()((set, get) => {
     pick: (card) => {
       send('pick', { card });
     },
-    replay: null,
     watch: async (summary) => {
       played++;
       opened++;
       taking = Promise.resolve();
-      playback.cancel();
-      stopPlayback();
+      leaveGame();
       // Cards the app lacks draw from the record's text (RP-10).
       const cards = withRecordCards(withoutRecordCards(get().cards), summary.cards);
-      set({ replay: { summary, at: 0, speed: 1, playing: false, hands: true, bar: true, seat: 0 }, cards, game: null, jumped: false, screen: 'game', error: '', zoom: null });
+      set({ replay: { summary, at: 0, speed: 1, playing: false, hands: true, bar: true, seat: 0 }, cards, screen: 'game', error: '' });
       await takeStep(
         () => 0,
         () => true,
@@ -1605,9 +1646,8 @@ export const useApp = create<AppState>()((set, get) => {
       const handle = get().replay?.summary.handle;
       played++;
       opened++;
-      playback.cancel();
-      stopPlayback();
-      set({ replay: null, cards: withoutRecordCards(get().cards), game: null, jumped: false, screen: 'records', error: '', zoom: null });
+      leaveGame();
+      set({ cards: withoutRecordCards(get().cards), screen: 'records', error: '' });
       // Go lets the record's steps go (GR-61).
       if (handle !== undefined) {
         void closeRecord(handle).catch(() => undefined);
@@ -1620,10 +1660,40 @@ export const useApp = create<AppState>()((set, get) => {
       }
       send('leave', {});
       forgetSeat();
-      stopPlayback();
+      leaveGame();
       set((s) => leftTable(s));
     },
+    redraw: () => {
+      stopEffects();
+      set(freshScreen());
+      const { replay, screen, connected, reconnecting } = get();
+      // same is for when nothing new will come: the update there is.
+      const same = () => {
+        set(({ game }) => ({ game: game && { ...game }, behind: false }));
+      };
+      if (replay) {
+        void takeStep(
+          (at) => at,
+          () => true,
+        ).then((step) => {
+          if (!step) {
+            same();
+          }
+        });
+      } else if (screen === 'game' && connected) {
+        send('resync', {});
+      } else if (!reconnecting) {
+        same(); // the game is over and its server gone
+      }
+    },
+    crashMenu: () => {
+      set({ notice: null, closeAsk: false });
+      void get().quit();
+    },
     quit: async (to = 'menu') => {
+      if (get().replay) {
+        get().leaveReplay(); // nobody sits at it: no seat to forget
+      }
       // A tutorial keeps no seat: the saved one is another game's.
       if (seated() && !get().tutorial) {
         forgetSeat();
@@ -1631,9 +1701,9 @@ export const useApp = create<AppState>()((set, get) => {
       attempts.leave();
       retry.stop();
       disconnect();
-      stopPlayback();
+      leaveGame();
       const { hosting, tutorial } = get();
-      set({ connected: false, hosting: null, lobby: emptyLobby, game: null, screen: to, error: '', autoJoin: null, guide: null, tutorial: '' });
+      set({ connected: false, hosting: null, lobby: emptyLobby, screen: to, error: '', autoJoin: null, guide: null, guideLooked: [], tutorial: '' });
       if (hosting) {
         await stopHosting().catch(() => undefined);
       }

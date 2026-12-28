@@ -88,7 +88,11 @@ Every time and easing curve of the table's motion lives in `frontend/src/feel.ts
 
 CSS `transition`s on hover and focus are not listed: they answer the pointer, not the game, and cannot clash with an effect.
 
-A rollback (ADR 020, item 8.5) has no animation: its update plays no effects, and while its table shows, `viewScale` is 0, so no card pops in, no effect icon fades and no row slides. The table jumps to the restored view; the next update animates as usual.
+A rollback (ADR 020, item 8.5) has no animation: its update plays no effects, and while its table shows, `viewScale` is 0, so no card pops in, no effect icon fades and no row slides. The table jumps to the restored view; the next update animates as usual. The marks of the undone steps go at once (`stopMarks`, 37.6).
+
+## Marks that outlive their effect
+
+Lunges, bursts, shots, skulls and the turn banner live in `.effects-trail`, outside React, and playback goes on while they fade. So something has to end them: `stopMarks` (`components/lunge.ts`) cancels every animation in that layer, drops the steps still to come, and shows a lunge's hidden card again. The store calls it when the player leaves a game, on a rollback, on a replay's jump and before a crashed table is drawn again (37.6). A mark adds its element to `layer()` and waits with `later`, never with a timer of its own, or `stopMarks` misses it.
 
 ## Adding an animation
 

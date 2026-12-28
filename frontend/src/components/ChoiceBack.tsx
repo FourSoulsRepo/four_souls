@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
 import type { Kind } from '../cards';
 import { backDelays } from '../choice';
 import { feel } from '../feel';
-import { useApp } from '../store';
+import { useApp, type Flight, type Kept } from '../store';
 import { tuckClip, tuckPose, tuckSide, tuckTime } from '../tuck';
 import { Card } from './Card';
 
@@ -11,18 +10,8 @@ import { Card } from './Card';
 // 027 "Choosing cards" 12.10): copies of them leave the window's places
 // and land on the deck, turning face down. The first card of the list
 // flies first and lies on top of the rest. Cards that go to the bottom
-// fly beside the deck and slide under it instead (19.147).
-
-interface Flight {
-  key: number;
-  deck: Kind;
-  scale: number;
-  cards: { card: string; box: DOMRect }[];
-  // under: the cards from this place on go to the bottom.
-  under: number;
-}
-
-const useFlight = create<{ flight: Flight | null }>(() => ({ flight: null }));
+// fly beside the deck and slide under it instead (19.147). The flight
+// and the kept card are in the store, so they go with their game (37.6).
 
 let next = 0;
 
@@ -38,33 +27,20 @@ export function deckBox(kind: Kind): DOMRect | null {
 // Eden's but the kept one (19.147).
 export function flyBack(cards: { card: string; box: DOMRect }[], deck: Kind, scale: number, under = cards.length): void {
   next++;
-  useFlight.setState({ flight: { key: next, deck, scale, cards, under } });
+  useApp.setState({ flight: { key: next, deck, scale, cards, under } });
 }
-
-// Kept is a start-of-game pick after Confirm (20.22): the card waits
-// at its place in the window, under zone, until playback flies it to
-// its player from there. step is the update it was picked in.
-interface Kept {
-  key: number;
-  card: string;
-  box: DOMRect;
-  zone: string;
-  step: number;
-}
-
-const useKept = create<{ kept: Kept | null }>(() => ({ kept: null }));
 
 // keepCard holds a picked card at its place for its flight (20.22).
 export function keepCard(k: Omit<Kept, 'key'>): void {
   next++;
-  useKept.setState({ kept: { ...k, key: next } });
+  useApp.setState({ kept: { ...k, key: next } });
 }
 
 // ChoiceBack draws the cards flying back, while they fly, and a kept
 // card while it waits for its flight.
 export function ChoiceBack() {
-  const flight = useFlight((s) => s.flight);
-  const kept = useKept((s) => s.kept);
+  const flight = useApp((s) => s.flight);
+  const kept = useApp((s) => s.kept);
   return (
     <>
       {flight && <Flying key={flight.key} flight={flight} />}
@@ -89,8 +65,8 @@ function Held({ kept }: { kept: Kept }) {
   }
   useEffect(() => {
     const end = () => {
-      if (useKept.getState().kept?.key === kept.key) {
-        useKept.setState({ kept: null });
+      if (useApp.getState().kept?.key === kept.key) {
+        useApp.setState({ kept: null });
       }
     };
     if ((seen && !flying) || drawn) {
@@ -138,8 +114,8 @@ function Flying({ flight }: { flight: Flight }) {
     const root = ref.current;
     const deck = deckBox(flight.deck);
     const end = () => {
-      if (useFlight.getState().flight?.key === flight.key) {
-        useFlight.setState({ flight: null });
+      if (useApp.getState().flight?.key === flight.key) {
+        useApp.setState({ flight: null });
       }
     };
     if (!root || !deck) {

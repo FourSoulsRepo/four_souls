@@ -1621,3 +1621,25 @@ test('no line of an earlier answer stays among the differences (FR-107)', async 
   await expect(lines.filter({ hasText: '60' })).toHaveCount(1);
   await expect(lines).toHaveCount(1);
 });
+
+test('a page that cannot be drawn says so, and reloads (37.6, FR-11)', async ({ page }) => {
+  // The fault: the first load cannot listen to the address.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('broken')) {
+      return;
+    }
+    sessionStorage.setItem('broken', '1');
+    const listen = window.addEventListener.bind(window);
+    window.addEventListener = (type: string, ...rest: [EventListenerOrEventListenerObject]) => {
+      if (type === 'hashchange') {
+        throw new Error('injected');
+      }
+      listen(type, ...rest);
+    };
+  });
+  await page.goto(`${site}#/en/rules`);
+  await expect(page.getByRole('alert')).toContainText(en('site.crash.text', { error: 'Error: injected' }));
+  await page.getByRole('button', { name: en('site.crash.reload') }).click();
+  await expect(page.locator('.site-header nav')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

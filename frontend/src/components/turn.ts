@@ -8,7 +8,7 @@ import { feel } from '../feel';
 import { botLead, namePieces, type SeatMark } from '../lobby';
 import { playSound } from '../sounds';
 import { botLook, botPaths } from './BotIcon';
-import { layer, still } from './lunge';
+import { later, layer, still } from './lunge';
 
 // turnFrames are the banner's keyframes over its life: it fades in as
 // it grows to full size, punches down a little, holds, then shrinks and
@@ -82,5 +82,5 @@ export function turnBanner(text: string, marks: readonly SeatMark[], own: boolea
   };
   a.onfinish = end;
   a.oncancel = end;
-  window.setTimeout(done, wait * 1000 * scale);
+  later(done, wait * 1000 * scale);
 }

@@ -1683,6 +1683,30 @@
     "text": "Viewing the board",
     "note": "Screen-reader name of the bar that stands for a hidden choice."
   },
+  "crash.log": {
+    "text": "The app keeps no log file and sends nothing. The error is below. On macOS and Linux, the terminal you started the app from shows more.",
+    "note": "Crash screen: where the error's details are, above the error itself (technical, in English)."
+  },
+  "crash.menu": {
+    "text": "Main menu",
+    "note": "Crash screen: button that leaves the game, if any, and opens the main menu."
+  },
+  "crash.table": {
+    "text": "Back to the table",
+    "note": "Crash screen: button that draws the game table again."
+  },
+  "crash.text": {
+    "text": "The app could not draw this screen.",
+    "note": "Crash screen: the line under the title."
+  },
+  "crash.title": {
+    "text": "Something went wrong",
+    "note": "Crash screen: the title; an error in the app stopped a screen from showing."
+  },
+  "crash.waiting": {
+    "text": "Waiting for the table…",
+    "note": "Crash screen: after \"Back to the table\", until the game server sends the table again."
+  },
   "deck.back.character": {
     "text": "character",
     "note": "A character card's back drawn without the card images: the deck's name on it."
@@ -6010,6 +6034,14 @@
   "site.check.waiting": {
     "text": "The answer shows once the rules engine has loaded.",
     "note": "Rules website, check page: a situation waits for the engine to finish loading."
+  },
+  "site.crash.reload": {
+    "text": "Reload the page",
+    "note": "Rules website: button beside \"The page stopped working\"; it loads the page again."
+  },
+  "site.crash.text": {
+    "text": "The page stopped working: {error}",
+    "note": "Rules website: an error stopped the page from showing. error: the technical reason, in English."
   },
   "site.footer.images": {
     "text": "Card images: English thumbnails",

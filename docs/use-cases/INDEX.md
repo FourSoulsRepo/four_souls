@@ -60,3 +60,4 @@
 | UC-56 | A game survives an engine bug | `pkg/server`, `rules_engine`, `frontend` | Implemented | [server/uc-56-survive-an-engine-bug.md](server/uc-56-survive-an-engine-bug.md) |
 | UC-57 | A busy server stays up | `pkg/server`, `pkg/server/cmd/server`, `frontend` | Implemented | [server/uc-57-busy-server.md](server/uc-57-busy-server.md) |
 | UC-62 | Close the app while hosting | `main.go`, `bindings/host`, `pkg/server`, `frontend` | Implemented | [app/uc-62-close-the-app-while-hosting.md](app/uc-62-close-the-app-while-hosting.md) |
+| UC-63 | Carry on after a crash | `frontend` | Implemented | [app/uc-63-carry-on-after-a-crash.md](app/uc-63-carry-on-after-a-crash.md) |

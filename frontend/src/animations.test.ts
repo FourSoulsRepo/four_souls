@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import doc from '../../docs/wiki/Animations.md?raw';
-import { arrivedBy, claim, claimDeal, claimEffect, claimed, clashes, dealKey, forgetDeals, nextBeat, resetClaims } from './animations';
+import { arrivedBy, claim, claimDeal, claimEffect, claimed, clashes, dealKey, forgetClaims, nextBeat, resetClaims } from './animations';
 import type { Effect } from './playback';
 
 describe('claims', () => {
@@ -202,7 +202,7 @@ describe('one card revealed on its deck, then into a slot (19.191)', () => {
 
   it("forgets a left game's deals: the next game's deal at that step flies (19.227)", () => {
     expect(claimDeal(0, [{ card: 'old', object: 3 }])).toEqual(new Set([dealKey('old', 3)]));
-    forgetDeals();
+    forgetClaims();
     nextBeat();
     expect(claimDeal(0, [{ card: 'new', object: 3 }])).toEqual(new Set([dealKey('new', 3)]));
   });

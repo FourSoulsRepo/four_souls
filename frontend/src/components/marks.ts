@@ -8,7 +8,7 @@
 import { feel } from '../feel';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
-import { burst, find, layer } from './lunge';
+import { burst, find, later, layer } from './lunge';
 import { shakeTable } from './shake';
 
 // The normal length of a shot and of a skull, in ms.
@@ -93,7 +93,7 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
     done();
   };
   if (flying) {
-    window.setTimeout(land, shotMs * scale);
+    later(land, shotMs * scale);
   } else {
     land();
   }
@@ -173,7 +173,7 @@ export function skulls(at: string[][], scale: number, done: () => void, sound?: 
     shakeTable(scale);
   }
   if (shown) {
-    window.setTimeout(done, skullMs * scale * leaveAt);
+    later(done, skullMs * scale * leaveAt);
   } else {
     done();
   }

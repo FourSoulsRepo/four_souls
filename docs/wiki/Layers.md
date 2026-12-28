@@ -81,6 +81,8 @@ An open window that blocks the table owns the keyboard (37.4): the table's hotke
 
 `e2e/tests/windows.spec.ts` presses Space, A, B and E under each window that blocks the table.
 
+The crash screen (UC-63, 37.6) is no window: it is drawn in place of the screen, its effects and its zoom, in no layer. A notice and the close question still show over it.
+
 A window that is not here blocks nothing: the reconnecting badge, the history panel, the replay bar, the throw.
 
 ## Adding a layer

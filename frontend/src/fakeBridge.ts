@@ -364,7 +364,7 @@ const w = window as unknown as {
     updater: { Updater: Fake<typeof Updater> };
   };
   // Only the runtime calls the bridge makes.
-  runtime: Pick<typeof Runtime, 'BrowserOpenURL' | 'EventsOnMultiple' | 'Quit' | 'WindowFullscreen' | 'WindowUnfullscreen'>;
+  runtime: Pick<typeof Runtime, 'BrowserOpenURL' | 'EventsOnMultiple' | 'LogError' | 'Quit' | 'WindowFullscreen' | 'WindowUnfullscreen'>;
   // fakeFullscreen lets tests see the window mode.
   fakeFullscreen: boolean;
   // fakeQuit lets tests see that the app was asked to close.
@@ -809,6 +809,8 @@ w.runtime = {
       set.delete(callback);
     };
   },
+  // The page's own console has the line already.
+  LogError: () => undefined,
   // Wails' Quit goes through OnBeforeClose too.
   Quit: () => {
     w.fakeCloseWindow();

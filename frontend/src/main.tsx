@@ -8,7 +8,7 @@ import './layers.css';
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).has('fake')) {
   await import('./fakeBridge');
 }
-const { App } = await import('./App');
+const { App, Crashable } = await import('./App');
 // ?screen=cards opens the card gallery (test hooks only).
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).get('screen') === 'cards') {
   const { useApp } = await import('./store');
@@ -33,6 +33,8 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <Crashable>
+      <App />
+    </Crashable>
   </StrictMode>,
 );
