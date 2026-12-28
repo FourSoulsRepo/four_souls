@@ -539,6 +539,9 @@ describe('animation inventory', () => {
     eager: true,
   });
   const sources = Object.fromEntries(Object.entries(globbed).map(([file, text]) => [file.slice(2), text]));
+  // Read here, as contract.test.ts does: 0.4 s, but over a test's limit
+  // of 5 s on a Mac that is very busy.
+  const found = inventoryFaults(sources, doc);
 
   it('says of every row what it does when calm (37.16)', () => {
     const [head = '', , ...rows] = rowsOf(doc);
@@ -554,7 +557,7 @@ describe('animation inventory', () => {
 
   it('has a tag on every motion in the code, and a row in Animations.md that names its files (37.18)', () => {
     expect(Object.keys(sources)).toEqual(expect.arrayContaining(['App.tsx', 'screens/MainMenu.tsx', 'site/site.css']));
-    expect(inventoryFaults(sources, doc)).toEqual([]);
+    expect(found).toEqual([]);
   });
 });
 
