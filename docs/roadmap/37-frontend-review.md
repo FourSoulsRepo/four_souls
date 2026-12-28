@@ -536,7 +536,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. CI is green with e2e; `NOTICE` is current.
 
-### [ ] 37.12 The contract file (FR-79)
+### [x] 37.12 The contract file (FR-79)
 
 1. Goal: a value Go adds or moves fails a frontend test.
 2. Tasks:
@@ -545,6 +545,25 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. It reads the engine source from the module cache and from a linked clone.
 3. Done when:
    1. Removing a name from the client fails; so does a new Go constant.
+4. Done (2026-12-28).
+   1. `contract_test.go` writes `frontend/src/contract.json` from the Go source.
+   2. `contract.test.ts` finds each value, or its reason in `unused`.
+   3. No client behavior changed.
+   4. Waiting for 37.9, listed there as gaps:
+      1. `became` (FR-75) and `outside the game` (FR-76).
+      2. `StepRoom` and `ChooseRecharge` (FR-77).
+      3. A fix drops the entry; a new purpose title goes into `titles` there.
+   5. Two new gaps, not fixed; they need a sub-step:
+      1. Sack Head or XII. The Hanged Man looks at the room deck.
+         1. The others read "keeps the top loot card on top".
+         2. So the deck is wrong, and the place too when it went to the bottom.
+         3. Where: `history.ts` `topChoiceText`.
+      2. An order of replacements that ends in treasure, loot or a soul.
+         1. Its outcome shows no line; only ¢, levels and Poker Chip have words.
+         2. By code; not seen in a game.
+         3. Where: `actions.ts` `outcomeLines`.
+   6. FR-74 is not a value of this kind: card types are card data (37.9).
+   7. Details: `docs/wiki/Frontend-tests.md` (Every value from Go is known).
 
 ### [ ] 37.13 Store modules (FR-62, FR-70, FR-91, FR-95)
 

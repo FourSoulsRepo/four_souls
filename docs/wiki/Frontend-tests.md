@@ -7,6 +7,7 @@ The frontend is tested like the Go code (ADR 008). Its layers, from fast to slow
 | Unit tests | Vitest | `frontend/src/**/*.test.ts` | `mise run frontend` (with typecheck and lint) |
 | Protocol check | Vitest | reads `pkg/server/protocol/testdata/golden.jsonl` | `mise run frontend` |
 | Update fields | Go test, Vitest | `view_fields_test.go`, `viewFields.test.ts` | `mise run test`, `mise run frontend` |
+| Go's values | Go test, Vitest | `contract_test.go`, `contract.test.ts` | `mise run test`, `mise run frontend` |
 | UI tests | Playwright | `e2e/tests/*.spec.ts` | `mise run e2e` |
 
 Frontend changes gate on `mise run frontend && mise run e2e`, next to the Go gate. `mise run e2e` runs every test in Chromium and in WebKit (the engine of macOS's WKWebView, and the nearest check for Linux's WebKitGTK).
@@ -53,6 +54,24 @@ The check goes by name, not by type. A common name such as `id`, `kind`, `card` 
 The `unread` list has two kinds of entries. A field unread on purpose says why: the engine's own bookkeeping (`Turn.entered`), or data that reaches the player another way (`Turn.bonus_attacks_used`: the attacks left are on the player). A gap names its step 19 item (`19.180: …`) and stays until it is fixed; 22.5 drew the eight 22.4 found (19.180 – 19.187), so only fields unread on purpose are left. An entry whose field is gone or now read fails the test, so the list stays current.
 
 Scope: the update message only. Lobby, setup and rollback request messages are not checked. A new field in a Go view type fails the Go test until `protocol.ts` has it, then the Vitest check until the app reads it or lists why not.
+
+## Every value from Go is known
+
+The client writes some of Go's values by hand: the numbers of the engine's enums (`IntentKind`, `Purpose`), the names of the protocol (`game_idle`, `aabb`) and the codes in an event's `text` (`stolen`, `bonus soul`). A value that Go added or moved used to fail nothing (FR-79, 37.12). Two tests keep both sides equal:
+
+1. `TestContract` (`contract_test.go`, `mise run test`) reads the values from the Go source and compares them with the tracked `frontend/src/contract.json`. When it says the file is stale, run `mise exec -- go test . -run TestContract -update`, then `mise run frontend`. Never edit the file by hand. This also comes up after `mise run engine-bump`.
+2. `contract.test.ts` (`mise run frontend`) finds each value of the file in the client, or in its `unused` list with a reason. An entry the client now has, or Go no longer has, fails too. A gap that waits for a fix names its sub-step there. It also fails when a client table names a number that Go lacks.
+
+The Go test takes the engine from the folder Go builds with, so a linked clone (`mise run engine-link`) works as the module cache does. What the file holds:
+
+* `enums`: the constants of each engine type that a protocol message carries. A new enum in a message comes in by itself.
+* `protocol`: every exported constant of `pkg/server/protocol`, except the times. `challenge`: the engine's difficulties and present kinds.
+* `fields`: the strings of a stat source's `stat` and `lasts` and of a reward's `kind`.
+* `texts`: the codes the engine writes into `Event.Text`, by event kind. The test follows variables, tables and calls inside the engine to find them. `open_texts`: the kinds whose text is also made while the game runs, such as a seat or a counter's name; those values are not in the file.
+
+How the client is searched: a value with a name in a client table must have the same name and number. A step or a purpose with words of its own must give those words. A string must be in the union of `protocol.ts`, or be compared with the right field in the right file; an event's code must be compared with `text` where that event kind is handled. One place is enough: a code that the history reads and playback does not still passes.
+
+Not checked: counter names (`fear`, `trick`), card names and types, the types inside the website's stack situations, and the enum copies in `e2e/tests/turn.ts`.
 
 ## UI tests
 

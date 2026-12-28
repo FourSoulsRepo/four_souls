@@ -118,6 +118,10 @@
        4. Plain `go` ignores the link; use `mise exec -- go …`.
        5. Gates before a commit run unlinked.
        6. Details: `docs/wiki/Developer-setup.md` (Work on the modules side by side).
+   34. `mise exec -- go test . -run TestContract -update`: Go's values for the client.
+       1. Run it when `TestContract` says `frontend/src/contract.json` is stale.
+       2. Then `mise run frontend` names each value the client lacks.
+       3. Details: `docs/wiki/Frontend-tests.md` (Every value from Go is known).
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.
