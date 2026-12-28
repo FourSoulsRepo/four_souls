@@ -17,7 +17,7 @@ import { playerColor } from '../table';
 import { Coin } from './PlayerArea';
 import './Effects.css';
 import { lunge } from './lunge';
-import { fade, hits, skulls } from './marks';
+import { fade, hits, shot, skulls } from './marks';
 import { turnBanner } from './turn';
 import { Tuck } from './Tuck';
 import { px, rem } from '../uiScale';
@@ -639,66 +639,44 @@ function ChangedDie({
 }) {
   const d = feel.die;
   const total = d.time * playing.scale;
-  const fly = total * d.shot;
-  const shotIn = d.in / d.shot;
   const [face, setFace] = useState(old ?? value);
   const dieRef = useRef<HTMLDivElement>(null);
-  const [shot, setShot] = useState<{ a: Point; b: Point } | null>(null);
   useEffect(() => {
     const el = dieRef.current;
     const a = source ? zoneCenter(source) : null;
-    if (el && a) {
-      setShot({ a, b: centerOf(el.getBoundingClientRect()) });
-    }
+    const flying = el && a ? shot('roll', a, centerOf(el.getBoundingClientRect()), total * feel.die.shot * 1000) : null;
     const turn = window.setTimeout(() => {
       setFace(value);
     }, feel.die.face * total * 1000);
     return () => {
       window.clearTimeout(turn);
+      flying?.cancel();
     };
   }, [source, value, total]);
   return (
-    <>
-      <div className="effect-center">
-        {/* anim: dice */}
-        <motion.div
-          ref={dieRef}
-          initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
-          transition={{
-            opacity: { duration: total, times: [0, d.in, d.fade, 1] },
-            scale: { duration: total, times: [0, d.in, d.shot, d.face, d.still, 1] },
-            rotate: { duration: total, times: [0, d.in, d.shot, d.still, 1] },
-          }}
-          onAnimationComplete={playing.done}
-          data-testid="changed-die"
-          data-face={face}
-        >
-          <Die value={face} image={image} />
-        </motion.div>
-        {label && (
-          <div className="effect-label" style={{ color: playerColor(player) }}>
-            <BotText text={label} />
-          </div>
-        )}
-      </div>
-      {shot && (
-        // anim: roll-shot
-        <motion.div
-          className="effect-shot effect-shot-roll"
-          style={{ left: shot.a.x, top: shot.a.y }}
-          initial={{ x: 0, y: 0, scale: 0.4, opacity: 0 }}
-          animate={{ x: [0, 0, shot.b.x - shot.a.x], y: [0, 0, shot.b.y - shot.a.y], scale: [0.4, 1, 1.2], opacity: [0, 1, 1, 0] }}
-          transition={{
-            duration: fly,
-            times: [0, shotIn, 1],
-            ease: bezier(d.shotCurve),
-            opacity: { duration: fly, times: [0, shotIn, d.shotFade, 1] },
-          }}
-          data-testid="roll-shot"
-        />
+    <div className="effect-center">
+      {/* anim: dice */}
+      <motion.div
+        ref={dieRef}
+        initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
+        animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
+        transition={{
+          opacity: { duration: total, times: [0, d.in, d.fade, 1] },
+          scale: { duration: total, times: [0, d.in, d.shot, d.face, d.still, 1] },
+          rotate: { duration: total, times: [0, d.in, d.shot, d.still, 1] },
+        }}
+        onAnimationComplete={playing.done}
+        data-testid="changed-die"
+        data-face={face}
+      >
+        <Die value={face} image={image} />
+      </motion.div>
+      {label && (
+        <div className="effect-label" style={{ color: playerColor(player) }}>
+          <BotText text={label} />
+        </div>
       )}
-    </>
+    </div>
   );
 }
 

@@ -572,7 +572,7 @@ test('damage from a card hits every target at once and reddens their HP', async 
     return { character: me.character.id, monsters: tops.map((t) => t.id), hps };
   });
   // A shot flies from the source to each target.
-  await expect(mo.getByTestId('shot')).toHaveCount(3);
+  await expect(mo.getByTestId('hit-shot')).toHaveCount(3);
   if (process.env.SCREENSHOTS) {
     // Hold the shots on their way for the picture.
     await mo.evaluate(() => {
@@ -1543,7 +1543,7 @@ test('damage from a card no longer on screen flies from the player who dealt it 
     return { you, character, monster };
   });
   const from = await centre(cy, `[data-zone="obj-${String(ids.character)}"]`);
-  await trackBoxes(cy, { shot: '[data-testid="shot"]' });
+  await trackBoxes(cy, { shot: '[data-testid="hit-shot"]' });
   // A resolved Bomb (object 999, gone) deals 1 damage to a monster.
   await cy.evaluate((ids) => {
     const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
@@ -1554,7 +1554,7 @@ test('damage from a card no longer on screen flies from the player who dealt it 
   // The picture shows the shot in flight, paused a third of the way;
   // the client before 15.77 sent none.
   const flying = await cy
-    .getByTestId('shot')
+    .getByTestId('hit-shot')
     .waitFor({ timeout: 1000 })
     .then(() => true)
     .catch(() => false);

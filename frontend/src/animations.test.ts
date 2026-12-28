@@ -215,7 +215,8 @@ describe('animation inventory', () => {
     eager: true,
   });
   const site = /@keyframes|\.animate\(|<motion\./;
-  const tag = /anim: ([a-z-]+)/;
+  // A motion several animations share lists each of them (37.15).
+  const tag = /anim: ([a-z, -]+)/;
 
   function codeIds(): { ids: Set<string>; untagged: string[] } {
     const ids = new Set<string>();
@@ -228,7 +229,9 @@ describe('animation inventory', () => {
         }
         const m = tag.exec(lines[i - 1] ?? '');
         if (m?.[1]) {
-          ids.add(m[1]);
+          for (const id of m[1].split(',')) {
+            ids.add(id.trim());
+          }
         } else {
           untagged.push(`${file}:${String(i + 1)}`);
         }
