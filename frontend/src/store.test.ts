@@ -25,7 +25,7 @@ vi.mock('./bridge', () => ({
   stopHosting: vi.fn(),
   stopTutorialServer: vi.fn(),
 }));
-vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
+vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), giveUp: vi.fn(), send: vi.fn() }));
 
 const initial = useApp.getState();
 // settle lets every save and step on its way finish.

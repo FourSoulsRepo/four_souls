@@ -39,10 +39,11 @@ import { next as nextStep, skip as skipSteps, start as startSteps } from './tuto
 import { findTutorial } from './tutorial/tutorials';
 import { autoJoinStep, emptyLobby, leftTable, lost, onMessage } from './lobby';
 import { createAttempts, type Attempt } from './store/attempts';
+import { createConnectionWatch, tellsNothing } from './store/connectionWatch';
 import { guideRun, guideWatch } from './store/guideWatch';
 import { waitForAnswer, type HelloWait } from './store/hello';
 import { createSettingsQueue } from './store/settingsQueue';
-import { Cancelled, connectFirst, disconnect, drop, send } from './net';
+import { Cancelled, connectFirst, disconnect, drop, giveUp, send } from './net';
 import { withoutRecordCards, withRecordCards } from './replay';
 import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
@@ -58,6 +59,7 @@ import {
   protocolVersion,
   recordURL,
   wsURLs,
+  type Envelope,
   type Hello,
   type Notice,
 } from './protocol';
@@ -74,6 +76,43 @@ export const dropConnection = drop;
 // cardsInLanguage names the cards in the language t() uses now.
 function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
   return new Map([...cards].map(([ref, c]) => [ref, inLanguage(c, language())]));
+}
+
+// question is the ID of the watch's question on its way; 0: none.
+let question = 0;
+
+// watch finds out when the connection died without a word (37.28). A
+// running game answers resync. Everywhere else, in the game list, at a
+// table and during bans and picks, the server refuses it or, waiting for
+// the players after a restart, says nothing; there list gets the games,
+// or an error, and either is an answer.
+const watch = createConnectionWatch({
+  ask: () => {
+    const { game } = useApp.getState();
+    question = game && !game.view.over ? send('resync', {}) : send('list', {});
+  },
+  lost: giveUp,
+});
+
+// checkConnection asks at once, e.g. when the window shows again.
+export const checkConnection = watch.check;
+
+// onlyAnswers: env does nothing but answer the watch's question; the
+// player sees nothing of it. A refusal means the game began or ended as
+// the question was on its way.
+function onlyAnswers(env: Envelope, s: AppState): boolean {
+  if (question === 0) {
+    return false;
+  }
+  if (env.type === 'error' && env.id === question) {
+    question = 0;
+    return true;
+  }
+  if (env.type === 'update' && !env.data.events?.length) {
+    question = 0;
+    return !s.behind && tellsNothing(s.game, env.data);
+  }
+  return false;
 }
 
 export const useApp = create<AppState>()((set, get) => {
@@ -258,6 +297,10 @@ export const useApp = create<AppState>()((set, get) => {
       }
       const url = await connectFirst(urls, {
         message: (env) => {
+          watch.heard();
+          if (onlyAnswers(env, get())) {
+            return;
+          }
           // A kick shows as its own notice, not as an error.
           if (wait?.read(env) !== 'kicked') {
             get().receive(env);
@@ -270,8 +313,15 @@ export const useApp = create<AppState>()((set, get) => {
             dropped();
           }
         },
+        sent: (type) => {
+          // Pointing gets no answer.
+          if (type !== 'presence') {
+            watch.acted();
+          }
+        },
         // The lobby knows no resync; it sends its list on every change.
         unreadable: () => {
+          watch.heard();
           if (get().screen === 'game') {
             send('resync', {});
           }
@@ -751,6 +801,8 @@ export const useApp = create<AppState>()((set, get) => {
           }
         });
       } else if (screen === 'game' && connected) {
+        // behind: the answer is drawn even when it tells nothing new.
+        set({ behind: true });
         send('resync', {});
       } else if (!reconnecting) {
         same(); // the game is over and its server gone
@@ -868,6 +920,18 @@ export const useApp = create<AppState>()((set, get) => {
       quitApp();
     },
   };
+});
+
+// The watch runs while the app is connected.
+useApp.subscribe((s, prev) => {
+  if (s.connected !== prev.connected) {
+    question = 0;
+    if (s.connected) {
+      watch.start();
+    } else {
+      watch.stop();
+    }
+  }
 });
 
 // A tutorial step that asks for an action ends on the store (ADR 043,

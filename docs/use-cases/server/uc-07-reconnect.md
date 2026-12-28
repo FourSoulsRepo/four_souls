@@ -79,6 +79,18 @@
 * **3g. The server is full (37.2):** the app keeps trying, with the waits of 1c.
 * **1f. The player leaves while the app reconnects (37.2):** the attempt stops.
   * The next game reconnects by itself as always.
+* **1g. The connection dies without a word (37.28):** after a sleep or a change of network nothing closes.
+  * The app asks the server for the state (`resync`) when it hears nothing:
+    * for 5 s after a move, or for 30 s when the player does nothing;
+    * at once after a sleep, a new network, or when the window shows again.
+  * Any message from the server within 10 s: all is well, and the player sees nothing.
+  * No message: the app drops the connection and reconnects, as in 1c.
+  * So a lost move costs about 15 s, and a waiting player is back within about 42 s.
+  * The server gives a silent seat up after 45 to 75 s, so the others mostly see no pause.
+  * The lost move can be made again, as in 4a; the app never sends it again itself.
+* **1h. The same in the lobby or at a table (37.28):** the app asks for the game list instead.
+  * No answer: the join screen says the connection was lost, as after any drop there.
+  * The app does not connect again by itself; the player does.
 
 ## Postconditions
 

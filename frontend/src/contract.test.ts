@@ -105,7 +105,6 @@ const unused: Record<string, string> = {
   IdleEmpty: 'idleText: the words for any other reason',
   PresentCents: 'presentKind: the words for any other kind',
   TypeBan: 'the app has no ban screen',
-  TypeList: 'the server sends the games without being asked',
 
   ...because('the card or the player shows the new number; only "damage taken" has a history line', 'boosted', [
     '2 or 3 becomes 1',

@@ -5,8 +5,12 @@ import type { ClientMessages, Envelope } from './protocol';
 
 let socket: WebSocket | null = null;
 let nextID = 1;
+// sent is the open socket's Handlers.sent.
+let sent: Handlers['sent'] = () => undefined;
 // cancel settles the connect on its way; null when there is none.
 let cancel: (() => void) | null = null;
+// lose ends the open socket as lost; null when none is open.
+let lose: (() => void) | null = null;
 // calls counts connectFirst and disconnect, so an older connectFirst
 // tries no more URLs.
 let calls = 0;
@@ -26,9 +30,11 @@ export class Cancelled extends Error {
 
 export interface Handlers {
   message: (env: Envelope) => void;
-  // close runs when the server or the network closes an open socket,
-  // not on disconnect().
+  // close runs when the server or the network closes an open socket, and
+  // on giveUp(), not on disconnect().
   close: () => void;
+  // sent runs after each message that went out.
+  sent: (type: keyof ClientMessages) => void;
   // unreadable runs once for a run of messages that cannot be read; a
   // readable one ends the run (FR-10).
   unreadable: () => void;
@@ -62,6 +68,13 @@ function connect(url: string, on: Handlers): Promise<void> {
         return; // timed out or cancelled as it opened
       }
       open = true;
+      lose = () => {
+        socket = null;
+        lose = null;
+        ws.close();
+        on.close();
+      };
+      sent = on.sent;
       settled();
       resolve();
     };
@@ -83,8 +96,7 @@ function connect(url: string, on: Handlers): Promise<void> {
         return; // closed by disconnect()
       }
       if (open) {
-        socket = null;
-        on.close();
+        lose?.();
       } else {
         fail(new Error(t('error.no_connection')));
       }
@@ -139,6 +151,7 @@ export function send<K extends keyof ClientMessages>(type: K, data: ClientMessag
   const id = nextID++;
   if (socket && socket.readyState === socket.OPEN) {
     socket.send(JSON.stringify({ type, id, data }));
+    sent(type);
   }
   return id;
 }
@@ -148,7 +161,15 @@ export function disconnect(): void {
   cancel?.();
   const ws = socket;
   socket = null;
+  lose = null;
   ws?.close();
+}
+
+// giveUp ends a connection that no longer answers (37.28). The browser
+// would wait for the other side to close too, for minutes in WebKit, so
+// close runs at once, and nothing that socket still brings counts.
+export function giveUp(): void {
+  lose?.();
 }
 
 // drop closes the socket as if the network failed, so close runs.

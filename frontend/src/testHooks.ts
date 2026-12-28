@@ -7,6 +7,7 @@ import { draws } from './draws';
 import { setLostDialogAfter } from './reconnect';
 import { liveSounds, loadSounds, playSound } from './sounds';
 import { dropConnection, useApp } from './store';
+import { watchTimes } from './store/connectionWatch';
 import { testGuide } from './tutorial/testGuide';
 
 type State = ReturnType<typeof useApp.getState>;
@@ -41,6 +42,7 @@ export const testHooks = {
   clashes,
   draws,
   lostDialogAfter: setLostDialogAfter,
+  watchTimes,
   sounds: { load: loadSounds, play: playSound, live: liveSounds },
   testGuide,
 };

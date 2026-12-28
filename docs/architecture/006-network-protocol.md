@@ -81,6 +81,14 @@ Use options 1, 3, 5 and 10.
    6. A client that misses a step number sends `resync` and gets a fresh `update`.
    7. `update` and `setup` carry `you`: the client's game seat (19.254).
       1. Random seats and the 2 vs 2 order move it from the lobby seat.
+   8. The client also sends `resync` to a silent server (37.28).
+      1. After 5 s without an answer to a move, or 30 s of silence.
+      2. At once after a sleep, a new network, or as the window shows again.
+      3. Any message is an answer; none in 10 s means a dead connection.
+      4. The client then closes it and reconnects with its token.
+      5. The server's pings cannot tell: a browser hides them from the page.
+      6. Outside a running game it sends `list`, which is always answered.
+      7. So a server must answer both within 10 s.
 5. Compatibility
    1. The view, event and intent JSON is part of the protocol.
    2. Enum values are numbers and only ever appended, never reordered.

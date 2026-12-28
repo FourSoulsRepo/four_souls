@@ -39,7 +39,8 @@ export interface ServerMessages {
 }
 
 // The server fills in the seat of a presence and a vote. The app sends
-// no list (the games come unasked) and no ban (it has no ban screen).
+// list only to hear from a silent server (the games come unasked), and
+// no ban (it has no ban screen).
 export interface ClientMessages {
   hello: Hello;
   intent: { intent: Intent };

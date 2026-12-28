@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Cancelled, connectFirst, disconnect, drop, send, type Handlers } from './net';
+import { Cancelled, connectFirst, disconnect, drop, giveUp, send, type Handlers } from './net';
 
 // FakeSocket opens when its URL is in `listening`, hangs when it is in
 // `hanging`, and fails otherwise.
@@ -42,7 +42,7 @@ class FakeSocket {
 }
 
 const tried = () => sockets.map((s) => s.url);
-const handlers = () => ({ message: vi.fn<Handlers['message']>(), close: vi.fn<() => void>(), unreadable: vi.fn<() => void>() });
+const handlers = () => ({ message: vi.fn<Handlers['message']>(), close: vi.fn<() => void>(), sent: vi.fn<Handlers['sent']>(), unreadable: vi.fn<() => void>() });
 const wss = 'wss://games.example.com/ws';
 const ws = 'ws://games.example.com:4774/ws';
 
@@ -162,5 +162,42 @@ describe('an open connection', () => {
     const { s } = await open();
     const id = send('ready', { ready: true });
     expect(s.sent).toEqual([JSON.stringify({ type: 'ready', id, data: { ready: true } })]);
+  });
+});
+
+describe('giveUp (37.28)', () => {
+  it('ends the socket at once, before the other side closes', async () => {
+    listening.add(ws);
+    const on = handlers();
+    await connectFirst([ws], on);
+    giveUp();
+    expect(on.close).toHaveBeenCalledTimes(1);
+    expect(sockets[0]?.readyState).toBe(3);
+    sockets[0]?.onmessage?.({ data: '{"type":"games","data":{}}' });
+    await vi.advanceTimersByTimeAsync(100); // its own close comes
+    expect(on.message).not.toHaveBeenCalled();
+    expect(on.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing without an open socket', async () => {
+    hanging.add(ws);
+    const on = handlers();
+    const done = connectFirst([ws], on);
+    giveUp();
+    expect(sockets[0]?.readyState).toBe(0);
+    disconnect();
+    await expect(done).rejects.toThrow(Cancelled);
+    giveUp();
+    expect(on.close).not.toHaveBeenCalled();
+  });
+
+  it('sent hears only what went out', async () => {
+    listening.add(ws);
+    const on = handlers();
+    await connectFirst([ws], on);
+    send('resync', {});
+    disconnect();
+    send('resync', {});
+    expect(on.sent.mock.calls).toEqual([['resync']]);
   });
 });

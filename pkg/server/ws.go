@@ -36,9 +36,9 @@ type connConfig struct {
 	// A client's messages are paced by a token bucket per connection
 	// (EV-71): msgBurst at once, then msgRate a second. The app sends
 	// far fewer: a presence at most every 0.25 s, an intent or an
-	// explain per click, a resync after a refusal or a reconnect. A
-	// connection over the limit is read more slowly, so nothing it sent
-	// is lost; TCP slows its sender.
+	// explain per click, a resync (list in the lobby) after 30 s of
+	// silence. A connection over the limit is read more slowly, so
+	// nothing it sent is lost; TCP slows its sender.
 	msgRate, msgBurst float64
 	// helloWait is how long a new connection may stay silent: a socket
 	// that sends nothing in that time is closed (GR-04). The app says

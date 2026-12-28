@@ -10,7 +10,7 @@ import { useApp } from './store';
 import { must } from './testing';
 
 vi.mock('./bridge', () => ({ closeRecord: vi.fn(), recordStep: vi.fn(), saveSettings: vi.fn() }));
-vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
+vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), giveUp: vi.fn(), send: vi.fn() }));
 vi.mock('./sounds', () => ({ playSound: vi.fn(), setSoundVolume: vi.fn(), loadSounds: vi.fn() }));
 
 const runs = 200;

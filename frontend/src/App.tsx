@@ -21,7 +21,8 @@ import { onCloseAsk, probeVariant } from './bridge';
 import { runProbe } from './probe';
 import { report } from './report';
 import { onSky } from './sky';
-import { useApp, type Screen as ScreenName } from './store';
+import { checkConnection, useApp, type Screen as ScreenName } from './store';
+import { onReturn } from './store/connectionWatch';
 
 export function App() {
   const screen = useApp((s) => s.screen);
@@ -63,6 +64,9 @@ export function App() {
       }),
     [],
   );
+
+  // After a sleep or a change of network the connection may be dead.
+  useEffect(() => onReturn(checkConnection), []);
 
   return (
     <>

@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findGames, getCardSets, getVersions, saveRecord, saveSettings, startHosting, startTutorialServer, stopHosting, stopTutorialServer, type HostInfo } from './bridge';
 import type { GameView, Update } from './protocol';
-import { useApp } from './store';
+import { checkConnection, useApp } from './store';
 
 vi.mock('./bridge', () => ({
   findGames: vi.fn(),
@@ -35,6 +35,10 @@ class FakeSocket {
   readonly OPEN = 1;
   readyState = 0;
   sent: Message[] = [];
+  // state is what the server says to resync; null: a dead path, on which
+  // nothing comes, not even the other side's close.
+  state: unknown = update;
+  delay = 5;
   constructor(readonly url: string) {
     sockets.push(this);
     if (onHello) {
@@ -51,6 +55,13 @@ class FakeSocket {
     this.sent.push(m);
     if (m.type === 'hello') {
       setTimeout(() => onHello?.(this, m), 5);
+    } else if (m.type === 'resync' || m.type === 'list') {
+      // As room.go and hub.go answer; list in a game is an error.
+      setTimeout(() => {
+        if (this.state !== null) {
+          this.say(m.type === 'resync' ? 'update' : 'games', m.type === 'resync' ? this.state : { games: [] }, 0);
+        }
+      }, this.delay);
     }
   }
   say(type: string, data: unknown, id?: number) {
@@ -59,7 +70,9 @@ class FakeSocket {
   close() {
     if (this.readyState !== 3) {
       this.readyState = 3;
-      setTimeout(() => this.onclose?.(), 1);
+      if (this.state !== null) {
+        setTimeout(() => this.onclose?.(), 1);
+      }
     }
   }
 }
@@ -239,6 +252,121 @@ describe('reconnecting', () => {
     last().onmessage?.({ data: '{' });
     expect(last().sent.at(-1)?.type).toBe('resync');
     log.mockRestore();
+  });
+});
+
+// The waits are UC-07, 1g: 5 s for a move, 30 s of silence, 10 s for
+// the question's answer.
+describe('a connection that dies without a word (FR-07)', () => {
+  const play = async () => {
+    onHello = inGame;
+    app().openPath('online');
+    void app().joinServer('h:1', { recent: false });
+    await tick(100);
+    expect(app()).toMatchObject({ screen: 'game', connected: true });
+    return last();
+  };
+  const types = (s: FakeSocket) => s.sent.map((m) => m.type);
+  const pass = { kind: 1, player: 0 };
+
+  it('a move with no answer: a question, then a new connection, and the move can be made again (19.86)', async () => {
+    const s = await play();
+    s.state = null;
+    app().act(pass);
+    await tick(4000);
+    expect(types(s)).toEqual(['hello', 'intent']);
+    await tick(2000);
+    expect(types(s)).toEqual(['hello', 'intent', 'resync']);
+    expect(app()).toMatchObject({ connected: true, sent: 1 });
+    await tick(11000);
+    expect(sockets).toHaveLength(2);
+    expect(last().sent[0]?.data.token).toBe('tok');
+    expect(app()).toMatchObject({ connected: true, reconnecting: false, sent: null });
+    expect(types(last())).toEqual(['hello']); // the app never sends the move again itself
+    // What the old connection still brings is not read.
+    s.say('update', { ...update, step: 9 });
+    await tick(100);
+    expect(app().game?.step).toBe(1);
+  });
+
+  it('a player who waits: silence is enough', async () => {
+    const s = await play();
+    s.state = null;
+    await tick(29000);
+    expect(types(s)).toEqual(['hello']);
+    await tick(13000);
+    expect(sockets).toHaveLength(2);
+    expect(app()).toMatchObject({ connected: true, reconnecting: false });
+  });
+
+  it('a quiet live server is asked every 30 s, and the table is not drawn again', async () => {
+    const s = await play();
+    const { game } = app();
+    await tick(10 * 60_000);
+    expect(sockets).toHaveLength(1);
+    expect(types(s).filter((t) => t === 'resync').length).toBeLessThanOrEqual(20);
+    expect(app().game).toBe(game);
+    expect(app().behind).toBe(false);
+  });
+
+  it('news in the answer is shown', async () => {
+    const s = await play();
+    s.state = { ...update, seats: [{ seat: 0, name: 'Me', connected: false }] };
+    await tick(32000);
+    expect(app().game?.seats?.[0]?.connected).toBe(false);
+  });
+
+  it('a server that takes 9 s for every answer is never left', async () => {
+    const s = await play();
+    s.delay = 9000;
+    for (let i = 0; i < 20; i++) {
+      app().act(pass);
+      await tick(17_000);
+    }
+    await tick(5 * 60_000);
+    expect(sockets).toHaveLength(1);
+    expect(app()).toMatchObject({ connected: true, reconnecting: false });
+  });
+
+  it('checkConnection asks at once', async () => {
+    const s = await play();
+    checkConnection();
+    expect(types(s)).toEqual(['hello', 'resync']);
+  });
+
+  it('the crash screen gets its answer drawn also while a question waits', async () => {
+    await play();
+    const { game } = app();
+    checkConnection();
+    app().redraw();
+    await tick(100);
+    expect(app().game).not.toBe(game);
+  });
+
+  it('a question that meets the end of the game shows no error', async () => {
+    const s = await play();
+    s.state = null;
+    checkConnection();
+    s.say('error', { code: 'bad_message', message: 'not in a game' }, s.sent.at(-1)?.id);
+    expect(app().error).toBe('');
+    s.say('error', { code: 'bad_message', message: 'another' }, 999);
+    expect(app().error).not.toBe('');
+  });
+
+  it('in the lobby it asks for the list; no answer ends in the lost message', async () => {
+    onHello = lobby;
+    app().openPath('online');
+    void app().joinServer('h:1', { recent: false });
+    await tick(100);
+    const s = last();
+    await tick(5 * 60_000);
+    expect(new Set(types(s))).toEqual(new Set(['hello', 'list']));
+    expect(app()).toMatchObject({ connected: true, error: '' });
+    s.state = null;
+    await tick(43_000);
+    expect(sockets).toHaveLength(1);
+    expect(app()).toMatchObject({ screen: 'join', connected: false });
+    expect(app().error).not.toBe('');
   });
 });
 

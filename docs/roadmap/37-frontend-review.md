@@ -1019,7 +1019,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 2. Done when:
    1. A test asks for a `Client.md` row for each module.
 
-### [ ] 37.28 Dead connections (FR-07)
+### [x] 37.28 Dead connections (FR-07)
 
 1. Goal: the app notices a silent connection.
 2. Tasks:
@@ -1028,6 +1028,15 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. No answer to an action, or a wake from sleep: `resync`, then reconnect.
 3. Done when:
    1. The reproduction reconnects by itself.
+4. Done (2026-12-28).
+   1. Reproduced: a TCP proxy that stops passing bytes and closes nothing.
+      1. Before: the app never noticed (watched for 2 minutes, both browsers).
+      2. The server gave the seat up after 71 to 75 s; only the others saw a pause.
+   2. The rule is ADR 006, Decision 4.8; the player's side is UC-07, 1g and 1h.
+   3. `store/connectionWatch.ts` holds the waits; `giveUp` in `net.ts` ends the socket.
+   4. An idle player needs a question every 30 s of silence; nothing else tells.
+   5. The lobby asks with `list`, an old message; no protocol change.
+   6. Not tried: a real sleep or a real network change in the Wails window (37.29).
 
 ### [ ] 37.29 Final check
 
