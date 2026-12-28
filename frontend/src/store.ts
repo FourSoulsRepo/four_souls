@@ -26,7 +26,6 @@ import {
   startTutorialServer,
   stopTutorialServer,
   type HostInfo,
-  type Rejoin,
 } from './bridge';
 import { noHostSetup } from './hostSetup';
 import { inLanguage, type CardInfo } from './cards';
@@ -49,11 +48,11 @@ import { endsGame } from './reconnect';
 import { createRetry } from './store/retry';
 import { createRecentServers } from './store/recentServers';
 import { atStart, createReplayPlayer } from './store/replayPlayer';
+import { createSeatMemory } from './store/seatMemory';
 import { createSeatPresence } from './store/seatPresence';
 import { freshScreen, freshTable, type AppState } from './store/state';
 import { createTablePlayback } from './store/tablePlayback';
 import {
-  httpBases,
   protocolVersion,
   recordURL,
   wsURLs,
@@ -65,9 +64,6 @@ import { setUiScale } from './uiScale';
 export type { Screen } from './lobby';
 export { seatOf } from './store/state';
 export type { Aiming, Big, Dropped, Flight, Kept, Playing, Zoom, ZoomEffects } from './ui';
-
-// noSeat is a forgotten saved seat.
-const noSeat: Rejoin = { address: '', token: '', game: '', via: '' };
 
 // dropConnection is for tests: it fails the connection as the network
 // would, so reconnecting can be checked.
@@ -81,36 +77,8 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
 export const useApp = create<AppState>()((set, get) => {
   // table plays the updates and shows them.
   const table = createTablePlayback({ get, set });
+  const savedSeat = createSeatMemory({ get, set, ask: (bases, token) => checkSeat(bases, token) });
   const recentServers = createRecentServers({ get, set, ask: (bases) => serverStatus(bases) });
-  // keepSeat keeps the table's seat token in the settings, so the app
-  // can take the seat back after a restart (N-08).
-  const keepSeat = () => {
-    const s = get();
-    if (s.tutorial) {
-      return; // its server stops when the player leaves (ADR 043)
-    }
-    const r = { address: s.address, token: s.lobby.welcome?.token ?? '', game: s.lobby.table?.game ?? '', via: s.path };
-    if (r.token) {
-      void s.patchSettings(({ rejoin: old }) =>
-        r.address !== old.address || r.token !== old.token || r.game !== old.game || r.via !== old.via ? { rejoin: r } : null,
-      );
-    }
-  };
-  // endedGame is the forgotten seat's game, for its record download.
-  let endedGame = '';
-  // forgetSeat drops the saved seat: its game ended, or the player left
-  // it on purpose (15.99). A crash or a closed window keeps it. token
-  // drops that seat only, not one saved meanwhile.
-  const forgetSeat = (token?: string) => {
-    set({ rejoinable: null });
-    void get().patchSettings(({ rejoin }) => {
-      if (!rejoin.token || (token !== undefined && rejoin.token !== token)) {
-        return null;
-      }
-      endedGame = rejoin.game;
-      return { rejoin: noSeat };
-    });
-  };
   // ending: this app ended its game; its own notice is not shown (19.84).
   let ending = false;
   // serverStep is the newest step an update came at; explainedStep the
@@ -173,8 +141,6 @@ export const useApp = create<AppState>()((set, get) => {
     jump: table.jump,
   });
 
-  // open connects to address and says hello; the server answers with
-  // welcome and its game list.
   // attempts knows which connection attempt counts (FR-05).
   const attempts = createAttempts();
   // leaveAttempt cancels the attempt on its way, as its screen closes:
@@ -246,7 +212,7 @@ export const useApp = create<AppState>()((set, get) => {
       void get().quit(); // nothing to go back to: the menu (30.4)
       return;
     }
-    forgetSeat();
+    savedSeat.forget();
     retry.stop();
     leaveGame();
     set((s) => leftTable(s));
@@ -271,7 +237,7 @@ export const useApp = create<AppState>()((set, get) => {
   // app still holds the seat of its last game there. The outcomes: ok,
   // connected; again, a later try may work; refused, it will not;
   // stopped, the player left or a newer attempt began.
-  async function open(address: string, me: Attempt, token = seatAt(address)): Promise<'ok' | 'again' | 'refused' | 'stopped'> {
+  async function open(address: string, me: Attempt, token = savedSeat.token(address)): Promise<'ok' | 'again' | 'refused' | 'stopped'> {
     const urls = wsURLs(address);
     if (!urls) {
       set({ error: t('error.bad_address') });
@@ -370,12 +336,6 @@ export const useApp = create<AppState>()((set, get) => {
       return 'again';
     }
   }
-  // seatAt is the saved seat's token at address; '' when it is elsewhere.
-  function seatAt(address: string): string {
-    const { rejoin } = get().settings;
-    return rejoin.address === address ? rejoin.token : '';
-  }
-
   return {
     ...freshTable(),
     endLook: () => {
@@ -414,7 +374,7 @@ export const useApp = create<AppState>()((set, get) => {
         set(step === explainedStep ? { behind: true } : { behind: true, explained: [] });
         table.push(env.data);
         if (env.data.view.over && !get().tutorial) {
-          forgetSeat();
+          savedSeat.forget();
         }
       }
       if (env.type === 'error') {
@@ -422,7 +382,7 @@ export const useApp = create<AppState>()((set, get) => {
       }
       if (env.type === 'table') {
         set({ aiming: null, aimed: null });
-        keepSeat();
+        savedSeat.keep();
       }
       if (env.type === 'welcome') {
         void recentServers.named(get().address, env.data.name ?? '');
@@ -530,7 +490,7 @@ export const useApp = create<AppState>()((set, get) => {
     },
     saveRecord: async () => {
       const s = get();
-      const link = recordURL(serverURL, s.lobby.table?.game ?? (s.settings.rejoin.game || endedGame), s.lobby.welcome?.token ?? '');
+      const link = recordURL(serverURL, s.lobby.table?.game ?? savedSeat.game(), s.lobby.welcome?.token ?? '');
       if (!link) {
         return '';
       }
@@ -619,27 +579,7 @@ export const useApp = create<AppState>()((set, get) => {
       set({ path, screen: 'join', error: '', zoom: null });
     },
     rejoinable: null,
-    checkRejoin: async () => {
-      const r = get().settings.rejoin;
-      const bases = r.token ? httpBases(r.address) : null;
-      if (!bases) {
-        set({ rejoinable: null });
-        return;
-      }
-      try {
-        const seat = await checkSeat(bases, r.token);
-        if (get().settings.rejoin.token !== r.token) {
-          return; // another seat was saved meanwhile
-        }
-        if (seat.live) {
-          set({ rejoinable: { host: seat.host, via: r.via } });
-        } else {
-          forgetSeat(r.token);
-        }
-      } catch {
-        set({ rejoinable: null });
-      }
-    },
+    checkRejoin: savedSeat.check,
     rejoin: async () => {
       const r = get().settings.rejoin;
       if (!r.token) {
@@ -790,7 +730,7 @@ export const useApp = create<AppState>()((set, get) => {
         return;
       }
       send('leave', {});
-      forgetSeat();
+      savedSeat.forget();
       leaveGame();
       set((s) => leftTable(s));
     },
@@ -824,7 +764,7 @@ export const useApp = create<AppState>()((set, get) => {
       }
       // A tutorial keeps no seat: the saved one is another game's.
       if (seated() && !get().tutorial) {
-        forgetSeat();
+        savedSeat.forget();
       }
       attempts.leave();
       retry.stop();

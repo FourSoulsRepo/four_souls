@@ -39,6 +39,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/store/tablePlayback.ts` | Plays updates on the table: the queue, the effect on screen, its marks and claims, and how all of it stops. |
 | `src/store/guideWatch.ts` | Pure: what a change of the store means for the tutorial's step ([Tutorial guide](#tutorial-guide)). |
 | `src/store/recentServers.ts` | The Recent list in the settings, and which of its servers are up. |
+| `src/store/seatMemory.ts` | The saved seat: kept at a table, forgotten when its game ends, asked about at the menu. |
 | `src/ui.ts` | Types only: what the screens keep in the store while the player looks, aims and plays (`Zoom`, `Aiming`, `Playing`, …). |
 | `src/components/Boundary.tsx` | The error boundary; the app's and the website's ([Errors](#errors)). |
 | `src/messageOf.ts` | Pure: a failed Go call's words in the player's language (ADR 021), the deck ratios' too. |
