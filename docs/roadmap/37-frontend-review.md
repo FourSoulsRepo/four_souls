@@ -1016,12 +1016,13 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       2. The cut-out buttons share one hover timing, 80 and 160 ms.
    10. Checked: old and new CSS on the same page, in the e2e tests' states.
       1. Chromium and WebKit, English and Russian, and 150 % at 1920×1080.
-      2. 2,177 states: the computed styles of every element, also hovered,
+      2. 2,620 states: the computed styles of every element, also hovered,
          pressed, focused and disabled.
-      3. 2,620 pairs of screenshots; the draft is the one visible change.
+      3. A pair of screenshots of each; the draft is the one visible change.
       4. The replay bar's edges are smoothed differently in Chromium.
-      5. That is at most 67 of 255, on some hundred edge pixels.
+      5. That is at most 67 of 255, on 25 to 1,300 edge pixels.
       6. Elsewhere at most 10 of 255; WebKit's gradients differ by up to 4.
+      7. About 120 states were moving: there only the styles compare.
 
 ### [x] 37.22 History and playback modules (FR-42, FR-63, FR-68)
 
