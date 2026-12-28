@@ -1,6 +1,7 @@
 // Motions that meet the table (37.15): a shot leaves the card, not the
-// card with its caption. Each state is built through the store, so no
-// test depends on the deal (CLAUDE.md 5.16).
+// card with its caption; an effect that takes backs over gives them
+// back. Each state is built through the store, so no test depends on the
+// deal (CLAUDE.md 5.16).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
@@ -11,6 +12,7 @@ interface Player {
 interface View {
   players: Player[];
   stack: unknown[] | null;
+  waiting: { player: number; look?: { deck: number; count: number } };
 }
 interface Game {
   step: number;
@@ -79,4 +81,33 @@ test('a shot from the big played card starts at the card, not at the middle of c
   // The caption moves the middle of the two away from the card's.
   expect(Math.hypot(at.whole.x - at.card.x, at.whole.y - at.card.y)).toBeGreaterThan(5);
   expect(Math.hypot(at.shot.x - at.card.x, at.shot.y - at.card.y)).toBeLessThan(1);
+});
+
+test('the backs a tuck took over show again when the look goes on (FR-45)', async ({ browser }) => {
+  const page = await table(browser);
+  // send shows an update in which the other player looks at 3 loot
+  // cards, after 2 went to the bottom, if tucked.
+  const send = (tucked: boolean) =>
+    page.evaluate((tucked) => {
+      const s = (window as unknown as W).fourSouls.store.getState();
+      const game = structuredClone(s.game);
+      const other = game?.view.players.find((p) => p.id !== s.lobby.table?.you);
+      if (!game || !other) {
+        throw new Error('no game');
+      }
+      game.view.waiting = { ...game.view.waiting, player: other.id, look: { deck: 1, count: 3 } };
+      game.step++;
+      s.receive({ type: 'update', data: { ...game, events: tucked ? [{ kind: 'deck_bottom', player: other.id, amount: 2, text: 'loot deck' }] : [] } });
+      return game.step;
+    }, tucked);
+  const backs = page.locator('[data-zone="deck-loot"] .deck-look-back');
+  const seen = () => backs.evaluateAll((els) => els.map((el) => getComputedStyle(el).visibility));
+  await shown(page, await send(false));
+  await expect.poll(seen).toEqual(['visible', 'visible', 'visible']);
+  const step = await send(true);
+  // The tuck moves the last two in their place.
+  await expect.poll(seen).toEqual(['visible', 'hidden', 'hidden']);
+  await shown(page, step);
+  // The new view looks at three cards: three backs.
+  await expect.poll(seen).toEqual(['visible', 'visible', 'visible']);
 });

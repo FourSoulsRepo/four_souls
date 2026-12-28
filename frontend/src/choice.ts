@@ -6,6 +6,7 @@
 // are in seconds at normal speed (feel.choice); a pose is sampled at a
 // time, so one clock drives move, turn and size.
 import { PromptKind, Purpose } from './actions';
+import { deckKinds, type Kind } from './cards';
 import { feel } from './feel';
 import { t } from './i18n';
 import { ease, liftArc, mix, part, type Point } from './pose';
@@ -101,6 +102,13 @@ export interface Toggle {
 // i, or unpicks it when it is the picked one (16.4).
 export function pickToggle(picked: number | null, i: number): Toggle {
   return picked === i ? { picked: null, sound: 'choiceUnpick' } : { picked: i, sound: 'choicePick' };
+}
+
+// othersLook is how many top cards of a deck a player other than you
+// looks at now (20.18); 0 when nobody else does.
+export function othersLook(view: GameView, you: number, deck: Kind): number {
+  const { look, player } = view.waiting;
+  return look && deckKinds[look.deck ?? 0] === deck && player !== you ? (look.count ?? 0) : 0;
 }
 
 // choosers are all who may answer the prompt now: its players on

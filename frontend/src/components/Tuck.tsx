@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Kind } from '../cards';
-import { dealDelays } from '../choice';
+import { dealDelays, othersLook } from '../choice';
 import { feel } from '../feel';
 import { reducedMotion } from '../motionPref';
 import { centerOf, sample } from '../pose';
-import type { Playing } from '../store';
+import { seatOf, useApp, type Playing } from '../store';
 import { raised, tuckClip, tuckFrames, tuckPose, tuckSide, tuckTime, type Spot } from '../tuck';
 import { Card } from './Card';
 import { deckBox } from './ChoiceBack';
@@ -24,6 +24,30 @@ const ms = (s: number) => s * 1000;
 function lookBacks(deck: Kind, n: number): HTMLElement[] {
   const all = [...document.querySelectorAll<HTMLElement>(`${zoneSelector(deckZone(deck))} .deck-look-back`)];
   return n > 0 ? all.slice(-n) : [];
+}
+
+// takeOver hides the backs this effect moves in their place. They stay
+// hidden while the look ends, and show again with the next view that
+// looks at the deck: React keeps the same elements for it (FR-45).
+function takeOver(deck: Kind, backs: HTMLElement[]): void {
+  const set = (visibility: string) => {
+    for (const b of backs) {
+      b.style.visibility = visibility;
+    }
+  };
+  set('hidden');
+  const stop = useApp.subscribe((s, old) => {
+    if (s.game === old.game) {
+      return;
+    }
+    const looks = s.game !== null && othersLook(s.game.view, seatOf(s), deck) > 0;
+    if (looks) {
+      set('');
+    }
+    if (looks || !backs.some((b) => b.isConnected)) {
+      stop();
+    }
+  });
 }
 
 // spotOf is an element's spot on the screen: its centre, its width
@@ -65,13 +89,11 @@ export function Tuck({ deck, cards, tag, playing }: { deck: Kind; cards: { card?
     const backs = lookBacks(deck, shown.length);
     const delays = dealDelays(shown.length);
     const parts: Animation[] = [];
+    takeOver(deck, backs);
     shown.forEach((c, i) => {
       const el = root.querySelector<HTMLElement>(`[data-i="${String(i)}"]`);
       const back = backs.at(i - (shown.length - backs.length));
       const from = back ? spotOf(back) : raised(pile, i, shown.length);
-      if (back) {
-        back.style.visibility = 'hidden';
-      }
       if (!el) {
         return;
       }

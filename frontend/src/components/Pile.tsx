@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { Kind } from '../cards';
-import { dealDelays } from '../choice';
+import { dealDelays, othersLook } from '../choice';
 import { bezier, feel } from '../feel';
 import { t } from '../i18n';
 import { isCalm, motionScale } from '../motionPref';
-import { Deck as DeckKind, type CardView } from '../protocol';
+import type { CardView } from '../protocol';
 import { seatNameOf } from '../lobby';
 import { seatOf, useApp } from '../store';
 import { Card, type CardSize } from './Card';
@@ -83,30 +83,10 @@ export function Deck({
   );
 }
 
-// lookDeck is the engine's deck (protocol Deck) of a pile kind, or -1.
-function lookDeck(kind: Kind): number {
-  switch (kind) {
-    case 'treasure':
-      return DeckKind.treasure;
-    case 'loot':
-      return DeckKind.loot;
-    case 'monster':
-      return DeckKind.monster;
-    case 'room':
-      return DeckKind.room;
-    default:
-      return -1;
-  }
-}
-
 // useOthersLook is how many top cards of this deck another player looks
 // at now, and who (20.18); 0 when nobody else does.
 function useOthersLook(kind: Kind): { n: number; who: number } {
-  const n = useApp((s) => {
-    const w = s.game?.view.waiting;
-    const look = w?.look;
-    return look && (look.deck ?? 0) === lookDeck(kind) && w.player !== seatOf(s) ? (look.count ?? 0) : 0;
-  });
+  const n = useApp((s) => (s.game ? othersLook(s.game.view, seatOf(s), kind) : 0));
   const who = useApp((s) => s.game?.view.waiting.player ?? -1);
   return { n, who };
 }
