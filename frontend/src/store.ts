@@ -50,12 +50,13 @@ import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animation
 import { stopMarks } from './components/lunge';
 import { lastRollAfter } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death } from './playback';
-import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards } from './replay';
+import { withoutRecordCards, withRecordCards } from './replay';
 import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { report } from './report';
 import { createRetry } from './store/retry';
+import { atStart, createReplayPlayer } from './store/replayPlayer';
 import { createSeatPresence } from './store/seatPresence';
 import { freshScreen, freshStep, freshTable, seatOf, viewerOf, type AppState } from './store/state';
 import { share } from './store/share';
@@ -358,68 +359,6 @@ export const useApp = create<AppState>()((set, get) => {
     set(freshTable());
   };
 
-  // A replay's moves (10.2). opened counts the records opened and
-  // closed, so a late answer for another one is dropped; moved counts
-  // the jumps, so a move before a newer jump is dropped; played counts
-  // the autoplay runs, so a paused one stops.
-  let opened = 0;
-  let moved = 0;
-  let played = 0;
-  // taking is the last takeStep; the next one waits for it.
-  let taking: Promise<unknown> = Promise.resolve();
-  // takeStep takes the replay to step to(at), and only then moves at, so
-  // the bar and the table agree (FR-15). Steps are read one at a time, so
-  // their answers never swap (FR-16); to is asked when its turn comes,
-  // and null means nothing to do. One step forward plays its effects; any
-  // other move, or the same step again, shows its view at once. hands
-  // switches Show hands with it. It gives the step, or null when it was
-  // not taken: a failed read says why in error.
-  const takeStep = (to: (at: number) => number | null, live: () => boolean, hands?: boolean): Promise<Update | null> => {
-    const record = opened;
-    const counts = () => record === opened && live();
-    const turn = taking.then(async () => {
-      const r = get().replay;
-      const at = r && counts() ? to(r.at) : null;
-      if (at === null) {
-        return null;
-      }
-      try {
-        const step = await recordStep(at);
-        const now = get().replay;
-        if (!now || !counts()) {
-          return null;
-        }
-        const show = hands ?? now.hands;
-        const all = replayUpdate(step, now.summary);
-        const u = show ? all : hideHands(all);
-        set({ replay: { ...now, at, hands: show }, error: '' });
-        // A step forward plays on after what still plays; a jump stops it.
-        if (animates(now.at, at)) {
-          playback.push(u);
-        } else {
-          showAt(u);
-        }
-        return u;
-      } catch (e) {
-        if (counts()) {
-          set({ error: messageOf(e) });
-        }
-        return null;
-      }
-    });
-    taking = turn;
-    return turn;
-  };
-  // goingTo is where a move ends: inside the record; null for no move.
-  const goingTo = (index: number, at: number): number | null => {
-    const to = clampStep(index, get().replay?.summary.steps ?? 1);
-    return to === at ? null : to;
-  };
-  // pauseReplay stops the autoplay; the step it is reading is dropped.
-  const pauseReplay = () => {
-    played++;
-    set((s) => (s.replay ? { replay: { ...s.replay, playing: false } } : {}));
-  };
   // showAt shows a step's view at once, with no effects (ADR 031, 4.3):
   // what earlier steps left on screen goes, and the history keeps only
   // the rows up to it.
@@ -434,25 +373,15 @@ export const useApp = create<AppState>()((set, get) => {
       error: '',
     }));
   };
-  // autoplay plays step after step until a pause, the end, or a step that
-  // can't be read: each step's effects, then a short pause (ADR 031, 4.6).
-  const autoplay = async () => {
-    const run = ++played;
-    const on = () => run === played && get().replay?.playing === true;
-    while (on()) {
-      const u = await takeStep((at) => goingTo(at + 1, at), on);
-      if (!on()) {
-        return;
-      }
-      if (!u) {
-        pauseReplay();
-        return;
-      }
-      await playback.idle();
-      const wait = autoplayPause(u.events?.length ?? 0, get().replay?.speed ?? 1);
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-  };
+  // player takes the replay from step to step (10.2).
+  const player = createReplayPlayer({
+    get,
+    set,
+    read: (index) => recordStep(index),
+    play: playback.push,
+    idle: playback.idle,
+    jump: showAt,
+  });
 
   // open connects to address and says hello; the server answers with
   // welcome and its game list.
@@ -1041,60 +970,23 @@ export const useApp = create<AppState>()((set, get) => {
       send('pick', { card });
     },
     watch: async (summary) => {
-      played++;
-      opened++;
-      taking = Promise.resolve();
+      player.stop();
       leaveGame();
       // Cards the app lacks draw from the record's text (RP-10).
       const cards = withRecordCards(withoutRecordCards(get().cards), summary.cards);
-      set({ replay: { summary, at: 0, speed: 1, playing: false, hands: true, bar: true, seat: 0 }, cards, screen: 'game', error: '' });
-      await takeStep(
-        () => 0,
-        () => true,
-      );
+      set({ replay: atStart(summary), cards, screen: 'game', error: '' });
+      await player.again();
     },
-    replayTo: async (index) => {
-      pauseReplay();
-      const me = ++moved;
-      await takeStep(
-        (at) => goingTo(index, at),
-        () => me === moved,
-      );
-    },
-    replayStep: async (by) => {
-      pauseReplay();
-      const me = moved;
-      await takeStep(
-        (at) => goingTo(at + by, at),
-        () => me === moved,
-      );
-    },
-    replayPlay: (on) => {
-      const r = get().replay;
-      if (!r) {
-        return;
-      }
-      played++;
-      set({ replay: { ...r, playing: on } });
-      if (on) {
-        void autoplay();
-      }
-    },
+    replayTo: player.to,
+    replayStep: player.step,
+    replayPlay: player.play,
     replaySpeed: (speed) => {
       const r = get().replay;
       if (r) {
         set({ replay: { ...r, speed } });
       }
     },
-    replayHands: async (show) => {
-      pauseReplay();
-      // The switch moves with the table, as at does.
-      await takeStep(
-        (at) => at,
-        () => true,
-        show,
-      );
-    },
+    replayHands: player.hands,
     replayBar: (show) => {
       const r = get().replay;
       if (r) {
@@ -1109,15 +1001,11 @@ export const useApp = create<AppState>()((set, get) => {
       set({ replay: { ...r, seat } });
       // Autoplay goes on. The step shown is drawn again with no effects;
       // an effect in flight is cut.
-      await takeStep(
-        (at) => at,
-        () => true,
-      );
+      await player.again();
     },
     leaveReplay: () => {
       const handle = get().replay?.summary.handle;
-      played++;
-      opened++;
+      player.stop();
       leaveGame();
       set({ cards: withoutRecordCards(get().cards), screen: 'records', error: '' });
       // Go lets the record's steps go (GR-61).
@@ -1144,11 +1032,8 @@ export const useApp = create<AppState>()((set, get) => {
         set(({ game }) => ({ game: game && { ...game }, behind: false }));
       };
       if (replay) {
-        void takeStep(
-          (at) => at,
-          () => true,
-        ).then((step) => {
-          if (!step) {
+        void player.again().then((shown) => {
+          if (!shown) {
             same();
           }
         });
