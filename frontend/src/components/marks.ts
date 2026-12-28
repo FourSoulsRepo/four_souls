@@ -97,9 +97,9 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
   }
 }
 
-// fade fades each card that leaves the game where it lies (37.9), then
-// calls done. The cards stay hidden until the returned function shows
-// them again: the next view has them gone.
+// fade fades each card that is destroyed or leaves the game where it
+// lies (37.9, 37.22), then calls done. The cards stay hidden until the
+// returned function shows them again: the next view has them gone.
 export function fade(at: string[][], scale: number, done: () => void): () => void {
   const ms = feel.leave.time * 1000 * scale;
   const cards = at.flatMap((zones) => firstZone(zones) ?? []);

@@ -505,6 +505,19 @@ describe('effectsFor', () => {
 
   // Dogma: "put a card named The Harbingers from outside the game into a
   // monster slot". It is a monster (cmd/cardgen/gen.go), never a loot card.
+  // R-MECH-23: "Destroy: … move it to discard". Which look it gets is the
+  // owner's (step 37, question 15): the fade of 37.9. The events are the
+  // engine's: DestroyObject sends no discarded, an attackable item that
+  // died sends object_died first.
+  it('fades destroyed cards where they lie: items, a shop item, a bonus soul (FR-42)', () => {
+    const item: GameEvent = { kind: 'destroyed', player: 1, object: 90, card: 'the_d6', prev: 12 };
+    const shop: GameEvent = { kind: 'destroyed', player: -1, object: 91, card: 'the_d20', prev: 13 };
+    const soul: GameEvent = { kind: 'destroyed', player: 0, object: 92, card: 'soul_of_envy', prev: 14 };
+    expect(effectsFor([item, shop, soul], ctx)).toEqual([{ kind: 'leave', at: [['obj-12'], ['obj-13'], ['obj-14']] }]);
+    const died: GameEvent = { kind: 'object_died', player: -1, object: 93, card: 'punching_bag', prev: 15, text: 'item' };
+    expect(effectsFor([died, { kind: 'destroyed', player: 1, object: 93, card: 'punching_bag', prev: 15 }], ctx)).toEqual([{ kind: 'leave', at: [['obj-15']] }]);
+  });
+
   it('shows The Harbingers as a monster; a rule card moves to no pile (FR-74)', () => {
     const typed = (type: string) => ({ ...ctx, card: (ref: string): CardInfo => ({ ...monster(ref), type }) });
     const e: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'the_harbingers' };

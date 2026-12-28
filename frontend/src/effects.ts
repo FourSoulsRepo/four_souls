@@ -69,8 +69,8 @@ export type Effect =
   // plays with the skulls when a player died (18.8), only on the
   // update's first such effect (20.14).
   | { kind: 'deaths'; at: string[][]; player?: boolean; sound?: Sound }
-  // leave: cards that leave the game fade where they lie (37.9); no
-  // pile takes them.
+  // leave: destroyed cards and cards that leave the game fade where they
+  // lie (37.9, 37.22), and stay gone until the view is drawn.
   | { kind: 'leave'; at: string[][] }
   // sound: a sound with no flight, held for a beat (18.14).
   | { kind: 'sound'; sound: Sound }
@@ -288,7 +288,7 @@ export const effectKinds: Record<string, string> = {
   death_pending: 'A stack item; the death plays when it resolves.',
   deck_bottom: plays,
   deck_order: 'Out of sight; the deck looks the same.',
-  destroyed: 'Not yet: question 15 of step 37.',
+  destroyed: plays,
   dice_rolled: plays,
   died: plays,
   discarded: plays,
@@ -423,6 +423,11 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         if (e.text === 'replaced') {
           leaves(out, e);
         }
+        break;
+      case 'destroyed':
+        // An item, a curse, a shop item or a soul; a bonus soul too, which
+        // no pile takes (owner, step 37, question 15).
+        leaves(out, e);
         break;
       case 'dice_rolled':
         if (e.stack_id) {
@@ -696,8 +701,8 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
   return out;
 }
 
-// leaves fades the card an event took out of the game (R-ZONE-13), with
-// the ones right before it. An event names no object 0, so none is 0.
+// leaves fades the card an event destroyed, or took out of the game
+// (R-ZONE-13), with the ones right before it. An event names no object 0, so none is 0.
 function leaves(effects: Effect[], e: GameEvent): void {
   const at = [objectZone(e.prev ?? 0)];
   const last = effects.at(-1);

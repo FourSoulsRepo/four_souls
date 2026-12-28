@@ -1934,6 +1934,73 @@ for (const calm of [false, true]) {
   });
 }
 
+// R-MECH-23: "Destroy: … move it to discard". A bonus soul has no pile.
+// Either way the card fades where it lies (owner, step 37, question 15).
+test('destroyed cards fade where they lie: items, a shop item, a bonus soul (37.22)', async ({ browser }) => {
+  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+  if (!ari) {
+    throw new Error('no pages');
+  }
+  await ari.evaluate(() => {
+    const s = window.fourSouls.inGame();
+    const you = s.lobby.table?.you ?? 0;
+    const game = structuredClone(s.game);
+    const me = game.view.players.find((p) => p.id === you);
+    const other = game.view.players.find((p) => p.id !== you);
+    const slot = game.view.shop?.find((x) => x.top);
+    if (!me || !other || !slot?.top) {
+      throw new Error('no table');
+    }
+    // The table before: an item each, and a bonus soul of the viewer.
+    me.in_play = [
+      { id: 1911, card: 'the_d6', role: 2, charged: true },
+      { id: 1912, card: 'bonus_soul', role: 5, charged: false },
+    ];
+    me.souls = 1;
+    other.in_play = [{ id: 1913, card: 'the_d20', role: 2, charged: true }];
+    const shop = slot.top.id;
+    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+    const after = structuredClone(game);
+    for (const p of after.view.players) {
+      p.in_play = [];
+      p.souls = 0;
+    }
+    const empty = after.view.shop?.find((x) => x.top?.id === shop);
+    delete empty?.top;
+    const events = [
+      { kind: 'destroyed', player: you, object: 1921, card: 'the_d6', prev: 1911 },
+      { kind: 'destroyed', player: you, object: 1922, card: 'bonus_soul', prev: 1912 },
+      { kind: 'destroyed', player: other.id, object: 1923, card: 'the_d20', prev: 1913 },
+      { kind: 'destroyed', player: -1, object: 1924, card: slot.top.card, prev: shop },
+    ];
+    // Every frame until the next view: how much each card still shows.
+    const w = window as unknown as { fades: { shows: number[]; fly: boolean }[] };
+    w.fades = [];
+    const cards = [1911, 1912, 1913, shop];
+    const frame = () => {
+      const els = cards.flatMap((id) => document.querySelector(`[data-zone="obj-${String(id)}"]`) ?? []);
+      if (els.length === cards.length) {
+        w.fades.push({ shows: els.map((el) => Number(getComputedStyle(el).opacity)), fly: !!document.querySelector('.effect-fly') });
+        requestAnimationFrame(frame);
+      }
+    };
+    // The cards' own pop-in ends first.
+    window.setTimeout(() => {
+      requestAnimationFrame(frame);
+      s.receive({ type: 'update', data: { ...after, step: game.step + 2, events } });
+    }, 600);
+  });
+  await expect(ari.locator('[data-zone="obj-1911"], [data-zone="obj-1912"], [data-zone="obj-1913"]')).toHaveCount(3);
+  await expect(ari.locator('[data-zone="obj-1911"], [data-zone="obj-1912"], [data-zone="obj-1913"]')).toHaveCount(0);
+  const fades = await ari.evaluate(() => (window as unknown as { fades: { shows: number[]; fly: boolean }[] }).fades);
+  expect(fades.some((f) => f.fly)).toBe(false);
+  for (const i of [0, 1, 2, 3]) {
+    const seen = fades.map((f) => f.shows[i] ?? -1);
+    expect(seen[0], String(i)).toBeGreaterThan(0.9);
+    expect(Math.min(...seen), String(i)).toBeLessThan(0.2);
+  }
+});
+
 test('each gained treasure flies in with its sound; a trinket and a starting item do not (18.9)', async ({ browser }) => {
   const [ola] = await startGame(browser, ['Ola', 'Pim'], { animations: true });
   if (!ola) {

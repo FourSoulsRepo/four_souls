@@ -339,6 +339,12 @@
   * Ann is the active player; no number, no "this turn".
   * The zoom lists it under "This turn".
   * It stays through that attack and goes once the attack ends.
+* **1am. Destroyed cards and lost ¢ (37.22):** each loss shows where it happens.
+  * A destroyed item, curse or shop item fades in place.
+  * A destroyed soul fades too, a bonus soul as well.
+  * Cards destroyed together fade together.
+  * Lost ¢ pop up in red on the player: "−3¢".
+  * A player who had no ¢ to lose shows nothing.
 
 ## Postconditions
 
