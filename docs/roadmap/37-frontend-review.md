@@ -1183,11 +1183,32 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. A guarded boss with an owed attack shows the right marks.
 
-### [ ] 37.27 Cleanups (FR-72, FR-73, FR-84, FR-87, FR-109)
+### [x] 37.27 Cleanups (FR-72, FR-73, FR-84, FR-87, FR-109)
 
 1. Goal: the small copies, dead exports and stale docs are gone.
 2. Done when:
    1. A test asks for a `Client.md` row for each module.
+3. Done (2026-12-28).
+   1. FR-72: `deckKinds`, `cardName` (`cards.ts`) and `playerOf` (`table.ts`) are the only ones.
+      1. They replace 1, 12 and 13 copies; `seatOption` replaces 3 on the website.
+      2. The two delay functions of a choice share one.
+      3. Left: the website's `deckNames`; a payload has no room deck.
+      4. Left: `hpOf` finds a player by the seat or by the character.
+      5. Left: two names in `effects.ts`; its context gives a card, not the map.
+   2. FR-73: 8 dead exports and an unused parameter are gone.
+      1. 28 values lost their `export`: only their own file uses them.
+      2. `exports.test.ts` finds new ones; its list of exceptions has 8 entries.
+   3. FR-84: the bridge takes the sounds' names from Go.
+      1. `tsc` asks the fake bridge for a new sound's files.
+      2. `sounds.test.ts` fails on a sound no code plays.
+   4. FR-87: `modules.test.ts` asks for a row for each module.
+      1. The app's are in `Client.md`, the website's in `Website-wasm.md`.
+      2. A row of a file that is gone fails too.
+   5. FR-109: `dateText` and `decimalText` in `i18n.ts` write in the app's language.
+      1. The saved games, the records, the update's megabytes (`12,5`).
+      2. The saved games now show dates as the records do.
+      3. Lint fails on `toLocaleString()` and its kind without a language.
+   6. Dead texts: none; `i18n.test.ts` checks that already.
 
 ### [x] 37.28 Dead connections (FR-07)
 
