@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { fanPose, type FanPose } from '../feel';
 import { t } from '../i18n';
 import { counterColor, fearOf, playerCounters } from '../counters';
@@ -74,6 +74,7 @@ export function PlayerArea({ you, position, tools, give, watched, ...rest }: Pro
 function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack, team = null, mate = false }: Omit<Props, 'you' | 'tools' | 'give'>) {
   const size: CardSize = position === 'left' || position === 'right' ? 'small' : 'table';
   const pick = ui.player(player.id);
+  const stats = useStats(player, t('zoom.effects_on', { player: name }));
   const spent = useSpent();
   const { character } = player;
   const items = (player.in_play ?? []).filter((c) => !isSoul(c) && !isCurse(c));
@@ -131,7 +132,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
           counters={character.counters}
           fear={fearOf(player.counters)}
           copies={copiesOf(character)}
-          stats={statsOf(player, t('zoom.effects_on', { player: name }))}
+          stats={stats}
           objectId={character.id}
           player={player.id}
           {...ui.character(player.id, character.id)}
@@ -200,6 +201,7 @@ function OwnCents({ cents }: { cents: number }) {
 function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watched, deckAttacks = 0, nextAttack, team = null }: Omit<Props, 'you' | 'position'>) {
   const label = watched ? name : t('table.own_name', { player: name });
   const pick = ui.player(player.id);
+  const stats = useStats(player, watched ? t('zoom.effects_on', { player: name }) : t('zoom.effects_you'));
   const hand = player.hand ?? [];
   // A replay with hands hidden (10.3) sends no hand: its backs fan out.
   const backs = player.hand ? 0 : player.hand_size;
@@ -254,7 +256,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           counters={character.counters}
           fear={fearOf(player.counters)}
           copies={copiesOf(character)}
-          stats={statsOf(player, watched ? t('zoom.effects_on', { player: name }) : t('zoom.effects_you'))}
+          stats={stats}
           objectId={character.id}
           player={player.id}
           tour="character"
@@ -417,11 +419,12 @@ function NextAttack({ line }: { line: string }) {
   return <span className="player-allowance player-next-attack">{t('table.next_attack', { line })}</span>;
 }
 
-// statsOf is a character's live stats, its print and their sources
+// useStats is a character's live stats, its print and their sources
 // (15.92, V-41). effectsOn titles the zoom's list of the hidden effects
-// on the player (18.32, 18.34).
-function statsOf(player: PlayerView, effectsOn: string) {
-  return { hp: player.hp, atk: player.atk, printed_hp: player.printed_hp, printed_atk: player.printed_atk, sources: player.sources, effectsOn };
+// on the player (18.32, 18.34). The same object while none of them
+// changes, so the card is not drawn for it.
+function useStats({ hp, atk, printed_hp, printed_atk, sources }: PlayerView, effectsOn: string) {
+  return useMemo(() => ({ hp, atk, printed_hp, printed_atk, sources, effectsOn }), [hp, atk, printed_hp, printed_atk, sources, effectsOn]);
 }
 
 // NO_UNDER is a card with no cards under it; a shared value, so it is

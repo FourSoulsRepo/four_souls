@@ -11,7 +11,7 @@
 // reduced motion: no growth, no flight home, no shrink, no gap tween.
 import { motion, useMotionValue } from 'motion/react';
 import { createPortal } from 'react-dom';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { targetAt, zonesAt } from '../aim';
 import { arrivedBy } from '../animations';
 import { feel, type FanPose } from '../feel';
@@ -19,7 +19,7 @@ import { answer, dragged, gapMoves, into, release } from '../hold';
 import { useKey } from '../keys';
 import { isCalm } from '../motionPref';
 import type { Point } from '../pose';
-import type { CardView } from '../protocol';
+import type { CardView, Intent } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp, type Dropped } from '../store';
 import { swallowAimClick } from './Aim';
@@ -116,11 +116,8 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
   const handle = ui.object(card.id);
   const usable = !landing && handle.highlight === 'act';
   // liveRef is what the handlers outside a render read: the latest
-  // card and its play.
-  const liveRef = useRef({ card, play });
-  useLayoutEffect(() => {
-    liveRef.current = { card, play };
-  });
+  // card, its play and its click.
+  const liveRef = useRef<{ card: CardView; play: Intent | undefined; click: ((e?: ReactMouseEvent) => void) | undefined }>({ card, play, click: undefined });
 
   const to = (m: Mode | null) => {
     modeRef.current = m;
@@ -359,6 +356,15 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
     }
   };
   const click = handle.highlight === 'act' ? onClick : handle.onClick;
+  const clickable = handle.highlight === 'act' || handle.onClick !== undefined;
+  useLayoutEffect(() => {
+    liveRef.current = { card, play, click };
+  });
+  // tap is the click the memoised Card gets: always the same function,
+  // which does what the card's click does now (37.19).
+  const tap = useCallback((e?: ReactMouseEvent) => {
+    liveRef.current.click?.(e);
+  }, []);
 
   const off = offset !== null && (mode === 'drag' || mode === 'follow' || mode === 'stopped' || mode === 'wait');
   const cls = [
@@ -507,7 +513,7 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
     >
       {/* anim: drag-tilt */}
       <motion.div className="drag-tilt" style={{ rotateX: pitch, rotateY: roll }}>
-        <Card cardRef={card.card} size="hand" objectId={card.id} rise {...handle} onClick={click} />
+        <Card cardRef={card.card} size="hand" objectId={card.id} rise {...handle} onClick={clickable ? tap : undefined} />
       </motion.div>
     </div>
   );

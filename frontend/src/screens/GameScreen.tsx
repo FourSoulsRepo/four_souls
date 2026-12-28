@@ -9,7 +9,7 @@ import { AimLayer, AttackAim } from '../components/Aim';
 import { Board } from '../components/Board';
 import { ChoiceBack } from '../components/ChoiceBack';
 import { ChoiceDialog, DiscardDialog, LookDialog, ModeDialog, OrderDialog } from '../components/ChoiceDialog';
-import { interact, noInteract, type Interact } from '../components/Interact';
+import { interact, noInteract, steadyClicks, type Interact } from '../components/Interact';
 import { PlayerArea } from '../components/PlayerArea';
 import { PresenceLayer, PresenceSender } from '../components/Presence';
 import { HistoryPanel, TurnBadge } from '../components/InfoPanels';
@@ -170,11 +170,16 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
     return new Set([p?.character.id, ...(p?.in_play ?? []).map((c) => c.id), ...(p?.hand ?? []).map((c) => c.id)]);
   }, [game, you]);
   const replaySeat = useApp((s) => s.replaySeat);
-  const ui = canAct
+  const offers = canAct
     ? interact(actions, act, select, aiming, setAiming, explain, (id) => mine.has(id))
     : replaying
       ? seatPicks(you, replaySeat, name)
       : noInteract;
+  const [clicks] = useState(steadyClicks);
+  useLayoutEffect(() => {
+    clicks.now(offers);
+  });
+  const ui = clicks.steady(offers);
   // A new state ends an aim: its targets may be gone (15.25). Before
   // paint, so a placed card's aim below replaces it without a blink.
   useLayoutEffect(() => {

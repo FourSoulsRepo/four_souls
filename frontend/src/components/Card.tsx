@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { claimed } from '../animations';
 import { iconText, kindOf, landscape, textParts, unknownCard, type CardInfo, type Kind } from '../cards';
 import { diceImage } from '../dice';
@@ -101,8 +101,13 @@ interface Props {
 }
 
 // Card is the one card component (7.4): the card image, or a blank card
-// with its text when the image is missing (A-11).
-export function Card({
+// with its text when the image is missing (A-11). It is memoised: the
+// table draws for every update, a card only when its own props or what
+// it reads from the store changed (37.19). So a list or an object among
+// its props must stay the same one while nothing in it changed, and a
+// click must be a steady one (steadyClicks). A new language draws every
+// card: it brings a new card map.
+export const Card = memo(function Card({
   cardRef,
   size,
   back = 'loot',
@@ -284,7 +289,7 @@ export function Card({
       {badges && <SourceIcons list={effectIcons(sources, name, active)} name={name} onLeave={backToCard} />}
     </motion.div>
   );
-}
+});
 
 // Flip is a card turning to its other side: from is the face that turns
 // away; half is set once it is edge-on and the new face shows.
