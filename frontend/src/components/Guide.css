@@ -39,9 +39,9 @@
 .tutorial-ring {
   position: absolute;
   box-sizing: border-box;
-  border: 0.1875rem solid #f7de8f;
+  border: 0.1875rem solid var(--title);
   border-radius: 0.5rem;
-  box-shadow: 0 0 0.75rem rgb(247 222 143 / 60%);
+  box-shadow: 0 0 0.75rem rgb(var(--title-rgb) / 60%);
 }
 
 .tutorial-bubble {
@@ -53,17 +53,17 @@
   /* The ink frame of the menu panels (15.40), as .overlay-box. */
   border: 0.1875rem solid var(--ink);
   border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
-  color: #f2f2f2;
+  color: var(--fg);
   background:
-    radial-gradient(ellipse at 50% 0%, rgb(247 222 143 / 8%), transparent 60%),
-    rgb(20 28 40 / 97%);
+    radial-gradient(ellipse at 50% 0%, rgb(var(--title-rgb) / 8%), transparent 60%),
+    rgb(var(--dusk-rgb) / 97%);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
 }
 
 .tutorial-count {
   margin: 0;
   font-size: 0.75rem;
-  color: #c9bfa6;
+  color: var(--sand);
 }
 
 .tutorial-text {

@@ -172,7 +172,7 @@
 .effect-burst svg {
   position: absolute;
   inset: 0;
-  fill: #ffd23f;
+  fill: var(--burst);
   stroke: #7a3d00;
   stroke-width: 3;
   filter: drop-shadow(0 0.1875rem 0.375rem rgb(0 0 0 / 60%));
@@ -206,7 +206,7 @@
   height: 1.625rem;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 22%, #ffd23f 45%, #e8501a 75%, rgb(232 80 26 / 0%) 100%);
+  background: radial-gradient(circle, #fff 0 22%, var(--burst) 45%, #e8501a 75%, rgb(232 80 26 / 0%) 100%);
   box-shadow: 0 0 0.875rem 0.375rem rgb(255 160 40 / 55%);
 }
 
@@ -227,10 +227,10 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: #f3ead2;
+  fill: var(--bone);
   fill-rule: evenodd;
-  stroke: #1d120a;
+  stroke: var(--ink);
   stroke-width: 1.1;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0.25rem 0 #1d120a) drop-shadow(0 0.375rem 0.625rem rgb(0 0 0 / 60%));
+  filter: drop-shadow(0 0.25rem 0 var(--ink)) drop-shadow(0 0.375rem 0.625rem rgb(0 0 0 / 60%));
 }
