@@ -311,15 +311,20 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    2. Answer (2026-12-28): as recommended.
 7. **Owner:** may `e2e/` get `@types/node`? (37.11)
    1. Recommended: yes, in `e2e/` only.
+   2. Answer (2026-12-28): as recommended.
 8. **Owner:** should CI run e2e? (37.11)
    1. Recommended: a small Chromium set on every push, everything nightly.
    2. The full run takes 9 to 14 minutes on the owner's Mac; CI time is unknown.
+   3. Answer (2026-12-28): as recommended.
 9. **Owner:** the store's parts in `src/store/`, or flat? (37.13)
    1. Recommended: the folder.
+   2. Answer (2026-12-28): as recommended.
 10. **Owner:** with reduced motion, do flights and dice fade in place? (37.16)
     1. Recommended: yes, as draws already do.
+    2. Answer (2026-12-28): as recommended.
 11. **Owner:** at speed "off", do the "your move" glows stand still? (37.16)
     1. Recommended: yes: still, but visible.
+    2. Answer (2026-12-28): as recommended.
 12. **Owner:** may the sky stop by itself when the menu draws slowly? (37.20)
     1. Recommended: yes, for that session, with no new setting.
 13. **Owner:** may one-shot sounds play from decoded memory, against 19.135 item 5.5? (37.20)
