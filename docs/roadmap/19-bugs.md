@@ -37,7 +37,7 @@ This step never closes; new reports are appended.
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
-| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306 | 17 |
+| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315 | 18 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
@@ -69,13 +69,13 @@ This step never closes; new reports are appended.
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
 | AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (289 items):
+Totals by system (290 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 62 |
+| Client    | D–G, O, P, S, V, Y, AC | 63 |
 | Server    | H, N, AD, AE, AG, AI, AJ | 12 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
@@ -10206,3 +10206,26 @@ Totals by system (289 items):
    2. `Hub.send`: no result; a request left in a stopped queue is dropped, as meant.
    3. `Server.Shutdown`'s restart warning: same select; a stopped hub costs at most `restartWarning` (300 ms) once; left.
    4. `mailbox.put`: a closed flag, not a select; fine.
+
+### [x] 19.315 A held reveal ends 2.5 s late in WebKit
+
+1. Goal: playback goes on as soon as a revealed card has shown.
+2. Report (the 37.15 subagent, 2026-12-28)
+   1. `playback.spec.ts` "a deck attack places the monster in its slot" failed once, in WebKit.
+   2. The dice came after 4.6 s; the reveal ended by the store's time limit, 4.0 s, not 1.5 s.
+   3. Chromium is right. The macOS and Linux apps draw with WebKit.
+   4. Evidence: `.cache/e2e-evidence/37.15/`.
+3. Cause (measured)
+   1. The reveal ended by Motion's `onAnimationComplete`.
+   2. A held card moves for the first quarter, then stays still.
+   3. WebKit then gives the end late, or not until something else draws.
+   4. The animation itself is "finished" on time; only its event is late.
+   5. The same keyframe shape on a plain page ends on time, so it needs the app's page.
+      1. Why there was not found; the fix does not depend on it.
+4. Fixed (2026-12-28): the reveal ends by a timer, as draws, lunges and hits do.
+5. Places checked: every effect Motion ends.
+   1. `fly`, from the middle too, `place`, `popup`, `banner`, both dice: on time.
+   2. `steal` and `give`: on time.
+   3. The other player's big card ends by no event: playback goes on by a timer.
+6. Test: `motion.spec.ts` "every effect ends when its motion does".
+   1. On the old code it fails in WebKit for the held reveal only (2.2 s).

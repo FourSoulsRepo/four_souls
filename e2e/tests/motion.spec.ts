@@ -196,3 +196,50 @@ test('a played card an effect took to the discard does not fly there again (FR-4
   expect(way.y).toBeGreaterThan(0);
   expect(way.y).toBeLessThan(70);
 });
+
+// Playback waits for each effect's end, so a late one holds the game.
+// The times are the look's own (feel.ts, ADR 027), in ms. WebKit told of
+// a held reveal's end 2.5 s late, or never (19.315).
+test('every effect ends when its motion does (19.315)', async ({ browser }) => {
+  const page = await table(browser);
+  const [deck, slot] = [['deck-monster'], ['monster-slot-0']];
+  const effects: [name: string, ms: number, effect: object][] = [
+    ['a held reveal', 1500, { kind: 'reveal', deck, hold: true }],
+    ['a reveal', 1500, { kind: 'reveal', deck }],
+    ['a held reveal with no deck on screen', 1500, { kind: 'reveal', deck: ['none'], hold: true }],
+    ['a flight', 450, { kind: 'fly', from: deck, to: slot, back: 'monster' }],
+    ['a flight from the middle', 550, { kind: 'fly', from: deck, to: slot, back: 'monster', middle: true }],
+    ['a place', 450, { kind: 'place', from: deck, to: slot, back: 'monster' }],
+    ['a popup', 800, { kind: 'popup', at: deck, text: '+1', tone: 'good' }],
+    ['a banner', 1100, { kind: 'banner', text: 'Banner' }],
+    ['a changed die', 1800, { kind: 'dice', value: 3, old: 2, player: 0, label: '' }],
+    ['a thrown die', 1600, { kind: 'dice', value: 3, thrown: true, player: 0, label: '' }],
+    ['a theft', 1500, { kind: 'steal', from: deck, to: slot, amount: 2 }],
+    ['a gift', 1500, { kind: 'give', from: deck, to: slot, amount: 2 }],
+  ];
+  const took = await page.evaluate(async (effects) => {
+    const { getState, setState } = (window as unknown as W).fourSouls.store;
+    const card = getState().game?.view.players[0]?.hand?.[0]?.card ?? 'bomb';
+    const out: number[] = [];
+    for (const [i, [, , effect]] of effects.entries()) {
+      out.push(
+        await new Promise<number>((resolve) => {
+          const start = performance.now();
+          const end = () => {
+            window.clearTimeout(limit);
+            setState({ playing: null, placed: [] });
+            resolve(performance.now() - start);
+          };
+          const limit = window.setTimeout(end, 4000);
+          setState({ playing: { key: 100_000 + i, scale: 1, effect: { card, ...effect }, done: end } });
+        }),
+      );
+    }
+    return out;
+  }, effects);
+  for (const [i, [name, ms]] of effects.entries()) {
+    expect.soft(took[i], name).toBeGreaterThan(ms - 50);
+    // Room for a busy machine; the late end came 700 ms late or more.
+    expect.soft(took[i], name).toBeLessThan(ms + 500);
+  }
+});

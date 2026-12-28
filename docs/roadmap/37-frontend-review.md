@@ -738,7 +738,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. Recommended: "minor" for both.
       2. ADR 027 already lists a stolen coin as minor.
       3. The counters and the history still show the result.
-   8. Found, not fixed: in WebKit a held `reveal` ends late.
+   8. Found on the way: in WebKit a held `reveal` ended late; fixed as 19.315.
       1. It ends by the effect's time limit: 4 s, not 1.5 s.
       2. The same before 37.15; Chromium is right.
       3. The next effect waits; under load a `playback.spec.ts` test misses its 5 s.

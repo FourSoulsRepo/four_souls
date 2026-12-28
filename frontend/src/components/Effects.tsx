@@ -462,6 +462,16 @@ function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; h
   const off = from ?? { x: 0, y: 0, scale: 0.8 };
   const fade = from ? 1 : 0;
   const end = hold ? { x: 0, y: 0, scale: 1, opacity: 1 } : { ...off, opacity: 0 };
+  // A timer, not Motion's onAnimationComplete: a held card ends in a still
+  // pose, and WebKit then tells of the end late or never (19.315).
+  const time = feel.reveal.time * playing.scale;
+  const { done } = playing;
+  useEffect(() => {
+    const id = window.setTimeout(done, time * 1000);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [done, time]);
   return (
     // anim: reveal
     <motion.div
@@ -473,8 +483,7 @@ function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; h
         scale: [off.scale, 1, 1, end.scale, end.scale],
         opacity: [fade, 1, 1, hold ? 1 : fade, end.opacity],
       }}
-      transition={{ duration: feel.reveal.time * playing.scale, times: [...feel.reveal.times], ease: bezier(feel.reveal.curve) }}
-      onAnimationComplete={playing.done}
+      transition={{ duration: time, times: [...feel.reveal.times], ease: bezier(feel.reveal.curve) }}
     >
       <Card cardRef={card} size="zoom" />
     </motion.div>
