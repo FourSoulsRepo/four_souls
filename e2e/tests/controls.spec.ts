@@ -133,7 +133,7 @@ async function passWhile(page: Page, id: string, throws = false): Promise<void> 
 // items; and the monsters with their damage, from the store.
 async function player(page: Page): Promise<{ hp: number; cents: number; souls: number; hand: string[]; items: string[]; monsters: string[]; damage: number[] }> {
   return page.evaluate(() => {
-    const s = window.fourSouls.atTable();
+    const s = window.fourSouls.inGame();
     const me = s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0));
     return {
       hp: me?.hp ?? 0,
@@ -444,7 +444,7 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   expect(free.allowed).toContain(Intent.playLoot);
   // A ↷ costs deactivating its card (R-ABIL-10): Isaac is spent now.
   expect(await page.evaluate(() => {
-    const s = window.fourSouls.atTable();
+    const s = window.fourSouls.inGame();
     return s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0))?.character.charged ?? true;
   })).toBe(false);
   await shot(page, 'tutorial-bean');

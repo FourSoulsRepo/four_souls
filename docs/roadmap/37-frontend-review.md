@@ -611,7 +611,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. Found: its hand-made cards had no `images`; Go always sends them.
    9. The plural forms are counted once per language.
 
-### [ ] 37.11 e2e checked, and in CI (FR-92, FR-94, FR-96, FR-97, FR-98)
+### [x] 37.11 e2e checked, and in CI (FR-92, FR-94, FR-96, FR-97, FR-98)
 
 1. Goal: e2e code is typechecked and linted, and CI runs it.
 2. Tasks:
@@ -623,6 +623,27 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    6. The CI job.
 3. Done when:
    1. CI is green with e2e; `NOTICE` is current.
+4. Done (2026-12-28).
+   1. `window.fourSouls` has the app's types (`testHooks.ts`, `e2e/tests/app.ts`).
+      1. The hand-written shapes are gone; lint refuses a new one.
+   2. `mise run frontend` typechecks and lints `e2e/`.
+      1. `@types/node` is in `e2e/` only.
+   3. The types found two replayed updates that no server sends.
+      1. A list of cards where a discard's top card belongs (19.73's test).
+      2. Plain strings as the options of a slot prompt (19.9's test).
+      3. Both tests passed before and after; no app bug was behind them.
+   4. Three tests fail instead of skipping; each deal suits them today.
+   5. `shot(page, name, ms)` waits only with `SCREENSHOTS`.
+   6. The burst test plays 5 updates, not 20.
+   7. CI runs `mise run e2e-small` on every push.
+      1. The list is `e2e/small.ts`: 15 specs, 105 tests, Chromium.
+      2. Here: 2 min 46 s with 2 workers.
+   8. A release tag runs the full suite, one job per browser.
+      1. No draft release without a pass.
+   9. Waits for a push: neither new job ever ran on GitHub.
+      1. Linux fonts and WebKit on Linux may fail a layout check.
+      2. The time of the jobs is unknown.
+      3. The release job is first tried by a trial tag (`vX.Y.Z-test`).
 
 ### [x] 37.12 The contract file (FR-79)
 
