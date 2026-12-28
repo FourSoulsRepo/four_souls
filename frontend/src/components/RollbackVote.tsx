@@ -4,7 +4,7 @@ import type { Update } from '../protocol';
 import { useApp } from '../store';
 import { Timer } from './ActionBar';
 import { BotText } from './BotIcon';
-import './Overlays.css';
+import { AskBeside, type AskButton } from './Overlay';
 
 // RollbackVotePanel is the open Soft vote (ADR 020, item 5). The game
 // waits; the panel leaves the table and the history in view, so the
@@ -37,11 +37,30 @@ export function RollbackVotePanel({ game, you, name }: { game: Update; you: numb
   // The move is named as on the Undo button; the open vote's target is
   // still listed (17.8).
   const target = { step: v.step, seat: v.author, last: v.last };
+  const buttons: AskButton[] = [];
+  if (voter) {
+    buttons.push(
+      {
+        text: t('rollback.yes'),
+        look: mine?.yes ? 'chosen' : undefined,
+        act: () => {
+          vote(true);
+        },
+      },
+      {
+        text: t('rollback.no'),
+        look: mine && !mine.yes ? 'chosen' : undefined,
+        act: () => {
+          vote(false);
+        },
+      },
+    );
+  }
+  if (v.seat === you) {
+    buttons.push({ text: t('rollback.cancel'), act: cancel });
+  }
   return (
-    <section className="overlay-box rollback-vote" role="dialog" aria-label={t('rollback.label')}>
-      <h2>
-        <BotText text={title} />
-      </h2>
+    <AskBeside label={t('rollback.label')} className="rollback-vote" title={<BotText text={title} />} buttons={buttons}>
       <p>
         <BotText text={t('rollback.undoes', { move: moveText(moves, target, you, name), n: v.undo })} />
       </p>
@@ -59,43 +78,6 @@ export function RollbackVotePanel({ game, you, name }: { game: Update; you: numb
           );
         })}
       </ul>
-      {(voter || v.seat === you) && (
-        <div className="overlay-buttons">
-          {voter && (
-            <>
-              <button
-                type="button"
-                className={mine?.yes ? 'chosen' : ''}
-                onClick={() => {
-                  vote(true);
-                }}
-              >
-                {t('rollback.yes')}
-              </button>
-              <button
-                type="button"
-                className={mine && !mine.yes ? 'chosen' : ''}
-                onClick={() => {
-                  vote(false);
-                }}
-              >
-                {t('rollback.no')}
-              </button>
-            </>
-          )}
-          {v.seat === you && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                cancel();
-              }}
-            >
-              {t('rollback.cancel')}
-            </button>
-          )}
-        </div>
-      )}
-    </section>
+    </AskBeside>
   );
 }
