@@ -32,6 +32,7 @@ import './Card.css';
 // outlined game letters like the reference's credit (ADR 027 "Credits"
 // 13). A two-sided card shows its other side beside it, smaller
 // (ADR 023); so does a card with cards under it, each of them (19.244).
+// eslint-disable-next-line complexity -- markup: a list of what may stand beside the card, each shown by one condition
 export function CardZoom() {
   const zoom = useApp((s) => s.zoom);
   const setZoom = useApp((s) => s.setZoom);

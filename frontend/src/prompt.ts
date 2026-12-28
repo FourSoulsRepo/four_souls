@@ -179,6 +179,7 @@ export function stackPrompt(b: Banner | null, n: Names): string | undefined {
 // penalty, an attack, a purchase, or thinking while the game waits for
 // them. Only public state, so spectators get the same words. Nothing
 // while the game waits for others with none of these going on.
+// eslint-disable-next-line complexity -- a flat list of what a player may be doing, the first that fits wins
 export function activity(view: GameView, n: Names): LinePart[] | null {
   // Before turn 1 nobody is active: the start-of-game choices and the
   // first-player roll (15.43, 19.142).

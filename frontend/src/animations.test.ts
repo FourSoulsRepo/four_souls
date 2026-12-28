@@ -322,6 +322,7 @@ function uses(n: ts.Node, name: string): boolean {
 
 // motionAt says what motion a node starts, if any. libs are the file's
 // own names for the parts of motion that move something.
+// eslint-disable-next-line complexity -- one flat list of the ways code can start a motion
 function motionAt(n: ts.Node, libs: Set<string>): string | undefined {
   const name = accessed(n);
   if (name === 'animate' || name === 'startViewTransition') {

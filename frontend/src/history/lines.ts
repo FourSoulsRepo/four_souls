@@ -159,6 +159,7 @@ function topChoiceText(text: string, player: string): string {
 // first entry's key.
 // view is the table after them: a stack item's words may name its cards
 // from it, as on the strip (19.52).
+// eslint-disable-next-line complexity -- one long switch over the event kinds
 export function entriesFor(events: GameEvent[], turn: number, you: number, n: Names, key: number, view: GameView): Entry[] {
   const out: Entry[] = [];
   let turnNo = turn;

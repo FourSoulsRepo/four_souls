@@ -22,6 +22,7 @@ type Phase = 'idle' | 'checking' | 'checked' | 'downloading' | 'downloaded' | 'i
 
 // UpdateScreen installs a newer release (18.24, ADR 029, UC-43). It
 // checks only when the player asks (owner, 2026-11-14).
+// eslint-disable-next-line complexity -- markup: the update's steps, each shown by one condition
 export function UpdateScreen() {
   const show = useApp((s) => s.show);
   const [current, setCurrent] = useState('');

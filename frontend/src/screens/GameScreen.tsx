@@ -82,6 +82,7 @@ export function GameScreen() {
 
 // Table draws the update. you is the seat at the bottom; replaying: a
 // record plays, so nobody acts and the words name every player.
+// eslint-disable-next-line complexity -- markup: a list of what is on the table, each shown by one flag; a split would only pass the flags on
 function Table({ game, you, replaying }: { game: Update; you: number; replaying: boolean }) {
   drew('table');
   const { view } = game;

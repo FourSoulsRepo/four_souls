@@ -83,6 +83,7 @@ export function Effects() {
   );
 }
 
+// eslint-disable-next-line complexity -- one flat switch over the effect kinds
 function Effect({ playing }: { playing: Playing }) {
   const { effect, scale, done } = playing;
   // A die is drawn in its roller's look (15.6).

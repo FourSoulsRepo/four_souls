@@ -84,6 +84,7 @@ function indentOf(line: string): number {
 
 // parseList reads the list that starts at line i, with its nested lists:
 // an item indented deeper than its list belongs to the item above.
+// eslint-disable-next-line complexity -- one loop over a list's lines; its cases share the item being read
 function parseList(lines: string[], start: number): { list: Block & { kind: 'list' }; next: number } {
   const first = itemLine.exec(lines.at(start) ?? '');
   const indent = (first?.[1] ?? '').length;

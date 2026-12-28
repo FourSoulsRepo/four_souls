@@ -29,6 +29,7 @@ const ranks: Record<Weight, number> = { minor: 0, normal: 1, key: 2 };
 // the game's end, the viewer's turn start. Minor: popups, stolen
 // or given cents, another player's draw, a flight with no sound, a card
 // that leaves the game.
+// eslint-disable-next-line complexity -- one flat switch over the effect kinds
 export function weightOf(e: Effect): Weight {
   switch (e.kind) {
     case 'deaths':

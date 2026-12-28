@@ -63,6 +63,7 @@ export interface Where {
 }
 
 // seenOf reads the snapshot from the update on screen.
+// eslint-disable-next-line complexity -- a flat snapshot; the conditions are defaults of missing fields
 export function seenOf(g: Update | null, w: Where): Seen {
   const ready = g !== null && !w.behind && w.sent !== g.step && !(g.rollback_vote && !g.view.over);
   const me = g?.view.players.find((p) => p.id === w.you);

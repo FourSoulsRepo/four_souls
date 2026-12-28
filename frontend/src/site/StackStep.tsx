@@ -110,6 +110,7 @@ export function StackStep({ draft, change, loaded }: { draft: Draft; change: (ne
           <p className="hint">{t('site.build.stack.empty')}</p>
         ) : (
           <ol className="stack-items" aria-label={t('site.build.stack.list')}>
+            {/* eslint-disable-next-line complexity -- markup: one form row, each field shown by the item's kind */}
             {items.map((item, at) => {
               const owner = stackOwner(draft, item);
               const gap = stackGap(draft, item);

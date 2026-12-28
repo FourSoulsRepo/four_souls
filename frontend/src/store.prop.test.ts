@@ -194,6 +194,7 @@ describe('random runs of the store', { timeout: 60_000 }, () => {
   // Go answers each call on its own goroutine, so answers may swap; a
   // step may also fail to be read.
   for (const order of ['in order', 'in any order', 'some failing'] as const) {
+    // eslint-disable-next-line complexity -- one random run: a switch over what the player may do
     it(`a replay ends with the bar and the table on one step, answers ${order} (FR-15, FR-16)`, async () => {
       const bad = problems();
       for (let seed = 1; seed <= runs; seed++) {

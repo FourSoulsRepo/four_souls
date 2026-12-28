@@ -65,6 +65,9 @@ export default defineConfig(
       // A new screen or effect kind must be drawn (FR-81): a switch over
       // a union names each member, or has a default on purpose.
       '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
+      // Components draw; hooks and pure functions decide (37.23). A
+      // function over the limit has its own exception, with the reason.
+      complexity: ['error', 25],
       // Code execution from strings.
       'no-eval': 'error',
       'no-implied-eval': 'error',
@@ -102,6 +105,14 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+  {
+    // The hand card's hold is a state machine over refs; 37.24 makes it a
+    // pure module. Then this exception goes, or moves to its function.
+    files: ['src/components/HandCard.tsx'],
+    rules: {
+      complexity: 'off',
     },
   },
   {

@@ -32,6 +32,7 @@ const playerN = (p: number) => t('table.player_n', { n: p + 1 });
 // The board is also where loot cards are dropped to play them (7.7).
 // glow: the game waits for the viewer, so the board glows (15.95).
 // name names a player, for a present a player gained.
+// eslint-disable-next-line complexity -- markup: a list of the board's parts, each shown by one condition
 export function Board({
   view,
   ui,

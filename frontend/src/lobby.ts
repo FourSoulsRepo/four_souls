@@ -337,6 +337,7 @@ export function teamsText(mode: string): string {
 }
 
 // optionsText sums up the match setup for the table.
+// eslint-disable-next-line complexity -- a flat list of options, one condition each
 export function optionsText(o: Options | undefined): string {
   const parts = [o?.picking === 'draft' ? t('lobby.options.draft', { n: o.draft_size ?? 3 }) : t('lobby.options.random')];
   if (o?.challenge) {

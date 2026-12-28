@@ -211,6 +211,7 @@ const leftLabels = (): Map<number, string> =>
 
 // actionsFor lists the viewer's actions. names names the cards and
 // players in the server's lines (ADR 021).
+// eslint-disable-next-line complexity -- one flat pass over the kinds of allowed intents
 export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []): Actions {
   const why = turnWhy(u.blocked ?? [], names);
   const out: Actions = {

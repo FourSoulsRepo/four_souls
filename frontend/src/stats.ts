@@ -307,6 +307,7 @@ function rollToOne(s: StatSource): string {
   return t('stats.effect.roll_to_one_n', { from, also, to });
 }
 
+// eslint-disable-next-line complexity -- one flat switch over the stats
 function effectText(s: StatSource, active: string): string {
   const n = Math.abs(amountOf(s));
   const amount = signed(amountOf(s));

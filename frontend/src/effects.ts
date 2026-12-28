@@ -371,6 +371,7 @@ export const effectKinds: Record<string, string> = {
 
 // effectsFor turns one update's events into effects. Events without an
 // effect still change the table when the view is shown.
+// eslint-disable-next-line complexity -- one long switch over the event kinds
 export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
   const out: Effect[] = [];
   // rolls: values the update's own events gave rolls on the stack.

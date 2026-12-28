@@ -97,6 +97,7 @@ function readCounter(v: unknown): CounterDraft | undefined {
 
 // readDraft takes the known fields of decoded JSON; unknown fields and
 // values of the wrong type are left out.
+// eslint-disable-next-line complexity -- a flat list of the draft's fields, each checked by itself
 export function readDraft(v: unknown): Draft {
   const draft: Draft = {};
   if (!isObject(v)) {
