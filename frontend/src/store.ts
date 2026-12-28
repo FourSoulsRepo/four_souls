@@ -27,7 +27,6 @@ import {
   stopTutorialServer,
   type HostInfo,
   type Rejoin,
-  type Settings,
 } from './bridge';
 import { noHostSetup } from './hostSetup';
 import { inLanguage, type CardInfo } from './cards';
@@ -37,7 +36,7 @@ import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
 import { next as nextStep, skip as skipSteps, start as startSteps } from './tutorial/guide';
 import { findTutorial } from './tutorial/tutorials';
-import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, type ServerUp } from './lobby';
+import { autoJoinStep, emptyLobby, leftTable, lost, onMessage } from './lobby';
 import { createAttempts, type Attempt } from './store/attempts';
 import { guideRun, guideWatch } from './store/guideWatch';
 import { waitForAnswer, type HelloWait } from './store/hello';
@@ -48,6 +47,7 @@ import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { createRetry } from './store/retry';
+import { createRecentServers } from './store/recentServers';
 import { atStart, createReplayPlayer } from './store/replayPlayer';
 import { createSeatPresence } from './store/seatPresence';
 import { freshScreen, freshTable, type AppState } from './store/state';
@@ -81,6 +81,7 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
 export const useApp = create<AppState>()((set, get) => {
   // table plays the updates and shows them.
   const table = createTablePlayback({ get, set });
+  const recentServers = createRecentServers({ get, set, ask: (bases) => serverStatus(bases) });
   // keepSeat keeps the table's seat token in the settings, so the app
   // can take the seat back after a restart (N-08).
   const keepSeat = () => {
@@ -146,21 +147,6 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
   );
-  // changeRecent changes the Recent list; the same list saves nothing.
-  const changeRecent = (change: (recent: Settings['recent']) => Settings['recent']) =>
-    get().patchSettings((s) => {
-      const recent = change(s.recent);
-      return recent === s.recent ? null : { recent };
-    });
-  // statusRound counts the Recent checks; a late answer of an older one
-  // is dropped.
-  let statusRound = 0;
-  // nameServer keeps the name from the server's welcome on its Recent
-  // entry (N-18).
-  const nameServer = (address: string, name: string) => {
-    void changeRecent((recent) => renamed(recent, address, name));
-  };
-
   // seatPresence is what the other seats point at (15.36).
   const seatPresence = createSeatPresence((presence) => {
     set({ presence });
@@ -439,7 +425,7 @@ export const useApp = create<AppState>()((set, get) => {
         keepSeat();
       }
       if (env.type === 'welcome') {
-        nameServer(get().address, env.data.name ?? '');
+        void recentServers.named(get().address, env.data.name ?? '');
         // An intent sent on the old connection gets no answer on this
         // one: the resync shows whether it was played (19.86).
         set({ sent: null });
@@ -708,33 +694,14 @@ export const useApp = create<AppState>()((set, get) => {
       if (outcome === 'ok' && opts?.recent !== false) {
         // The welcome came before this save, so its name joins it here.
         const name = get().lobby.welcome?.name ?? '';
-        await changeRecent((recent) => renamed(remember(recent, address), address, name));
+        await recentServers.joined(address, name);
       } else if (outcome === 'again' || outcome === 'refused') {
         set({ autoJoin: null });
       }
     },
-    forgetServer: async (address) => {
-      await changeRecent((recent) => forgotten(recent, address));
-    },
+    forgetServer: recentServers.forget,
     recentStatus: {},
-    checkRecent: async () => {
-      const round = ++statusRound;
-      set({ recentStatus: {} });
-      await Promise.all(
-        get().settings.recent.map(async ({ address }) => {
-          const bases = httpBases(address);
-          let up: ServerUp = 'down';
-          try {
-            up = bases ? await serverStatus(bases) : 'down';
-          } catch {
-            // no address answered: down
-          }
-          if (round === statusRound) {
-            set({ recentStatus: { ...get().recentStatus, [address]: up } });
-          }
-        }),
-      );
-    },
+    checkRecent: recentServers.check,
     host: async (game) => {
       if (await hostHere()) {
         send('create', { ...game, sets: game.sets ?? get().cardSets });
