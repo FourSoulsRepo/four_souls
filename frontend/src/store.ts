@@ -1,5 +1,7 @@
 // The app's one store (ADR 008). Screens read it; only bridge results
-// and server messages write it.
+// and server messages write it. Its state is store/state.ts, its machines
+// are the other modules there; here are the actions, the server's
+// messages and the connection.
 import { create } from 'zustand';
 import {
   findGames,
@@ -233,7 +235,7 @@ export const useApp = create<AppState>()((set, get) => {
   };
 
   // open connects to address, says hello and waits for the answer
-  // (hello.ts). A token takes its seat back; without one, a restarted
+  // (store/hello.ts). A token takes its seat back; without one, a restarted
   // app still holds the seat of its last game there. The outcomes: ok,
   // connected; again, a later try may work; refused, it will not;
   // stopped, the player left or a newer attempt began.

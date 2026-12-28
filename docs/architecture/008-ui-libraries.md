@@ -87,8 +87,10 @@ Use options 1, 5, 9 and 12.
 
 1. Store: Zustand.
    1. One store for the connection, view and event queue.
-   2. Small slices for UI state and settings.
+   2. One `AppState` for UI state and settings too; no slices.
    3. Only the bridge and the queue write server data.
+   4. The store's machines are plain modules in `src/store/` (37.13).
+   5. They get what they need as arguments; none imports the store.
 2. Animation: Motion.
    1. Animate `transform` and `opacity` only.
    2. Card moves use `layoutId`.

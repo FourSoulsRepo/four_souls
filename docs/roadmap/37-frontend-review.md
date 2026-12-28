@@ -653,7 +653,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    6. FR-74 is not a value of this kind: card types are card data (37.9).
    7. Details: `docs/wiki/Frontend-tests.md` (Every value from Go is known).
 
-### [ ] 37.13 Store modules (FR-62, FR-70, FR-91, FR-95)
+### [x] 37.13 Store modules (FR-62, FR-70, FR-91, FR-95)
 
 1. Goal: each machine in the store is its own tested module.
 2. Tasks:
@@ -666,6 +666,28 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    7. Table tests for the real bridge, with mocked `wailsjs`.
 3. Done when:
    1. The planted bugs of the review fail a unit test.
+4. Done (2026-12-28).
+   1. Question 9 answered: the parts are in `src/store/`.
+   2. `store.ts` went from 1,844 to 880 lines; its state is `state.ts`, 344 lines.
+   3. The 14 bugs were planted again before the moves.
+      1. Five failed a test already: S1, S7, S11, S13, S15.
+      2. The other nine got one in `store.play.test.ts`.
+      3. The bridge's three (B1 to B3) fail `bridge/calls.test.ts`.
+      4. All 18 fail a test after the moves too.
+   4. New parts: `seatPresence`, `replayPlayer`, `showUpdate`, `guideWatch`, `seatMemory`.
+   5. Added to the plan, as the code asked for it:
+      1. `state.ts`: `AppState` and the fresh tables, so no part imports the store.
+      2. `tablePlayback.ts`: the queue, the effect on screen, how it all stops.
+      3. `recentServers.ts`: the Recent list shares nothing with the saved seat.
+   6. `attempts`, `hello`, `retry`, `settingsQueue`, `share` moved in too.
+   7. `ui.ts` and `messageOf.ts` stay outside the folder: others use them without a store.
+   8. Left in `store.ts`: the connection (`open`, hosting, `dropped`, `gameOver`).
+      1. It maps each answer to the state and calls most other parts.
+      2. A module would only pass them on; `connect.test.ts` tests it whole.
+   9. No visible change: 400 random runs of the old and the new store.
+      1. Games, replays, connections, guide, settings; answers late or failing.
+      2. All 30,474 states and sent messages were the same, in the same order.
+   10. Details: `docs/wiki/Client.md` (The store).
 
 ### [x] 37.14 Shared motion helpers (FR-41, FR-48, FR-66)
 

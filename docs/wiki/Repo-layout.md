@@ -53,6 +53,7 @@ pkg/record/            Go module: match record format
 frontend/              React + TypeScript (Vite)
 e2e/                   Playwright UI tests and screenshots
 frontend/src/bridge/   the only code that talks to Wails
+frontend/src/store/    the parts of the one store (Client wiki, "The store")
 frontend/src/site/     the rules website's page: a second Vite entry (site.html)
 docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
