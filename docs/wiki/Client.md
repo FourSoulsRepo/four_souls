@@ -14,7 +14,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/reconnect.ts` | Pure: the waits, the server notices' texts, and which notices end the game. |
 | `src/settingsQueue.ts` | Pure: settings saves, one at a time, each merged into the newest settings ([Settings saves](#settings-saves)). |
 | `src/here.ts` | `useHere`: whether a screen still shows, asked after a wait. |
-| `src/protocol.ts` | Message and engine view types, mirroring `pkg/server/protocol` and the engine; `wsURLs` (what a typed address tries, ADR 017), `recordURL`, `errorText`. |
+| `src/protocol.ts` | Message and engine view types, mirroring `pkg/server/protocol` and the engine; the maps `ServerMessages` and `ClientMessages` ([Frontend tests](Frontend-tests#every-message-has-its-type)); `wsURLs` (what a typed address tries, ADR 017), `recordURL`, `errorText`. |
 | `src/lobby.ts` | Pure: how server messages change the session (screen, lobby, error). |
 | `src/playback.ts` | Pure: event → effect mapping, speed, and the update queue. |
 | `src/replay.ts` | Pure: the replay player's parts: a record's step as an update, moves, turns, the autoplay's pause ([Replay](#replay)). |
@@ -29,6 +29,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/screens/` | One component per screen; `App.tsx` picks by `store.screen`. |
 | `src/components/` | `Card`, `CardZoom`, `Board`, `PlayerArea`, `Pile`, `Effects`. |
 | `src/fakeBridge.ts` | Dev only: fake Wails bindings for tests (`?fake`), at `window.go.<package>.<Struct>`. |
+| `src/testing.ts` | Helpers for unit tests only: `must`, `message`. |
 | `src/i18n.ts` | `t()`, the language files and the chosen language ([Languages](#languages)). |
 | `src/words.ts` | An ability's words in the chosen language, from its card's text ([Languages](#languages)). |
 | `src/locale.ts` | Pure: lookup, plural forms, the test language, the language list, the translation checks. |
@@ -61,6 +62,8 @@ Go bindings are one package per domain under `bindings/` (ADR 030); `main.go` bu
 | `probe` | `Probe` | `Variant`, `Report` (`--diagnose` only; ADR 035) |
 
 Wails generates each struct's calls into `frontend/wailsjs/go/<package>/<Struct>.js` (e.g. `wailsjs/go/assets/Assets`) and its types into `export namespace <package>` in `models.ts`. Only `src/bridge/index.ts` imports them; its exports keep their own names, so screens never see the Go packages. At run time the calls go through `window.go.<package>.<Struct>.<Method>`, and `src/fakeBridge.ts` fakes exactly those paths (`?fake`), e.g. `window.go.join.Join.FindGames`. A new binding package checks `models.ts` first: a name already used there (`settings`, `update`, …) would merge two namespaces. A list a binding returns, or a list field of what it returns, is never nil in Go: Wails sends nil as `null`, and a screen that maps it fails and leaves a grey window (19.248). Use `[]T{}` or `make`; a list the client may get as `null` on purpose, as a record step's `events`, is typed `T[] | null` in the bridge.
+
+The settings go to Go whole at every save, so the bridge must know each of Go's fields, or the next save would erase it (FR-80). `fromGo` and `saveSettings` therefore take the generated type, without its methods (`Plain<settings.Settings>`): a setting only one side has does not compile. The fake bridge is typed the same way: every binding, with the generated arguments and results (FR-85).
 
 Errors the player reads are messages (`internal/msgerr`, ADR 021); each binding maps its own sentinels. Two lines are shared (GR-59, GR-60):
 

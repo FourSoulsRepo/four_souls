@@ -66,7 +66,6 @@ import {
   protocolVersion,
   recordURL,
   wsURLs,
-  type Bot,
   type Create,
   type Envelope,
   type Hello,
@@ -75,13 +74,11 @@ import {
   type Notice,
   type OptionView,
   type Presence,
-  type Swap,
   type Update,
-  type Welcome,
 } from './protocol';
 
 export type { Screen } from './lobby';
-import type { Block, CounterView, Explained } from './protocol';
+import type { Block, CounterView } from './protocol';
 import { setUiScale } from './uiScale';
 import type { EffectList } from './stats';
 
@@ -1043,7 +1040,7 @@ export const useApp = create<AppState>()((set, get) => {
         // The lobby knows no resync; it sends its list on every change.
         unreadable: () => {
           if (get().screen === 'game') {
-            send('resync');
+            send('resync', {});
           }
         },
       });
@@ -1154,17 +1151,17 @@ export const useApp = create<AppState>()((set, get) => {
         }
       }
       if (env.type === 'explained') {
-        set({ explained: (env.data as Explained).blocked });
+        set({ explained: env.data.blocked });
         explainedStep = serverStep;
       }
       if (env.type === 'update') {
-        const step = (env.data as Update).step;
+        const step = env.data.step;
         serverStep = step;
         // Reasons hold until the step moves: other updates at the same
         // step change nothing they say.
         set(step === explainedStep ? { behind: true } : { behind: true, explained: [] });
-        playback.push(env.data as Update);
-        if ((env.data as Update).view.over && !get().tutorial) {
+        playback.push(env.data);
+        if (env.data.view.over && !get().tutorial) {
           forgetSeat();
         }
       }
@@ -1176,7 +1173,7 @@ export const useApp = create<AppState>()((set, get) => {
         keepSeat();
       }
       if (env.type === 'welcome') {
-        nameServer(get().address, (env.data as Welcome).name ?? '');
+        nameServer(get().address, env.data.name ?? '');
         // An intent sent on the old connection gets no answer on this
         // one: the resync shows whether it was played (19.86).
         set({ sent: null });
@@ -1185,7 +1182,7 @@ export const useApp = create<AppState>()((set, get) => {
         set({ restarting: true });
       }
       if (env.type === 'notice') {
-        const n = env.data as Notice;
+        const n = env.data;
         const mine = ending && n.kind === 'game_ended';
         ending = false;
         if (endsGame(n)) {
@@ -1194,7 +1191,7 @@ export const useApp = create<AppState>()((set, get) => {
         set({ notice: mine ? null : n });
       }
       if (env.type === 'presence') {
-        const p = env.data as Presence;
+        const p = env.data;
         if (empty(p)) {
           forget(p.seat);
           return;
@@ -1504,11 +1501,11 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
     saveGame: () => {
-      send('save');
+      send('save', {});
     },
     endGame: () => {
       ending = true;
-      send('end');
+      send('end', {});
     },
     joinGame: (game, password) => {
       send('join', password ? { game, password } : { game });
@@ -1520,10 +1517,10 @@ export const useApp = create<AppState>()((set, get) => {
       send('ready', { ready });
     },
     seatBot: (seat, level) => {
-      send('bot', { seat, level } satisfies Bot);
+      send('bot', { seat, level });
     },
     swapSeats: (a, b) => {
-      send('swap', { a, b } satisfies Swap);
+      send('swap', { a, b });
     },
     pick: (card) => {
       send('pick', { card });
@@ -1621,7 +1618,7 @@ export const useApp = create<AppState>()((set, get) => {
         await get().quit();
         return;
       }
-      send('leave');
+      send('leave', {});
       forgetSeat();
       stopPlayback();
       set((s) => leftTable(s));
@@ -1678,8 +1675,7 @@ export const useApp = create<AppState>()((set, get) => {
       }
       me.end();
       // The server starts the game at once; the table opens with it.
-      const create: Create = { seats: tut.seats, sets: get().cardSets, options: { tutorial: id } };
-      send('create', create);
+      send('create', { seats: tut.seats, sets: get().cardSets, options: { tutorial: id } });
       get().startGuide(tut.steps);
     },
     tutorialOffered: async () => {

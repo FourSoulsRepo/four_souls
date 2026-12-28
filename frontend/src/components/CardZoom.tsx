@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { language, t } from '../i18n';
 import { useApp, type Zoom, type ZoomEffects } from '../store';
 import { feel } from '../feel';
@@ -236,7 +236,7 @@ function Outcomes({ list, swords }: { list: Outcome[]; swords: boolean }) {
           <path d="M3 10h12V5l7 7-7 7v-5H3Z" />
         </svg>
       )}
-      <div className="card-zoom-results" style={{ '--cols': grid.columns, '--k': grid.scale } as CSSProperties}>
+      <div className="card-zoom-results" style={{ '--cols': grid.columns, '--k': grid.scale }}>
         {list.map((o, i) => (
           // A popout's results never change order, so the index is a stable key.
           // eslint-disable-next-line @eslint-react/no-array-index-key

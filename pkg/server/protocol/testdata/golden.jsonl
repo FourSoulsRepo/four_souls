@@ -41,3 +41,6 @@
 {"type":"create","id":27,"data":{"seats":4,"sets":["b2"],"options":{"teams":"abab"}}}
 {"type":"games","data":{"games":[{"id":"g4","host":"Ann","seats":4,"taken":1,"sets":["b2"],"started":false,"teams":"aabb"}]}}
 {"type":"swap","id":28,"data":{"a":1,"b":3}}
+{"type":"explain","id":11,"data":{"object":314}}
+{"type":"explained","id":11,"data":{"object":314,"blocked":[{"kind":3,"object":314,"reason":{"key":"refuse.loot_your_turn"}}]}}
+{"type":"restarting","data":{}}

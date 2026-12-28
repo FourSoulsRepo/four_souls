@@ -88,14 +88,14 @@ describe('en.json keys', () => {
   const used = new Set<string>();
   const computed: string[] = [];
   for (const [file, text] of Object.entries(sources)) {
-    for (const m of text.matchAll(/\bt\(\s*([^)\s,]*)/g)) {
+    for (const [, arg = ''] of text.matchAll(/\bt\(\s*([^)\s,]*)/g)) {
       // "t()" with nothing in it is a comment that names t.
-      if (m[1] === '') continue;
-      const literal = /^'([^']+)'$/.exec(m[1]);
+      if (arg === '') continue;
+      const literal = /^'([^']+)'$/.exec(arg);
       if (literal?.[1]) {
         used.add(literal[1]);
       } else {
-        computed.push(`${file}: t(${m[1]}`);
+        computed.push(`${file}: t(${arg}`);
       }
     }
   }

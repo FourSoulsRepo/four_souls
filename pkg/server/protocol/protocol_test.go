@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -80,6 +81,18 @@ func TestGolden(t *testing.T) {
 		{TypeCreate, 27, Create{Seats: 4, Sets: []string{"b2"}, Options: &Options{Teams: TeamsABAB}}},
 		{TypeGames, 0, Games{Games: []GameInfo{{ID: "g4", Host: "Ann", Seats: 4, Taken: 1, Sets: []string{"b2"}, Teams: TeamsAABB}}}},
 		{TypeSwap, 28, Swap{A: 1, B: 3}},
+		{TypeExplain, 11, Explain{Object: 314}},
+		{TypeExplained, 11, Explained{Object: 314, Blocked: []engine.Block{{Kind: engine.IntentPlayLoot, Object: 314, Reason: msg(t, "refuse.loot_your_turn")}}}},
+		{TypeRestarting, 0, struct{}{}},
+	}
+	sent := map[string]bool{}
+	for _, m := range messages {
+		sent[m.typ] = true
+	}
+	for name, typ := range messageTypes(t) {
+		if !sent[typ] {
+			t.Errorf("%s has no line above: the client's type for it would go unchecked (FR-82)", name)
+		}
 	}
 	var got bytes.Buffer
 	for _, m := range messages {
@@ -103,6 +116,23 @@ func TestGolden(t *testing.T) {
 	if !bytes.Equal(got.Bytes(), want) {
 		t.Errorf("the wire format changed (ADR 006): bump protocol.Version unless fields were only added, then run go test ./pkg/server/protocol -update")
 	}
+}
+
+// messageTypes are the Type… constants of protocol.go, by name.
+func messageTypes(t *testing.T) map[string]string {
+	t.Helper()
+	src, err := os.ReadFile("protocol.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^\t(Type\w+)\s*= "(\w+)"`).FindAllStringSubmatch(string(src), -1) {
+		types[m[1]] = m[2]
+	}
+	if len(types) < 30 {
+		t.Fatalf("only %d message types found in protocol.go; the search is broken", len(types))
+	}
+	return types
 }
 
 func TestRoundTrip(t *testing.T) {

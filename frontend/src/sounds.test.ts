@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sounds } from './bridge';
 import { duckGain, liveSounds, loadSounds, loopBounds, mayStart, playLoop, playSound, setSoundVolume } from './sounds';
+import { must } from './testing';
 
 const hit = '/cardimg/assets/sounds/attack-hit-1.mp3';
 const cast = '/cardimg/assets/sounds/effect-cast.mp3';
@@ -234,7 +235,7 @@ describe('media players', () => {
     const elements: FakeAudio[] = [];
     fakeAudio(undefined, [], elements);
     for (let i = 0; i < 2000; i++) {
-      playSound(sounds[i % sounds.length]);
+      playSound(must(sounds[i % sounds.length]));
       clock += 10;
     }
     expect(elements).toHaveLength(2000);
@@ -250,7 +251,7 @@ describe('media players', () => {
     const elements: FakeAudio[] = [];
     fakeAudio(undefined, [], elements);
     for (let i = 0; i < 2000; i++) {
-      playSound(sounds[i % sounds.length]);
+      playSound(must(sounds[i % sounds.length]));
       elements.at(-1)?.onended?.();
       clock += 10;
     }

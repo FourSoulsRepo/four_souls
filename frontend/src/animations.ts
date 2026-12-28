@@ -119,7 +119,18 @@ export function claimEffect(e: Effect): boolean {
       return claim(e.card, 'show', 'reveal', { object: e.object });
     case 'played':
       return claim(e.card, 'show', 'played', { object: e.object });
-    default:
+    // These bring and show no card of their own.
+    case 'popup':
+    case 'dice':
+    case 'banner':
+    case 'turn':
+    case 'lunge':
+    case 'hits':
+    case 'steal':
+    case 'give':
+    case 'deaths':
+    case 'sound':
+    case 'tuck':
       return true;
   }
 }

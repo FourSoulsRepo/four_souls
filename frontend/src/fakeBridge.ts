@@ -6,10 +6,32 @@ import b2 from '../../pkg/card_db/data/b2.json?raw';
 import requiem from '../../pkg/card_db/data/r.json?raw';
 import challenge from '../../pkg/card_db/data/challenge.json?raw';
 import fourSoulsPlus from '../../pkg/card_db/data/fsp2.json?raw';
-import type { RecordSeat } from './bridge';
+import type * as About from '../wailsjs/go/about/About';
+import type * as Assets from '../wailsjs/go/assets/Assets';
+import type * as Host from '../wailsjs/go/host/Host';
+import type * as Join from '../wailsjs/go/join/Join';
+import type { cardinfo, lan, protocol, records, settings, update } from '../wailsjs/go/models';
+import type * as Prefs from '../wailsjs/go/prefs/Prefs';
+import type * as Probe from '../wailsjs/go/probe/Probe';
+import type * as Records from '../wailsjs/go/records/Records';
+import type * as Setup from '../wailsjs/go/setup/Setup';
+import type * as Updater from '../wailsjs/go/updater/Updater';
+import type * as Runtime from '../wailsjs/runtime/runtime';
+import type { Plain, RecordSeat } from './bridge';
 import type { CardText } from './cards';
 import { fakeStep, type FakeRecording } from './fakeReplay';
 import { protocolVersion } from './protocol';
+
+// Fake is a Go binding as the fake gives it: the generated functions,
+// with plain values (FR-85). A binding or field the fake lacks, or one
+// of another type, does not compile.
+type Fake<M> = { [K in keyof M]: M[K] extends (...args: infer A) => Promise<infer R> ? (...args: A) => Promise<Plain<R>> : never };
+
+type GoSettings = Plain<settings.Settings>;
+type GoCard = Plain<cardinfo.CardInfo>;
+type GoFound = Plain<lan.Found>;
+// The bridge gives each opened record its handle.
+type GoSummary = Omit<Plain<records.Summary>, 'handle'>;
 
 interface Part {
   text: string;
@@ -44,7 +66,7 @@ const notice: { parts: Part[] }[] = [
 // Settings live in localStorage, so a page reload acts like an app restart.
 const settingsKey = 'fake-settings';
 
-function loadSettings(): unknown {
+function loadSettings(): GoSettings {
   // ?anim=off starts with animations off; ?mat=basement starts on that
   // mat; ?firstrun starts without a nickname and with the tutorial not
   // yet offered, as on the first start; ?offer keeps the nickname but
@@ -55,7 +77,7 @@ function loadSettings(): unknown {
   const animation = params.get('anim') ?? 'normal';
   const mat = params.get('mat') ?? '';
   const nickname = params.has('firstrun') ? '' : 'Player';
-  const fresh = {
+  const fresh: GoSettings = {
     nickname,
     recent: [],
     animation,
@@ -72,45 +94,13 @@ function loadSettings(): unknown {
     scale: Number(params.get('scale') ?? 100),
     tutorial_offered: !params.has('firstrun') && !params.has('offer'),
   };
-  return JSON.parse(localStorage.getItem(settingsKey) ?? JSON.stringify(fresh));
+  // A test may store only the fields it needs.
+  return { ...fresh, ...(JSON.parse(localStorage.getItem(settingsKey) ?? '{}') as Partial<GoSettings>) };
 }
 
 // Same checks as internal/settings (Go counts runes, so code points), so
 // tests see the Go error.
-interface FakeSettings {
-  nickname: string;
-  recent: { address: string; name: string }[];
-  animation: string;
-  fullscreen: boolean;
-  mat: string;
-  dice: string;
-  no_end_turn_ask?: boolean;
-  rejoin: { address: string; token: string; game: string; via?: string };
-  host?: {
-    seats: number;
-    sets: string[] | null;
-    detailed: boolean;
-    response_timer: number;
-    no_bonus_souls: boolean;
-    no_deck_ratios: boolean;
-    room_deck?: boolean;
-    random_seats?: boolean;
-    rollback?: string;
-    picking?: string;
-    draft_size?: number;
-    mode?: string;
-    challenge?: string;
-    difficulty?: string;
-    no_give_cents?: boolean;
-  };
-  lan_address?: string;
-  language?: string;
-  volume?: number;
-  scale?: number;
-  tutorial_offered?: boolean;
-}
-
-function saveSettings(s: FakeSettings): Promise<unknown> {
+function saveSettings(s: GoSettings): Promise<GoSettings> {
   const nickname = s.nickname.trim();
   if (s.nickname !== '' && (nickname === '' || Array.from(nickname).length > 20)) {
     return Promise.reject(new Error('nickname must be 1–20 characters'));
@@ -118,13 +108,13 @@ function saveSettings(s: FakeSettings): Promise<unknown> {
   if (s.language && !/^[a-z]{2,3}$/.test(s.language)) {
     return Promise.reject(new Error(`unknown setting value: "${s.language}"`));
   }
-  if (s.volume !== undefined && (!Number.isInteger(s.volume) || s.volume < 0 || s.volume > 100)) {
+  if (!Number.isInteger(s.volume) || s.volume < 0 || s.volume > 100) {
     return Promise.reject(new Error(`unknown setting value: ${String(s.volume)}`));
   }
-  if (s.scale !== undefined && s.scale !== 0 && (!Number.isInteger(s.scale) || s.scale < 75 || s.scale > 200)) {
+  if (s.scale !== 0 && (!Number.isInteger(s.scale) || s.scale < 75 || s.scale > 200)) {
     return Promise.reject(new Error(`unknown setting value: scale ${String(s.scale)}`));
   }
-  const saved = { ...s, scale: s.scale === undefined || s.scale === 0 ? 100 : s.scale, nickname, recent: s.recent.slice(0, 5), lan_address: (s.lan_address ?? '').trim() };
+  const saved = { ...s, scale: s.scale === 0 ? 100 : s.scale, nickname, recent: (s.recent ?? []).slice(0, 5), lan_address: s.lan_address.trim() };
   localStorage.setItem(settingsKey, JSON.stringify(saved));
   return Promise.resolve(saved);
 }
@@ -143,7 +133,7 @@ const artImage = (text: string): string =>
       `<text x="31" y="46" font-size="9" text-anchor="middle" fill="#fff">${text}</text></svg>`,
   );
 const isaacImage = artImage('Isaac art');
-const none = { footnotes: [], stats: [], rewards: [], effects: [] };
+const none = { footnotes: [], stats: [], rewards: [], effects: [], images: {} };
 const cards = [
   {
     ...none,
@@ -292,7 +282,7 @@ function testCards(): typeof cards {
   return params.has('realcards') ? [] : cards;
 }
 
-function realCards(): unknown[] {
+function realCards(): GoCard[] {
   return [b2Data, requiemData, challengeData, fourSoulsPlusData].flatMap((data) =>
     data.cards
       .filter((c) => !c.reprint && !testCards().some((s) => s.ref === c.id))
@@ -321,7 +311,7 @@ function artistNames(c: DataCard, backFace: boolean): string[] {
 
 // realCard is one card of the card data as Go's Assets.Cards gives it;
 // backFace marks a two-sided card's back (ADR 023).
-function realCard(set: string, c: DataCard, backFace = false): Record<string, unknown> {
+function realCard(set: string, c: DataCard, backFace = false): GoCard {
   const names = Object.fromEntries(Object.entries(c.text).flatMap(([lang, text]) => (text?.name ? [[lang, text.name]] : [])));
   return {
     names: { en: c.text.en?.name ?? c.id, ...names },
@@ -345,15 +335,12 @@ function realCard(set: string, c: DataCard, backFace = false): Record<string, un
 // ?cardlang=xx names Isaac in the card-only language xx, which has no
 // interface file, as card data with text.xx would (16.10). The real card
 // files never get test names.
-function withTestLanguage(list: unknown[]): unknown[] {
+function withTestLanguage(list: GoCard[]): GoCard[] {
   const lang = params.get('cardlang');
   if (!lang) {
     return list;
   }
-  return list.map((c) => {
-    const card = c as { ref: string; names: Record<string, string> };
-    return card.ref === 'isaac' ? { ...card, names: { ...card.names, [lang]: `Isaac (${lang})` } } : card;
-  });
+  return list.map((card) => (card.ref === 'isaac' ? { ...card, names: { ...card.names, [lang]: `Isaac (${lang})` } } : card));
 }
 
 // Hosting points at a real dedicated server the e2e tests start
@@ -365,8 +352,19 @@ const hostInfo = { running: true, port: hostPort, addresses: params.has('noaddre
 
 const w = window as unknown as {
   // Wails puts each bound struct under its Go package: go.<package>.<Struct> (ADR 030).
-  go: Record<string, Record<string, Record<string, (...args: never[]) => Promise<unknown>>>>;
-  runtime: Record<string, (...args: never[]) => void>;
+  go: {
+    about: { About: Fake<typeof About> };
+    assets: { Assets: Fake<typeof Assets> };
+    host: { Host: Fake<typeof Host> };
+    join: { Join: Fake<typeof Join> };
+    prefs: { Prefs: Fake<typeof Prefs> };
+    probe: { Probe: Fake<typeof Probe> };
+    records: { Records: Fake<typeof Records> };
+    setup: { Setup: Fake<typeof Setup> };
+    updater: { Updater: Fake<typeof Updater> };
+  };
+  // Only the runtime calls the bridge makes.
+  runtime: Pick<typeof Runtime, 'BrowserOpenURL' | 'EventsOnMultiple' | 'Quit' | 'WindowFullscreen' | 'WindowUnfullscreen'>;
   // fakeFullscreen lets tests see the window mode.
   fakeFullscreen: boolean;
   // fakeQuit lets tests see that the app was asked to close.
@@ -380,10 +378,10 @@ const w = window as unknown as {
   // fakeTutorial is set while the tutorial server runs (ADR 043).
   fakeTutorial?: boolean;
   // fakeLan is what the LAN search finds, when a test sets it.
-  fakeLan?: unknown[];
+  fakeLan?: (Omit<GoFound, 'protocol'> & Partial<GoFound>)[];
   // fakeUpdate is what the update check gives (18.24): a status as Go's
   // update.Status, or { error } with Go's message text. Unset: an update.
-  fakeUpdate?: object;
+  fakeUpdate?: Plain<update.Status> | { error: string };
   // fakeDownload ends the running fake download: with no error it
   // succeeds, else it fails with that text.
   fakeDownload?: { finish: (error?: string) => void };
@@ -407,8 +405,8 @@ const w = window as unknown as {
 
 // FakeFile is a record as Open and Step give it.
 interface FakeFile {
-  summary: unknown;
-  steps: unknown[];
+  summary: GoSummary;
+  steps: Plain<records.Step>[];
 }
 
 // FakeRecord is a records.Entry as Go lists it.
@@ -451,7 +449,7 @@ let handle = 0;
 
 // fakeSummary is what Open gives for a record: a turn every ten steps,
 // as its steps have them (fakeReplay.ts).
-function fakeSummary(path: string): Promise<unknown> {
+function fakeSummary(path: string): Promise<GoSummary> {
   const e = w.fakeRecords.find((r) => r.path === path) ?? (path === w.fakePick ? fakeRecord('picked', '2026-11-14T10:00:00Z', ['Dee', 'Eve'], { path, finished: true, winners: [1], steps: 40 }) : undefined);
   if (!e) {
     return Promise.reject(goError('error.record_unreadable'));
@@ -475,7 +473,7 @@ function fakeSummary(path: string): Promise<unknown> {
     cards: [],
     steps: e.steps,
     turns,
-    end: e.finished ? { ended: e.started + 3_600_000, finished: true, winners } : undefined,
+    ...(e.finished ? { end: { ended: e.started + 3_600_000, finished: true, winners } } : {}),
   });
 }
 
@@ -546,7 +544,7 @@ w.go = {
           try {
             const r = await fetch(`${b}/seat?token=${encodeURIComponent(token)}`);
             if (r.ok) {
-              return (await r.json()) as unknown;
+              return (await r.json()) as Plain<protocol.SeatInfo>;
             }
           } catch {
             // the next base
@@ -560,7 +558,7 @@ w.go = {
           try {
             const r = await fetch(`${b}/status`);
             if (r.ok) {
-              return (await r.json()) as unknown;
+              return (await r.json()) as Plain<protocol.ServerStatus>;
             }
           } catch {
             // the next base
@@ -573,7 +571,7 @@ w.go = {
       // in this app's protocol unless it names one.
       FindGames: () =>
         Promise.resolve(
-          w.fakeLan?.map((f) => ({ protocol: protocolVersion, ...(f as object) })) ??
+          w.fakeLan?.map((f) => ({ protocol: protocolVersion, ...f })) ??
             (params.has('nolan')
               ? []
               : [{ address: `127.0.0.1:${String(hostPort)}`, protocol: protocolVersion, app: 'demo', games: [{ id: '', host: 'Lan', seats: 2, taken: 1 }] }]),
@@ -589,7 +587,7 @@ w.go = {
         opened = file ?? null;
         const summary = file ? file.summary : await fakeSummary(path);
         handle++;
-        return { ...(summary as object), handle };
+        return { ...summary, handle };
       },
       Step: (index: number) => {
         const s = opened && 'summary' in opened ? opened.steps.at(index) : opened ? fakeStep(opened, index) : undefined;
@@ -634,7 +632,7 @@ w.go = {
             ['pentagram', 'Pentagram', 'unholy'],
             ['poop', 'Poop', 'unholy'],
             ['tinted_rock', 'Tinted Rock', 'unholy'],
-          ].map(([id = '', name, set = '']) => ({
+          ].map(([id = '', name = '', set = '']) => ({
             id,
             name,
             set: set === 'holy' ? 'Holy' : 'Unholy',
@@ -743,11 +741,11 @@ w.go = {
     // progress events itself (fakeEmit), then ends it (fakeDownload).
     Updater: {
       Check: () => {
-        const got = (w.fakeUpdate ?? newerRelease) as { error?: string; url?: string };
-        if (got.error !== undefined) {
+        const got = w.fakeUpdate ?? newerRelease;
+        if ('error' in got) {
           return Promise.reject(new Error(got.error));
         }
-        checkedUrl = got.url ?? '';
+        checkedUrl = got.url;
         return Promise.resolve(got);
       },
       Download: () =>

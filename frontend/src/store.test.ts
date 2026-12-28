@@ -265,7 +265,7 @@ describe('server notices (N-20)', () => {
   });
 
   it('restarting is remembered for the badge', () => {
-    useApp.getState().receive({ type: 'restarting' });
+    useApp.getState().receive({ type: 'restarting', data: {} });
     expect(useApp.getState().restarting).toBe(true);
   });
 
@@ -281,7 +281,7 @@ describe('server notices (N-20)', () => {
 // the next game's buttons (19.227).
 describe('a left game forgets its steps (19.227)', () => {
   const ended: Envelope[] = [
-    { type: 'table', data: { game: 'g2', you: 1, seats: [] } },
+    { type: 'table', data: { game: 'g2', you: 1, seats: [], sets: [] } },
     { type: 'saved', data: { save: 's1' } },
     { type: 'notice', data: { kind: 'game_ended', game: 'g1' } },
   ];

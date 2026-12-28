@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { endTurnLook, IntentKind, PromptKind, Purpose, type EndTurnLook, type TurnActions as Allowed } from '../actions';
 import { createEndTurnCue } from '../endTurnCue';
@@ -223,7 +223,7 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
     '--end-turn-hover': String(hover),
     '--end-turn-hover-time': `${String(hoverTime)}s`,
     '--end-turn-hover-curve': hoverCurve,
-  } as CSSProperties;
+  };
   return (
     <>
       {/* The slot draws the idle glow behind the button (19.76). */}

@@ -17,8 +17,16 @@ export interface FakeRecording {
 // stepsPerTurn is how long each fake turn is.
 const stepsPerTurn = 10;
 
+// FakeStep is one step as Go gives it.
+interface FakeStep {
+  index: number;
+  n: number;
+  events: object[];
+  view: object;
+}
+
 // fakeStep is live step index of a fake record, or undefined past its end.
-export function fakeStep(r: FakeRecording, index: number): object | undefined {
+export function fakeStep(r: FakeRecording, index: number): FakeStep | undefined {
   if (index < 0 || index >= r.steps) {
     return undefined;
   }

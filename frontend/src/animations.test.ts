@@ -240,7 +240,7 @@ describe('animation inventory', () => {
   // docIds are the ids in the first column of the inventory table.
   function docIds(): Set<string> {
     const table = doc.split('## Inventory')[1]?.split('\n## ')[0] ?? '';
-    return new Set([...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]));
+    return new Set([...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map(([, id = '']) => id));
   }
 
   it('tags every animation in the code', () => {

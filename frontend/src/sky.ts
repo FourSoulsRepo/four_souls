@@ -48,7 +48,7 @@ export function skyStyle(l: SkyLayer): CSSProperties {
     backgroundImage: `url("${l.image}")`,
     animationDuration: l.seconds > 0 ? `${String(l.seconds)}s` : undefined,
     animationName: l.seconds > 0 ? undefined : 'none',
-  } as CSSProperties;
+  };
 }
 
 // onSky tells the screens drawn on the sky: the home screen and the

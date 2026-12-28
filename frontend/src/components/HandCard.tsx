@@ -388,7 +388,7 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
         scale: String(feel.play.grow),
         perspective: rem(feel.drag.perspective),
       }
-    : ({ '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) } as CSSProperties);
+    : { '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) };
   return (
     <div
       ref={elRef}

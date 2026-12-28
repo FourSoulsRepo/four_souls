@@ -62,6 +62,9 @@ export default defineConfig(
       },
     },
     rules: {
+      // A new screen or effect kind must be drawn (FR-81): a switch over
+      // a union names each member, or has a default on purpose.
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
       // Code execution from strings.
       'no-eval': 'error',
       'no-implied-eval': 'error',
@@ -117,7 +120,8 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/bridge/**'],
+    // The fake bridge stands in for Wails, so it has Wails' types (FR-85).
+    files: ['src/bridge/**', 'src/fakeBridge.ts'],
     rules: {
       'no-restricted-imports': 'off',
     },

@@ -154,10 +154,10 @@ describe('an open connection', () => {
   });
 
   it('send writes only on an open socket (FR-08, 19.190)', async () => {
-    send('ready');
+    send('ready', { ready: true });
     hanging.add(wss);
     connectFirst([wss], handlers()).catch(() => undefined);
-    expect(() => send('presence')).not.toThrow();
+    expect(() => send('presence', {})).not.toThrow();
     expect(sockets[0]?.sent).toEqual([]);
     const { s } = await open();
     const id = send('ready', { ready: true });

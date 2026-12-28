@@ -28,6 +28,16 @@ mise install -f go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 
 `mise run lint` also runs `shellcheck -x` on `scripts/*.sh` and `release/*.sh` when shellcheck is installed; without it, it says so and skips them. It is a tool of `mise.toml`: the developer profile of the setup script installs it, the translator profile does not.
 
+## Generated bindings: check-wailsjs.sh
+
+`mise run lint` also runs `scripts/check-wailsjs.sh` (FR-86). It generates the Wails bindings into a temporary folder, as `wails generate module` does, and compares them with the tracked `frontend/wailsjs/`. When they differ, run `wails generate module` and commit the result. So a new Go binding or a new field, e.g. a setting, cannot stay unseen by the TypeScript compiler.
+
+## Frontend: TypeScript
+
+`frontend/tsconfig.json` is `strict`, plus the flags that find dead or unsafe code (37.10): unused locals and parameters, missing returns, fallthrough in a `switch`, unreachable code, `override`, side-effect imports, type-only imports. `noUncheckedIndexedAccess` makes `list[0]` and a regular expression's group possibly `undefined`: app code narrows it (`const [, name = ''] = match`), never with `!`; a unit test takes it with `must()` from `src/testing.ts`.
+
+`src/css-vars.d.ts` lets a `style` hold CSS variables (`'--fill'`), so no style needs a cast and a misspelt property is an error.
+
 ## Frontend: ESLint
 
 Config: `frontend/eslint.config.js` (ESLint 10 flat config).
@@ -41,7 +51,8 @@ Presets: typescript-eslint strict and stylistic type-checked, `@eslint-react` st
 
 * `eval`, `new Function`, string timers and `javascript:` URLs are errors.
 * `dangerouslySetInnerHTML` is an error.
-* Only `src/bridge/` may import the generated Wails bindings.
+* Only `src/bridge/` may import the generated Wails bindings, and `src/fakeBridge.ts`, for their types.
+* A `switch` over a union names every member or has a `default` (`switch-exhaustiveness-check`, FR-81). So a new screen or effect kind fails until something draws it. The effect switches in `animations.ts` and `playback.ts` have no `default` on purpose: a new effect kind needs a decision about its claim, its weight and the played card.
 * No UI text in JSX: letters in JSX text, text attributes, or strings shown as children are errors; the text goes to `en.json` and `t()` (ADR 021, [Client](Client#languages)). The dev-only card gallery is exempt.
 
 Warnings fail the run (`--max-warnings 0`).

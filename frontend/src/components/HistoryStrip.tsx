@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { feel } from '../feel';
 import { heldTiles, nearestTile, stripEntries, tileSize, type Entry } from '../history';
 import { t } from '../i18n';
@@ -89,11 +89,11 @@ export function HistoryStrip({ view, names, open, toggle }: Props) {
     '--dim-in-curve': feel.history.dimInCurve,
     '--dim-out': `${String(off ? 0 : feel.history.dimOut)}s`,
     '--dim-out-curve': feel.history.dimOutCurve,
-  } as CSSProperties;
+  };
   return (
     <>
       <div className={`strip-dim${held ? ' on' : ''}`} style={dim} aria-hidden="true" data-testid="strip-dim" />
-      <aside className="history-strip" aria-label={t('history.strip')} style={{ '--fade': String(feel.history.fade) } as CSSProperties}>
+      <aside className="history-strip" aria-label={t('history.strip')} style={{ '--fade': String(feel.history.fade) }}>
         <button
           type="button"
           className="history-toggle"
@@ -187,7 +187,7 @@ const StripItem = memo(
     return (
       <li
         className={`strip-item stack-${plain ? stackIcon(plain) : 'card'} strip-${size}${newTurn ? ' strip-turn' : ''}${entry.undone ? ' undone' : ''}${hovered ? ' hovered' : ''}${color ? ' owned' : ''}`}
-        style={color ? ({ '--owner': color } as CSSProperties) : undefined}
+        style={color ? { '--owner': color } : undefined}
         data-key={entry.key}
         aria-label={entry.undone ? t('history.undone', { line }) : line}
         title={entry.undone ? t('history.undone', { line: t('history.row', { n: entry.turn, line }) }) : t('history.row', { n: entry.turn, line })}

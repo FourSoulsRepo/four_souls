@@ -7,6 +7,7 @@ import kindList from '../../.cache/engine/testdata/event_kinds.txt?raw';
 import { closeRecord, recordStep, type RecordStep, type RecordSummary } from './bridge';
 import type { GameEvent, GameView, Update } from './protocol';
 import { useApp } from './store';
+import { must } from './testing';
 
 vi.mock('./bridge', () => ({ closeRecord: vi.fn(), recordStep: vi.fn(), saveSettings: vi.fn() }));
 vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
@@ -29,7 +30,7 @@ function dice(seed: number): Dice {
     x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
     return Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * n);
   };
-  return { below, one: (list) => list[below(list.length)] };
+  return { below, one: (list) => must(list[below(list.length)]) };
 }
 
 const card = (id: number, ref = 'x') => ({ id, card: ref, role: 2, charged: true });

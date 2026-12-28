@@ -175,8 +175,20 @@ export function requiredForms(lang: string): Intl.LDMLPluralRule[] {
 }
 
 // formExamples gives each required form the first numbers that pick
-// it, so a translator sees what the form is for: one: "1, 21, 31".
+// it, so a translator sees what the form is for: one: "1, 21, 31". They
+// are kept per language: every line of a file asks for them (FR-93).
 export function formExamples(lang: string): Partial<Record<Intl.LDMLPluralRule, string>> {
+  let forms = formsOf.get(lang);
+  if (!forms) {
+    forms = countForms(lang);
+    formsOf.set(lang, forms);
+  }
+  return forms;
+}
+
+const formsOf = new Map<string, Partial<Record<Intl.LDMLPluralRule, string>>>();
+
+function countForms(lang: string): Partial<Record<Intl.LDMLPluralRule, string>> {
   const rules = new Intl.PluralRules(pluralLang(lang));
   const found = new Map<Intl.LDMLPluralRule, number[]>();
   for (let n = 0; n <= 1000; n++) {
@@ -193,7 +205,7 @@ export function formExamples(lang: string): Partial<Record<Intl.LDMLPluralRule, 
 // placeholdersOf lists a line's {names}, of all its forms together.
 export function placeholdersOf(text: Text): string[] {
   const all = typeof text === 'string' ? [text] : Object.values(text);
-  return [...new Set(all.flatMap((t) => Array.from(t.matchAll(/\{(\w+)\}/g), (m) => m[1])))].sort();
+  return [...new Set(all.flatMap((t) => Array.from(t.matchAll(/\{(\w+)\}/g), ([, name = '']) => name)))].sort();
 }
 
 // Problem is what is wrong with one line of a language file.

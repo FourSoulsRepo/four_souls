@@ -176,7 +176,7 @@ go test -v -tags "embed cardimages" ./internal/assets/
 # shellcheck is optional for translators: without it the shell scripts
 # are skipped. First: both go.mod pin one engine version (ADR 055).
 [tasks.lint]
-description = "Run golangci-lint in every Go module, plus embed mode, engine version, i18n, shellcheck (TAGS)"
+description = "Run golangci-lint in every Go module, plus embed mode, engine version, wailsjs, i18n, shellcheck (TAGS)"
 run = "scripts/timed.sh lint mise run _lint"
 
 [tasks._lint]
@@ -190,6 +190,7 @@ for m in {{vars.modules}}; do
 		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" $pk &&
 		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" $pk) || exit 1
 done
+sh scripts/check-wailsjs.sh
 LOCALE= AREA= mise run i18n
 if command -v shellcheck > /dev/null; then
 	shellcheck -x scripts/*.sh release/*.sh

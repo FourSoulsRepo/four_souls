@@ -82,7 +82,7 @@ Rules enforced by the linter (see [Linters](Linters)):
 
 ## Frontend bridge
 
-`frontend/src/bridge/index.ts` wraps the generated Wails bindings (`frontend/wailsjs/`). Screens import from the bridge only; ESLint rejects any other import of `wailsjs`. A move to Wails v3, or a browser build for the web client, replaces the bridge and nothing else.
+`frontend/src/bridge/index.ts` wraps the generated Wails bindings (`frontend/wailsjs/`). Screens import from the bridge only; ESLint rejects any other import of `wailsjs`, but the fake bridge's types. A move to Wails v3, or a browser build for the web client, replaces the bridge and nothing else.
 
 The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the locale files and the plain helpers with the app, but has no Wails: ESLint rejects any import of the bridge or the store from `src/site/` ([Website wasm](Website-wasm)).
 

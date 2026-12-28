@@ -11,10 +11,58 @@ export type { Msg } from './locale';
 export const protocolVersion = 7;
 export const defaultPort = 4774;
 
-export interface Envelope {
-  type: string;
-  id?: number;
-  data?: unknown;
+// Message is one message of a map below: its type names its data.
+export type Message<M> = { [K in keyof M]: { type: K; id?: number; data: M[K] } }[keyof M];
+
+// Envelope is a message from the server. net.ts reads it and casts it,
+// the only place that does; its type may be one a newer server sends,
+// so a switch over it has a default.
+export type Envelope = Message<ServerMessages>;
+
+// Empty is the data of a message that has none.
+export type Empty = Record<string, never>;
+
+// ServerMessages and ClientMessages are every message type and its data
+// (FR-82, FR-83); Go's golden file has a line for each.
+export interface ServerMessages {
+  welcome: Welcome;
+  update: Update;
+  error: ProtocolError;
+  games: Games;
+  table: Table;
+  setup: Setup;
+  explained: Explained;
+  saved: Saved;
+  presence: Presence;
+  restarting: Empty;
+  notice: Notice;
+}
+
+// The server fills in the seat of a presence and a vote. The app sends
+// no list (the games come unasked) and no ban (it has no ban screen).
+export interface ClientMessages {
+  hello: Hello;
+  intent: { intent: Intent };
+  resync: Empty;
+  list: Empty;
+  create: Create;
+  join: Join;
+  ready: Ready;
+  leave: Empty;
+  ban: PickCard;
+  pick: PickCard;
+  wait_turn: { on: boolean };
+  explain: { object: number };
+  vote: { kick: boolean; seat?: number };
+  save: Empty;
+  load: Load;
+  presence: Partial<Presence>;
+  rollback: RollbackTo;
+  rollback_vote: RollbackVoteAnswer;
+  rollback_cancel: Empty;
+  end: Empty;
+  bot: Bot;
+  swap: Swap;
 }
 
 export interface Hello {
@@ -189,6 +237,11 @@ export interface Join {
 
 export interface Ready {
   ready: boolean;
+}
+
+// PickCard names a character to pick, or to ban.
+export interface PickCard {
+  card: string;
 }
 
 export interface Load {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoJoinStep, botLead, botLevelName, botLevels, canCreate, namePieces, seatMarks, seatNameOf, challengeText, isAway, isTableHost, seatName, emptyLobby, lanRows, oneOpenGame, leftTable, forgotten, lost, onMessage, optionsText, remember, renamed, serverLabel, swapWith, teamGroups, teamsText, upText, type Session } from './lobby';
-import type { Seat, Table, Welcome } from './protocol';
+import type { Envelope, GameInfo, Seat, Table, Welcome } from './protocol';
+import { message } from './testing';
 
 const start: Session = { screen: 'join', lobby: emptyLobby, game: null, error: '' };
 
@@ -26,12 +27,12 @@ describe('onMessage', () => {
 
   it('goes to the game when the setup or the first update comes', () => {
     const atTable = onMessage(start, { type: 'table', data: table });
-    expect(onMessage(atTable, { type: 'setup', data: {} }).screen).toBe('game');
-    expect(onMessage(atTable, { type: 'update', data: {} }).screen).toBe('game');
+    expect(onMessage(atTable, message('setup')).screen).toBe('game');
+    expect(onMessage(atTable, message('update')).screen).toBe('game');
   });
 
   it('leaves showing updates to playback, and drops the game at a new table', () => {
-    expect(onMessage(start, { type: 'update', data: { step: 1 } }).game).toBeNull();
+    expect(onMessage(start, message('update', { step: 1 })).game).toBeNull();
     const playing = { ...start, game: { step: 1 } as Session['game'] };
     expect(onMessage(playing, { type: 'table', data: table }).game).toBeNull();
   });
@@ -51,7 +52,7 @@ describe('onMessage', () => {
   });
 
   it('ignores messages it does not know', () => {
-    expect(onMessage(start, { type: 'something_new' })).toBe(start);
+    expect(onMessage(start, { type: 'something_new', data: {} } as unknown as Envelope)).toBe(start);
   });
 
   // Random seats (UC-37 step 5) and A B A B (ADR 040 item 3.4) move a
@@ -61,10 +62,10 @@ describe('onMessage', () => {
     expect(guest.lobby.seat).toBeNull();
     const picking = onMessage(guest, { type: 'setup', data: { phase: 'pick', turn: -1, pool: [], banned: [], seats: [], you: 2 } });
     expect(picking.lobby.seat).toBe(2);
-    const playing = onMessage(guest, { type: 'update', data: { step: 0, you: 2 } });
+    const playing = onMessage(guest, message('update', { step: 0, you: 2 }));
     expect(playing.lobby.seat).toBe(2);
     // A replay's update names no seat: the last one stays.
-    expect(onMessage(playing, { type: 'update', data: { step: 1 } }).lobby.seat).toBe(2);
+    expect(onMessage(playing, message('update', { step: 1 })).lobby.seat).toBe(2);
     expect(onMessage(playing, { type: 'table', data: table }).lobby.seat).toBeNull();
     expect(onMessage(playing, { type: 'saved', data: { save: 'g1' } }).lobby.seat).toBeNull();
     expect(leftTable(playing).lobby.seat).toBeNull();
@@ -92,7 +93,7 @@ describe('leaving', () => {
     const atTable = onMessage(start, { type: 'table', data: table });
     const picking = onMessage(atTable, { type: 'setup', data: setup });
     expect(picking).toMatchObject({ screen: 'game', lobby: { table, setup } });
-    const playing = onMessage(picking, { type: 'update', data: {} });
+    const playing = onMessage(picking, message('update'));
     expect(playing.lobby.setup).toBeNull();
     expect(leftTable(picking).lobby.setup).toBeNull();
   });
@@ -308,7 +309,7 @@ describe('canCreate', () => {
 
 describe('LAN Join (19.149)', () => {
   const g = { id: 'g1', host: 'Ann', seats: 2, taken: 1, sets: ['b2'], started: false };
-  const games = (list: unknown[]) => ({ type: 'games', data: { games: list } });
+  const games = (list: GameInfo[]) => message('games', { games: list });
 
   it('a typed address takes only one waiting, open, unlocked game', () => {
     expect(oneOpenGame([g])).toBe('g1');
@@ -338,8 +339,8 @@ describe('LAN Join (19.149)', () => {
     const a = { game: 'g1', password: '', sent: true };
     expect(autoJoinStep(a, { type: 'error', data: { code: 'full', message: 'Full' } })).toEqual({ next: null, fail: true });
     expect(autoJoinStep(a, { type: 'table', data: table })).toEqual({ next: null, fail: false });
-    expect(autoJoinStep(a, { type: 'update', data: {} })).toEqual({ next: null, fail: false });
-    expect(autoJoinStep(a, { type: 'welcome', data: {} })).toEqual({ next: a, fail: false });
+    expect(autoJoinStep(a, message('update'))).toEqual({ next: null, fail: false });
+    expect(autoJoinStep(a, message('welcome'))).toEqual({ next: a, fail: false });
   });
 });
 

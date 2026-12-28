@@ -607,7 +607,14 @@ export function playedEnds(e: Effect, card: string): boolean {
     case 'fly':
     case 'place':
       return e.card === card;
-    default:
+    case 'popup':
+    case 'lunge':
+    case 'hits':
+    case 'steal':
+    case 'give':
+    case 'deaths':
+    case 'sound':
+    case 'tuck':
       return false;
   }
 }
@@ -704,7 +711,13 @@ export function weightOf(e: Effect): Weight {
       return 'minor';
     case 'tuck':
       return e.cards.length > 0 ? 'normal' : 'minor';
-    default:
+    case 'dice':
+    case 'reveal':
+    case 'played':
+    case 'place':
+    case 'lunge':
+    case 'hits':
+    case 'give':
       return 'normal';
   }
 }

@@ -299,7 +299,7 @@ function PlayerCounters({ player }: { player: PlayerView }) {
   return (
     <span className="player-counters">
       {list.map((c) => (
-        <span key={c.name} className="player-counter" role="img" aria-label={c.title} title={c.title} style={{ '--fill': counterColor(c.name) } as CSSProperties}>
+        <span key={c.name} className="player-counter" role="img" aria-label={c.title} title={c.title} style={{ '--fill': counterColor(c.name) }}>
           <span className="player-counter-dot" aria-hidden="true" />
           <Count value={c.count} />
           <span className="player-counter-word" aria-hidden="true">
@@ -437,7 +437,7 @@ function cardsRow(kind: string, cards: CardView[]): { className: string; style?:
   if (n === 0) {
     return { className: `player-cards ${kind}` };
   }
-  return { className: `player-cards ${kind} has-under`, style: { '--under-n': n } as CSSProperties };
+  return { className: `player-cards ${kind} has-under`, style: { '--under-n': n } };
 }
 
 // PlayCard is a character or item in play; owner's dice look draws the
@@ -459,7 +459,7 @@ function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; si
           {under.map((c, i) => (
             // The cards under a card keep their order: the first lies lowest.
             // eslint-disable-next-line @eslint-react/no-array-index-key
-            <div key={i} className="card-under-peek" style={{ '--under-place': under.length - i } as CSSProperties}>
+            <div key={i} className="card-under-peek" style={{ '--under-place': under.length - i }}>
               <Card cardRef={c} size={size} />
             </div>
           ))}
@@ -486,7 +486,7 @@ function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; si
 // fanStyle turns and drops a card back by its place in the fan, as
 // HandCard does a hand card.
 function fanStyle(pose: FanPose): CSSProperties {
-  return { '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) } as CSSProperties;
+  return { '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) };
 }
 
 // fan spaces a hand of n cards: more overlap the more cards there are,
@@ -494,7 +494,7 @@ function fanStyle(pose: FanPose): CSSProperties {
 // own (fanPose, 20.5).
 function fan(n: number): CSSProperties {
   const overlap = n <= 3 ? 20 : Math.min(64, 20 + (n - 3) * 7);
-  return { '--fan-overlap': rem(overlap) } as CSSProperties;
+  return { '--fan-overlap': rem(overlap) };
 }
 
 // TeamMark is a player's team in a 2 vs 2 game (ADR 040, item 8.3):

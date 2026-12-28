@@ -1,7 +1,7 @@
 // The server's answer to hello (FR-01, FR-06). An open socket is no seat
 // yet: a kicked player gets a welcome first, then the refusal. Only a
 // table, a setup, an update or the game list ends the wait well.
-import type { Envelope, ProtocolError, Welcome } from './protocol';
+import type { Envelope } from './protocol';
 
 // answerTimeout is how long an attempt waits for the answer, in ms.
 export const answerTimeout = 5000;
@@ -27,7 +27,7 @@ export function answerOf(env: Envelope, id: number): HelloAnswer | null {
       if (env.id && env.id !== id) {
         return null;
       }
-      const { code } = env.data as ProtocolError;
+      const { code } = env.data;
       return code === 'not_seated' ? 'kicked' : code === 'server_full' ? 'full' : 'refused';
     }
     default:
@@ -71,7 +71,7 @@ export function waitForAnswer(id: number): HelloWait {
         return null;
       }
       if (env.type === 'welcome') {
-        seated = (env.data as Welcome).seat >= 0;
+        seated = env.data.seat >= 0;
       }
       const a = answerOf(env, id);
       if (a) {

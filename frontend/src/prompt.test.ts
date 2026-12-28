@@ -312,7 +312,7 @@ describe('forced attacks', () => {
     expect(forcedAttack(owe([{ top: { id: 9, card: 'gaper', charged: true } }]))).toBeNull();
     // Lust for Blood! names a character's card: "an additional attack
     // against them".
-    expect(mustTargets({ ...view, turn: { ...view.turn, must_attack_one_of_cards: [view.players[1].character.card] } })).toEqual([2]);
+    expect(mustTargets({ ...view, turn: { ...view.turn, must_attack_one_of_cards: ['cain'] } })).toEqual([2]);
   });
 
   // Several duties of a kind stay owed; the attacker picks the order
@@ -326,7 +326,7 @@ describe('forced attacks', () => {
     // Krampus and The Harbingers: both "must attack this".
     expect(mustTargets(owe({ must_attack: 9, must_attack_more: [11] }))).toEqual([9, 11]);
     // Friendly Ball on Widow, then Lust for Blood! on a player.
-    expect(mustTargets(owe({ must_attack_one_of_cards: ['widow'], must_attack_more_of: [[view.players[1].character.card]] }))).toEqual([12, 2]);
+    expect(mustTargets(owe({ must_attack_one_of_cards: ['widow'], must_attack_more_of: [['cain']] }))).toEqual([12, 2]);
     // Monster Manual twice: both, before any other duty (Q-76).
     expect(mustTargets(owe({ manual_attack: 12, manual_more: [9], must_attack: 11 }))).toEqual([12, 9]);
   });

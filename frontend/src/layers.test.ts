@@ -15,12 +15,12 @@ describe('layer inventory', () => {
   const named = /var\(--z-([a-z-]+)\)/;
 
   // defined are the layers in layers.css, top first, with their numbers.
-  const defined = [...layers.matchAll(/--z-([a-z-]+):\s*(-?\d+);/g)].map((m) => ({ id: m[1], z: Number(m[2]) }));
+  const defined = [...layers.matchAll(/--z-([a-z-]+):\s*(-?\d+);/g)].map(([, id = '', z]) => ({ id, z: Number(z) }));
 
   // docIds are the ids in the first column of the inventory table.
   function docIds(): string[] {
     const table = doc.split('## Inventory')[1]?.split('\n## ')[0] ?? '';
-    return [...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]);
+    return [...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map(([, id = '']) => id);
   }
 
   function scan(): { used: Set<string>; bare: string[] } {

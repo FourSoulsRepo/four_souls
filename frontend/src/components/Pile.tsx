@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { CSSProperties } from 'react';
 import type { Kind } from '../cards';
 import { dealDelays } from '../choice';
 import { bezier, feel } from '../feel';
@@ -182,7 +181,7 @@ const othersFeel = (() => {
     '--others-sway': `${String(o.sway)}deg`,
     '--others-sway-period': `${String(o.swayTime * 2)}s`,
     '--others-sway-curve': o.swayCurve,
-  } as CSSProperties;
+  };
 })();
 
 // HiddenHand is an opponent's hand: fanned loot backs with the card
@@ -205,7 +204,7 @@ export function HiddenHand({ playerId, count, size }: { playerId: number; count:
       data-zone={`hand-${String(playerId)}`}
     >
       {Array.from({ length: shown }, (_, i) => (
-        <div key={i} className="hidden-back" style={{ '--spread': String(i - (shown - 1) / 2) } as CSSProperties}>
+        <div key={i} className="hidden-back" style={{ '--spread': String(i - (shown - 1) / 2) }}>
           <Card size={size} back="loot" />
         </div>
       ))}
@@ -222,7 +221,7 @@ export function RevealedHand({ playerId, cards, size }: { playerId: number; card
   return (
     <div className="hidden-hand revealed-hand" role="group" aria-label={label} title={label} data-zone={`hand-${String(playerId)}`}>
       {cards.map((c, i) => (
-        <div key={c.id} className="hidden-back" style={{ '--spread': String(i - (cards.length - 1) / 2) } as CSSProperties}>
+        <div key={c.id} className="hidden-back" style={{ '--spread': String(i - (cards.length - 1) / 2) }}>
           <Card cardRef={c.card} size={size} objectId={c.id} />
         </div>
       ))}

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { t } from '../i18n';
 import { BotText } from './BotIcon';
 import { useEscape } from '../keys';
@@ -96,7 +96,7 @@ export function ReplayBar() {
   const goTo = (index: number) => {
     void replayTo(index);
   };
-  const fill = { '--fill': `${String(sliderFill(at, summary.steps))}%` } as CSSProperties;
+  const fill = { '--fill': `${String(sliderFill(at, summary.steps))}%` };
   return (
     <section className="panel replay-bar" role="region" aria-label={t('replay.label')}>
       <div className="replay-row">

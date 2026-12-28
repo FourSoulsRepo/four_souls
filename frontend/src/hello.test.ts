@@ -1,20 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerOf, answerTimeout, waitForAnswer } from './hello';
+import { message } from './testing';
 
-const error = (code: string, id?: number) => ({ type: 'error', id, data: { code, message: code } });
+const error = (code: string, id?: number) => message('error', { code, message: code }, id);
 
 describe('answerOf', () => {
-  it.each(['table', 'setup', 'update'])('%s is a seat', (type) => {
-    expect(answerOf({ type }, 1)).toBe('seat');
+  it.each(['table', 'setup', 'update'] as const)('%s is a seat', (type) => {
+    expect(answerOf(message(type), 1)).toBe('seat');
   });
 
   it('a welcome is no answer yet: a kicked player gets one too (FR-01)', () => {
-    expect(answerOf({ type: 'welcome', id: 1, data: { seat: 0 } }, 1)).toBeNull();
-    expect(answerOf({ type: 'notice' }, 1)).toBeNull();
+    expect(answerOf(message('welcome', { seat: 0 }, 1), 1)).toBeNull();
+    expect(answerOf(message('notice'), 1)).toBeNull();
   });
 
   it('the game list means no seat (FR-06)', () => {
-    expect(answerOf({ type: 'games' }, 1)).toBe('lobby');
+    expect(answerOf(message('games'), 1)).toBe('lobby');
   });
 
   // The codes are the server's: room.go attach, ws.go refuseConn, hub.go hello.
@@ -44,10 +45,10 @@ describe('waitForAnswer', () => {
   it('ends with the first answer only', async () => {
     const w = waitForAnswer(1);
     expect(w.waiting()).toBe(true);
-    expect(w.read({ type: 'welcome', data: { seat: 0 } })).toBeNull();
+    expect(w.read(message('welcome', { seat: 0 }))).toBeNull();
     expect(w.read(error('not_seated'))).toBe('kicked');
     expect(w.waiting()).toBe(false);
-    expect(w.read({ type: 'update' })).toBeNull();
+    expect(w.read(message('update'))).toBeNull();
     w.close();
     await expect(w.result).resolves.toBe('kicked');
   });
@@ -66,7 +67,7 @@ describe('waitForAnswer', () => {
 
   it('a seat with nothing to show yet is a seat (UC-28, 4d)', async () => {
     const w = waitForAnswer(1);
-    w.read({ type: 'welcome', data: { seat: 1 } });
+    w.read(message('welcome', { seat: 1 }));
     await vi.advanceTimersByTimeAsync(answerTimeout);
     await expect(w.result).resolves.toBe('seat');
   });

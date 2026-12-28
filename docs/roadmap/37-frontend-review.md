@@ -520,7 +520,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. A test checks every type in all five data files against Go's table.
    2. Each code has a history and a playback test, with its rule named.
 
-### [ ] 37.10 Free guards (FR-80, FR-81, FR-82, FR-83, FR-85, FR-86, FR-88, FR-89, FR-90, FR-93)
+### [x] 37.10 Free guards (FR-80, FR-81, FR-82, FR-83, FR-85, FR-86, FR-88, FR-89, FR-90, FR-93)
 
 1. Goal: the compiler and lint catch what is silent today; no behavior change.
 2. Tasks:
@@ -533,6 +533,21 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    7. Plural forms are kept per language.
 3. Done when:
    1. A planted screen, effect kind and Go-only setting each fail a gate.
+4. Done (2026-12-28).
+   1. All nine flags are on; no real bug was behind their 71 errors.
+   2. App code narrows; tests take a value with `must()` (`src/testing.ts`).
+   3. A new screen or effect kind fails the typecheck and lint.
+   4. `ServerMessages` and `ClientMessages` in `protocol.ts` type every message.
+      1. The one cast is in `net.ts`; `send` takes only its type's data.
+   5. Go's `TestGolden` asks for a line per `Type…` constant.
+      1. New lines: `explain`, `explained`, `restarting`.
+      2. The Go field check walks the server's other messages too.
+   6. A Go-only setting fails lint first, through `scripts/check-wailsjs.sh`.
+      1. With fresh `wailsjs/` it fails the typecheck.
+   7. `fromGo` has no defaults for missing fields: Go always sends them all.
+   8. The fake bridge has Wails' types.
+      1. Found: its hand-made cards had no `images`; Go always sends them.
+   9. The plural forms are counted once per language.
 
 ### [ ] 37.11 e2e checked, and in CI (FR-92, FR-94, FR-96, FR-97, FR-98)
 

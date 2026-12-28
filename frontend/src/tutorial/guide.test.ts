@@ -31,7 +31,7 @@ function seen(turn: number, stack = 0): Seen {
   };
 }
 
-const steps: Step[] = [
+const steps: [Step, Step, Step, Step] = [
   { id: 'hello', text },
   { id: 'play', text, target: 'hand', also: ['board'], done: stackHolds(1) },
   { id: 'end', text, target: 'end-turn', keys: ['e'], done: turnAtLeast(2) },
@@ -96,7 +96,7 @@ describe('guide runner', () => {
 
   // 30.9: a hold step ends by itself (the app passes for the player);
   // it waits for Next, which works once its state has held.
-  const held: Step[] = [
+  const held: [Step, Step, Step] = [
     { id: 'tap', text, target: 'character', done: stackHolds(1) },
     { id: 'resolve', text, target: 'stack', hold: true, done: stackHolds(0) },
     { id: 'bye', text },

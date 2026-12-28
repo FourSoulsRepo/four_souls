@@ -1,6 +1,6 @@
 // The lobby state and how server messages change it. Pure, so it is
 // tested without a socket.
-import type { Difficulty, Envelope, GameInfo, Games, Options, ProtocolError, RollbackMode, Saved, SaveInfo, Seat, Setup, Table, Update, Welcome } from './protocol';
+import type { Difficulty, Envelope, GameInfo, Options, RollbackMode, SaveInfo, Seat, Setup, Table, Update, Welcome } from './protocol';
 import { errorText } from './protocol';
 import type { LanServer, RecentServer, Rejoin } from './bridge';
 import { t } from './i18n';
@@ -42,28 +42,28 @@ export function onMessage(s: Session, env: Envelope): Session {
   const l = s.lobby;
   switch (env.type) {
     case 'welcome':
-      return { ...s, lobby: { ...l, welcome: env.data as Welcome } };
+      return { ...s, lobby: { ...l, welcome: env.data } };
     case 'games': {
-      const g = env.data as Games;
+      const g = env.data;
       return { ...s, lobby: { ...l, games: g.games ?? [], saves: g.saves ?? [] } };
     }
     case 'table':
-      return { screen: 'table', lobby: { ...l, table: env.data as Table, saved: '', setup: null, seat: null }, game: null, error: '' };
+      return { screen: 'table', lobby: { ...l, table: env.data, saved: '', setup: null, seat: null }, game: null, error: '' };
     case 'setup': {
-      const setup = env.data as Setup;
+      const setup = env.data;
       return { ...s, screen: 'game', lobby: { ...l, setup, seat: setup.you ?? l.seat }, error: s.screen === 'game' ? s.error : '' };
     }
     case 'update': {
       // The update itself goes to playback, which shows it in turn; its
       // seat counts at once, for the words of the updates before it.
-      const seat = (env.data as Update).you ?? l.seat;
+      const seat = env.data.you ?? l.seat;
       const next = l.setup || seat !== l.seat ? { ...s, lobby: { ...l, setup: null, seat } } : s;
       return s.screen === 'game' ? next : { ...next, screen: 'game', error: '' };
     }
     case 'saved':
-      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: (env.data as Saved).save, seat: null }, game: null };
+      return { ...s, screen: 'join', lobby: { ...l, table: null, saved: env.data.save, seat: null }, game: null };
     case 'error':
-      return { ...s, error: errorText(env.data as ProtocolError) };
+      return { ...s, error: errorText(env.data) };
     default:
       return s;
   }
@@ -469,11 +469,8 @@ export interface AutoJoin {
 // there, waiting, with a free seat and no password; '' otherwise, and
 // the Games list shows (19.149).
 export function oneOpenGame(games: GameInfo[]): string {
-  if (games.length !== 1) {
-    return '';
-  }
-  const [g] = games;
-  return g.started || g.taken >= g.seats || g.locked ? '' : g.id;
+  const g = games.length === 1 ? games[0] : undefined;
+  return !g || g.started || g.taken >= g.seats || g.locked ? '' : g.id;
 }
 
 // AutoStep is what one server message does to a LAN Join: the next
@@ -493,7 +490,7 @@ export function autoJoinStep(a: AutoJoin, env: Envelope): AutoStep {
       if (a.sent) {
         return { next: a, fail: false };
       }
-      const game = a.game || oneOpenGame((env.data as Games).games ?? []);
+      const game = a.game || oneOpenGame(env.data.games ?? []);
       if (!game) {
         return { next: null, fail: false };
       }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { aimedOption } from '../actions';
 import {
   aimClick,
@@ -283,7 +283,7 @@ export function AimArrow({ from, to, on, others }: Line & { others?: boolean }) 
     '--aim-dash': rem(feel.aim.dash),
     '--aim-wide': rem(feel.aim.wide),
     '--aim-ring': `${String(feel.aim.ring * scale)}s`,
-  } as CSSProperties;
+  };
   return (
     <div className={cls} style={look} aria-hidden="true">
       <div className="aim-chain" style={{ transform: `translate(${String(from.x)}px, ${String(from.y)}px)` }}>

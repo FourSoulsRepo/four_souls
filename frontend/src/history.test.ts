@@ -109,7 +109,7 @@ describe('entriesFor', () => {
   it('keeps the resolved stack item for the strip (15.22)', () => {
     const item = { id: 3, kind: 0, controller: 1, source: 7, card: 'a_dime', target: { player: 0 }, ability: { card: 'a_dime', index: 0 }, roll_for: { card: '', index: 0 } };
     const [entry] = entriesFor([{ kind: 'stack_resolved', player: 1, object: 7, card: 'a_dime', stack_id: 3, item }], 1, 0, n, 0);
-    expect(entry.item).toEqual(item);
+    expect(entry?.item).toEqual(item);
     expect(entriesFor([{ kind: 'looted', player: 0, card: 'a_dime' }], 1, 0, n, 0)[0]?.item).toBeUndefined();
   });
 
@@ -125,8 +125,8 @@ describe('entriesFor', () => {
       n,
       0,
     );
-    expect(changed.text).toBe('Attack: Bo rolls 6 → 4');
-    expect(changed.item?.roll).toBe(4);
+    expect(changed?.text).toBe('Attack: Bo rolls 6 → 4');
+    expect(changed?.item?.roll).toBe(4);
     expect(item.roll).toBe(6);
     const [same] = entriesFor(
       [
@@ -138,7 +138,7 @@ describe('entriesFor', () => {
       n,
       0,
     );
-    expect(same.text).toBe('Roll — attack roll (rolled 6)');
+    expect(same?.text).toBe('Roll — attack roll (rolled 6)');
   });
 
   it('names what changed a roll (15.94)', () => {
@@ -154,7 +154,7 @@ describe('entriesFor', () => {
       n,
       0,
     );
-    expect(changed.text).toBe(`Attack: Bo rolls 1 → 2 (+1 ${n.card('meat')})`);
+    expect(changed?.text).toBe(`Attack: Bo rolls 1 → 2 (+1 ${n.card('meat')})`);
   });
 
   it("says what a card-less stack item did, in the strip's words (19.52)", () => {
@@ -172,8 +172,8 @@ describe('entriesFor', () => {
     ];
     for (const item of items) {
       const [entry] = entriesFor([{ kind: 'stack_resolved', player: item.controller, amount: item.roll, ...(item.label ? { label: item.label } : {}), stack_id: 7, item }], 1, 0, n, 0);
-      expect(entry.text).toBe(stackLine(item, view, n));
-      expect(entry.text).not.toMatch(/^Roll/);
+      expect(entry?.text).toBe(stackLine(item, view, n));
+      expect(entry?.text).not.toMatch(/^Roll/);
     }
     expect(entriesFor([{ kind: 'stack_resolved', player: 1, text: 'damage', item: items[0] }], 1, 0, n, 0)[0]?.text).toBe('Bo deals 2 damage to GAPER');
   });
@@ -577,8 +577,8 @@ describe('outcome', () => {
       n,
       0,
     );
-    expect(play.from).toBe('a_penny');
-    expect(play.outcome).toEqual([
+    expect(play?.from).toBe('a_penny');
+    expect(play?.outcome).toEqual([
       { text: 'Bo', card: 'cain' },
       { text: '+1¢', mark: 'cents', amount: 1 },
       { text: 'a loot card' },
@@ -601,11 +601,11 @@ describe('outcome', () => {
       0,
     );
     const [play, trig] = lines.filter((e) => e.headline);
-    expect(play.outcome).toEqual([
+    expect(play?.outcome).toEqual([
       { text: 'GAPER', card: 'gaper' },
       { text: '+2¢', mark: 'cents', amount: 2 },
     ]);
-    expect(trig.outcome).toEqual([
+    expect(trig?.outcome).toEqual([
       { text: 'Ann', card: 'isaac' },
       { text: '−3¢', mark: 'cents', amount: -3 },
     ]);
@@ -616,8 +616,8 @@ describe('outcome', () => {
   it('shows damage from its dealer, a kill from its killer with the rewards, a buy from its buyer', () => {
     const hit: StackItem = { ...bomb, id: 5, kind: StackKind.damage, card: undefined, source: 0, amount: 2, target: { player: -1, object: 9 } };
     const [damage] = entriesFor([{ kind: 'stack_resolved', player: 1, text: 'damage', stack_id: 5, item: hit }], 1, 0, n, 0);
-    expect(damage.from).toBe('cain');
-    expect(damage.outcome).toEqual([{ text: 'GAPER', card: 'gaper', mark: 'damage', amount: 2 }]);
+    expect(damage?.from).toBe('cain');
+    expect(damage?.outcome).toEqual([{ text: 'GAPER', card: 'gaper', mark: 'damage', amount: 2 }]);
 
     const death: StackItem = { ...bomb, id: 6, kind: StackKind.death, controller: -1, card: undefined, source: 0, target: { player: -1, object: 9 } };
     const kill = entriesFor(
@@ -650,8 +650,8 @@ describe('outcome', () => {
       n,
       0,
     );
-    expect(buy.from).toBe('eve');
-    expect(buy.outcome).toEqual([{ text: 'SPOON_BENDER', card: 'spoon_bender' }]);
+    expect(buy?.from).toBe('eve');
+    expect(buy?.outcome).toEqual([{ text: 'SPOON_BENDER', card: 'spoon_bender' }]);
   });
 });
 
@@ -856,7 +856,7 @@ describe('history strip like the reference (20.21)', () => {
     const [p] = entriesFor([resolved(bomb, 'bomb')], 1, 0, n, 0);
     const kill = entriesFor(killed, 1, 0, n, 0).find((e) => e.badge === 'kill');
     const [buy] = entriesFor([{ kind: 'purchased', player: 2, object: 12, card: 'spoon_bender' }], 1, 0, n, 0);
-    expect([p.owner, kill?.owner, buy.owner]).toEqual([1, 1, 2]);
+    expect([p?.owner, kill?.owner, buy?.owner]).toEqual([1, 1, 2]);
   });
 
   it("marks a play's target with the damage it dealt and the death it caused (11.2)", () => {
@@ -890,10 +890,10 @@ describe('history strip like the reference (20.21)', () => {
   it('shows an attack roll as the attacker, then the monster with its hit and death (11.12, 11.13)', () => {
     const h = play([[resolved(roll)], [resolved(swing)], killed]);
     const [r, d, k] = h.filter((e) => e.headline);
-    expect(r.from).toBe('cain');
-    expect(r.outcome).toEqual([{ text: 'GAPER', card: 'gaper', mark: 'death', amount: 1 }]);
+    expect(r?.from).toBe('cain');
+    expect(r?.outcome).toEqual([{ text: 'GAPER', card: 'gaper', mark: 'death', amount: 1 }]);
     // Swords for the roll, the damage and the kill.
-    expect([r.attack, d.attack, k.attack]).toEqual([true, true, true]);
+    expect([r?.attack, d?.attack, k?.attack]).toEqual([true, true, true]);
     // A kill by a play is no attack.
     const byPlay = play([[resolved(bomb, 'bomb')], [resolved(hit)], killed]);
     expect(byPlay.find((e) => e.badge === 'kill')?.attack).toBeUndefined();

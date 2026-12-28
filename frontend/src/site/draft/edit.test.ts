@@ -83,15 +83,15 @@ describe("players' cards (26.7)", () => {
   it('counters: on the character, an item, a soul or the player; a plain one has no name', () => {
     let d = addCounter(two, 0, { card: 'character', count: 1 });
     d = setCounter(d, 0, 0, { card: 'the_d6', name: '  ', count: 4 });
-    expect(buildPayload(d).setup.players?.[0].counters).toEqual([{ card: 'the_d6', count: 4 }]);
+    expect(buildPayload(d).setup.players?.[0]?.counters).toEqual([{ card: 'the_d6', count: 4 }]);
     d = addCounter(d, 0, { card: 'monstro', count: 1 });
-    expect(buildPayload(d).setup.players?.[0].counters).toEqual([{ card: 'the_d6', count: 4 }]);
+    expect(buildPayload(d).setup.players?.[0]?.counters).toEqual([{ card: 'the_d6', count: 4 }]);
     d = addCard(d, 0, 'souls', 'monstro');
-    expect(buildPayload(d).setup.players?.[0].counters).toEqual([
+    expect(buildPayload(d).setup.players?.[0]?.counters).toEqual([
       { card: 'the_d6', count: 4 },
       { card: 'monstro', count: 1 },
     ]);
-    expect(removeCounter(d, 0, 0).seats?.[0].counters).toEqual([{ card: 'monstro', count: 1 }]);
+    expect(removeCounter(d, 0, 0).seats?.[0]?.counters).toEqual([{ card: 'monstro', count: 1 }]);
   });
 
   it('damage: below the HP alive (R-DEATH-01), up to it dead (R-DEATH-18)', () => {

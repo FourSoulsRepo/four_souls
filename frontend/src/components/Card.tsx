@@ -182,7 +182,7 @@ export function Card({
         kind="counters"
         value={c.count}
         label={c.name ? t('badge.counters_named', { n: c.count, name: c.name }) : t('badge.counters', { n: c.count })}
-        style={{ '--fill': counterColor(c.name), '--i': i } as CSSProperties}
+        style={{ '--fill': counterColor(c.name), '--i': i }}
       />
     ));
 
@@ -753,7 +753,7 @@ function CopyBadge({ cardRef, name, place, onLeave }: { cardRef: string; name: s
   return (
     <span
       className="card-copy"
-      style={{ '--copy-place': place } as CSSProperties}
+      style={{ '--copy-place': place }}
       role="img"
       aria-label={label}
       {...zoom}

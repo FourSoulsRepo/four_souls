@@ -60,5 +60,5 @@ export function matLook(setting: string, images: readonly MatInfo[]): MatLook {
   if (!image) {
     return { className: `mat-${colors}`, style: {} };
   }
-  return { className: `mat-${colors} mat-image`, style: { '--mat-image': `url("${image}")` } as CSSProperties };
+  return { className: `mat-${colors} mat-image`, style: { '--mat-image': `url("${image}")` } };
 }

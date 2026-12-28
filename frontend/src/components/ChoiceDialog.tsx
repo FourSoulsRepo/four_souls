@@ -137,7 +137,7 @@ function rowStyle(n: number): { className: string; style: CSSProperties } {
   const r = choiceRow(n);
   return {
     className: `choice-row${r.wrap ? ' wrap' : ''}`,
-    style: { '--choice-scale': r.scale, '--choice-gap': r.gap } as CSSProperties,
+    style: { '--choice-scale': r.scale, '--choice-gap': r.gap },
   };
 }
 
@@ -175,7 +175,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
       label={choice.title}
       banner={banner}
       className={confirm ? 'start' : ''}
-      style={confirm ? ({ '--pick-lift': rem(feel.start.lift) } as CSSProperties) : undefined}
+      style={confirm ? { '--pick-lift': rem(feel.start.lift) } : undefined}
       look={look}
       cards={cards > 0}
     >

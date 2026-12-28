@@ -8,54 +8,46 @@ import {
   httpBases,
   recordURL,
   wsURLs,
-  type Bot,
-  type Create,
-  type Envelope,
-  type Games,
-  type Hello,
-  type Intent,
-  type Join,
-  type Load,
-  type Notice,
-  type Presence,
-  type ProtocolError,
-  type Ready,
-  type RollbackTo,
-  type RollbackVoteAnswer,
-  type Saved,
-  type Swap,
-  type Table,
-  type Update,
-  type Welcome,
+  type ClientMessages,
+  type Message,
+  type ServerMessages,
 } from './protocol';
 
-// One expected envelope per golden line the client models. `satisfies`
-// makes the compiler check each against its type. A message the server
-// sends several times without an ID lists every line.
-const modeled: Record<string, Envelope | Envelope[]> = {
+type Messages = ServerMessages & ClientMessages;
+interface Line<K extends keyof Messages> {
+  type: K;
+  id?: number;
+  data: Messages[K];
+}
+
+// One expected envelope per golden line. The compiler asks for a line of
+// every message type, and checks each against its type. A message the
+// server sends several times without an ID lists every line. A second
+// line of one type may also be keyed by type and ID.
+const modeled: { [K in keyof Messages]: Line<K> | Line<K>[] } & Record<`${string}#${string}`, Message<Messages>> = {
   hello: {
     type: 'hello',
     id: 1,
-    data: { protocol: 7, app: '0.1.0', name: 'Ann', role: 'player', sets: ['b2'], dice: 'tear' } satisfies Hello,
+    data: { protocol: 7, app: '0.1.0', name: 'Ann', role: 'player', sets: ['b2'], dice: 'tear' },
   },
   welcome: {
     type: 'welcome',
     id: 1,
-    data: { protocol: 7, app: '0.1.0', engine: '0.1.0', token: 't0k3n', seat: 0, presence: true, name: 'Basement' } satisfies Welcome,
+    data: { protocol: 7, app: '0.1.0', engine: '0.1.0', token: 't0k3n', seat: 0, presence: true, name: 'Basement' },
   },
   error: [
     {
       type: 'error',
       id: 2,
-      data: { code: 'refused', message: 'no loot play available', rule: 'R-CARD-08', text: { key: 'refuse.no_loot_plays' } } satisfies ProtocolError,
+      data: { code: 'refused', message: 'no loot play available', rule: 'R-CARD-08', text: { key: 'refuse.no_loot_plays' } },
     },
     {
       type: 'error',
       id: 3,
-      data: { code: 'bad_name', message: 'error.bad_name 20', text: { key: 'error.bad_name', args: { n: 20 } } } satisfies ProtocolError,
+      data: { code: 'bad_name', message: 'error.bad_name 20', text: { key: 'error.bad_name', args: { n: 20 } } },
     },
   ],
-  intent: { type: 'intent', id: 2, data: { intent: { player: 0, kind: 0 } satisfies Intent } },
+  intent: { type: 'intent', id: 2, data: { intent: { player: 0, kind: 0 } } },
   update: {
     type: 'update',
     data: {
@@ -166,7 +158,7 @@ const modeled: Record<string, Envelope | Envelope[]> = {
       rollback_end: { step: 2, seat: 1, why: 'declined' },
       rollback_cut: 9,
       you: 1,
-    } satisfies Update,
+    },
   },
   list: { type: 'list', id: 4, data: {} },
   games: [
@@ -175,21 +167,21 @@ const modeled: Record<string, Envelope | Envelope[]> = {
       id: 4,
       data: {
         games: [{ id: 'g1', host: 'Ann', seats: 4, taken: 2, sets: ['b2'], started: false, rollback: 'god' }],
-      } satisfies Games,
+      },
     },
     // A challenge game (ADR 028).
     {
       type: 'games',
       data: {
         games: [{ id: 'g2', host: 'Ann', seats: 2, taken: 1, sets: ['b2'], started: false, challenge: 'krampus', difficulty: 'hard' }],
-      } satisfies Games,
+      },
     },
     // A 2 vs 2 game (ADR 040).
     {
       type: 'games',
       data: {
         games: [{ id: 'g4', host: 'Ann', seats: 4, taken: 1, sets: ['b2'], started: false, teams: 'aabb' }],
-      } satisfies Games,
+      },
     },
   ],
   create: {
@@ -207,20 +199,20 @@ const modeled: Record<string, Envelope | Envelope[]> = {
         response_timer: 90,
         rollback: 'god',
       },
-    } satisfies Create,
+    },
   },
   'create#23': {
     type: 'create',
     id: 23,
-    data: { seats: 2, sets: ['b2'], options: { challenge: 'krampus', difficulty: 'hard' } } satisfies Create,
+    data: { seats: 2, sets: ['b2'], options: { challenge: 'krampus', difficulty: 'hard' } },
   },
   'create#27': {
     type: 'create',
     id: 27,
-    data: { seats: 4, sets: ['b2'], options: { teams: 'abab' } } satisfies Create,
+    data: { seats: 4, sets: ['b2'], options: { teams: 'abab' } },
   },
-  join: { type: 'join', id: 6, data: { game: 'g1' } satisfies Join },
-  ready: { type: 'ready', id: 7, data: { ready: true } satisfies Ready },
+  join: { type: 'join', id: 6, data: { game: 'g1' } },
+  ready: { type: 'ready', id: 7, data: { ready: true } },
   leave: { type: 'leave', id: 8, data: {} },
   table: [
     {
@@ -234,7 +226,7 @@ const modeled: Record<string, Envelope | Envelope[]> = {
         ],
         sets: ['b2'],
         options: { picking: 'random' },
-      } satisfies Table,
+      },
     },
     {
       type: 'table',
@@ -248,42 +240,62 @@ const modeled: Record<string, Envelope | Envelope[]> = {
         ],
         sets: ['b2'],
         options: {},
-      } satisfies Table,
+      },
     },
   ],
   // Bots (ADR 033).
   'welcome#26': {
     type: 'welcome',
     id: 26,
-    data: { protocol: 7, app: '0.1.0', engine: '0.1.0', token: 't0k3n', seat: -1, create: true, bots: ['standard', 'hard'] } satisfies Welcome,
+    data: { protocol: 7, app: '0.1.0', engine: '0.1.0', token: 't0k3n', seat: -1, create: true, bots: ['standard', 'hard'] },
   },
-  bot: { type: 'bot', id: 24, data: { seat: 2, level: 'hard' } satisfies Bot },
-  'bot#25': { type: 'bot', id: 25, data: { seat: 2, level: '' } satisfies Bot },
+  bot: { type: 'bot', id: 24, data: { seat: 2, level: 'hard' } },
+  'bot#25': { type: 'bot', id: 25, data: { seat: 2, level: '' } },
   // Two vs two (ADR 040).
-  swap: { type: 'swap', id: 28, data: { a: 1, b: 3 } satisfies Swap },
-  saved: { type: 'saved', data: { save: 'g1' } satisfies Saved },
-  load: { type: 'load', id: 14, data: { save: 'g1' } satisfies Load },
+  swap: { type: 'swap', id: 28, data: { a: 1, b: 3 } },
+  saved: { type: 'saved', data: { save: 'g1' } },
+  load: { type: 'load', id: 14, data: { save: 'g1' } },
   wait_turn: { type: 'wait_turn', id: 15, data: { on: true } },
-  rollback: { type: 'rollback', id: 18, data: { step: 7 } satisfies RollbackTo },
-  'rollback#19': { type: 'rollback', id: 19, data: { step: 7, ask: true } satisfies RollbackTo },
-  rollback_vote: { type: 'rollback_vote', id: 20, data: { yes: true } satisfies RollbackVoteAnswer },
+  rollback: { type: 'rollback', id: 18, data: { step: 7 } },
+  'rollback#19': { type: 'rollback', id: 19, data: { step: 7, ask: true } },
+  rollback_vote: { type: 'rollback_vote', id: 20, data: { yes: true } },
   rollback_cancel: { type: 'rollback_cancel', id: 21, data: {} },
   end: { type: 'end', id: 22, data: {} },
-  notice: { type: 'notice', data: { kind: 'game_ended', game: 'g1' } satisfies Notice },
-  // A second line of one type is keyed by type and ID.
-  'intent#16': { type: 'intent', id: 16, data: { intent: { player: 0, kind: 9 } satisfies Intent } },
-  'presence#17': { type: 'presence', id: 17, data: { seat: 0, from: { hand: 2 }, point: { x: 0.25, y: 0.5 } } satisfies Presence },
+  notice: { type: 'notice', data: { kind: 'game_ended', game: 'g1' } },
+  resync: { type: 'resync', id: 3, data: {} },
+  setup: {
+    type: 'setup',
+    data: {
+      phase: 'ban',
+      round: 1,
+      turn: 0,
+      pool: ['isaac', 'cain'],
+      banned: [{ seat: -1, card: 'eden' }],
+      deadline: 1760000000000,
+      seats: [{ seat: 0, name: 'Ann', connected: false }],
+      you: 2,
+    },
+  },
+  ban: { type: 'ban', id: 9, data: { card: 'cain' } },
+  pick: { type: 'pick', id: 10, data: { card: 'isaac' } },
+  vote: { type: 'vote', id: 12, data: { seat: 0, kick: true } },
+  save: { type: 'save', id: 13, data: {} },
+  explain: { type: 'explain', id: 11, data: { object: 314 } },
+  explained: { type: 'explained', id: 11, data: { object: 314, blocked: [{ kind: 3, object: 314, reason: { key: 'refuse.loot_your_turn' } }] } },
+  restarting: { type: 'restarting', data: {} },
+  'intent#16': { type: 'intent', id: 16, data: { intent: { player: 0, kind: 9 } } },
+  'presence#17': { type: 'presence', id: 17, data: { seat: 0, from: { hand: 2 }, point: { x: 0.25, y: 0.5 } } },
   presence: [
-    { type: 'presence', data: { seat: 1, from: { object: 314 }, at: { player: 0 } } satisfies Presence },
-    { type: 'presence', data: { seat: 1, at: { deck: 2 } } satisfies Presence },
-    { type: 'presence', data: { seat: 1, at: { stack_id: 3 } } satisfies Presence },
-    { type: 'presence', data: { seat: 1, held: { hand: 4 } } satisfies Presence },
+    { type: 'presence', data: { seat: 1, from: { object: 314 }, at: { player: 0 } } },
+    { type: 'presence', data: { seat: 1, at: { deck: 2 } } },
+    { type: 'presence', data: { seat: 1, at: { stack_id: 3 } } },
+    { type: 'presence', data: { seat: 1, held: { hand: 4 } } },
   ],
 };
 
-// model is the expected envelope of a golden line, if the client models it.
-// Of a list, it is the line that matches, else the first.
-function model(env: Envelope): Envelope | undefined {
+// model is the expected envelope of a golden line. Of a list, it is the
+// line that matches, else the first.
+function model(env: Message<Messages>): Message<Messages> | undefined {
   const m = modeled[`${env.type}#${String(env.id)}`] ?? modeled[env.type];
   if (Array.isArray(m)) {
     return m.find((x) => JSON.stringify(x) === JSON.stringify(env)) ?? m[0];
@@ -291,22 +303,18 @@ function model(env: Envelope): Envelope | undefined {
   return m;
 }
 
-// Messages the client does not read or send yet; later steps model them.
-const notYet = ['resync', 'setup', 'ban', 'pick', 'vote', 'save'];
-
 const lines = golden
   .split('\n')
   .filter((l) => l.trim() !== '')
-  .map((l) => JSON.parse(l) as Envelope);
+  .map((l) => JSON.parse(l) as Message<Messages>);
 
 describe('golden protocol file', () => {
-  it('has every message type either modeled or listed as not yet', () => {
-    for (const env of lines) {
-      expect(model(env) !== undefined || notYet.includes(env.type), env.type).toBe(true);
-    }
+  it('has a line of every message type', () => {
+    const types = new Set<string>(lines.map((env) => env.type));
+    expect(Object.keys(modeled).filter((k) => !types.has(k.replace(/#\d+$/, '')))).toEqual([]);
   });
 
-  it.each(lines.filter((env) => model(env) !== undefined))('$type $id matches the TS types', (env) => {
+  it.each(lines)('$type $id matches the TS types', (env) => {
     expect(env).toEqual(model(env));
   });
 });

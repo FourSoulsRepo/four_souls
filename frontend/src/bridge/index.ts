@@ -1,7 +1,7 @@
 // The only module that talks to Wails.
 // Everything else imports from here, so a move to Wails v3 or a browser
 // build replaces this folder and nothing else (A-14).
-import { noHostSetup, type HostSetup } from '../hostSetup';
+import type { HostSetup } from '../hostSetup';
 import type { CardInfo, Kind } from '../cards';
 import type { Speed } from '../playback';
 import type { Difficulty, GameEvent, GameView } from '../protocol';
@@ -104,39 +104,34 @@ export interface Rejoin {
   via: '' | 'lan' | 'online';
 }
 
+// Plain is a Go value as it comes and goes, plain JSON: a generated
+// class without its methods, and a nil list as null.
+export type Plain<T> = T extends (infer E)[]
+  ? Plain<E>[] | null
+  : T extends object
+    ? { [K in keyof T as K extends 'convertValues' ? never : K]: Plain<T[K]> }
+    : T;
+
 // fromGo reads Go's settings; Go checks the choices, so anything else is
-// only possible from an older app.
-function fromGo(s: {
-  nickname: string;
-  recent: RecentServer[];
-  animation: string;
-  fullscreen: boolean;
-  mat: string;
-  dice: string;
-  no_end_turn_ask?: boolean;
-  rejoin: Omit<Rejoin, 'via'> & { via?: string };
-  host?: HostSetup;
-  lan_address?: string;
-  language?: string;
-  volume?: number;
-  scale?: number;
-  tutorial_offered?: boolean;
-}): Settings {
+// only possible from an older app. A field of the app that Go lacks does
+// not compile here, one of Go that the app lacks not in saveSettings:
+// the next save would erase it (FR-80).
+function fromGo(s: Plain<settings.Settings>): Settings {
   return {
     nickname: s.nickname,
-    recent: s.recent.map((r) => ({ address: r.address, name: r.name })),
+    recent: (s.recent ?? []).map((r) => ({ address: r.address, name: r.name })),
     animation: speed(s.animation),
     fullscreen: s.fullscreen,
     mat: s.mat,
     dice: s.dice,
-    no_end_turn_ask: s.no_end_turn_ask ?? false,
+    no_end_turn_ask: s.no_end_turn_ask,
     rejoin: { address: s.rejoin.address, token: s.rejoin.token, game: s.rejoin.game, via: via(s.rejoin.via) },
-    host: s.host ? { ...noHostSetup, ...s.host } : noHostSetup,
-    lan_address: s.lan_address ?? '',
-    language: s.language ?? '',
-    volume: s.volume ?? 100,
-    scale: s.scale ?? 100,
-    tutorial_offered: s.tutorial_offered ?? false,
+    host: s.host,
+    lan_address: s.lan_address,
+    language: s.language,
+    volume: s.volume,
+    scale: s.scale,
+    tutorial_offered: s.tutorial_offered,
   };
 }
 
@@ -156,7 +151,7 @@ export async function getNotice(): Promise<NoticeLine[]> {
   return lines.map((line) => line.parts.map((p) => ({ text: p.text, url: p.url })));
 }
 
-function via(s: string | undefined): Rejoin['via'] {
+function via(s: string): Rejoin['via'] {
   return s === 'lan' || s === 'online' ? s : '';
 }
 
@@ -171,7 +166,7 @@ export async function getSettings(): Promise<Settings> {
 // Go checks and cleans the settings; the result is what it stored.
 // A rejection carries Go's message for the player.
 export async function saveSettings(s: Settings): Promise<Settings> {
-  return fromGo(await wailsSaveSettings(settings.Settings.createFrom(s)));
+  return fromGo(await wailsSaveSettings(settings.Settings.createFrom(s satisfies Plain<settings.Settings>)));
 }
 
 // getCardSets lists the card set codes this app has (CD-03).

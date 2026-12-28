@@ -1,7 +1,7 @@
 // The one WebSocket to the game server (ADR 006). Thin on purpose: the
 // lobby logic lives in lobby.ts and the store.
 import { t } from './i18n';
-import type { Envelope } from './protocol';
+import type { ClientMessages, Envelope } from './protocol';
 
 let socket: WebSocket | null = null;
 let nextID = 1;
@@ -93,11 +93,13 @@ function connect(url: string, on: Handlers): Promise<void> {
 }
 
 // read is one message, or null when it cannot be read; the log says so.
+// Its data is not checked: Go's golden file holds the types to Go's
+// (protocol.test.ts).
 function read(data: string): Envelope | null {
   try {
-    const env = JSON.parse(data) as Partial<Envelope> | null;
+    const env = JSON.parse(data) as Envelope | null;
     if (typeof env?.type === 'string') {
-      return env as Envelope;
+      return env;
     }
   } catch {
     // no JSON: logged below
@@ -133,7 +135,7 @@ export async function connectFirst(urls: string[], on: Handlers): Promise<string
 // send sends one message and returns its ID; replies carry the same ID.
 // Without an open socket the message is dropped (FR-08, 19.190): the
 // next welcome frees the buttons and brings the state (19.86).
-export function send(type: string, data: unknown = {}): number {
+export function send<K extends keyof ClientMessages>(type: K, data: ClientMessages[K]): number {
   const id = nextID++;
   if (socket && socket.readyState === socket.OPEN) {
     socket.send(JSON.stringify({ type, id, data }));

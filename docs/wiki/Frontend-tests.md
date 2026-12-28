@@ -40,6 +40,15 @@ A test sits next to its file: `store.ts` and `store.test.ts`. They run in Node, 
 
 The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) list the source files with `import.meta.glob`. Vitest's on-disk module cache (`fsModuleCache`, on by default since Vitest 5) would keep an old file list, so a new file went unchecked; `vite.config.ts` turns that cache off (19.124).
 
+## Every message has its type
+
+`protocol.ts` has one map of the messages the server sends (`ServerMessages`) and one of those the client sends (`ClientMessages`). `Envelope` is a union on `type`, so `env.type === 'saved'` gives `env.data` its type; the one cast is in `net.ts`. `send(type, data)` takes only that type's data. Nothing checks a message at run time; the golden file holds the types to Go (FR-82, FR-83):
+
+1. `TestGolden` (`protocol_test.go`, `mise run test`) fails when a `Type…` constant of `protocol.go` has no line in `golden.jsonl`.
+2. `protocol.test.ts` (`mise run frontend`) has the expected line of every type in both maps: the compiler asks for each and checks it, and the test compares it with Go's.
+
+A unit test that needs only a few fields of a server message makes it with `message('welcome', { seat: 0 })` from `src/testing.ts`.
+
 ## Every update field is read
 
 The client must read every field the server sends in a game update, or say why not (TS-07, 22.4). Before this check, the engine sent a field and no screen drew it, and nothing failed: Guppy's Eye's revealed hands (19.5), bonus soul counters (19.29), There's Options' top card (19.30). Two tests keep it so:
@@ -53,7 +62,7 @@ The check goes by name, not by type. A common name such as `id`, `kind`, `card` 
 
 The `unread` list has two kinds of entries. A field unread on purpose says why: the engine's own bookkeeping (`Turn.entered`), or data that reaches the player another way (`Turn.bonus_attacks_used`: the attacks left are on the player). A gap names its step 19 item (`19.180: …`) and stays until it is fixed; 22.5 drew the eight 22.4 found (19.180 – 19.187), so only fields unread on purpose are left. An entry whose field is gone or now read fails the test, so the list stays current.
 
-Scope: the update message only. Lobby, setup and rollback request messages are not checked. A new field in a Go view type fails the Go test until `protocol.ts` has it, then the Vitest check until the app reads it or lists why not.
+Scope: the second test covers the update message only. The first also walks the server's other messages (welcome, games, table, setup and so on, FR-82). Messages the client sends are not walked. A new field in a Go view type fails the Go test until `protocol.ts` has it, then the Vitest check until the app reads it or lists why not.
 
 ## Every value from Go is known
 
