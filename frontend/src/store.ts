@@ -39,7 +39,7 @@ import { landsOn } from './hold';
 import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
 import { loadFonts } from './fonts';
-import { language, languages, say, setCardLanguages, setLanguage, t } from './i18n';
+import { language, languages, setCardLanguages, setLanguage, t } from './i18n';
 import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
 import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded, type Entry, type Looked, type Move, type Outcome } from './history';
@@ -59,6 +59,7 @@ import { lastRollAfter, type LastRoll } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
 import { empty } from './presence';
 import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards, type Replaying, type ReplaySpeed } from './replay';
+import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { report } from './report';
@@ -66,7 +67,6 @@ import { createRetry } from './store/retry';
 import { share } from './store/share';
 import {
   httpBases,
-  plainNames,
   protocolVersion,
   recordURL,
   wsURLs,
@@ -74,7 +74,6 @@ import {
   type Envelope,
   type Hello,
   type Intent,
-  type Msg,
   type Notice,
   type OptionView,
   type Presence,
@@ -514,47 +513,6 @@ export function seatOf(s: Pick<Session, 'lobby'>): number {
 // (-1) while a record plays, so they name every player (10.2).
 export function viewerOf(s: Pick<Session, 'lobby'> & { replay: Replaying | null }): number {
   return s.replay ? -1 : seatOf(s);
-}
-
-// messageOf turns a rejected call into a message for the player. Wails
-// rejects with Go's error string: a message as JSON when Go has words
-// for it (ADR 021), else the error's own words.
-export function messageOf(e: unknown): string {
-  const text = typeof e === 'string' ? e : e instanceof Error ? e.message : undefined;
-  if (text === undefined) {
-    return t('error.unknown');
-  }
-  const m = goMsgs(text)?.[0];
-  return m ? say(m, plainNames) : text;
-}
-
-// deckRatiosText says why the deck ratios can't be used (GS-07): Go's
-// head line, with the short groups' lines joined into it.
-export function deckRatiosText(why: string): string {
-  const msgs = goMsgs(why) ?? [];
-  const head = msgs.at(0);
-  if (!head) {
-    return why;
-  }
-  const list = msgs
-    .slice(1)
-    .map((g) => say(g, plainNames))
-    .join(', ');
-  return say({ ...head, args: { ...head.args, groups: list } }, plainNames);
-}
-
-// goMsgs reads messages Go sent as JSON text: one, or a list; else null.
-export function goMsgs(text: string): Msg[] | null {
-  if (!text.startsWith('{"key"') && !text.startsWith('[{"key"')) {
-    return null;
-  }
-  try {
-    const v: unknown = JSON.parse(text);
-    const list = Array.isArray(v) ? v : [v];
-    return list.filter((m): m is Msg => typeof m === 'object' && m !== null && typeof (m as Msg).key === 'string');
-  } catch {
-    return null;
-  }
 }
 
 // presenceLife is how long a presence shows without being renewed, in

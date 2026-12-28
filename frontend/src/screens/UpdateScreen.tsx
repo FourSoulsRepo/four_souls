@@ -12,7 +12,8 @@ import {
 } from '../bridge';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
-import { messageOf, useApp } from '../store';
+import { messageOf } from '../messageOf';
+import { useApp } from '../store';
 import { canceledByPlayer, manualReason, percentOf, progressText, reasonText } from '../update';
 import './screens.css';
 

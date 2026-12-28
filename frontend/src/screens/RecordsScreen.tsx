@@ -5,7 +5,8 @@ import { useHere } from '../here';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { entryLine, recordTitle } from '../records';
-import { messageOf, useApp } from '../store';
+import { messageOf } from '../messageOf';
+import { useApp } from '../store';
 import './screens.css';
 
 // RecordsScreen manages saved matches (M-01, UC-44): the records

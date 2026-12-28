@@ -4,7 +4,7 @@ import { language, setCardLanguages, setLanguage } from './i18n';
 import { disconnect, send } from './net';
 import { noHostSetup } from './hostSetup';
 import type { Envelope, GameView, Update } from './protocol';
-import { messageOf, seatOf, useApp } from './store';
+import { seatOf, useApp } from './store';
 
 vi.mock('./bridge', () => ({
   checkSeat: vi.fn(),
@@ -204,14 +204,6 @@ describe('settings saves that overlap', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(await saved).toBe(true);
     expect(useApp.getState()).toMatchObject({ error: '', settings: { nickname: 'Bo' } });
-  });
-});
-
-describe('messageOf', () => {
-  it('reads strings, errors and anything else', () => {
-    expect(messageOf('bad')).toBe('bad');
-    expect(messageOf(new Error('worse'))).toBe('worse');
-    expect(messageOf(42)).toBe('something went wrong');
   });
 });
 

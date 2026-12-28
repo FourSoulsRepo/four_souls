@@ -7,7 +7,8 @@ import { useEscape } from '../keys';
 import { challengeName, difficultyName } from '../lobby';
 import type { Options, RollbackMode } from '../protocol';
 import { baseGame, requiem, setName, sortSets } from '../sets';
-import { deckRatiosText, useApp } from '../store';
+import { deckRatiosText } from '../messageOf';
+import { useApp } from '../store';
 import './screens.css';
 
 // rollbackHint says what each rollback mode allows (ADR 020, item 1).
