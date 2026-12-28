@@ -82,6 +82,10 @@ test('a draft offers each player characters with their starting items', async ({
           }
         }
         if (i === 0) {
+          // The cards lie straight, with no button look of their own, as
+          // the start-of-game cards do (step 37, question 14).
+          const looks = await page.locator('.pick-card').evaluateAll((els) => els.map((el) => `${getComputedStyle(el).rotate} ${getComputedStyle(el).boxShadow}`));
+          expect(looks).toEqual(offers.map(() => 'none none'));
           await shot(page, 'draft-pick');
         }
       }

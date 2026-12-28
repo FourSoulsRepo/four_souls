@@ -344,26 +344,7 @@
 }
 
 .pick-card {
-  display: block;
-  padding: 0;
-  border: none;
-  background: none;
-  /* anim: pointer */
-  transition: translate 0.15s ease-out;
-}
-
-.pick-card:enabled:is(:hover, :focus-visible),
-.pick-card.picked {
-  translate: 0 -0.625rem;
-}
-
-.pick-card.cut-button:focus-visible {
-  outline: none;
-}
-
-.pick-card:is(:hover, :focus-visible) .card.hl-pick,
-.pick-card.picked .card.hl-pick {
-  box-shadow: 0 0 0 0.1875rem var(--pick-bright), 0 0 1.625rem 0.5rem rgb(var(--pick-rgb) / 95%);
+  --rise: 0.625rem;
 }
 
 .pick-item {

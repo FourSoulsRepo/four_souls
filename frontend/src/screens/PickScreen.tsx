@@ -39,7 +39,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
               <div key={c} className="pick-offer">
                 <button
                   type="button"
-                  className={`cut-button pick-card${picked === i ? ' picked' : ''}`}
+                  className={`card-button pick-card${picked === i ? ' picked' : ''}`}
                   aria-label={name(c)}
                   aria-pressed={picked === i}
                   data-testid={`offer-${c}`}
