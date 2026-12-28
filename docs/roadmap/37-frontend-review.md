@@ -315,7 +315,9 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 8. **Owner:** should CI run e2e? (37.11)
    1. Recommended: a small Chromium set on every push, everything nightly.
    2. The full run takes 9 to 14 minutes on the owner's Mac; CI time is unknown.
-   3. Answer (2026-12-28): as recommended.
+   3. Answer (2026-12-28): the small Chromium set on every push.
+      1. The full suite runs on a release, not nightly.
+      2. The release is published only when it passes.
 9. **Owner:** the store's parts in `src/store/`, or flat? (37.13)
    1. Recommended: the folder.
    2. Answer (2026-12-28): as recommended.
