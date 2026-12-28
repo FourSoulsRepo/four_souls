@@ -49,9 +49,9 @@ import { advance, next as nextStep, skip as skipSteps, start as startSteps, type
 import { findTutorial } from './tutorial/tutorials';
 import type { Box } from './zoom';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type AutoJoin, type Screen, type ServerUp, type Session } from './lobby';
-import { createAttempts, type Attempt } from './attempts';
-import { waitForAnswer, type HelloWait } from './hello';
-import { createSettingsQueue, type SettingsChange } from './settingsQueue';
+import { createAttempts, type Attempt } from './store/attempts';
+import { waitForAnswer, type HelloWait } from './store/hello';
+import { createSettingsQueue, type SettingsChange } from './store/settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
 import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animations';
 import { stopMarks } from './components/lunge';
@@ -62,8 +62,8 @@ import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRec
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { report } from './report';
-import { createRetry } from './retry';
-import { share } from './share';
+import { createRetry } from './store/retry';
+import { share } from './store/share';
 import {
   httpBases,
   plainNames,

@@ -96,7 +96,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['**/wailsjs/**', '**/bridge', '**/bridge/**', '**/store', '**/fakeBridge'],
+              group: ['**/wailsjs/**', '**/bridge', '**/bridge/**', '**/store', '**/store/**', '**/fakeBridge'],
               message: 'The rules website runs without Wails: no bridge, no store (ADR 026).',
             },
           ],

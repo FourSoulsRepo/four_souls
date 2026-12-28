@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { share } from './share';
-import { must } from './testing';
+import { must } from '../testing';
 
 // tree is a table as an update brings it: always fresh objects.
 const tree = () => ({

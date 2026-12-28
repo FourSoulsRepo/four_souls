@@ -1,7 +1,7 @@
 // Reconnecting by itself to a game whose connection dropped: at once,
 // then ever less often; the badge turns into the "Connection lost"
 // dialog after a while (N-20, 8.24).
-import { lostDialogAfter, retryDelay } from './reconnect';
+import { lostDialogAfter, retryDelay } from '../reconnect';
 
 export interface RetryDeps {
   // attempt tries once; false when a later try may work. True ends the

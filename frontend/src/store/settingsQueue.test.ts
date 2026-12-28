@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Settings } from './bridge';
-import { noHostSetup } from './hostSetup';
+import type { Settings } from '../bridge';
+import { noHostSetup } from '../hostSetup';
 import { createSettingsQueue } from './settingsQueue';
 
 const start: Settings = { nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false };

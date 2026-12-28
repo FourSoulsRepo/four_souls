@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerOf, answerTimeout, waitForAnswer } from './hello';
-import { message } from './testing';
+import { message } from '../testing';
 
 const error = (code: string, id?: number) => message('error', { code, message: code }, id);
 

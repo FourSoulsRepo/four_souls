@@ -1,7 +1,7 @@
 // The server's answer to hello (FR-01, FR-06). An open socket is no seat
 // yet: a kicked player gets a welcome first, then the refusal. Only a
 // table, a setup, an update or the game list ends the wait well.
-import type { Envelope } from './protocol';
+import type { Envelope } from '../protocol';
 
 // answerTimeout is how long an attempt waits for the answer, in ms.
 export const answerTimeout = 5000;

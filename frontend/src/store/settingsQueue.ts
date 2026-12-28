@@ -1,7 +1,7 @@
 // Settings saves, one at a time (FR-13). A save writes the whole
 // settings object, so each change is merged into the newest settings
 // when its turn comes: two saves on their way keep both changes. Pure.
-import type { Settings } from './bridge';
+import type { Settings } from '../bridge';
 
 // SettingsChange is the fields to change, or a function that gives them
 // from the newest settings; null: nothing to save.

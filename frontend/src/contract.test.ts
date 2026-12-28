@@ -345,7 +345,7 @@ const titles = new Map(Object.entries({
 // and of the challenges, by the start of their Go name.
 const protocolStrings: [prefix: string, client: Set<string>][] = [
   ['Bot', comparedIn('level', './lobby.ts')],
-  ['Err', comparedIn('code', './protocol.ts', './hello.ts')],
+  ['Err', comparedIn('code', './protocol.ts', './store/hello.ts')],
   ['Idle', comparedIn('reason', './reconnect.ts')],
   ['Notice', comparedIn('kind', './reconnect.ts')],
   ['Phase', union('Setup.phase')],
@@ -353,7 +353,7 @@ const protocolStrings: [prefix: string, client: Set<string>][] = [
   ['Role', union('Hello.role')],
   ['Rollback', union('RollbackMode')],
   ['Teams', union('TeamMode')],
-  ['Type', new Set([...sent(), ...comparedIn('type', './lobby.ts', './store.ts', './hello.ts')])],
+  ['Type', new Set([...sent(), ...comparedIn('type', './lobby.ts', './store.ts', './store/hello.ts')])],
   ['Vote', union('RollbackEnd.why')],
   ['Difficulty', union('Difficulty')],
   ['Present', comparedIn('kind', './challenge.ts')],

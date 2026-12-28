@@ -8,16 +8,16 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 |---|---|
 | `src/bridge/` | The only code that calls Wails: settings, versions, card data, hosting ([Bindings](#bindings)). |
 | `src/net.ts` | The one WebSocket to the game server; `connectFirst` tries `wss://` then `ws://` (ADR 017). |
-| `src/hello.ts` | Waits for the server's answer to hello: a seat, the lobby, kicked, full, refused, closed or silent. |
-| `src/attempts.ts` | Pure: which connection attempt counts; a newer one or a closed screen makes the old one stale. |
-| `src/retry.ts` | Reconnecting by itself: one run at a time, its waits, and when the dialog shows. |
+| `src/store/hello.ts` | Waits for the server's answer to hello: a seat, the lobby, kicked, full, refused, closed or silent. |
+| `src/store/attempts.ts` | Pure: which connection attempt counts; a newer one or a closed screen makes the old one stale. |
+| `src/store/retry.ts` | Reconnecting by itself: one run at a time, its waits, and when the dialog shows. |
 | `src/reconnect.ts` | Pure: the waits, the server notices' texts, and which notices end the game. |
-| `src/settingsQueue.ts` | Pure: settings saves, one at a time, each merged into the newest settings ([Settings saves](#settings-saves)). |
+| `src/store/settingsQueue.ts` | Pure: settings saves, one at a time, each merged into the newest settings ([Settings saves](#settings-saves)). |
 | `src/here.ts` | `useHere`: whether a screen still shows, asked after a wait. |
 | `src/protocol.ts` | Message and engine view types, mirroring `pkg/server/protocol` and the engine; the maps `ServerMessages` and `ClientMessages` ([Frontend tests](Frontend-tests#every-message-has-its-type)); `wsURLs` (what a typed address tries, ADR 017), `recordURL`, `errorText`. |
 | `src/lobby.ts` | Pure: how server messages change the session (screen, lobby, error). |
 | `src/playback.ts` | Pure: event → effect mapping, speed, and the update queue. |
-| `src/share.ts` | Pure: the new view with the old objects wherever nothing changed ([Drawing](#drawing)). |
+| `src/store/share.ts` | Pure: the new view with the old objects wherever nothing changed ([Drawing](#drawing)). |
 | `src/draws.ts` | Counts draws for the tests; a release counts nothing ([Drawing](#drawing)). |
 | `src/replay.ts` | Pure: the replay player's parts: a record's step as an update, moves, turns, the autoplay's pause ([Replay](#replay)). |
 | `src/animations.ts` | Animation claims: which effect brought or showed a card, and clashes ([Animations](Animations)). |
