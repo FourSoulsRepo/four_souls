@@ -113,11 +113,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .throw-button::before,
-  .throw-shake {
-    animation: none;
-  }
+:root[data-calm] .throw-button::before,
+:root[data-calm] .throw-shake {
+  animation: none;
 }
 
 /* Others' line while players make their start-of-game choices (20.22):

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import './layers.css';
 import { setFeelVars } from './feel';
+import { markCalm } from './motionPref';
 
 // The CSS reads its motions' times and curves from feel.ts.
 setFeelVars(document.documentElement);
@@ -13,6 +14,8 @@ if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).has('fake')) {
   await import('./fakeBridge');
 }
 const { App, Crashable } = await import('./App');
+const { useApp: store } = await import('./store');
+markCalm(document.documentElement, store);
 // ?screen=cards opens the card gallery (test hooks only).
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).get('screen') === 'cards') {
   const { useApp } = await import('./store');

@@ -39,6 +39,22 @@
   }
 }
 
+/* Calm: the old face fades out, then the new one in. */
+:root[data-calm] :is(.card.flip-out, .card.flip-in) {
+  animation-name: card-flip-calm;
+}
+
+/* anim: card-flip */
+@keyframes card-flip-calm {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 .card.size-hand {
   width: 6.25rem;
 }
@@ -698,6 +714,10 @@
 
 .game :is(.board-slots, .board-decks, .bonus-souls, .board-challenge, .player) .card {
   transition: filter var(--feel-dim) var(--feel-dim-curve);
+}
+
+:root[data-calm] .game .card {
+  transition: none;
 }
 
 /* Badges (15.23): numbers on a card, drawn like the game's cut-out art

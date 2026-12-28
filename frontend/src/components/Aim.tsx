@@ -278,7 +278,7 @@ export function AimArrow({ from, to, on, others }: Line & { others?: boolean }) 
     };
   }, []);
   const { x, y, angle } = way.end;
-  const cls = ['aim-arrow', on ? 'on' : '', moving ? '' : 'still', others ? 'others' : ''].filter(Boolean).join(' ');
+  const cls = ['aim-arrow', on ? 'on' : '', others ? 'others' : ''].filter(Boolean).join(' ');
   const look = {
     '--aim-dash': rem(feel.aim.dash),
     '--aim-wide': rem(feel.aim.wide),

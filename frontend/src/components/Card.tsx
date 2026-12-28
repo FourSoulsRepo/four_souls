@@ -7,7 +7,7 @@ import { drew } from '../draws';
 import { feel } from '../feel';
 import { seatNameOf } from '../lobby';
 import { t } from '../i18n';
-import { motionOff, viewScale } from '../motionPref';
+import { motionOff, reducedMotion, viewScale } from '../motionPref';
 import { fighters, mustTargets } from '../prompt';
 import { counterColor, ghostPath } from '../counters';
 import type { CounterView, MonsterStats, StatSource } from '../protocol';
@@ -229,11 +229,12 @@ export const Card = memo(function Card({
 
   const counted = shown.reduce((n, c) => n + c.count, 0);
   const pop = objectId !== undefined && scale > 0 && !claimed(card.ref, 'arrive');
+  const small = pop && !reducedMotion() ? { scale: 0.6 } : {};
   return (
     // anim: card-pop
     <motion.div
       ref={cardElRef}
-      initial={pop ? { scale: 0.6, opacity: 0 } : false}
+      initial={pop ? { ...small, opacity: 0 } : false}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: feel.pop.time * scale }}
       data-zone={objectId === undefined ? undefined : objectZone(objectId)}
@@ -646,12 +647,14 @@ function MoreIcons({ n }: { n: number }) {
 // (ADR 037 item 3.5), the shields' icon how many (item 3.15). A text card shows its initial; a hidden one a question mark.
 // A boost that waits for the next attack roll has a small die; used by
 // the roll, it pops and fades; at the end of the turn an icon shrinks
-// away (15.93, SB-12, SB-13). A leaving icon takes no pointer and
+// away (15.93, SB-12, SB-13); with less motion it only fades. A leaving icon takes no pointer and
 // screen readers skip it.
 function SourceIcon({ source, name, onLeave, scale }: { source: EffectIcon; name: string; onLeave: (e: PointerEvent<HTMLElement>) => void; scale: number }) {
   const image = useApp((s) => (source.card ? (s.cards.get(source.card)?.image ?? '') : ''));
   const [broken, setBroken] = useState(false);
   const present = useIsPresent();
+  const calm = reducedMotion();
+  const size = (scale: number) => (calm ? {} : { scale });
   const zoom = useZoom(source.card, source.card !== undefined && present, false, undefined, source.lines);
   return (
     // anim: source-icon
@@ -661,9 +664,9 @@ function SourceIcon({ source, name, onLeave, scale }: { source: EffectIcon; name
       aria-label={`${source.title ?? name}: ${source.lines.join(', ')}`}
       aria-hidden={present ? undefined : true}
       style={present ? undefined : { pointerEvents: 'none' }}
-      initial={scale > 0 ? { opacity: 0, scale: 0.4 } : false}
+      initial={scale > 0 ? { opacity: 0, ...size(0.4) } : false}
       animate={{ opacity: 1, scale: 1 }}
-      exit={source.nextRoll ? { opacity: 0, scale: 1.8 } : { opacity: 0, scale: 0.5 }}
+      exit={{ opacity: 0, ...size(source.nextRoll ? 1.8 : 0.5) }}
       transition={{ duration: (source.nextRoll ? feel.icon.nextRoll : feel.icon.time) * scale }}
       {...zoom}
       onPointerLeave={(e) => {

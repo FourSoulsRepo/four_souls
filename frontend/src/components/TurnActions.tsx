@@ -182,7 +182,6 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   const act = useApp((s) => s.act);
   const showWhy = useApp((s) => s.showWhy);
   const ask = useApp((s) => !s.settings.no_end_turn_ask) && !idle;
-  const off = useApp((s) => s.settings.animation === 'off');
   const [pressed, setPressed] = useState(-1);
   // asking is the step the question was asked at; a new update drops it.
   const [asking, setAsking] = useState(-1);
@@ -227,7 +226,7 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   return (
     <>
       {/* The slot draws the idle glow behind the button (19.76). */}
-      <span className={`end-turn-slot ${state}${off ? ' still' : ''}`} style={glow} data-tour="end-turn">
+      <span className={`end-turn-slot ${state}`} style={glow} data-tour="end-turn">
         <button
           type="button"
           className={`end-turn ${state}${pressed === step ? ' down' : ''}`}

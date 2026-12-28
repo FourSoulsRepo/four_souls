@@ -110,11 +110,8 @@
   transition: opacity var(--dim-in) var(--dim-in-curve);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .strip-dim,
-  .strip-dim.on {
-    transition: none;
-  }
+:root[data-calm] .strip-dim {
+  transition: none;
 }
 
 .history-toggle {

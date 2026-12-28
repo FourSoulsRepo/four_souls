@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calmAt, isCalm, motionOff, motionScale, reducedMotion, speedScale, viewScale } from './motionPref';
+import { calmAt, isCalm, markCalm, motionOff, motionScale, reducedMotion, speedScale, viewScale } from './motionPref';
 import type { Speed } from './playback';
 
 const at = (animation: Speed, jumped = false) => ({ settings: { animation }, jumped });
@@ -67,5 +67,52 @@ describe('calm', () => {
     expect(calmAt(0)).toBe(true);
     system(true);
     expect(calmAt(1)).toBe(true);
+  });
+});
+
+describe('markCalm', () => {
+  it('keeps data-calm on the page as the setting or the system changes', () => {
+    let reduce = false;
+    let onSystem = () => {};
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: reduce,
+        addEventListener: (_: string, on: () => void) => {
+          onSystem = on;
+        },
+      }),
+    });
+    let state = at('normal');
+    let onStore: (s: typeof state, old: typeof state) => void = () => {};
+    const set = (next: typeof state) => {
+      const old = state;
+      state = next;
+      onStore(next, old);
+    };
+    const marked = new Set<string>();
+    const root = {
+      toggleAttribute: (name: string, on?: boolean) => {
+        if (on) {
+          marked.add(name);
+        } else {
+          marked.delete(name);
+        }
+        return on ?? false;
+      },
+    };
+    markCalm(root, {
+      getState: () => state,
+      subscribe: (on) => {
+        onStore = on;
+      },
+    });
+    expect([...marked]).toEqual([]);
+    set(at('off'));
+    expect([...marked]).toEqual(['data-calm']);
+    set(at('slow'));
+    expect([...marked]).toEqual([]);
+    reduce = true;
+    onSystem();
+    expect([...marked]).toEqual(['data-calm']);
   });
 });

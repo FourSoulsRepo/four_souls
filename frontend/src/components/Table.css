@@ -123,11 +123,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .board.my-move::before {
-    opacity: 0.55;
-    animation: none;
-  }
+:root[data-calm] .board.my-move {
+  transition: none;
+}
+
+:root[data-calm] .board.my-move::before {
+  opacity: 0.55;
+  animation: none;
 }
 
 .board .card.size-table,
@@ -1442,26 +1444,18 @@ html.aim-cursor * {
   }
 }
 
-.hidden-hand.still .hidden-back {
+:root[data-calm] .hidden-hand .hidden-back {
   transition: none;
   animation: none;
 }
 
-.aim-arrow.still *,
-.aim-arrow.still *::before,
-.aim-arrow.still *::after {
+:root[data-calm] .aim-ring > div,
+:root[data-calm] .hand-card {
   transition: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hidden-hand .hidden-back {
-    transition: none;
-    animation: none;
-  }
-
-  .own .hand-card.usable > .drag-tilt::after {
-    animation: none;
-  }
+:root[data-calm] .own .hand-card.usable > .drag-tilt::after {
+  animation: none;
 }
 
 /* Why a wrong click is no target (15.33, T-05): a short note just

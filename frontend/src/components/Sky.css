@@ -34,8 +34,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sky-layer {
-    animation: none;
-  }
+:root[data-calm] .sky-layer {
+  animation: none;
 }

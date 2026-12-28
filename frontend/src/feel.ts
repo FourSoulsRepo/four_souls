@@ -120,6 +120,15 @@ export const feel = {
     fade: 1,
     stack: 1,
   },
+  // calm: a motion with reduced motion (37.16, components/calm.ts). It
+  // fades in and out in place over fade each. fly is a card at the end
+  // of its way: longer than the flight, which the eye follows to the
+  // card. shot is the glow on a damage's source.
+  calm: {
+    fade: 0.2,
+    fly: 0.8,
+    shot: 0.6,
+  },
   // fly: a card from one zone to another (Effects.tsx); fromMiddle
   // from a held reveal, shrinking to a table card.
   fly: {

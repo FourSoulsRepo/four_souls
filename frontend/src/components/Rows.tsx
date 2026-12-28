@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useIsPresent, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { feel } from '../feel';
-import { motionOff, viewScale } from '../motionPref';
+import { calmAt, motionOff, viewScale } from '../motionPref';
 import { useApp } from '../store';
 
 // useRowScale is how long row moves take, as a factor of their normal
@@ -22,7 +22,8 @@ export function Rows({ children }: { children: ReactNode }) {
 // Row is one row in Rows, under a stable key: a new row fades in, the
 // others slide to their new place, and a leaving row fades out before
 // the rest close the gap. A leaving row is no place for effects or a
-// drop (data-zone, data-stack), and screen readers skip it.
+// drop (data-zone, data-stack), and screen readers skip it. With less
+// motion the others are at their new place at once.
 export function Row(props: HTMLMotionProps<'li'>) {
   const scale = useRowScale();
   const present = useIsPresent();
@@ -32,7 +33,7 @@ export function Row(props: HTMLMotionProps<'li'>) {
     <motion.li
       {...props}
       {...gone}
-      layout={scale > 0 ? 'position' : false}
+      layout={calmAt(scale) ? false : 'position'}
       initial={scale > 0 ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

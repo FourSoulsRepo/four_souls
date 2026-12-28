@@ -6,10 +6,12 @@
 // (ADR 002). A shot sounds as a fireball: cast, then impact (15.50). A
 // player's skull sounds as a death (18.8) and shakes the table (20.3).
 import { feel } from '../feel';
+import { reducedMotion } from '../motionPref';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
 import { centerOf } from '../pose';
 import { firstZone, zoneCenter } from '../zones';
+import { calmFade } from './calm';
 import { burst, later, layer } from './lunge';
 import { shakeTable } from './shake';
 
@@ -32,11 +34,13 @@ function place(el: HTMLElement, x: number, y: number): void {
 }
 
 // hits flies a shot from each source to its target, then bursts on
-// every target at once and calls done.
+// every target at once and calls done. With less motion the shot glows
+// on its source and does not fly.
 export function hits(list: Hit[], scale: number, done: () => void): void {
   const landed: { at: DOMRect; amount: number; lethal: boolean }[] = [];
   let flying = false;
-  const ms = feel.shot.time * 1000 * scale;
+  const calm = reducedMotion();
+  const ms = (calm ? feel.calm.shot : feel.shot.time) * 1000 * scale;
   for (const h of list) {
     const dst = firstZone(h.to);
     if (!dst) {
@@ -58,15 +62,15 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
     layer().append(shot);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    // anim: hit-shot
-    const anim = shot.animate(
-      [
-        { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
-        { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: feel.shot.grown },
-        { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
-      ],
-      { duration: ms, easing: feel.shot.curve },
-    );
+    const frames = [
+      { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
+      { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: feel.shot.grown },
+      { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
+    ];
+    const anim = calm
+      ? calmFade(shot, ms / 1000)
+      : // anim: hit-shot
+        shot.animate(frames, { duration: ms, easing: feel.shot.curve });
     const end = () => {
       shot.remove();
     };
@@ -124,6 +128,7 @@ function skull(): SVGSVGElement {
 // skulls pops a skull on each dying card, with sound if any (18.8);
 // done is called when the cards should leave, and the skulls fade after.
 // A player's death shakes the table (20.3), with or without its sound.
+// With less motion a skull only fades in and out.
 export function skulls(at: string[][], scale: number, done: () => void, sound?: Sound, player = false): void {
   let shown = false;
   const { time, leave } = feel.skull;
@@ -143,16 +148,16 @@ export function skulls(at: string[][], scale: number, done: () => void, sound?: 
     place(s, p.x, p.y);
     s.append(skull());
     layer().append(s);
-    // anim: death-skull
-    const anim = s.animate(
-      [
-        { transform: 'scale(0.3) rotate(-12deg)', opacity: 0 },
-        { transform: 'scale(1.15) rotate(4deg)', opacity: 1, offset: 0.2 },
-        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: leave },
-        { transform: 'scale(1.1) rotate(0deg)', opacity: 0 },
-      ],
-      { duration: ms },
-    );
+    const frames = [
+      { transform: 'scale(0.3) rotate(-12deg)', opacity: 0 },
+      { transform: 'scale(1.15) rotate(4deg)', opacity: 1, offset: 0.2 },
+      { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: leave },
+      { transform: 'scale(1.1) rotate(0deg)', opacity: 0 },
+    ];
+    const anim = reducedMotion()
+      ? calmFade(s, ms / 1000)
+      : // anim: death-skull
+        s.animate(frames, { duration: ms });
     const end = () => {
       s.remove();
     };

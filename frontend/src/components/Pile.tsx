@@ -168,15 +168,14 @@ const othersFeel = (() => {
 // count (V-26, F-08, H-17). The backs never tell the cards apart. Its
 // zone is the player's hand, so drawn cards fly to it; an empty hand
 // keeps the zone with only the count. A back the player hovers or
-// drags moves as Presence.tsx marks it (20.13); speed "off" and
-// reduced motion (isCalm) set it in place at once.
+// drags moves as Presence.tsx marks it (20.13); while motion is calm
+// it is in place at once (Table.css).
 export function HiddenHand({ playerId, count, size }: { playerId: number; count: number; size: CardSize }) {
   const label = t('table.hand', { n: count });
   const shown = Math.min(count, fannedBacks);
-  const calm = useApp(isCalm);
   return (
     <div
-      className={`hidden-hand${calm ? ' still' : ''}`}
+      className="hidden-hand"
       style={othersFeel}
       role="group"
       aria-label={label}

@@ -246,6 +246,20 @@ describe('animation inventory', () => {
     return new Set([...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map(([, id = '']) => id));
   }
 
+  it('says of every row what it does when calm (37.16)', () => {
+    const table = doc.split('## Inventory')[1]?.split('\n## ')[0] ?? '';
+    const [head = '', , ...rows] = table.split('\n').filter((l) => l.startsWith('|'));
+    const cells = (row: string) => row.split(' | ').map((c) => c.replace(/\|\s*$/, '').trim());
+    const at = cells(head).indexOf('When calm');
+    expect(at).toBeGreaterThan(0);
+    expect(rows.filter((r) => !cells(r)[at])).toEqual([]);
+  });
+
+  it('asks for calm in one place: motionPref.ts, and data-calm in the CSS (37.16)', () => {
+    const asks = Object.entries(sources).filter(([, text]) => text.includes('prefers-reduced-motion'));
+    expect(asks.map(([file]) => file)).toEqual(['./motionPref.ts']);
+  });
+
   it('tags every animation in the code', () => {
     expect(codeIds().untagged).toEqual([]);
   });

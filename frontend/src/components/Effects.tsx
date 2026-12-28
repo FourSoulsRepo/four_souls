@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
 import { diceDelays, diceImage } from '../dice';
 import { seatMarks } from '../lobby';
 import { drawTime, otherPose, ownPose, type DrawPath, type DrawPose } from '../draw';
@@ -11,6 +11,7 @@ import { centerOf, sample, type Point } from '../pose';
 import { playSound, type Sound } from '../sounds';
 import { useApp, type Big, type Playing } from '../store';
 import { BotText } from './BotIcon';
+import { calmFade } from './calm';
 import { Card } from './Card';
 import { Die, DieCube } from './Die';
 import { playerColor } from '../table';
@@ -90,6 +91,8 @@ function Effect({ playing }: { playing: Playing }) {
   const seats = useApp((s) => s.game?.seats);
   const marks = seatMarks(seats);
   const duration = (seconds: number) => seconds * scale;
+  // calm: what flies, turns or grows fades in place instead (37.16).
+  const [calm] = useState(reducedMotion);
   switch (effect.kind) {
     case 'fly':
     case 'place':
@@ -132,7 +135,11 @@ function Effect({ playing }: { playing: Playing }) {
         />
       );
     case 'banner':
-      return (
+      return calm ? (
+        <CalmFade className="effect-center effect-banner" seconds={duration(effect.long ? feel.banner.long : feel.banner.time)} done={done}>
+          <BotText text={effect.text} />
+        </CalmFade>
+      ) : (
         // anim: banner
         <motion.div
           className="effect-center effect-banner"
@@ -157,7 +164,13 @@ function Effect({ playing }: { playing: Playing }) {
         />
       );
     case 'reveal':
-      return <Reveal card={effect.card} deck={effect.deck} hold={effect.hold ?? false} playing={playing} />;
+      return calm ? (
+        <CalmFade className="effect-center" seconds={duration(feel.reveal.time)} stays={effect.hold ?? false} done={done}>
+          <Card cardRef={effect.card} size="zoom" />
+        </CalmFade>
+      ) : (
+        <Reveal card={effect.card} deck={effect.deck} hold={effect.hold ?? false} playing={playing} />
+      );
     case 'played':
       // Playback goes on feel.played.wait after it shows; it stays (20.9).
       return (
@@ -250,9 +263,45 @@ function useSkip(skip: boolean, done: () => void) {
   }, [skip, done]);
 }
 
+// useEnd ends an effect after seconds. A timer, not Motion's
+// onAnimationComplete: when the last pose is still, WebKit tells of the
+// end late or never (19.315).
+function useEnd(seconds: number, done: () => void) {
+  const end = useEffectEvent(done);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      end();
+    }, seconds * 1000);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [seconds]);
+}
+
+// CalmFade shows its children where they are for seconds, after delay,
+// then calls done: they fade in and out, or stay (calm.ts, 37.16).
+function CalmFade({
+  seconds,
+  delay = 0,
+  stays = false,
+  done,
+  ...box
+}: { seconds: number; delay?: number; stays?: boolean; done?: (() => void) | undefined } & ComponentProps<'div'>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const a = ref.current && calmFade(ref.current, seconds, { delay, stays });
+    return () => {
+      a?.cancel();
+    };
+  }, [seconds, delay, stays]);
+  useEnd(delay + seconds, () => done?.());
+  return <div ref={ref} {...box} />;
+}
+
 // Fly moves a card from one zone to another, at a table card's size. A
 // card a held reveal left large in the middle starts there and shrinks
-// to that size on its way (15.73).
+// to that size on its way (15.73). With less motion the card fades in
+// where it lands, and stays until its place shows it.
 function Fly({
   from,
   to,
@@ -282,6 +331,7 @@ function Fly({
   // large played card starts at its size (15.74).
   const [path] = useState(() => ({ a: large ? middle() : zoneCenter(from), b: zoneCenter(to), grow: playedWidth(from) / cardW() }));
   useSkip(!path.a || !path.b, playing.done);
+  const [calm] = useState(reducedMotion);
   const flies = Boolean(path.a && path.b);
   // A timer, so StrictMode's second mount does not play it twice.
   useEffect(() => {
@@ -305,6 +355,19 @@ function Fly({
     }
     playing.done();
   };
+  if (calm) {
+    return (
+      <CalmFade
+        className="effect-fly"
+        style={{ transform: `translate(${String(b.x - cardW() / 2)}px, ${String(b.y - cardH() / 2)}px)` }}
+        seconds={feel.calm.fly * playing.scale}
+        stays
+        done={land}
+      >
+        <Card cardRef={card} back={back} size="table" />
+      </CalmFade>
+    );
+  }
   // The card's own size; it ends at a table card's.
   const [w, h] = large ? [zoomW(), zoomH()] : [cardW(), cardH()];
   const { fly, start: s } = feel;
@@ -462,16 +525,9 @@ function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; h
   const off = from ?? { x: 0, y: 0, scale: 0.8 };
   const fade = from ? 1 : 0;
   const end = hold ? { x: 0, y: 0, scale: 1, opacity: 1 } : { ...off, opacity: 0 };
-  // A timer, not Motion's onAnimationComplete: a held card ends in a still
-  // pose, and WebKit then tells of the end late or never (19.315).
+  // A held card ends in a still pose.
   const time = feel.reveal.time * playing.scale;
-  const { done } = playing;
-  useEffect(() => {
-    const id = window.setTimeout(done, time * 1000);
-    return () => {
-      window.clearTimeout(id);
-    };
-  }, [done, time]);
+  useEnd(time, playing.done);
   return (
     // anim: reveal
     <motion.div
@@ -573,7 +629,7 @@ function Popup({ at, text, tone, playing }: { at: string[]; text: string; tone: 
 
 // FloatText is a short text that shows at a point, rises and fades over
 // time. With late it waits first: it starts at, is in at and fades from
-// these parts of time.
+// these parts of time. With less motion it does not rise.
 function FloatText({
   at,
   text,
@@ -589,6 +645,15 @@ function FloatText({
   late?: [starts: number, shown: number, fades: number];
   done?: () => void;
 }) {
+  const [calm] = useState(reducedMotion);
+  if (calm) {
+    const delay = time * (late?.[0] ?? 0);
+    return (
+      <CalmFade className={`effect-popup effect-${tone}`} style={{ left: at.x, top: at.y }} seconds={time - delay} delay={delay} done={done}>
+        {text}
+      </CalmFade>
+    );
+  }
   const wait = late ? [0] : [];
   return (
     // anim: popup
@@ -607,7 +672,9 @@ function FloatText({
 
 // ChangedDie shows a roll change (15.76): the die spins in with its old
 // value, a shot flies to it from the card that changes it, and it turns
-// to the new value. Without an old value it shows the new one only.
+// to the new value. Without an old value it shows the new one only. With
+// less motion the die fades in and out where it is and its face changes
+// at the same time; the shot glows on the card and does not fly.
 function ChangedDie({
   value,
   old,
@@ -630,13 +697,14 @@ function ChangedDie({
   const fly = total * d.shot;
   const shotIn = d.in / d.shot;
   const [face, setFace] = useState(old ?? value);
+  const [calm] = useState(reducedMotion);
   const dieRef = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState<{ a: Point; b: Point } | null>(null);
   useEffect(() => {
     const el = dieRef.current;
     const a = source ? zoneCenter(source) : null;
-    if (el && a) {
-      setShot({ a, b: centerOf(el.getBoundingClientRect()) });
+    if (a) {
+      setShot({ a, b: el ? centerOf(el.getBoundingClientRect()) : a });
     }
     const turn = window.setTimeout(() => {
       setFace(value);
@@ -645,32 +713,42 @@ function ChangedDie({
       window.clearTimeout(turn);
     };
   }, [source, value, total]);
+  const die = <Die value={face} image={image} />;
   return (
     <>
       <div className="effect-center">
-        {/* anim: dice */}
-        <motion.div
-          ref={dieRef}
-          initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
-          transition={{
-            opacity: { duration: total, times: [0, d.in, d.fade, 1] },
-            scale: { duration: total, times: [0, d.in, d.shot, d.face, d.still, 1] },
-            rotate: { duration: total, times: [0, d.in, d.shot, d.still, 1] },
-          }}
-          onAnimationComplete={playing.done}
-          data-testid="changed-die"
-          data-face={face}
-        >
-          <Die value={face} image={image} />
-        </motion.div>
+        {calm ? (
+          <CalmFade seconds={total} done={playing.done} data-testid="changed-die" data-face={face}>
+            {die}
+          </CalmFade>
+        ) : (
+          // anim: dice
+          <motion.div
+            ref={dieRef}
+            initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
+            transition={{
+              opacity: { duration: total, times: [0, d.in, d.fade, 1] },
+              scale: { duration: total, times: [0, d.in, d.shot, d.face, d.still, 1] },
+              rotate: { duration: total, times: [0, d.in, d.shot, d.still, 1] },
+            }}
+            onAnimationComplete={playing.done}
+            data-testid="changed-die"
+            data-face={face}
+          >
+            {die}
+          </motion.div>
+        )}
         {label && (
           <div className="effect-label" style={{ color: playerColor(player) }}>
             <BotText text={label} />
           </div>
         )}
       </div>
-      {shot && (
+      {shot && calm && (
+        <CalmFade className="effect-shot effect-shot-roll" style={{ left: shot.a.x, top: shot.a.y }} seconds={fly} data-testid="roll-shot" />
+      )}
+      {shot && !calm && (
         // anim: roll-shot
         <motion.div
           className="effect-shot effect-shot-roll"
@@ -701,7 +779,8 @@ function coinAt(zones: string[]): Point | null {
 // ADR 041): "−N¢" rises on the payer's coins, up to look.coins coins fly
 // from them one after another, and the receiver's text rises as the last
 // one lands. Both coin counters are found the same way, the own big one
-// and an opponent's small one (coinAt).
+// and an opponent's small one (coinAt). With less motion no coin flies:
+// the two texts tell who lost the cents and who got them.
 function CentsFlight({
   from,
   to,
@@ -718,6 +797,7 @@ function CentsFlight({
   playing: Playing;
 }) {
   const [path] = useState(() => ({ a: coinAt(from), b: coinAt(to) }));
+  const [calm] = useState(reducedMotion);
   useSkip(!path.a || !path.b, playing.done);
   if (!path.a || !path.b) {
     return null;
@@ -732,7 +812,7 @@ function CentsFlight({
   return (
     <>
       <FloatText at={a} text={`−${String(amount)}¢`} tone="bad" time={feel.popup.time * scale} />
-      {Array.from({ length: n }, (_, i) => {
+      {Array.from({ length: calm ? 0 : n }, (_, i) => {
         const timing = { duration: fly * scale, delay: i * gap * scale };
         return (
           // anim: cents-flight
@@ -804,13 +884,24 @@ const labelIn: Keyframe[] = [
   { offset: 1, opacity: 0 },
 ];
 
+// lieStill lays a spot's die and shadow as they lie after a throw.
+function lieStill(spot: Element): void {
+  const set = (part: string, name: string, value: string) => {
+    spot.querySelector<HTMLElement>(part)?.style.setProperty(name, value);
+  };
+  set('.effect-thrown', 'opacity', '1');
+  set('.die-cube', 'transform', rest);
+  set('.effect-thrown-shadow', 'opacity', '0.6');
+}
+
 // ThrownDie throws a fresh roll's die: a cube falls, bounces and tumbles
 // to the engine's value (15.62, 15.69), and clatters as it first lands.
 // A roll of several dice throws them all side by side, at small uneven
 // gaps, and each die clatters as it lands (19.39). Its label says the value all
 // along, so the result never differs from the engine. Web Animations on
 // transform and opacity only (ADR 002); scale follows the animation
-// speed (ST-05).
+// speed (ST-05). With less motion each die fades in where it lands, at
+// rest, and is there in full as it clatters.
 function ThrownDie({ values, label, image, playing }: { values: number[]; label: string; image: string; playing: Playing }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -821,17 +912,26 @@ function ThrownDie({ values, label, image, playing }: { values: number[]; label:
     const delays = diceDelays(spots.length);
     const ms = feel.throw.time * 1000 * scale;
     const start = performance.now();
+    const calm = reducedMotion();
     const parts: (Animation | undefined)[] = [];
     spots.forEach((spot, i) => {
       const delay = (delays.at(i) ?? 0) * ms;
       const timing = { duration: ms, delay, fill: 'both' } as const;
-      // anim: dice-throw
-      const a = spot.querySelector('.effect-thrown')?.animate(fall, timing);
+      if (calm) {
+        lieStill(spot);
+      }
+      const a = calm
+        ? calmFade(spot, ms / 1000, { delay: delay / 1000, enter: (landings[0] * ms) / 1000 })
+        : // anim: dice-throw
+          spot.querySelector('.effect-thrown')?.animate(fall, timing);
       if (a && i === spots.length - 1) {
         a.onfinish = done;
       }
-      // anim: dice-throw
-      parts.push(a, spot.querySelector('.die-cube')?.animate(tumble, timing), spot.querySelector('.effect-thrown-shadow')?.animate(shadow, timing));
+      parts.push(a);
+      if (!calm) {
+        // anim: dice-throw
+        parts.push(spot.querySelector('.die-cube')?.animate(tumble, timing), spot.querySelector('.effect-thrown-shadow')?.animate(shadow, timing));
+      }
     });
     // anim: dice-throw
     parts.push(wordsRef.current?.animate(labelIn, { duration: ms, fill: 'forwards' }));

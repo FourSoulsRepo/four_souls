@@ -38,7 +38,6 @@ export function HistoryStrip({ view, names, open, toggle }: Props) {
   const history = useApp((s) => s.history);
   const setZoom = useApp((s) => s.setZoom);
   const scale = useApp(viewScale);
-  const off = useApp((s) => s.settings.animation === 'off');
   const live = useMemo(() => stripEntries(history), [history]);
   // held: the tiles as the pointer found them; null while it is away.
   const [held, setHeld] = useState<Entry[] | null>(null);
@@ -85,9 +84,9 @@ export function HistoryStrip({ view, names, open, toggle }: Props) {
   };
   const dim = {
     '--dim': String(feel.history.dim),
-    '--dim-in': `${String(off ? 0 : feel.history.dimIn)}s`,
+    '--dim-in': `${String(feel.history.dimIn)}s`,
     '--dim-in-curve': feel.history.dimInCurve,
-    '--dim-out': `${String(off ? 0 : feel.history.dimOut)}s`,
+    '--dim-out': `${String(feel.history.dimOut)}s`,
     '--dim-out-curve': feel.history.dimOutCurve,
   };
   return (

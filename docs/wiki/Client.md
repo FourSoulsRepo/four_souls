@@ -24,7 +24,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/animations.ts` | Animation claims: which effect brought or showed a card, and clashes ([Animations](Animations)). |
 | `src/zones.ts` | The names of the places cards and effects are at (`data-zone`): built, read back, and found on the page. |
 | `src/feel.ts` | Pure: every time and easing curve of the table's motion ([Animations](Animations#times-and-curves)). |
-| `src/motionPref.ts` | Pure: how much motion the player wants: the speed setting's scale, reduced motion, "calm" ([Animations](Animations#calm-today)). |
+| `src/motionPref.ts` | How much motion the player wants: the speed setting's scale, reduced motion, "calm", and `data-calm` on the page for the CSS ([Animations](Animations#when-motion-is-calm)). |
 | `src/pose.ts` | Pure: the maths of the sampled motions (`draw.ts`, `choice.ts`, `tuck.ts`). |
 | `src/table.ts` | Pure: where each player sits. |
 | `src/cards.ts` | Pure: card kinds (`kindOf`, the same as Go's table in `cmd/cardgen/gen.go`), text icons. |

@@ -1689,6 +1689,9 @@ Each sub-step of step 20 takes the part it needs.
    3. Our turn banner is visual only; it never blocks input (owner).
 2. Shakes and elastic motion can tire some players.
    1. Animation speed "off" and reduced motion must turn them off.
+   2. Since 37.16 reduced motion stops every move, turn and growth.
+      1. They fade in place instead (owner, 2026-12-28).
+      2. One form: `calmFade`; each row: `docs/wiki/Animations.md`, "When calm".
 3. New sounds must pass the loudness check (ADR 022).
    1. Ducking is a mixer change, not a per-sound volume.
 4. A timeline in DOM may not hit 0.12 s exactly at low frame rates.

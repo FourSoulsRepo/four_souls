@@ -4,7 +4,7 @@ import { getVersions, quitApp, type Versions } from '../bridge';
 import { feel } from '../feel';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
-import { motionScale } from '../motionPref';
+import { motionScale, reducedMotion } from '../motionPref';
 import { useApp } from '../store';
 import './MainMenu.css';
 
@@ -17,6 +17,9 @@ export function MainMenu() {
   const open = useApp((s) => s.playOpen);
   const setOpen = useApp((s) => s.setPlayOpen);
   const scale = useApp(motionScale);
+  // With less motion the Play group fades, and the buttons below it are
+  // at their place at once.
+  const tall = (height: number | string) => (reducedMotion() ? {} : { height });
 
   const rejoinable = useApp((s) => s.rejoinable);
   const rejoin = useApp((s) => s.rejoin);
@@ -68,9 +71,9 @@ export function MainMenu() {
               className="menu-group"
               role="group"
               aria-label={t('menu.play')}
-              initial={scale > 0 ? { height: 0, opacity: 0 } : false}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
+              initial={scale > 0 ? { ...tall(0), opacity: 0 } : false}
+              animate={{ ...tall('auto'), opacity: 1 }}
+              exit={{ ...tall(0), opacity: 0 }}
               transition={{ duration: feel.menu.time * scale }}
             >
               <div className="menu-group-buttons">
