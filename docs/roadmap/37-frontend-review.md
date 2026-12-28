@@ -749,6 +749,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. The missing animations the owner picks.
    4. `history/`: entry, lines, strip, undo, look.
    5. `effects.ts`, `pace.ts` and the queue in `playback.ts`.
+   6. A destroyed bonus soul leaves the game: the 37.9 fade (`card-leave`).
 3. Done when:
    1. Recorded games give the same history lines before and after.
 
@@ -802,6 +803,12 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    2. Go sends each card's `kind` from one table shared with `cardgen`.
    3. The view sends the owed attack; engine repo first (CLAUDE.md 5.27).
    4. Old records keep the old path.
+   5. An outcome names who gains: Equality with Counterfeit Penny (found in 37.9).
+      1. `outcomeLines` says "You gain 4¢" for another player's gain.
+      2. Check every action of an outcome that has a player.
+   6. The outcome of an optional replacement: Krampus with Lucky Toe (found in 37.9).
+      1. Both options say "Nothing happens"; the preview takes the forgo.
+   7. The Harbingers comes from outside the game, not from the monster deck (found in 37.9).
 3. Done when:
    1. A guarded boss with an owed attack shows the right marks.
 
