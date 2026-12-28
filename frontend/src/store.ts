@@ -62,6 +62,7 @@ import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { report } from './report';
 import { createRetry } from './retry';
+import { share } from './share';
 import {
   httpBases,
   plainNames,
@@ -569,6 +570,14 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
   return new Map([...cards].map(([ref, c]) => [ref, inLanguage(c, language())]));
 }
 
+// onTable is an update for the table: the parts of its view and seats
+// that prev, the update there now, has too are prev's objects, so only
+// what changed is drawn (37.19). The update itself is always another
+// object: it is news, even when its view is the same.
+function onTable(prev: Update | null, u: Update): Update {
+  return { ...u, view: share(prev?.view, u.view), seats: share(prev?.seats, u.seats) };
+}
+
 // freshStep is what one update's effects leave on the table until its
 // view shows.
 const freshStep = () => ({ placed: [], left: [], lifted: [], charged: [], cost: null }) satisfies Partial<AppState>;
@@ -678,7 +687,7 @@ export const useApp = create<AppState>()((set, get) => {
       set({
         ...(u.rollback ? freshScreen() : freshStep()),
         ...told,
-        game: u,
+        game: onTable(get().game, u),
         behind: playback.pending() > 0,
         jumped: u.rollback !== undefined,
       });
@@ -941,7 +950,7 @@ export const useApp = create<AppState>()((set, get) => {
     stopEffects();
     set((s) => ({
       ...freshScreen(),
-      game: u,
+      game: onTable(s.game, u),
       jumped: true,
       behind: false,
       history: s.history.filter((e) => (e.step ?? 0) <= u.step),

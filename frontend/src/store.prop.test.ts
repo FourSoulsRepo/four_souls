@@ -160,7 +160,8 @@ describe('random runs of the store', () => {
       await tick(1_000_000);
       stop();
       const s = app();
-      if (s.game !== last) {
+      // Its unchanged parts are the objects already on the table (share.ts).
+      if (JSON.stringify(s.game) !== JSON.stringify(last)) {
         note('the table is not at the last update');
       }
       if (s.behind || s.playing) {

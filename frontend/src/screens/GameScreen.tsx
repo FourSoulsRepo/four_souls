@@ -211,7 +211,9 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   );
   const attacker = attackTargets && !aiming ? me?.character.id : undefined;
   // The hand's cards in order: a hand card is shared as its slot (A-16).
-  const hand = useMemo(() => (me?.hand ?? []).map((c) => c.id), [me]);
+  // Another list for each update, as what lies under a resting pointer
+  // may be another card then: PresenceSender looks again.
+  const hand = useMemo(() => (game.view.players.at(you)?.hand ?? []).map((c) => c.id), [game, you]);
   // The banner and the stack say what the game waits for (15.28). While
   // the player picks a target, the cards that answer glow; the rest dim.
   const banner = promptBanner(view, viewer, names, actions, aiming);
