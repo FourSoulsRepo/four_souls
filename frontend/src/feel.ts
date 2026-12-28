@@ -565,19 +565,6 @@ export const feel = {
     label: 0.4,
     fade: 0.88,
   },
-  // steal: cents taken from a player (Effects.tsx, 15.75), its parts as
-  // parts of time. The coin flies in the first fly on an arc lift px
-  // high, fading from coinFade of its way; then the thief's text shows
-  // over textIn, and fades from textFade.
-  steal: {
-    time: 1.5,
-    fly: 0.45,
-    lift: 40,
-    coinFade: 0.9,
-    textIn: 0.1,
-    textFade: 0.85,
-    curve: curves.easeInOut,
-  },
   // banner: the text in the middle (Effects.tsx). times are its
   // opacity keyframes: in, held, out. A long one (start of game) stays
   // twice as long, with fades as long.
@@ -587,18 +574,32 @@ export const feel = {
     times: [0, 0.2, 0.8, 1],
     longTimes: [0, 0.1, 0.9, 1],
   },
-  // give: cents given to another player (28.4, ADR 041): up to coins
-  // coins leave the giver's counter gap seconds apart; each flies in
-  // fly seconds on an arc lift px high, fading from coinFade of its way.
-  // The whole effect takes time. The receiver's text shows over textIn
-  // as the last coin lands, and fades from textFade; both are parts of
-  // time.
+  // steal and give: cents taken from a player (15.75) and given to one
+  // (28.4, ADR 041), one motion in two looks (CentsFlight in
+  // Effects.tsx). Up to coins coins leave the payer's counter gap
+  // seconds apart; each flies in fly seconds on an arc lift px high,
+  // growing to grow at its top and fading from coinFade of its way. The
+  // whole effect takes time. The receiver's text shows over textIn as
+  // the last coin lands, and fades from textFade; both are parts of time.
+  steal: {
+    time: 1.5,
+    coins: 1,
+    gap: 0,
+    fly: 0.675,
+    lift: 40,
+    grow: 1.6,
+    coinFade: 0.9,
+    textIn: 0.1,
+    textFade: 0.85,
+    curve: curves.easeInOut,
+  },
   give: {
     time: 1.5,
     coins: 5,
     gap: 0.09,
     fly: 0.6,
     lift: 60,
+    grow: 1.5,
     coinFade: 0.9,
     textIn: 0.05,
     textFade: 0.9,

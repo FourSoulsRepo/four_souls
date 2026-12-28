@@ -41,7 +41,7 @@ async function offer(giver: Page, receiver: string, n: number, name?: string) {
 }
 
 test('an offer of ¢ is accepted, another declined; the ¢ match on both sides', async ({ browser }) => {
-  // Animated: the accepted ¢ fly as coins from mat to mat (gift-coins).
+  // Animated: the accepted ¢ fly as coins from mat to mat (cents-flight).
   const pages = await startGame(browser, names, { animations: true });
   const giver = await activePage(pages, click);
   const receiver = pages.find((p) => p !== giver) ?? giver;
@@ -64,7 +64,7 @@ test('an offer of ¢ is accepted, another declined; the ¢ match on both sides',
   await expect(question).toBeVisible();
   await shot(receiver, 'give-prompt');
   await click(receiver, question.getByRole('button', { name: tr('ask.accept'), exact: true }));
-  await expect(giver.getByTestId('gift-coin').first()).toBeVisible();
+  await expect(giver.getByTestId('cents-coin').first()).toBeVisible();
   // The giver holds priority again (R-BARTER-08).
   await until(giver, may(Intent.give));
   const accepted = [...before];

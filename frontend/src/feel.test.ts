@@ -90,9 +90,11 @@ describe('the parts of an effect come in order', () => {
     expect(label).toBeGreaterThan(lands[0]);
   });
 
-  it("the coin lands before the taker's text shows and fades (15.75)", () => {
-    const { fly, textIn, textFade } = feel.steal;
-    rising(0, fly, fly + textIn, textFade, 1);
+  it("the last coin lands before the receiver's text shows and fades (15.75, 28.4)", () => {
+    for (const { time, coins, gap, fly, textIn, textFade } of [feel.steal, feel.give]) {
+      const landed = ((coins - 1) * gap + fly) / time;
+      rising(0, landed, landed + textIn, textFade, 1);
+    }
   });
 });
 

@@ -1445,7 +1445,7 @@ test('stolen cents fly as a coin from the victim to the thief (15.75)', async ({
   });
   const thief = await centre(yan, `[data-zone="player-${String(ids.you)}"] .coin`);
   const victim = await centre(yan, `[data-zone="player-${String(ids.other)}"] .coin`);
-  await trackBoxes(yan, { coin: '[data-testid="coin-shot"]' });
+  await trackBoxes(yan, { coin: '[data-testid="cents-coin"]' });
   // The viewer steals 2¢ from the other player.
   await yan.evaluate((ids) => {
     const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
