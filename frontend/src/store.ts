@@ -34,7 +34,6 @@ import {
   type RecordSummary,
   type Rejoin,
   type Settings,
-  type RecentServer,
 } from './bridge';
 import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
@@ -51,6 +50,7 @@ import type { Box } from './zoom';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type AutoJoin, type Screen, type ServerUp, type Session } from './lobby';
 import { createAttempts, type Attempt } from './attempts';
 import { waitForAnswer, type HelloWait } from './hello';
+import { createSettingsQueue, type SettingsChange } from './settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
 import { claimEffect, forgetDeals, nextBeat } from './animations';
 import { lastRollAfter, type LastRoll } from './dice';
@@ -347,8 +347,11 @@ interface AppState extends Session {
   // rejoin takes the saved seat back, by the path it was joined by.
   rejoin: () => Promise<void>;
   loadSettings: () => Promise<void>;
-  // saveSettings reports whether Go stored them.
-  saveSettings: (s: Settings) => Promise<boolean>;
+  // patchSettings merges a change into the newest settings and saves
+  // them, one save at a time (settingsQueue.ts); false when Go did not
+  // store them, and the error says why. form: a form's own save, which
+  // clears the error on screen; a save in the background never does.
+  patchSettings: (change: SettingsChange, opts?: { form?: boolean }) => Promise<boolean>;
   // saveNickname saves the nickname if it changed (ST-06).
   saveNickname: (nickname: string) => Promise<boolean>;
   // joinServer connects to address and shows its game list. The
@@ -402,7 +405,12 @@ interface AppState extends Session {
   watch: (summary: RecordSummary) => Promise<void>;
   // replayTo shows step index: one step forward plays its effects,
   // any other move shows its view at once (ADR 031, 4). It pauses.
+  // The step shown moves once the step is there; a newer replayTo drops
+  // the moves still on their way.
   replayTo: (index: number) => Promise<void>;
+  // replayStep goes by steps from where the moves before it end, so two
+  // quick clicks are two steps.
+  replayStep: (by: 1 | -1) => Promise<void>;
   // replayPlay starts or stops the autoplay (ADR 031, 4.1, 4.6).
   replayPlay: (on: boolean) => void;
   replaySpeed: (speed: ReplaySpeed) => void;
@@ -685,22 +693,26 @@ export const useApp = create<AppState>()((set, get) => {
       return; // its server stops when the player leaves (ADR 043)
     }
     const r = { address: s.address, token: s.lobby.welcome?.token ?? '', game: s.lobby.table?.game ?? '', via: s.path };
-    const old = s.settings.rejoin;
-    if (r.token && (r.address !== old.address || r.token !== old.token || r.game !== old.game || r.via !== old.via)) {
-      void s.saveSettings({ ...s.settings, rejoin: r });
+    if (r.token) {
+      void s.patchSettings(({ rejoin: old }) =>
+        r.address !== old.address || r.token !== old.token || r.game !== old.game || r.via !== old.via ? { rejoin: r } : null,
+      );
     }
   };
   // endedGame is the forgotten seat's game, for its record download.
   let endedGame = '';
   // forgetSeat drops the saved seat: its game ended, or the player left
-  // it on purpose (15.99). A crash or a closed window keeps it.
-  const forgetSeat = () => {
-    const s = get().settings;
+  // it on purpose (15.99). A crash or a closed window keeps it. token
+  // drops that seat only, not one saved meanwhile.
+  const forgetSeat = (token?: string) => {
     set({ rejoinable: null });
-    if (s.rejoin.token) {
-      endedGame = s.rejoin.game;
-      void get().saveSettings({ ...s, rejoin: noSeat });
-    }
+    void get().patchSettings(({ rejoin }) => {
+      if (!rejoin.token || (token !== undefined && rejoin.token !== token)) {
+        return null;
+      }
+      endedGame = rejoin.game;
+      return { rejoin: noSeat };
+    });
   };
   // ending: this app ended its game; its own notice is not shown (19.84).
   let ending = false;
@@ -714,25 +726,36 @@ export const useApp = create<AppState>()((set, get) => {
   // serverURL is the WebSocket URL that opened for address: wss:// or
   // ws:// (8.18). The record download follows its scheme.
   let serverURL = '';
-  // remembering is the last save of Recent; the next one waits for it,
-  // so neither undoes the other.
-  let remembering: Promise<unknown> = Promise.resolve();
-  const saveRecent = (change: (recent: RecentServer[]) => RecentServer[]) => {
-    remembering = remembering.then(async () => {
-      const s = get().settings;
-      const recent = change(s.recent);
-      if (recent !== s.recent) {
-        await get().saveSettings({ ...s, recent });
+  // queueSettings saves the settings, one change after another; each
+  // applies at once, without a restart.
+  const queueSettings = createSettingsQueue(
+    () => get().settings,
+    async (s) => {
+      const saved = await saveSettings(s);
+      const before = get().settings;
+      // The language too: t() reads it when the screens draw again.
+      setLanguage(saved.language);
+      setSoundVolume(saved.volume);
+      setUiScale(saved.scale);
+      set({ settings: saved, cards: cardsInLanguage(get().cards) });
+      if (saved.fullscreen !== before.fullscreen) {
+        setFullscreen(saved.fullscreen);
       }
+    },
+  );
+  // changeRecent changes the Recent list; the same list saves nothing.
+  const changeRecent = (change: (recent: Settings['recent']) => Settings['recent']) =>
+    get().patchSettings((s) => {
+      const recent = change(s.recent);
+      return recent === s.recent ? null : { recent };
     });
-  };
   // statusRound counts the Recent checks; a late answer of an older one
   // is dropped.
   let statusRound = 0;
   // nameServer keeps the name from the server's welcome on its Recent
   // entry (N-18).
   const nameServer = (address: string, name: string) => {
-    saveRecent((recent) => renamed(recent, address, name));
+    void changeRecent((recent) => renamed(recent, address, name));
   };
 
   // A seat's presence goes when it is not renewed in time: a lost
@@ -783,30 +806,67 @@ export const useApp = create<AppState>()((set, get) => {
     });
   };
 
-  // A replay's moves (10.2): moved counts the jumps, so a late step
-  // answer of an older move is dropped; played counts the autoplay
-  // runs, so a paused one stops.
+  // A replay's moves (10.2). opened counts the records opened and
+  // closed, so a late answer for another one is dropped; moved counts
+  // the jumps, so a move before a newer jump is dropped; played counts
+  // the autoplay runs, so a paused one stops.
+  let opened = 0;
   let moved = 0;
   let played = 0;
-  // fetchStep reads one step of the watched record; null when it failed
-  // (the error says why) or a newer jump came meanwhile.
-  const fetchStep = async (index: number, jump: number): Promise<Update | null> => {
-    const r = get().replay;
-    if (!r) {
-      return null;
-    }
-    try {
-      const step = await recordStep(index);
-      const now = get().replay;
-      if (jump !== moved || !now) {
+  // taking is the last takeStep; the next one waits for it.
+  let taking: Promise<unknown> = Promise.resolve();
+  // takeStep takes the replay to step to(at), and only then moves at, so
+  // the bar and the table agree (FR-15). Steps are read one at a time, so
+  // their answers never swap (FR-16); to is asked when its turn comes,
+  // and null means nothing to do. One step forward plays its effects; any
+  // other move, or the same step again, shows its view at once. hands
+  // switches Show hands with it. It gives the step, or null when it was
+  // not taken: a failed read says why in error.
+  const takeStep = (to: (at: number) => number | null, live: () => boolean, hands?: boolean): Promise<Update | null> => {
+    const record = opened;
+    const counts = () => record === opened && live();
+    const turn = taking.then(async () => {
+      const r = get().replay;
+      const at = r && counts() ? to(r.at) : null;
+      if (at === null) {
         return null;
       }
-      const u = replayUpdate(step, r.summary);
-      return now.hands ? u : hideHands(u);
-    } catch (e) {
-      set({ error: messageOf(e) });
-      return null;
-    }
+      try {
+        const step = await recordStep(at);
+        const now = get().replay;
+        if (!now || !counts()) {
+          return null;
+        }
+        const show = hands ?? now.hands;
+        const all = replayUpdate(step, now.summary);
+        const u = show ? all : hideHands(all);
+        set({ replay: { ...now, at, hands: show }, error: '' });
+        // A step forward plays on after what still plays; a jump stops it.
+        if (animates(now.at, at)) {
+          playback.push(u);
+        } else {
+          showAt(u);
+        }
+        return u;
+      } catch (e) {
+        if (counts()) {
+          set({ error: messageOf(e) });
+        }
+        return null;
+      }
+    });
+    taking = turn;
+    return turn;
+  };
+  // goingTo is where a move ends: inside the record; null for no move.
+  const goingTo = (index: number, at: number): number | null => {
+    const to = clampStep(index, get().replay?.summary.steps ?? 1);
+    return to === at ? null : to;
+  };
+  // pauseReplay stops the autoplay; the step it is reading is dropped.
+  const pauseReplay = () => {
+    played++;
+    set((s) => (s.replay ? { replay: { ...s.replay, playing: false } } : {}));
   };
   // showAt shows a step's view at once, with no effects (ADR 031, 4.3):
   // what earlier steps left on screen goes, and the history keeps only
@@ -831,26 +891,19 @@ export const useApp = create<AppState>()((set, get) => {
       error: '',
     }));
   };
-  // autoplay plays step after step until the end or a pause: each
-  // step's effects, then a short pause (ADR 031, 4.6).
+  // autoplay plays step after step until a pause, the end, or a step that
+  // can't be read: each step's effects, then a short pause (ADR 031, 4.6).
   const autoplay = async () => {
     const run = ++played;
     const on = () => run === played && get().replay?.playing === true;
     while (on()) {
-      const r = get().replay;
-      if (!r || r.at >= r.summary.steps - 1) {
-        set((s) => (s.replay ? { replay: { ...s.replay, playing: false } } : {}));
+      const u = await takeStep((at) => goingTo(at + 1, at), on);
+      if (!on()) {
         return;
       }
-      const at = r.at + 1;
-      set({ replay: { ...r, at } });
-      const u = await fetchStep(at, moved);
-      if (!u || !on()) {
+      if (!u) {
+        pauseReplay();
         return;
-      }
-      // A seat change may have drawn this step already (4.10).
-      if (get().game?.step !== u.step) {
-        playback.push(u);
       }
       await playback.idle();
       const wait = autoplayPause(u.events?.length ?? 0, get().replay?.speed ?? 1);
@@ -1350,7 +1403,7 @@ export const useApp = create<AppState>()((set, get) => {
         if (seat.live) {
           set({ rejoinable: { host: seat.host, via: r.via } });
         } else {
-          forgetSeat();
+          forgetSeat(r.token);
         }
       } catch {
         set({ rejoinable: null });
@@ -1376,18 +1429,11 @@ export const useApp = create<AppState>()((set, get) => {
         // Keep the defaults; Go already falls back to them.
       }
     },
-    saveSettings: async (s) => {
+    patchSettings: async (change, opts) => {
       try {
-        const before = get().settings;
-        const saved = await saveSettings(s);
-        // The language too: t() reads it when the screens draw again.
-        setLanguage(saved.language);
-        setSoundVolume(saved.volume);
-        setUiScale(saved.scale);
-        set({ settings: saved, error: '', cards: cardsInLanguage(get().cards) });
-        // Settings apply at once, without a restart.
-        if (saved.fullscreen !== before.fullscreen) {
-          setFullscreen(saved.fullscreen);
+        const wrote = await queueSettings(change);
+        if (wrote && opts?.form) {
+          set({ error: '' });
         }
         return true;
       } catch (e) {
@@ -1395,10 +1441,7 @@ export const useApp = create<AppState>()((set, get) => {
         return false;
       }
     },
-    saveNickname: async (nickname) => {
-      const s = get().settings;
-      return nickname === s.nickname || get().saveSettings({ ...s, nickname });
-    },
+    saveNickname: (nickname) => get().patchSettings((s) => (nickname === s.nickname ? null : { nickname }), { form: true }),
     findLanGames: async () => {
       if (get().lan.searching) {
         return;
@@ -1420,15 +1463,13 @@ export const useApp = create<AppState>()((set, get) => {
       if (outcome === 'ok' && opts?.recent !== false) {
         // The welcome came before this save, so its name joins it here.
         const name = get().lobby.welcome?.name ?? '';
-        saveRecent((recent) => renamed(remember(recent, address), address, name));
-        await remembering;
+        await changeRecent((recent) => renamed(remember(recent, address), address, name));
       } else if (outcome === 'again' || outcome === 'refused') {
         set({ autoJoin: null });
       }
     },
     forgetServer: async (address) => {
-      const s = get().settings;
-      await get().saveSettings({ ...s, recent: forgotten(s.recent, address) });
+      await changeRecent((recent) => forgotten(recent, address));
     },
     recentStatus: {},
     checkRecent: async () => {
@@ -1490,35 +1531,33 @@ export const useApp = create<AppState>()((set, get) => {
     replay: null,
     watch: async (summary) => {
       played++;
+      opened++;
+      taking = Promise.resolve();
       playback.cancel();
       stopPlayback();
       // Cards the app lacks draw from the record's text (RP-10).
       const cards = withRecordCards(withoutRecordCards(get().cards), summary.cards);
       set({ replay: { summary, at: 0, speed: 1, playing: false, hands: true, bar: true, seat: 0 }, cards, game: null, jumped: false, screen: 'game', error: '', zoom: null });
-      const u = await fetchStep(0, ++moved);
-      if (u) {
-        showAt(u);
-      }
+      await takeStep(
+        () => 0,
+        () => true,
+      );
     },
     replayTo: async (index) => {
-      const r = get().replay;
-      if (!r) {
-        return;
-      }
-      played++;
-      const at = clampStep(index, r.summary.steps);
-      const animate = animates(r.at, at);
-      set({ replay: { ...r, at, playing: false } });
-      // A step forward plays on after what still plays; a jump stops it.
-      const u = await fetchStep(at, animate ? moved : ++moved);
-      if (!u) {
-        return;
-      }
-      if (animate) {
-        playback.push(u);
-      } else {
-        showAt(u);
-      }
+      pauseReplay();
+      const me = ++moved;
+      await takeStep(
+        (at) => goingTo(index, at),
+        () => me === moved,
+      );
+    },
+    replayStep: async (by) => {
+      pauseReplay();
+      const me = moved;
+      await takeStep(
+        (at) => goingTo(at + by, at),
+        () => me === moved,
+      );
     },
     replayPlay: (on) => {
       const r = get().replay;
@@ -1538,16 +1577,13 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
     replayHands: async (show) => {
-      const r = get().replay;
-      if (!r || r.hands === show) {
-        return;
-      }
-      played++;
-      set({ replay: { ...r, hands: show, playing: false } });
-      const u = await fetchStep(r.at, ++moved);
-      if (u) {
-        showAt(u);
-      }
+      pauseReplay();
+      // The switch moves with the table, as at does.
+      await takeStep(
+        (at) => at,
+        () => true,
+        show,
+      );
     },
     replayBar: (show) => {
       const r = get().replay;
@@ -1561,17 +1597,17 @@ export const useApp = create<AppState>()((set, get) => {
         return;
       }
       set({ replay: { ...r, seat } });
-      // No new jump: an autoplay waiting for its step goes on. The step
-      // shown is drawn again with no effects; an effect in flight is cut.
-      const u = await fetchStep(r.at, moved);
-      if (u && get().replay?.at === r.at) {
-        showAt(u);
-      }
+      // Autoplay goes on. The step shown is drawn again with no effects;
+      // an effect in flight is cut.
+      await takeStep(
+        (at) => at,
+        () => true,
+      );
     },
     leaveReplay: () => {
       const handle = get().replay?.summary.handle;
       played++;
-      moved++;
+      opened++;
       playback.cancel();
       stopPlayback();
       set({ replay: null, cards: withoutRecordCards(get().cards), game: null, jumped: false, screen: 'records', error: '', zoom: null });
@@ -1647,10 +1683,7 @@ export const useApp = create<AppState>()((set, get) => {
       get().startGuide(tut.steps);
     },
     tutorialOffered: async () => {
-      const s = get().settings;
-      if (!s.tutorial_offered) {
-        await get().saveSettings({ ...s, tutorial_offered: true });
-      }
+      await get().patchSettings((s) => (s.tutorial_offered ? null : { tutorial_offered: true }));
     },
     guide: null,
     guideLooked: [],

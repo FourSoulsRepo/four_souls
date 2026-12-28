@@ -78,6 +78,8 @@
   * A downgrade, then an upgrade, keeps the newer settings.
 * **4e. Saves at the same time (GR-52):** they run one at a time.
   * None fails; the file is always whole.
+  * Every save keeps the changes of the ones before it (37.7).
+  * E.g. a server's name saved while the form is open.
 
 ## Postconditions
 

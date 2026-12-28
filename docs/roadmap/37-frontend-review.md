@@ -439,7 +439,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. A test sets every table field, leaves, and finds a fresh table.
    2. e2e: leave in mid-effect; the menu is empty and `game` is null.
 
-### [ ] 37.7 Replay steps and settings saves (FR-13, FR-14, FR-15, FR-16, FR-17)
+### [x] 37.7 Replay steps and settings saves (FR-13, FR-14, FR-15, FR-16, FR-17)
 
 1. Goal: the replay bar and the table agree; no settings change is lost.
 2. Tasks:
@@ -450,6 +450,19 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. Random replay sequences pass, with answers in and out of order.
    2. Two overlapping saves keep both changes.
+4. Done (2026-12-28).
+   1. `takeStep` in the store takes every replay move, one at a time.
+   2. `replayStep` is new: the bar's step buttons count from the move before.
+      1. Else a second quick click would ask for the same step again.
+   3. Show hands moves with the table too, as the step does.
+   4. A failed step stops the autoplay; Play tries it again.
+      1. A step that is there clears the old step's error.
+   5. `settingsQueue.ts`: the queue; `patchSettings` replaced `saveSettings`.
+   6. Callers moved: seat, server name, Recent, nickname, tutorial offer.
+      1. Also the Settings, Host and LAN screens.
+   7. The Settings form sends only the fields changed in it.
+   8. `checkRejoin` forgets only the seat it asked about.
+   9. `store.prop.test.ts`: 200 seeded runs each, one live and three replay tests.
 
 ### [ ] 37.8 Website behavior (FR-100, FR-101, FR-102, FR-103, FR-104, FR-105, FR-108)
 

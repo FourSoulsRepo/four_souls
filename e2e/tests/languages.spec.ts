@@ -143,11 +143,10 @@ test('two players see the server in their own languages (16.4)', async ({ browse
   // at once (16.2).
   await second.evaluate(async (lang) => {
     interface S {
-      settings: object;
-      saveSettings: (s: object) => Promise<boolean>;
+      patchSettings: (change: object) => Promise<boolean>;
     }
     const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    await s.saveSettings({ ...s.settings, language: lang });
+    await s.patchSettings({ language: lang });
   }, other);
   const langOf = (page: Page) => (page === second ? other : locale);
 
@@ -217,11 +216,10 @@ test("each player sees an ability's words in their card language (29.11)", async
   }
   await second.evaluate(async () => {
     interface S {
-      settings: object;
-      saveSettings: (s: object) => Promise<boolean>;
+      patchSettings: (change: object) => Promise<boolean>;
     }
     const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    await s.saveSettings({ ...s.settings, language: 'ru' });
+    await s.patchSettings({ language: 'ru' });
   });
   const langOf = (page: Page) => (page === second ? 'ru' : locale);
   const free = (s: Seen) => s.idle && s.turn >= 1 && s.stack === 0 && s.waiting.kind === 1 && s.waiting.player === s.active;

@@ -26,7 +26,7 @@ const simple: Options = { picking: 'random', draft_size: 3, ban_rounds: 0, ban_t
 // challenge has 2 seats, no bonus souls and no giving ¢; 2 vs 2 has 4 seats.
 export function HostScreen() {
   const settings = useApp((s) => s.settings);
-  const saveSettings = useApp((s) => s.saveSettings);
+  const patchSettings = useApp((s) => s.patchSettings);
   const last = settings.host;
   const error = useApp((s) => s.error);
   const host = useApp((s) => s.host);
@@ -125,27 +125,28 @@ export function HostScreen() {
           void (async () => {
             if (await saveNickname(nickname)) {
               // Remember the setup for the next host; never the password.
-              const s = useApp.getState().settings;
-              await saveSettings({
-                ...s,
-                host: {
-                  seats,
-                  sets: chosen,
-                  detailed,
-                  response_timer: options.response_timer ?? 0,
-                  no_bonus_souls: options.no_bonus_souls ?? false,
-                  no_deck_ratios: options.no_deck_ratios ?? false,
-                  room_deck: options.room_deck ?? false,
-                  random_seats: options.random_seats ?? false,
-                  rollback: options.rollback ?? '',
-                  picking: options.picking === 'draft' ? 'draft' : '',
-                  draft_size: options.draft_size ?? 3,
-                  mode: savedMode(mode),
-                  challenge: known?.challenge ?? '',
-                  difficulty: known?.difficulty ?? '',
-                  no_give_cents: options.no_give_cents ?? false,
+              await patchSettings(
+                {
+                  host: {
+                    seats,
+                    sets: chosen,
+                    detailed,
+                    response_timer: options.response_timer ?? 0,
+                    no_bonus_souls: options.no_bonus_souls ?? false,
+                    no_deck_ratios: options.no_deck_ratios ?? false,
+                    room_deck: options.room_deck ?? false,
+                    random_seats: options.random_seats ?? false,
+                    rollback: options.rollback ?? '',
+                    picking: options.picking === 'draft' ? 'draft' : '',
+                    draft_size: options.draft_size ?? 3,
+                    mode: savedMode(mode),
+                    challenge: known?.challenge ?? '',
+                    difficulty: known?.difficulty ?? '',
+                    no_give_cents: options.no_give_cents ?? false,
+                  },
                 },
-              });
+                { form: true },
+              );
               const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick, teams), password: password || undefined };
               if (!here()) {
                 return;

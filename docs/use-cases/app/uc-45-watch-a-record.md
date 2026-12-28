@@ -77,6 +77,8 @@
 * **8b. Animations off in Settings:** steps show without effects.
 * **9a. A finished record:** its last step plays the winner's banner.
 * **\*a. A step can't be read:** the bar says why; the table stays.
+  * The bar stays on the step the table shows.
+  * Autoplay stops; **Play** tries the step again.
 * **\*b. A card the app has no data for (e.g. a newer set):**
   * It shows as a text card: the record's name, type and words (RP-10).
   * The app's own data wins for cards it knows.

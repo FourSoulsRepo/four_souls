@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkSeat, closeRecord, getBacks, getCards, getDice, getFonts, getIcons, getMats, getSettings, getSounds, quitApp, recordStep, saveSettings, serverStatus, startTutorialServer, stopHosting, stopTutorialServer, type RecordStep, type RecordSummary } from './bridge';
 import { language, setCardLanguages, setLanguage } from './i18n';
 import { disconnect, send } from './net';
@@ -28,6 +28,8 @@ vi.mock('./bridge', () => ({
 vi.mock('./net', () => ({ disconnect: vi.fn(), drop: vi.fn(), send: vi.fn() }));
 
 const initial = useApp.getState();
+// settle lets every save and step on its way finish.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   useApp.setState(initial, true);
@@ -62,7 +64,7 @@ describe('settings', () => {
 
   it('keeps what Go stored, not what was typed', async () => {
     vi.mocked(saveSettings).mockResolvedValue({ nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false });
-    expect(await useApp.getState().saveSettings({ nickname: '  Ann  ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false })).toBe(true);
+    expect(await useApp.getState().patchSettings({ nickname: '  Ann  ' })).toBe(true);
     expect(useApp.getState().settings.nickname).toBe('Ann');
   });
 
@@ -71,11 +73,10 @@ describe('settings', () => {
     const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', names: { en: 'Isaac', ru: 'Исаак' }, effects: [], footnotes: [], stats: [], rewards: [], image: images.en, images };
     useApp.setState({ cards: new Map([['isaac', isaac]]) });
     setCardLanguages(['en', 'ru']);
-    const ru = { nickname: 'Ann', recent: [], animation: 'normal' as const, fullscreen: false, mat: '', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: 'ru', volume: 100, scale: 100, tutorial_offered: false };
     vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
-    expect(await useApp.getState().saveSettings(ru)).toBe(true);
+    expect(await useApp.getState().patchSettings({ language: 'ru' })).toBe(true);
     expect(useApp.getState().cards.get('isaac')).toMatchObject({ name: 'Исаак', image: images.ru });
-    expect(await useApp.getState().saveSettings({ ...ru, language: 'en' })).toBe(true);
+    expect(await useApp.getState().patchSettings({ language: 'en' })).toBe(true);
     expect(useApp.getState().cards.get('isaac')).toMatchObject({ name: 'Isaac', image: images.en });
   });
 
@@ -131,11 +132,65 @@ describe('settings', () => {
   it('shows the Go error and keeps the old settings', async () => {
     useApp.setState({ settings: { nickname: 'Ann', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false } });
     vi.mocked(saveSettings).mockRejectedValue('nickname must be 1–20 characters');
-    expect(await useApp.getState().saveSettings({ nickname: ' ', recent: [], animation: 'normal', fullscreen: false, mat: 'basement', dice: 'tear', no_end_turn_ask: false, rejoin: { address: '', token: '', game: '', via: '' as const }, host: noHostSetup, lan_address: '', language: '', volume: 100, scale: 100, tutorial_offered: false })).toBe(false);
+    expect(await useApp.getState().patchSettings({ nickname: ' ' })).toBe(false);
     expect(useApp.getState()).toMatchObject({
       settings: { nickname: 'Ann' },
       error: 'nickname must be 1–20 characters',
     });
+  });
+});
+
+// The app saves settings by itself too: the seat of the table joined, the
+// server's name in Recent. Here each save takes 20 ms.
+describe('settings saves that overlap', () => {
+  const settings = { ...initial.settings, nickname: 'Ann', recent: [{ address: 'a', name: '' }] };
+  const seat = { address: 'a', token: 't0k3n', game: 'g1', via: 'lan' };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(saveSettings).mockImplementation((s) => new Promise((resolve) => setTimeout(resolve, 20, s)));
+    useApp.setState({ settings, address: 'a', path: 'lan' });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const welcome = (name: string): Envelope => ({ type: 'welcome', data: { protocol: 5, app: '0.1.0', engine: '0.1.0', token: 't0k3n', seat: 0, name } });
+  const table: Envelope = { type: 'table', data: { game: 'g1', you: 0, seats: [], sets: [] } };
+
+  it('the seat and the server name are both kept (FR-13)', async () => {
+    useApp.getState().receive(welcome('Basement'));
+    useApp.getState().receive(table);
+    await vi.advanceTimersByTimeAsync(100);
+    const both = { rejoin: seat, recent: [{ address: 'a', name: 'Basement' }] };
+    expect(useApp.getState().settings).toMatchObject(both);
+    // The file holds what the last save wrote.
+    expect(vi.mocked(saveSettings).mock.lastCall?.[0]).toMatchObject(both);
+  });
+
+  it('a dead seat is forgotten, not the one saved meanwhile', async () => {
+    useApp.setState({ settings: { ...settings, rejoin: { ...seat, token: 'old', via: 'lan' } } });
+    vi.mocked(checkSeat).mockResolvedValue({ live: false, game: '', host: '', started: false });
+    useApp.getState().receive(welcome(''));
+    useApp.getState().receive(table);
+    await useApp.getState().checkRejoin();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(useApp.getState().settings.rejoin).toEqual(seat);
+  });
+
+  it('a save in the background keeps the error on screen (FR-14)', async () => {
+    useApp.getState().receive(welcome('Basement'));
+    useApp.setState({ error: 'Update the app.' });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(useApp.getState().settings.recent).toEqual([{ address: 'a', name: 'Basement' }]);
+    expect(useApp.getState().error).toBe('Update the app.');
+  });
+
+  it("a form's own save clears it", async () => {
+    useApp.setState({ error: 'nickname must be 1–20 characters' });
+    const saved = useApp.getState().saveNickname('Bo');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await saved).toBe(true);
+    expect(useApp.getState()).toMatchObject({ error: '', settings: { nickname: 'Bo' } });
   });
 });
 
@@ -184,7 +239,7 @@ describe('recent servers (N-18)', () => {
 
   it('a welcome without a change saves nothing', async () => {
     useApp.getState().receive({ type: 'welcome', data: { protocol: 5, app: '0.1.0', engine: '0.1.0', token: 't', seat: -1 } });
-    await Promise.resolve();
+    await settle();
     expect(saveSettings).not.toHaveBeenCalled();
   });
 
@@ -312,13 +367,16 @@ describe('the saved seat (15.99)', () => {
     vi.mocked(checkSeat).mockResolvedValue({ live: false, game: '', host: '', started: false });
     await useApp.getState().checkRejoin();
     expect(useApp.getState().rejoinable).toBeNull();
-    expect(useApp.getState().settings.rejoin).toEqual(none);
+    await vi.waitFor(() => {
+      expect(useApp.getState().settings.rejoin).toEqual(none);
+    });
   });
 
   it('no answer keeps the seat for later, without a button', async () => {
     vi.mocked(checkSeat).mockRejectedValue(new Error('server: no answer'));
     useApp.setState({ rejoinable: { host: 'Bo', via: 'lan' } });
     await useApp.getState().checkRejoin();
+    await settle();
     expect(useApp.getState().rejoinable).toBeNull();
     expect(saveSettings).not.toHaveBeenCalled();
   });
@@ -614,6 +672,88 @@ describe('replay (10.2, ADR 031)', () => {
     }
   });
 
+  // answers makes each step wait until the test gives its answer.
+  const answers = () => {
+    const asked: { index: number; give: () => void; fail: () => void }[] = [];
+    vi.mocked(recordStep).mockImplementation(
+      (index) =>
+        new Promise((resolve, reject) => {
+          asked.push({
+            index,
+            give: () => {
+              const step = steps.at(index);
+              if (step) {
+                resolve(step);
+              }
+            },
+            fail: () => {
+              reject(new Error('unreadable'));
+            },
+          });
+        }),
+    );
+    return asked;
+  };
+
+  it('Pause while a step loads leaves the bar and the table on one step (FR-15)', async () => {
+    await useApp.getState().watch(summary);
+    const asked = answers();
+    useApp.getState().replayPlay(true);
+    await settle();
+    expect(useApp.getState().replay?.at).toBe(0);
+    useApp.getState().replayPlay(false);
+    asked[0]?.give();
+    await settle();
+    expect(useApp.getState()).toMatchObject({ replay: { at: 0, playing: false }, game: { step: 1 } });
+  });
+
+  it('quick steps are asked for one at a time and end on the last one (FR-16)', async () => {
+    await useApp.getState().watch(summary);
+    const asked = answers();
+    void useApp.getState().replayStep(1);
+    void useApp.getState().replayStep(1);
+    await settle();
+    expect(asked.map((a) => a.index)).toEqual([1]);
+    asked[0]?.give();
+    await settle();
+    expect(useApp.getState().replay?.at).toBe(1);
+    expect(asked.map((a) => a.index)).toEqual([1, 2]);
+    asked[1]?.give();
+    await settle();
+    expect(useApp.getState()).toMatchObject({ jumped: false, replay: { at: 2 }, game: { step: 3 } });
+  });
+
+  it('a jump drops the moves still on their way', async () => {
+    await useApp.getState().watch(summary);
+    const asked = answers();
+    void useApp.getState().replayTo(4);
+    await settle();
+    void useApp.getState().replayTo(2);
+    void useApp.getState().replayTo(5);
+    asked[0]?.give();
+    await settle();
+    expect(asked.map((a) => a.index)).toEqual([4, 5]);
+    asked[1]?.give();
+    await settle();
+    expect(useApp.getState()).toMatchObject({ replay: { at: 5 }, game: { step: 6 } });
+  });
+
+  it('a step that fails stops the autoplay, and Play tries it again (FR-17)', async () => {
+    await useApp.getState().watch(summary);
+    const asked = answers();
+    useApp.getState().replayPlay(true);
+    await settle();
+    asked[0]?.fail();
+    await settle();
+    expect(useApp.getState()).toMatchObject({ error: 'unreadable', replay: { at: 0, playing: false }, game: { step: 1 } });
+    useApp.getState().replayPlay(true);
+    await settle();
+    asked[1]?.give();
+    await settle();
+    expect(useApp.getState()).toMatchObject({ error: '', replay: { at: 1, playing: true }, game: { step: 2 } });
+    useApp.getState().replayPlay(false);
+  });
+
   it('leaving goes back to the records list', async () => {
     await useApp.getState().watch(summary);
     useApp.getState().leaveReplay();
@@ -802,6 +942,7 @@ describe('tutorial game', () => {
     const rejoin = { address: '10.0.0.2:4774', token: 'tok', game: 'g1', via: 'lan' as const };
     useApp.setState({ screen: 'game', tutorial: 'controls', settings: { ...useApp.getState().settings, rejoin } });
     await useApp.getState().quit();
+    await settle();
     expect(saveSettings).not.toHaveBeenCalled();
     expect(useApp.getState().settings.rejoin).toEqual(rejoin);
   });

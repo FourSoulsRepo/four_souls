@@ -63,6 +63,7 @@ export function ReplayBar() {
   const turn = useApp((s) => s.game?.view.turn.number ?? 0);
   const error = useApp((s) => s.error);
   const replayTo = useApp((s) => s.replayTo);
+  const replayStep = useApp((s) => s.replayStep);
   const replayPlay = useApp((s) => s.replayPlay);
   const replaySpeed = useApp((s) => s.replaySpeed);
   const replayHands = useApp((s) => s.replayHands);
@@ -134,7 +135,7 @@ export function ReplayBar() {
           title={t('replay.back')}
           disabled={at <= 0}
           onClick={() => {
-            goTo(at - 1);
+            void replayStep(-1);
           }}
         >
           {backIcon}
@@ -158,7 +159,7 @@ export function ReplayBar() {
           title={t('replay.forward')}
           disabled={at >= last}
           onClick={() => {
-            goTo(at + 1);
+            void replayStep(1);
           }}
         >
           {forwardIcon}

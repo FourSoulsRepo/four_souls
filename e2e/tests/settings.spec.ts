@@ -62,6 +62,33 @@ test('the question before ending the turn can be turned off (V-46)', async ({ pa
   await expect(ask).not.toBeChecked();
 });
 
+// The app saves settings by itself too, e.g. a server's name in Recent;
+// the form sends only what was changed in it (FR-13).
+test('the form keeps what the app saved while it was open (37.7)', async ({ page }) => {
+  await page.goto('/?fake&nosplash');
+  await page.getByRole('button', { name: tr('menu.settings') }).click();
+  const ask = page.getByLabel(tr('settings.end_turn_ask'));
+  await ask.uncheck();
+  const recent = [{ address: 'games.example.com', name: 'Basement' }];
+  await page.evaluate(async (list) => {
+    interface S {
+      patchSettings: (change: object) => Promise<boolean>;
+    }
+    await (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().patchSettings({ recent: list });
+  }, recent);
+  await expect(ask).not.toBeChecked();
+  await page.getByRole('button', { name: tr('settings.save') }).click();
+  await expect(page.getByRole('status')).toHaveText(tr('settings.saved'));
+  const kept = await page.evaluate(() => {
+    interface S {
+      settings: { recent: object[]; no_end_turn_ask: boolean };
+    }
+    const { settings } = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    return { recent: settings.recent, no_end_turn_ask: settings.no_end_turn_ask };
+  });
+  expect(kept).toEqual({ recent, no_end_turn_ask: true });
+});
+
 test('fullscreen and mat apply at once and survive a restart', async ({ page }) => {
   await page.goto('/?fake&nosplash');
   await page.getByRole('button', { name: tr('menu.settings') }).click();

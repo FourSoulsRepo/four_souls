@@ -42,19 +42,22 @@ export function SettingsScreen() {
 export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () => void }) {
   const settings = useApp((s) => s.settings);
   const error = useApp((s) => s.error);
-  const save = useApp((s) => s.saveSettings);
+  const patchSettings = useApp((s) => s.patchSettings);
   const mats = useApp((s) => s.mats);
   // Card languages join the list when the cards load (16.10).
   const languages = useApp((s) => s.languages);
   const dice = useApp((s) => s.dice);
   const diceGroups = diceChoices(dice);
   const showDice = !inGame && diceGroups.length > 0;
-  const [form, setForm] = useState<Settings>(settings);
+  // edits are the fields changed here and not saved yet; the save sends
+  // only them, so it never brings back an old value of another field.
+  const [edits, setEdits] = useState<Partial<Settings>>({});
+  const form: Settings = { ...settings, ...edits };
   const [saved, setSaved] = useState(false);
   const preview = matLook(form.mat, mats);
   const diceImage = dice.find((d) => d.id === form.dice)?.image ?? '';
   const change = (s: Partial<Settings>) => {
-    setForm({ ...form, ...s });
+    setEdits({ ...edits, ...s });
     setSaved(false);
   };
 
@@ -64,10 +67,11 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
         className="panel"
         onSubmit={(e) => {
           e.preventDefault();
-          void save(form).then((ok) => {
+          void patchSettings(edits, { form: true }).then((ok) => {
             setSaved(ok);
             if (ok) {
-              setForm(useApp.getState().settings);
+              // An edit made during the save stays.
+              setEdits((now) => (now === edits ? {} : now));
             }
           });
         }}

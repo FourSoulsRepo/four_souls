@@ -37,7 +37,7 @@ function LanConnect() {
   const joinServer = useApp((s) => s.joinServer);
   const hostSaved = useApp((s) => s.hostSaved);
   const saveNickname = useApp((s) => s.saveNickname);
-  const saveSettings = useApp((s) => s.saveSettings);
+  const patchSettings = useApp((s) => s.patchSettings);
   const show = useApp((s) => s.show);
   const quit = useApp((s) => s.quit);
   const connected = useApp((s) => s.connected);
@@ -67,12 +67,11 @@ function LanConnect() {
     setBusy(true);
     void (async () => {
       if (await saveNickname(nickname)) {
-        const s = useApp.getState().settings;
-        if (opts.typed && s.lan_address !== to.trim()) {
-          await saveSettings({ ...s, lan_address: to });
+        if (opts.typed) {
+          await patchSettings((s) => (s.lan_address === to.trim() ? null : { lan_address: to }), { form: true });
         }
         if (here()) {
-          await joinServer(to, { recent: false, token: opts.rejoin ? s.rejoin.token : undefined, join: opts.join });
+          await joinServer(to, { recent: false, token: opts.rejoin ? useApp.getState().settings.rejoin.token : undefined, join: opts.join });
         }
       }
       setBusy(false);
