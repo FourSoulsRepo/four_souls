@@ -39,7 +39,7 @@ async function barInCorner(page: Page): Promise<boolean> {
 async function rollHides(page: Page): Promise<void> {
   await page.waitForFunction(
     () => {
-      const s = (window as unknown as { fourSouls: { store: { getState: () => { playing: { effect: { kind: string } } | null } } } }).fourSouls.store.getState();
+      const s = window.fourSouls.store.getState();
       const b = document.querySelector('.tutorial-bubble');
       return s.playing?.effect.kind === 'dice' && b !== null && getComputedStyle(b).visibility === 'hidden';
     },
@@ -111,7 +111,7 @@ async function next(page: Page): Promise<void> {
 // sentNothing: the page sent no intent for the shown game step.
 async function sentNothing(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    const s = (window as unknown as { fourSouls: { store: { getState: () => { sent: number | null; game: { step: number } | null } } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.sent !== s.game?.step;
   });
 }
@@ -133,20 +133,7 @@ async function passWhile(page: Page, id: string, throws = false): Promise<void> 
 // items; and the monsters with their damage, from the store.
 async function player(page: Page): Promise<{ hp: number; cents: number; souls: number; hand: string[]; items: string[]; monsters: string[]; damage: number[] }> {
   return page.evaluate(() => {
-    interface C {
-      card: string;
-      damage?: number;
-    }
-    interface S {
-      game: {
-        view: {
-          players: { id: number; hp: number; cents: number; souls: number; hand?: C[]; in_play: C[] | null }[];
-          monsters: { top?: C }[] | null;
-        };
-      };
-      lobby: { seat: number | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const me = s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0));
     return {
       hp: me?.hp ?? 0,
@@ -170,7 +157,7 @@ function tutorialServer(page: Page): Promise<boolean> {
 
 // connected: the store's socket to a server is open.
 function connected(page: Page): Promise<boolean> {
-  return page.evaluate(() => (window as unknown as { fourSouls: { store: { getState: () => { connected: boolean } } } }).fourSouls.store.getState().connected);
+  return page.evaluate(() => window.fourSouls.store.getState().connected);
 }
 
 test("the controls tutorial from the menu to its last step: the table, the player's turn and an answer on Judas's (30.5 – 30.7)", async ({ page }) => {
@@ -457,11 +444,7 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   expect(free.allowed).toContain(Intent.playLoot);
   // A ↷ costs deactivating its card (R-ABIL-10): Isaac is spent now.
   expect(await page.evaluate(() => {
-    interface S {
-      game: { view: { players: { id: number; character: { charged?: boolean } }[] } };
-      lobby: { seat: number | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     return s.game.view.players.find((p) => p.id === (s.lobby.seat ?? 0))?.character.charged ?? true;
   })).toBe(false);
   await shot(page, 'tutorial-bean');

@@ -7,35 +7,23 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr, trIn } from './locale';
 
-interface Game {
-  step: number;
-  view: { players: { cents: number; hp: number }[] };
-}
-
 interface Draws {
   table: number;
   card: number;
   row: number;
 }
 
-interface Hooks {
-  store: {
-    getState: () => { game: Game; receive: (env: unknown) => void; patchSettings: (s: { language: string }) => Promise<boolean> };
-  };
-  draws: Map<string, number>;
-}
-
 // drawsOf is what the page draws for one update: the state on screen a
 // step later, changed by change. Animations are off (startGame).
 function drawsOf(page: Page, change: 'nothing' | 'cents' | 'health' | 'line'): Promise<Draws> {
   return page.evaluate(async (change) => {
-    const { store, draws } = (window as unknown as { fourSouls: Hooks }).fourSouls;
+    const { store, draws } = window.fourSouls;
     // Two frames: every draw the update asks for is over.
     const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await drawn();
     draws.clear();
     // As from the server: nothing in it is an object the app has seen.
-    const data = structuredClone(store.getState().game);
+    const data = structuredClone(window.fourSouls.inGame().game);
     data.step++;
     const other = data.view.players[1];
     if (change === 'cents' && other) {
@@ -78,7 +66,7 @@ test('the open history draws only its new rows, and all in a new language', asyn
   await expect(rows).toHaveCount(count + 1);
   // A row's title says its turn in the language chosen now.
   await expect(rows.last()).toHaveAttribute('title', new RegExp(`^${tr('history.row', { n: 1, line: '' })}`));
-  await page.evaluate(() => (window as unknown as { fourSouls: Hooks }).fourSouls.store.getState().patchSettings({ language: 'ru' }));
+  await page.evaluate(() => window.fourSouls.store.getState().patchSettings({ language: 'ru' }));
   await expect(rows.last()).toHaveAttribute('title', new RegExp(`^${trIn('ru', 'history.row', { n: 1, line: '' })}`));
 });
 
@@ -93,27 +81,20 @@ test('a card not drawn for new actions sends the new one', async ({ browser }) =
   // the option of its place in picks; it tells how many cards were drawn.
   const offer = (picks: number[]) =>
     page.evaluate(async (picks) => {
-      interface Store {
-        getState: () => {
-          game: { step: number; view: { players: { hand: { id: number }[] }[]; monsters: { top: { id: number } }[] } };
-          receive: (env: unknown) => void;
-        };
-        setState: (s: unknown) => void;
-      }
-      const w = window as unknown as { fourSouls: { store: Store; draws: Map<string, number> }; sent?: unknown[] };
+      const w = window as unknown as Window & { sent?: unknown[] };
       const { store, draws } = w.fourSouls;
       // What the player sends stays here: the server offered nothing.
       if (!w.sent) {
         const sent: unknown[] = [];
         w.sent = sent;
-        store.setState({ act: (intent: { choice: number }) => sent.push(intent.choice) });
+        store.setState({ act: (intent) => sent.push(intent.choice) });
       }
       const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await drawn();
       draws.clear();
-      const data = structuredClone(store.getState().game);
-      const monster = data.view.monsters[0]?.top.id ?? 0;
-      const card = data.view.players[0]?.hand[0]?.id ?? 0;
+      const data = structuredClone(window.fourSouls.inGame().game);
+      const monster = data.view.monsters?.[0]?.top?.id ?? 0;
+      const card = data.view.players[0]?.hand?.[0]?.id ?? 0;
       // Options 0 and 1 are the monster, 2 and 3 the hand card. Kind 4:
       // a choice; purpose 2: a monster slot, picked on the table.
       const options = [monster, monster, card, card].map((object) => ({ player: -1, object }));

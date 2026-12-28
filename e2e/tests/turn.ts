@@ -70,24 +70,7 @@ export interface Seen {
 // waits read it, not the buttons that stand for it (TS-08, 22.8).
 export async function seen(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface S {
-      game: {
-        step: number;
-        allowed?: { kind: number }[] | null;
-        rollback_vote?: unknown;
-        view: {
-          waiting: { player: number; kind: number; purpose?: number; text?: { key?: string } };
-          turn: { number: number; active: number };
-          over?: boolean;
-          stack?: { kind: number; controller: number; attack?: boolean; roll?: number; card?: string }[] | null;
-          attack?: { target?: number };
-        };
-      } | null;
-      lobby: { table: { you: number } | null; seat: number | null };
-      behind: boolean;
-      sent: number | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const g = s.game;
     const ready = g !== null && !s.behind && s.sent !== g.step && !(g.rollback_vote && !g.view.over);
     return {
@@ -339,11 +322,7 @@ export async function settle(pages: Page[], press: Tap, done: () => Promise<bool
       dialog: await p.locator('.choice').textContent({ timeout: 1000 }).catch(() => null),
       error: await p.locator('.action-error').textContent({ timeout: 1000 }).catch(() => null),
       detail: await p.evaluate(() => {
-        interface D {
-          game: { step: number; events: unknown; view: { stack: unknown } } | null;
-          sent: number | null;
-        }
-        const s = (window as unknown as { fourSouls: { store: { getState: () => D } } }).fourSouls.store.getState();
+        const s = window.fourSouls.store.getState();
         return { step: s.game?.step, sent: s.sent, stack: s.game?.view.stack, events: s.game?.events };
       }),
     })),
@@ -410,10 +389,7 @@ export async function untilSameStep(pages: Page[]): Promise<void> {
 // markGame keeps the page's game state now, for untilResynced.
 export function markGame(page: Page): Promise<void> {
   return page.evaluate(() => {
-    interface S {
-      game: unknown;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     (window as unknown as { gameMark: unknown }).gameMark = s.game;
   });
 }
@@ -424,14 +400,7 @@ export function markGame(page: Page): Promise<void> {
 // drop, and an intent sent on it is not answered (19.103).
 export async function untilResynced(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    interface S {
-      game: unknown;
-      connected: boolean;
-      reconnecting: boolean;
-      behind: boolean;
-      sent: number | null;
-    }
-    const w = window as unknown as { fourSouls: { store: { getState: () => S } }; gameMark: unknown };
+    const w = window as unknown as Window & { gameMark: unknown };
     const s = w.fourSouls.store.getState();
     return s.connected && !s.reconnecting && !s.behind && s.sent === null && s.game !== w.gameMark;
   });

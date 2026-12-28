@@ -6,6 +6,7 @@
 // the strip its own entries or updates, so none depends on the deal
 // (CLAUDE.md 5.16).
 import type { Locator, Page } from '@playwright/test';
+import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, lineRe, tr } from './locale';
@@ -25,39 +26,6 @@ function names(base: string[]): string[] {
 
 const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
-interface Item {
-  id: number;
-  kind: number;
-  controller: number;
-  source: number;
-  card?: string;
-  roll?: number;
-  amount?: number;
-  attack?: boolean;
-  text?: string;
-  label?: { key: string };
-  source_card?: string;
-  target_card?: string;
-  target: { player: number; object?: number; is_player?: boolean };
-  ability: { card: string; index: number };
-  roll_for: { card: string; index: number };
-}
-
-interface View {
-  turn: { active: number; number: number };
-  players: { id: number; character: { id: number; card: string } }[];
-  monsters: { top?: { id: number; card: string; stats?: unknown } }[];
-}
-
-interface Store {
-  getState: () => {
-    game: { step: number; view: View } | null;
-    history: { key: number; turn: number }[];
-    receive: (env: unknown) => void;
-  };
-  setState: (s: { history: unknown[] }) => void;
-}
-
 // Scene is what a test needs to know about the table it feeds.
 interface Scene {
   me: number;
@@ -70,9 +38,9 @@ interface Scene {
 // kill, each resolution in its own update.
 async function attackKill(page: Page): Promise<Scene> {
   return page.evaluate(() => {
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = structuredClone(store.getState().game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
     if (!game || !monster) {
       throw new Error('no game');
     }
@@ -83,7 +51,7 @@ async function attackKill(page: Page): Promise<Scene> {
     }
     const none = { card: '', index: 0 };
     const target = { player: -1, object: monster.id };
-    const bomb: Item = {
+    const bomb: StackItem = {
       id: 980,
       kind: 0,
       controller: p,
@@ -93,8 +61,8 @@ async function attackKill(page: Page): Promise<Scene> {
       ability: { card: 'bomb', index: 0 },
       roll_for: none,
     };
-    const roll: Item = { id: 981, kind: 3, controller: p, source: 0, roll: 5, attack: true, label: { key: 'event.attack_roll' }, target, target_card: monster.card, ability: none, roll_for: none };
-    const hit: Item = {
+    const roll: StackItem = { id: 981, kind: 3, controller: p, source: 0, roll: 5, attack: true, label: { key: 'event.attack_roll' }, target, target_card: monster.card, ability: none, roll_for: none };
+    const hit: StackItem = {
       id: 982,
       kind: 4,
       controller: p,
@@ -108,7 +76,7 @@ async function attackKill(page: Page): Promise<Scene> {
       ability: none,
       roll_for: none,
     };
-    const death: Item = { id: 983, kind: 5, controller: -1, source: 0, label: { key: 'event.death' }, target, ability: none, roll_for: none };
+    const death: StackItem = { id: 983, kind: 5, controller: -1, source: 0, label: { key: 'event.death' }, target, ability: none, roll_for: none };
     const updates = [
       [{ kind: 'stack_resolved', player: p, card: 'bomb', stack_id: 980, item: bomb }],
       [{ kind: 'stack_resolved', player: p, label: { key: 'event.attack_roll' }, stack_id: 981, item: roll, amount: 5 }],
@@ -131,7 +99,7 @@ async function attackKill(page: Page): Promise<Scene> {
 async function addTiles(page: Page, n: number, outcome: string[] = []): Promise<void> {
   await page.evaluate(
     ({ n, outcome }) => {
-      const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+      const store = window.fourSouls.store;
       const s = store.getState();
       const turn = s.game?.view.turn.number ?? 1;
       const me = s.game?.view.turn.active ?? 0;
@@ -143,7 +111,7 @@ async function addTiles(page: Page, n: number, outcome: string[] = []): Promise<
         text: `tile ${String(key + i)}`,
         card: 'bomb',
         headline: true,
-        badge: 'buy',
+        badge: 'buy' as const,
         owner: me,
         ...(i === n - 1 && outcome.length > 0 ? { from: 'bomb', outcome: outcome.map((c) => ({ text: c, card: c })) } : {}),
       }));
@@ -229,13 +197,13 @@ test('rolls and damage are half height; a thin frame has the owner color (20.21)
 // its target_card (R-DEATH-05, 19.305).
 async function rewards(page: Page, monster: string): Promise<void> {
   await page.evaluate((monster) => {
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = store.getState().game;
     if (!game) {
       throw new Error('no game');
     }
     const none = { card: '', index: 0 };
-    const step: Item = { id: 985, kind: 7, controller: -1, source: 0, amount: 1, label: { key: 'event.rewards' }, target: { player: 0, object: 984 }, target_card: monster, ability: none, roll_for: none };
+    const step: StackItem = { id: 985, kind: 7, controller: -1, source: 0, amount: 1, label: { key: 'event.rewards' }, target: { player: 0, object: 984 }, target_card: monster, ability: none, roll_for: none };
     const events = [{ kind: 'stack_resolved', player: -1, label: { key: 'event.rewards' }, stack_id: 985, item: step }];
     store.getState().receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   }, monster);
@@ -304,7 +272,7 @@ test('a new tile slides in from the left while the rest move down; speed scales 
   // Just after it comes, the new tile is still left of the one below it,
   // which keeps its x; the list moves down, so nothing goes up.
   const xs = await page.evaluate(async () => {
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const s = store.getState();
     const key = (s.history.at(-1)?.key ?? 0) + 1;
     store.setState({ history: [...s.history, { key, turn: s.history.at(-1)?.turn ?? 1, icon: '¢', text: 'new tile', card: 'bomb', headline: true, badge: 'buy' }] });

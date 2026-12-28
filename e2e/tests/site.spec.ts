@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { decodeDraft, encodeDraft } from '../../frontend/src/site/draft/link';
+import type { Engine } from '../../frontend/src/site/engine';
 import type { Draft } from '../../frontend/src/site/draft/model';
 import { buildPayload } from '../../frontend/src/site/draft/payload';
 import { compact, encodePayload, maxLinkData } from '../../frontend/src/site/link';
@@ -292,7 +293,7 @@ test('three characters make a payload the engine accepts; a removed starting ite
     },
   };
   const answer = await page.evaluate((p) => {
-    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    const engine = (globalThis as unknown as { fourSouls: Engine }).fourSouls;
     return JSON.parse(engine.check(p)) as { error?: string; matches?: boolean; mismatch?: string[] };
   }, JSON.stringify(payload));
   expect(answer.error).toBeUndefined();
@@ -326,6 +327,8 @@ test('with Russian in the link, a text card in the picker shows its Russian text
   await page.getByRole('button', { name: ru('site.build.next') }).click();
   const isaac = page.getByRole('region', { name: ru('site.build.characters.picker', { n: 1 }) }).getByRole('button', { name: 'Исаак', exact: true });
   await expect(isaac).toBeVisible();
+  // The build decides, not the deal: CI's site has no images, so it runs there.
+  // eslint-disable-next-line no-restricted-syntax -- the page says which build it is
   test.skip((await page.locator('.site-footer .images').textContent()) === ru('site.footer.images'), 'the site has card images: no text cards');
   await expect(isaac.locator('.text-card')).toContainText('Разыграй дополнительную карту добычи в этом ходу.');
 });
@@ -356,7 +359,7 @@ interface CheckAnswer {
 // checkIn runs fourSouls.check on a payload in the page.
 async function checkIn(page: Page, payload: unknown): Promise<CheckAnswer> {
   return page.evaluate((p) => {
-    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    const engine = (globalThis as unknown as { fourSouls: Engine }).fourSouls;
     return JSON.parse(engine.check(p)) as CheckAnswer;
   }, JSON.stringify(payload));
 }
@@ -613,8 +616,8 @@ test("each of the players' cards goes into the payload; the engine accepts it", 
 
   // Removing Boomerang drops its deactivated mark from the payload.
   await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Boomerang' }) }).click();
-  await expect.poll(async () => (await players())?.[0].deactivated).toBeUndefined();
-  expect((await draftOf(page)).seats?.[0].deactivated).toEqual(['boomerang']);
+  await expect.poll(async () => (await players())?.[0]?.deactivated).toBeUndefined();
+  expect((await draftOf(page)).seats?.[0]?.deactivated).toEqual(['boomerang']);
 });
 
 // Trinkets and HP from items (26.13): the items picker offers b2's
@@ -668,7 +671,7 @@ test('a trinket item makes a payload the engine accepts; an HP item raises the d
   // Without Breakfast the HP is 2 again; the damage drops to fit.
   await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Breakfast' }) }).click();
   await expect(damage.locator('option')).toHaveText(['0', '1']);
-  await expect.poll(async () => (await draftOf(page)).seats?.[0].damage).toBe(1);
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]?.damage).toBe(1);
 });
 
 test("the players' cards step fits a phone", async ({ browser }) => {
@@ -893,7 +896,7 @@ interface FullAnswer extends CheckAnswer {
 
 // fullCheckIn runs fourSouls.check on a payload in the page.
 async function fullCheckIn(page: Page, payload: unknown): Promise<FullAnswer> {
-  return (await checkIn(page, payload)) as FullAnswer;
+  return checkIn(page, payload);
 }
 
 // The done-when of 26.9 (3.1, 3.2): a situation built from scratch, by

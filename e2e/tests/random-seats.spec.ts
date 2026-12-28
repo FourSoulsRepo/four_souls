@@ -12,10 +12,7 @@ import { activePage, click, endTurn, expectNextTurn, seen } from './turn';
 // them from the server.
 async function gameSeats(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats: { seat: number; name: string }[] | null } | null;
-    }
-    const g = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game;
+    const g = window.fourSouls.store.getState().game;
     return (g?.seats ?? []).map((s) => s.name);
   });
 }

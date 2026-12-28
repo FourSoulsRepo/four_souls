@@ -8,8 +8,13 @@ const root = join(import.meta.dirname, '..', '..');
 const outDir = join(root, '.cache', 'screenshots', ...(locale === 'en' ? [] : [locale]));
 
 // shot saves the page as screen-<name>.png when SCREENSHOTS is set.
-export async function shot(page: Page, name: string): Promise<void> {
+// wait lets a motion reach the moment the picture shows, in ms; without
+// SCREENSHOTS nobody waits for a picture (FR-97).
+export async function shot(page: Page, name: string, wait = 0): Promise<void> {
   if (process.env.SCREENSHOTS) {
+    if (wait > 0) {
+      await page.waitForTimeout(wait);
+    }
     await page.screenshot({ path: join(outDir, `screen-${name}.png`) });
   }
 }

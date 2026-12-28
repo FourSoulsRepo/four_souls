@@ -21,14 +21,8 @@ if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).get('screen') 
 
 // With fake bindings, tests reach the store to play event bursts.
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).has('fake')) {
-  const { useApp, dropConnection } = await import('./store');
-  const { clashes } = await import('./animations');
-  const { draws } = await import('./draws');
-  const { setLostDialogAfter } = await import('./reconnect');
-  const { liveSounds, loadSounds, playSound } = await import('./sounds');
-  const sounds = { load: loadSounds, play: playSound, live: liveSounds };
-  const { testGuide } = await import('./tutorial/testGuide');
-  (window as unknown as { fourSouls: unknown }).fourSouls = { store: useApp, drop: dropConnection, clashes, draws, lostDialogAfter: setLostDialogAfter, sounds, testGuide };
+  const { testHooks } = await import('./testHooks');
+  Object.assign(window, { fourSouls: testHooks });
 }
 
 const container = document.getElementById('root');

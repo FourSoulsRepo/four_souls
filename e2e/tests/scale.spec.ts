@@ -2,6 +2,8 @@
 // (37.5, FR-20, FR-61). The largest scale each window takes is the table
 // in docs/wiki/Client.md (Interface scale).
 import type { Page } from '@playwright/test';
+import type { CardView } from '../../frontend/src/protocol';
+import type { Screen } from '../../frontend/src/lobby';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { locale, tr } from './locale';
@@ -24,10 +26,7 @@ const languages = [...new Set([locale, 'qps'])];
 // save stores settings as the Settings form does.
 async function save(page: Page, change: { scale?: number; language?: string }): Promise<void> {
   await page.evaluate(async (change) => {
-    interface S {
-      patchSettings: (c: typeof change) => Promise<unknown>;
-    }
-    await (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().patchSettings(change);
+    await window.fourSouls.store.getState().patchSettings(change);
   }, change);
 }
 
@@ -42,26 +41,14 @@ async function applied(page: Page, n: number, at?: string): Promise<void> {
 // the stack five items: a long game's table, not a fresh deal's.
 async function fill(page: Page): Promise<void> {
   await page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-    }
-    interface Player {
-      in_play?: Card[];
-      hand?: Card[];
-      hand_size: number;
-    }
-    interface S {
-      game: { view: { players: Player[]; stack?: unknown[] } };
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: S) => void } } }).fourSouls;
-    const { game } = store.getState();
+    const { store } = window.fourSouls;
+    const { game } = window.fourSouls.inGame();
     const loot = game.view.players.find((p) => p.hand)?.hand?.[0];
     if (!loot) {
       throw new Error('no hand');
     }
     let id = 90000;
-    const more = (c: Card | undefined, n: number) => (c ? Array.from({ length: n }, () => ({ ...c, id: ++id })) : []);
+    const more = (c: CardView | undefined, n: number) => (c ? Array.from({ length: n }, () => ({ ...c, id: ++id })) : []);
     const players = game.view.players.map((p) => ({
       ...p,
       in_play: [...(p.in_play ?? []), ...more(p.in_play?.[0], 3)],
@@ -69,7 +56,7 @@ async function fill(page: Page): Promise<void> {
     }));
     // Loot items (kind 0) of the first player.
     const none = { card: '', index: 0 };
-    const stack = Array.from({ length: 5 }, () => ({ id: ++id, kind: 0, controller: 0, source: 0, card: loot.card, target: {}, ability: none, roll_for: none }));
+    const stack = Array.from({ length: 5 }, () => ({ id: ++id, kind: 0, controller: 0, source: 0, card: loot.card, target: { player: -1 }, ability: none, roll_for: none }));
     store.setState({ game: { ...game, view: { ...game.view, players, stack } } });
   });
 }
@@ -105,9 +92,9 @@ test('the menu, its title and the settings are in reach at every scale', async (
   test.setTimeout(60_000);
   await page.goto(`${appURL()}&anim=off`);
   await play(page);
-  const show = (screen: string) =>
+  const show = (screen: Screen) =>
     page.evaluate((screen) => {
-      (window as unknown as { fourSouls: { store: { getState: () => { show: (s: string) => void } } } }).fourSouls.store.getState().show(screen);
+      window.fourSouls.store.getState().show(screen);
     }, screen);
   for (const language of languages) {
     await save(page, { language });

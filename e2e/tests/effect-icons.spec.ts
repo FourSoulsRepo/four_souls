@@ -49,10 +49,7 @@ interface Seen {
 
 async function seenOf(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { character: { id: number; card: string } }[]; discards: ({ card: string } | null)[] } } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     return {
       characters: (v?.players ?? []).map((p) => ({ id: p.character.id, card: p.character.card })),
       lootDiscard: v?.discards[1]?.card ?? '', // Deck.loot

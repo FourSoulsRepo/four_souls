@@ -2,6 +2,7 @@
 // window owns the keyboard. Which windows block the table:
 // "Windows and the keyboard" in docs/wiki/Layers.md. The hotkeys are F-15's.
 import type { Browser, Locator, Page } from '@playwright/test';
+import type { Intent as SentIntent, Update } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
@@ -14,36 +15,9 @@ const fast = () => `${appURL()}&anim=off`;
 
 test.setTimeout(120_000);
 
-interface CardView {
-  id: number;
-  card: string;
-  abilities?: string[];
-}
-interface Player {
-  character: CardView;
-  hand?: CardView[];
-  in_play?: CardView[];
-}
-interface Game {
-  step: number;
-  view: Record<string, unknown> & { players: Player[]; turn: { active: number } };
-  allowed: object[];
-  [key: string]: unknown;
-}
-interface State {
-  game: Game;
-  lobby: { table: { you: number } };
-  act: (intent: { kind: number }) => void;
-  select: (id: number) => void;
-  setHand: (id: number | null) => void;
-  askClose: () => void;
-  startGuide: (steps: unknown[]) => void;
-  guideCheck: () => void;
-}
 interface W {
-  fourSouls: { store: { getState: () => State; setState: (s: object) => void } };
   acts: number[];
-  base: Game;
+  base: Update;
 }
 
 // host starts a game and gives the host's page: its menu has every entry.
@@ -66,16 +40,16 @@ type Change = 'choice' | 'discard' | 'order' | 'mode' | 'menu' | 'abilities' | '
 async function live(page: Page, change: Change = '', state: object = {}): Promise<void> {
   await page.evaluate(
     ({ change, state, Intent, Ask, Purpose }) => {
-      const w = window as unknown as W;
+      const w = window as unknown as Window & W;
       const { store } = w.fourSouls;
-      const s = store.getState();
+      const s = window.fourSouls.atTable();
       w.base ??= structuredClone(s.game);
       w.acts = [];
       const you = s.lobby.table.you;
       const game = structuredClone(w.base);
       game.step = s.game.step + 1;
       game.events = [];
-      const own = (kind: number, more: object = {}) => ({ player: you, kind, ...more });
+      const own = (kind: number, more: Partial<SentIntent> = {}): SentIntent => ({ player: you, kind, ...more });
       game.allowed = [own(Intent.pass), own(Intent.endTurn), own(Intent.attack), own(Intent.purchase)];
       game.view.waiting = { kind: Ask.priority, player: you };
       game.view.turn.active = you;
@@ -95,18 +69,18 @@ async function live(page: Page, change: Change = '', state: object = {}): Promis
           break;
         case 'order':
           game.view.waiting = { kind: Ask.order, player: you };
-          game.view.ordering = [{ id: 901, card: 'a_penny' }, { id: 902, card: 'bomb' }];
+          game.view.ordering = [{ id: 901, card: 'a_penny', charged: false }, { id: 902, card: 'bomb', charged: false }];
           game.allowed.push(own(Intent.order, { objects: [901, 902] }));
           break;
         case 'mode':
           game.view.waiting = { kind: Ask.choose, player: you, purpose: Purpose.mode, text: { key: 'ask.mode' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
-          game.view.subject = { id: 903, card: 'bomb' };
+          game.view.subject = { id: 903, card: 'bomb', charged: false };
           game.view.modes = [{ text: 'Mode one', option: 0 }, { text: 'Mode two', option: 1 }];
           game.allowed.push(own(Intent.choose, { choice: 0 }), own(Intent.choose, { choice: 1 }));
           break;
         case 'menu':
         case 'abilities':
-          me.in_play = [...(me.in_play ?? []), { id: 9001, card: 'the_bone', abilities: ['Remove 1 counter from this: Add +1 to a dice roll.', 'Remove 2 counters from this: Deal 1 damage to a monster or player.'] }];
+          me.in_play = [...(me.in_play ?? []), { id: 9001, card: 'the_bone', charged: false, abilities: ['Remove 1 counter from this: Add +1 to a dice roll.', 'Remove 2 counters from this: Deal 1 damage to a monster or player.'] }];
           game.allowed.push(own(Intent.activate, { objects: [9001], choice: 0 }));
           if (change === 'abilities') {
             game.allowed.push(own(Intent.activate, { objects: [9001], choice: 1 }));
@@ -131,7 +105,7 @@ async function live(page: Page, change: Change = '', state: object = {}): Promis
       }
       // A lost connection for a moment closes the game menu.
       store.setState({ connected: false });
-      store.setState({ looking: [], selected: null, notice: null, closeAsk: false, sent: null, act: (i: { kind: number }) => void w.acts.push(i.kind) });
+      store.setState({ looking: [], selected: null, notice: null, closeAsk: false, sent: null, act: (i) => void w.acts.push(i.kind) });
       return new Promise<void>((done) => {
         requestAnimationFrame(() => {
           store.setState({ connected: true, game, ...state });
@@ -169,7 +143,7 @@ async function openMenu(page: Page, item?: Parameters<typeof tr>[0]): Promise<vo
 
 const bone = async (page: Page) => {
   await page.evaluate(() => {
-    (window as unknown as W).fourSouls.store.getState().select(9001);
+    window.fourSouls.store.getState().select(9001);
   });
 };
 
@@ -288,7 +262,7 @@ test('Esc belongs to the top window only, wherever the focus is', async ({ brows
   const menu = page.getByRole('menu');
   await expect(menu).toBeVisible();
   await page.evaluate(() => {
-    (window as unknown as W).fourSouls.store.setState({ notice: { kind: 'game_gone' } });
+    window.fourSouls.store.setState({ notice: { kind: 'game_gone' } });
   });
   const notice = page.getByRole('dialog');
   await expect(notice).toBeVisible();
@@ -303,7 +277,7 @@ test('Esc belongs to the top window only, wherever the focus is', async ({ brows
   // Esc stays the app in the close question, over the game menu.
   await openMenu(page);
   await page.evaluate(() => {
-    (window as unknown as W).fourSouls.store.getState().askClose();
+    window.fourSouls.store.getState().askClose();
   });
   await expect(named('app.close_ask.title')(page)).toBeVisible();
   await page.keyboard.press('Escape');
@@ -317,7 +291,7 @@ test('Esc on a menu screen under a notice closes the notice, not the screen', as
   const heading = page.getByRole('heading', { name: tr('settings.title') });
   await expect(heading).toBeVisible();
   await page.evaluate(() => {
-    (window as unknown as W).fourSouls.store.setState({ notice: { kind: 'game_gone' } });
+    window.fourSouls.store.setState({ notice: { kind: 'game_gone' } });
   });
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -374,7 +348,7 @@ test('Enter presses Next in the tutorial, also in a text step after an action (F
   const page = await host(browser, ['Kmm', 'Knn']);
   await live(page);
   await page.evaluate(() => {
-    const { store } = (window as unknown as W).fourSouls;
+    const { store } = window.fourSouls;
     store.getState().startGuide([
       { id: 'one', text: () => 'one', target: 'coins' },
       { id: 'wait', text: () => 'wait', target: 'coins', hold: true, done: () => (window as unknown as { ready?: boolean }).ready === true },
@@ -392,7 +366,7 @@ test('Enter presses Next in the tutorial, also in a text step after an action (F
   await at('wait');
   await page.evaluate(() => {
     (window as unknown as { ready?: boolean }).ready = true;
-    (window as unknown as W).fourSouls.store.getState().guideCheck();
+    window.fourSouls.store.getState().guideCheck();
   });
   await expect(page.getByRole('button', { name: tr('tutorial.next') })).toBeEnabled();
   await page.keyboard.press('Enter');

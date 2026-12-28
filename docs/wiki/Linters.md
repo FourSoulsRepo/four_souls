@@ -56,3 +56,22 @@ Presets: typescript-eslint strict and stylistic type-checked, `@eslint-react` st
 * No UI text in JSX: letters in JSX text, text attributes, or strings shown as children are errors; the text goes to `en.json` and `t()` (ADR 021, [Client](Client#languages)). The dev-only card gallery is exempt.
 
 Warnings fail the run (`--max-warnings 0`).
+
+## UI tests: TypeScript and ESLint
+
+`mise run frontend` also checks `e2e/` (37.11), with the frontend's TypeScript and ESLint, so `e2e/` has no copy of them:
+
+```sh
+cd e2e
+npm run typecheck
+npm run lint
+```
+
+`e2e/tsconfig.json` extends the frontend's, so every strict flag holds there too. It adds Node's types (`@types/node`, in `e2e/` only) and the app's global types.
+
+`frontend/eslint.e2e.config.js` is a small set, for what makes a test pass or fail for no reason:
+
+* A promise nobody waits for, or given where none is expected (`no-floating-promises`, `no-misused-promises`), and `await` on something that is no promise.
+* Unused variables and `any`.
+* `test.only` and `test.fixme`; a `test.skip` that asks the page, or always skips: a test that does not suit its deal fails ([Frontend tests](Frontend-tests#ui-tests)).
+* A hand-written type of `window.fourSouls`.

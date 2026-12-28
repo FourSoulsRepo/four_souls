@@ -14,10 +14,7 @@ const names = ['Ann', 'Bo'];
 // cents reads every player's ¢ from the page's view.
 async function cents(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { cents: number }[] } } | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return (s.game?.view.players ?? []).map((p) => p.cents);
   });
 }

@@ -1,5 +1,6 @@
 // Info panels (7.9): history, turn badge, what is left this turn.
 import type { Page } from '@playwright/test';
+import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { appURL } from './server';
@@ -53,11 +54,7 @@ test('the turn badge, what is left, and hiding the history', async ({ browser })
   await shot(active, 'turn-left');
   // A big count reads "99+" and stays clear of the character card.
   await active.evaluate(() => {
-    interface S {
-      game: { view: { players: { purchases: number }[]; turn: { active: number } } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
@@ -98,7 +95,8 @@ test('a resolved loot card goes to the history strip (15.22)', async ({ browser 
   const pages = await startGame(browser, ['Ada', 'Ben'], { url: fast() });
   const active = await activePage(pages, click);
   const loot = active.locator('.hand .card.hl-act').first();
-  test.skip(!(await holds(active, may(Intent.playLoot))), 'no playable loot card in this deal');
+  // The deal must suit the test, never skip it (CLAUDE.md 5.16).
+  expect(await holds(active, may(Intent.playLoot)), 'the deal has a playable loot card').toBe(true);
   const name = (await loot.getAttribute('aria-label')) ?? '';
   const turn = await turnNumber(active);
   await playLoot(active, loot, click);
@@ -123,35 +121,7 @@ test('the history strip: icons, badges, and a hover with card and owner (15.22)'
   // Rune, its roll and its result; a loot card, an attack roll, damage. They replace what the deal
   // resolved so far. Only the screen changes.
   await active.evaluate(() => {
-    interface Item {
-      id: number;
-      kind: number;
-      controller: number;
-      source: number;
-      card?: string;
-      roll?: number;
-      amount?: number;
-      attack?: boolean;
-      text?: string;
-      target_card?: string;
-      target: { player: number; object?: number; is_player?: boolean };
-      ability: { card: string; index: number };
-      roll_for: { card: string; index: number };
-    }
-    interface Entry {
-      key: number;
-      turn: number;
-      icon: string;
-      text: string;
-      card?: string;
-      item?: Item;
-    }
-    interface S {
-      game: { view: { turn: { active: number; number: number } } } | null;
-      history: Entry[];
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const s = store.getState();
     if (!s.game) {
       throw new Error('no game');
@@ -161,7 +131,7 @@ test('the history strip: icons, badges, and a hover with card and owner (15.22)'
     const other = 1 - me;
     const none = { card: '', index: 0 };
     const rune = { card: 'blank_rune', index: 0 };
-    const items: Item[] = [
+    const items: StackItem[] = [
       { id: 98, kind: 0, controller: me, source: 0, card: 'blank_rune', text: 'Roll.', target: { player: -1 }, ability: rune, roll_for: none },
       { id: 99, kind: 3, controller: me, source: 0, roll: 1, target: { player: -1 }, ability: none, roll_for: rune },
       {
@@ -248,12 +218,7 @@ test('damage a player takes names its card in the history strip (15.47)', async 
   // Boom Fly died: each player controls the damage they take from it, and
   // the fly is no longer on the table; only source_card names it.
   await active.evaluate(() => {
-    interface S {
-      game: { view: { turn: { active: number; number: number } } } | null;
-      history: unknown[];
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const s = store.getState();
     if (!s.game) {
       throw new Error('no game');
@@ -303,16 +268,10 @@ test('a changed roll shows the die and the result in the history (19.1)', async 
   // Polycephalus took damage: the next attack roll has -2. The die says
   // 6, the game uses 4 (the play-test record of 19.1).
   await active.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: { view: { turn: { active: number }; monsters: { top?: { id: number; card: string; stats?: unknown } }[] } } | null;
-        receive: (env: unknown) => void;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const s = store.getState();
     const game = structuredClone(s.game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
     if (!game || !monster) {
       throw new Error('no game');
     }
@@ -374,16 +333,10 @@ test('the history names every play: a buy, an attack and a kill (15.88)', async 
 
   // A kill needs lucky dice; its events come as the engine sends them.
   await active.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: { view: { turn: { active: number }; monsters: { top?: { id: number; card: string; stats?: unknown } }[] } } | null;
-        receive: (env: unknown) => void;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const s = store.getState();
     const game = structuredClone(s.game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
     if (!game || !monster) {
       throw new Error('no game');
     }
@@ -424,23 +377,11 @@ test('a buy and a kill each add one tile to the history strip (15.89)', async ({
   // A kill resolves a death stack item first, then the monster dies; a
   // buy comes with its gain. Each is one tile.
   await active.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: {
-          view: {
-            turn: { active: number };
-            monsters: { top?: { id: number; card: string; stats?: unknown } }[];
-            shop: { top?: { id: number; card: string } }[];
-          };
-        } | null;
-        receive: (env: unknown) => void;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const s = store.getState();
     const game = structuredClone(s.game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
-    const item = game?.view.shop.find((m) => m.top)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
+    const item = game?.view.shop?.find((m) => m.top)?.top;
     if (!game || !monster || !item) {
       throw new Error('no game');
     }
@@ -489,16 +430,10 @@ test('a damage line in the full history names who and whom (19.52)', async ({ br
   const otherName = names.find((x) => x !== activeName) ?? '';
   // Damage, a death and its soul step resolve as the engine sends them.
   await active.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: { view: { turn: { active: number }; monsters: { top?: { id: number; card: string; stats?: unknown } }[] } } | null;
-        receive: (env: unknown) => void;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const s = store.getState();
     const game = structuredClone(s.game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
     if (!game || !monster) {
       throw new Error('no game');
     }
@@ -531,15 +466,9 @@ test('a damage line in the full history names who and whom (19.52)', async ({ br
 // the rewards, as the engine sends them: each resolution in its own update.
 async function playBombKill(active: Page): Promise<void> {
   await active.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: { view: { turn: { active: number }; monsters: { top?: { id: number; card: string; stats?: unknown } }[] } } | null;
-        receive: (env: unknown) => void;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = structuredClone(store.getState().game);
-    const monster = game?.view.monsters.find((m) => m.top?.stats)?.top;
+    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
     if (!game || !monster) {
       throw new Error('no game');
     }
@@ -639,17 +568,14 @@ test('everyone sees if a looked-at top card stays or goes to the bottom (19.90)'
   await activePage(pages, click);
   // Cain's Eye: Lea put the top loot card on the bottom. Each page gets
   // the event as the server sends it: only Lea gets the card.
-  const seat = await lea.evaluate(() => (window as unknown as { fourSouls: { store: { getState: () => { lobby: { table: { you: number } } } } } }).fourSouls.store.getState().lobby.table.you);
+  const seat = await lea.evaluate(() => window.fourSouls.atTable().lobby.table.you);
   for (const [page, card] of [
     [lea, 'a_dime'],
     [mo, ''],
   ] as const) {
     await page.evaluate(
       ({ seat, card }) => {
-        interface Store {
-          getState: () => { game: { step: number } | null; receive: (env: unknown) => void };
-        }
-        const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+        const s = window.fourSouls.store.getState();
         const game = structuredClone(s.game);
         if (!game) {
           throw new Error('no game');

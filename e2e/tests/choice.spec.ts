@@ -114,11 +114,7 @@ function dealtFar(page: Page): Promise<number> {
 // nameOf is the page's own player name.
 function nameOf(page: Page): Promise<string> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats?: { seat: number; name: string }[] } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.game?.seats?.find((x) => x.seat === s.lobby.table?.you)?.name ?? '';
   });
 }
@@ -126,10 +122,7 @@ function nameOf(page: Page): Promise<string> {
 // history is the page's history lines.
 function history(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    interface S {
-      history: { text: string }[];
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().history.map((e) => e.text);
+    return window.fourSouls.store.getState().history.map((e) => e.text);
   });
 }
 
@@ -184,8 +177,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
     await watchDeal(a, 'loot');
   });
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
-  await active.waitForTimeout(150);
-  await shot(active, '20.18-moon-deal-mid');
+  await shot(active, '20.18-moon-deal-mid', 150);
   // Each card starts on the deck and lands in one row; the card is the
   // button, named by the card, with no name button under it.
   expect(await dealtFar(active)).toBeLessThan(40);
@@ -203,8 +195,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   const backs = other.locator('[data-zone="deck-loot"]').getByRole('img', { name: tr('deck.looking', { player, n: 5 }) });
   await expect(backs).toBeVisible();
   await expect(backs.locator('.deck-look-back')).toHaveCount(5);
-  await other.waitForTimeout(800);
-  await shot(other, '20.18-moon-choice-other');
+  await shot(other, '20.18-moon-choice-other', 800);
 
   // Hover lifts the card; its zoom waits; a right click opens it at once.
   const first = cards.first();
@@ -219,8 +210,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
 
   // View board shrinks the cards away; back, they grow in with no deal.
   await dialog.getByRole('button', { name: tr('choice.view_board') }).click();
-  await active.waitForTimeout(80);
-  await shot(active, '20.18-moon-hide-mid');
+  await shot(active, '20.18-moon-hide-mid', 80);
   const peek = active.getByRole('group', { name: tr('choice.viewing') });
   await expect(peek).toBeVisible();
   await shot(active, '20.18-moon-view-board');
@@ -232,8 +222,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   await cards.nth(2).click();
   await expect.poll(() => played(active, 'choice-pick')).toBe(1);
   await expect(active.getByTestId('choice-back')).toBeVisible();
-  await active.waitForTimeout(150);
-  await shot(active, '20.18-moon-picked-150ms');
+  await shot(active, '20.18-moon-picked-150ms', 150);
   await expect(dialog).toHaveCount(0);
   await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
   await expect(backs).toHaveCount(0, { timeout: 5000 });
@@ -246,13 +235,8 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
 // caught: window.sentOrder is the intent it would send.
 async function feedOrder(page: Page, refs: string[]): Promise<void> {
   await page.evaluate((refs) => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.ordering = refs.map((card, i) => ({ id: 901 + i, card, charged: false }));
@@ -323,15 +307,13 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   await deck.click();
   const dialog = active.getByRole('dialog', { name: tr('ask.put_back') });
   await expect(dialog).toBeVisible();
-  await active.waitForTimeout(150);
-  await shot(active, '20.18-sleight-deal-mid');
+  await shot(active, '20.18-sleight-deal-mid', 150);
   expect(await dealtFar(active)).toBeLessThan(40);
   await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
   await shot(active, '20.18-sleight-order');
   const backs = other.locator('[data-zone="deck-monster"]').getByRole('img', { name: tr('deck.looking', { player: await nameOf(active), n: 5 }) });
   await expect(backs.locator('.deck-look-back')).toHaveCount(5);
-  await other.waitForTimeout(800);
-  await shot(other, '20.18-sleight-order-other');
+  await shot(other, '20.18-sleight-order-other', 800);
   const left = dialog.getByRole('group', { name: tr('order.not_placed') });
   for (let i = 0; i < 5; i++) {
     await left.locator('.choice-card').first().click();
@@ -341,8 +323,7 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   }
   await dialog.getByRole('button', { name: tr('order.put_back') }).click();
   await expect(active.getByTestId('choice-back')).toBeVisible();
-  await active.waitForTimeout(200);
-  await shot(active, '20.18-sleight-back-mid');
+  await shot(active, '20.18-sleight-back-mid', 200);
   await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
   await expect(backs).toHaveCount(0, { timeout: 5000 });
 });
@@ -351,14 +332,9 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
 // as Eden's start or Red Key ask (20.18). act is caught.
 async function feedCards(page: Page, refs: string[]): Promise<void> {
   await page.evaluate((refs) => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const w = window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } }; grown: number };
+    const w = window as unknown as Window & { grown: number };
     const store = w.fourSouls.store;
-    const s = store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const options = refs.map((card) => ({ key: 'ask.card', args: { card: { card } } }));
@@ -465,8 +441,7 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
     const backs = other.locator(`[data-zone="deck-${a.deck}"]`).getByRole('img', { name: tr('deck.looking', { player, n: 1 }) });
     await expect(backs.locator('.deck-look-back')).toHaveCount(1);
     if (i === 0) {
-      await other.waitForTimeout(600);
-      await shot(other, '19.147-hanged-look-other');
+      await shot(other, '19.147-hanged-look-other', 600);
     }
     await expect(dialog.locator('.choice-subject .card')).toBeVisible();
     await dialog.getByRole('button', { name: trRe(a.bottom ? 'ask.put_on_bottom' : 'ask.keep_on_top') }).click();
@@ -477,10 +452,8 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
   }
   // Mid-way: the treasure card slides beside its deck on both pages.
   await expect(other.locator('.effect-tuck[data-deck="treasure"] .effect-tuck-tag')).toBeVisible();
-  await other.waitForTimeout(300);
-  await shot(other, '19.147-hanged-bottom-other');
-  await active.waitForTimeout(50);
-  await shot(active, '19.147-hanged-bottom-own');
+  await shot(other, '19.147-hanged-bottom-other', 300);
+  await shot(active, '19.147-hanged-bottom-own', 50);
   const want = answers.map((a) => ({ deck: a.deck, tag: tr(a.bottom ? 'effect.tuck_bottom' : 'effect.tuck_top'), where: [a.bottom ? 'bottom' : 'top'] }));
   for (const page of [active, other]) {
     await expect.poll(async () => (await tucks(page)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 15_000 }).toEqual(want);
@@ -505,11 +478,9 @@ test("The Moon: others see the rest go under the deck; the chooser's flight tuck
   await active.mouse.move(5, 5);
   // The chooser's 4 other cards fly beside the deck and under it.
   await expect(active.getByTestId('choice-back')).toBeVisible();
-  await active.waitForTimeout(450);
-  await shot(active, '19.147-moon-own-under');
+  await shot(active, '19.147-moon-own-under', 450);
   await expect(other.locator('.effect-tuck[data-deck="loot"] .effect-tuck-tag')).toBeVisible();
-  await other.waitForTimeout(450);
-  await shot(other, '19.147-moon-other-under');
+  await shot(other, '19.147-moon-other-under', 450);
   const tag = tr('effect.tuck_bottom_n', { n: 4 });
   await expect.poll(async () => (await tucks(other)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 10_000 }).toEqual([{ deck: 'loot', tag, where: ['bottom', 'bottom', 'bottom', 'bottom'] }]);
   // The chooser's window flew the cards already: the tag only.
@@ -659,10 +630,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   const first = await activePage(pages, click);
   const you = (page: Page) =>
     page.evaluate(() => {
-      interface S {
-        lobby: { table: { you: number } | null };
-      }
-      return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().lobby.table?.you ?? -1;
+      return window.fourSouls.store.getState().lobby.table?.you ?? -1;
     });
   const attacker = await you(first);
   // Every slot gets a plain monster: none has a trigger that asks first.
@@ -709,10 +677,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // dice look (V-19).
   const images = await giveLooks(other, 'tear');
   await other.evaluate((roller) => {
-    interface S {
-      game: { seats: { seat: number; dice?: string }[] | null } | null;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (p: object) => void } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = store.getState().game;
     if (game?.seats) {
       store.setState({ game: { ...game, seats: game.seats.map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' })) } });

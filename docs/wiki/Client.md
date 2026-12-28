@@ -19,6 +19,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/playback.ts` | Pure: event → effect mapping, speed, and the update queue. |
 | `src/store/share.ts` | Pure: the new view with the old objects wherever nothing changed ([Drawing](#drawing)). |
 | `src/draws.ts` | Counts draws for the tests; a release counts nothing ([Drawing](#drawing)). |
+| `src/testHooks.ts` | `window.fourSouls` for the e2e tests, and its type ([Frontend tests](Frontend-tests#ui-tests)); a release has none. |
 | `src/replay.ts` | Pure: the replay player's parts: a record's step as an update, moves, turns, the autoplay's pause ([Replay](#replay)). |
 | `src/animations.ts` | Animation claims: which effect brought or showed a card, and clashes ([Animations](Animations)). |
 | `src/zones.ts` | The names of the places cards and effects are at (`data-zone`): built, read back, and found on the page. |

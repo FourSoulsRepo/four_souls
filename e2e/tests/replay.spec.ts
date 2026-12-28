@@ -99,10 +99,7 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await expect
     .poll(() =>
       page.evaluate(() => {
-        interface S {
-          game: { view: { over?: boolean; winners?: number[] } } | null;
-        }
-        const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+        const v = window.fourSouls.store.getState().game?.view;
         return { over: v?.over, winners: v?.winners };
       }),
     )
@@ -308,10 +305,7 @@ test("a card the app lacks plays from the record's text (10.3)", async ({ page }
   await bar(page).getByRole('button', { name: tr('replay.leave') }).click();
   await expect(page.getByRole('list', { name: tr('records.list_label') })).toBeVisible();
   const known = await page.evaluate((ref) => {
-    interface S {
-      cards: Map<string, unknown>;
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().cards.has(ref);
+    return window.fourSouls.store.getState().cards.has(ref);
   }, futureCard.ref);
   expect(known).toBe(false);
 });
@@ -413,10 +407,7 @@ test('a real record from the test server plays to its end', async ({ browser, pa
   await endTurn(await activePage(players, click));
   await expectNextTurn(players, click, 1);
   const step = await first.evaluate(() => {
-    interface S {
-      game: { step: number } | null;
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.step ?? 0;
+    return window.fourSouls.store.getState().game?.step ?? 0;
   });
   // Wait for the server's flush of every step played so far.
   await expect.poll(() => readRecord(id)?.steps.at(-1), { timeout: 10_000 }).toMatchObject({ n: step });

@@ -13,7 +13,7 @@ const steps = 1300;
 // did (19.138).
 async function run(page: Page, base: number, add: number): Promise<Sample[]> {
   await page.setContent('<ul id="list"></ul>');
-  await page.evaluate(([b, n]) => {
+  await page.evaluate(({ base: b, add: n }) => {
     const list = document.getElementById('list') as HTMLElement;
     for (let i = 0; i < b; i++) {
       list.append(document.createElement('li'));
@@ -30,7 +30,7 @@ async function run(page: Page, base: number, add: number): Promise<Sample[]> {
       }
       return sum;
     };
-  }, [base, add]);
+  }, { base, add });
   const cdp = await page.context().newCDPSession(page);
   await openMetrics(cdp);
   const samples = [await sample(page, cdp, 0)];

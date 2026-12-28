@@ -35,22 +35,15 @@ test('1200 sounds at once never run out of media players', async ({ page }) => {
   await page.goto('/?fake&nosplash');
   await page.waitForFunction(() => 'fourSouls' in window);
   const live = await page.evaluate(async () => {
-    interface Hook {
-      sounds: {
-        load: (s: Record<string, string[]>) => void;
-        play: (s: string) => void;
-        live: () => number;
-      };
-    }
-    const { sounds } = (window as unknown as { fourSouls: Hook }).fourSouls;
+    const { sounds } = window.fourSouls;
     // Every one-shot sound at once; a sound starts again only after
     // 80 ms (20.14), so each round waits a little longer than that.
     const names = Array.from({ length: 20 }, (_, i) => `s${String(i)}`);
-    sounds.load(Object.fromEntries(names.map((n) => [n, [`/test-sounds/${n}.wav`]])));
+    sounds.load(Object.fromEntries(names.map((n) => [n, [`/test-sounds/${n}.wav`]])) as unknown as Parameters<typeof sounds.load>[0]);
     let most = 0;
     for (let round = 0; round < 60; round++) {
       for (const n of names) {
-        sounds.play(n);
+        sounds.play(n as Parameters<typeof sounds.play>[0]);
       }
       most = Math.max(most, sounds.live());
       await new Promise((r) => setTimeout(r, 90));

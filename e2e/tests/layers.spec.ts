@@ -60,13 +60,7 @@ test('a card zoomed from the discard window shows above it (19.26)', async ({ br
   }
   // The discard prompt as the server sends it: one card from the hand.
   await lyra.evaluate(() => {
-    interface S {
-      game: { step: number; view: { players: { hand?: { id: number }[] }[]; waiting: unknown }; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
-    const s = store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const hand = (game.view.players[you]?.hand ?? []).map((c) => c.id);
@@ -91,12 +85,7 @@ test('the Menu button stays above a choice and opens over it (15.29)', async ({ 
   }
   // A choice as the server sends it: its backdrop dims the whole table.
   await tamsin.evaluate(() => {
-    interface S {
-      game: { step: number; view: { waiting: unknown }; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.sack_of_pennies.recharge_sack_of_pennies' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
@@ -121,12 +110,7 @@ test('the rollback vote covers the table; the game menu opens over it (17.4)', a
   }
   // A Soft vote as the server sends it: Vik asks to undo a step.
   await uma.evaluate(() => {
-    interface S {
-      game: { step: number };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const vote = { step: s.game.step, seat: 1 - you, author: 1 - you, undo: 1, voters: [you], votes: [], need: 1 };
     s.receive({ type: 'update', data: { ...structuredClone(s.game), events: [], rollback_mode: 'soft', rollback_vote: vote } });
@@ -153,10 +137,7 @@ test('the game settings cover a zoomed card (19.230)', async ({ browser }) => {
   // the player opened the menu on purpose, so it covers the zoom.
   const s = await box(settings);
   await ida.evaluate((at) => {
-    interface S {
-      setZoom: (z: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     store.getState().setZoom({ ref: 'isaac', touch: true, rise: false, at });
   }, { left: s.x + s.width / 2 - 30, right: s.x + s.width / 2 + 30, top: s.y + s.height / 2 - 40, bottom: s.y + s.height / 2 + 40 });
   const zoom = ida.getByTestId('card-zoom').locator('.card-zoom-body');
@@ -186,12 +167,7 @@ test("another player's arrow stays under a choice (15.36)", async ({ browser }) 
   // A choice for this player, while the other one aims from their
   // character at the board's middle, as the server relays it.
   await wren.evaluate(() => {
-    interface S {
-      game: { step: number; view: { waiting: unknown; players: { character: { id: number } }[] }; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const other = 1 - you;
@@ -218,13 +194,10 @@ test('the board dims under a hovered history strip; the strip and the zoom stay 
   }
   // A headline as the store keeps it: a buy of Bomb!.
   await page.evaluate(() => {
-    interface S {
-      history: { key: number }[];
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } }).fourSouls;
+    const { store } = window.fourSouls;
     const { history } = store.getState();
     const key = (history.at(-1)?.key ?? 0) + 1;
-    store.setState({ history: [...history, { key, turn: 1, icon: '¢', text: 'a buy', card: 'bomb', headline: true, badge: 'buy', owner: 0 } as { key: number }] });
+    store.setState({ history: [...history, { key, turn: 1, icon: '¢', text: 'a buy', card: 'bomb', headline: true, badge: 'buy', owner: 0 }] });
   });
   const strip = page.getByRole('complementary', { name: tr('history.strip') });
   const tile = strip.locator('.strip-item').first();
@@ -277,10 +250,7 @@ test('a zoomed card shows above the replay bar (10.2)', async ({ page }) => {
   const b = await box(bar);
   await page.mouse.move(b.x + 4, b.y + 4);
   await page.evaluate((at) => {
-    interface S {
-      setZoom: (z: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     store.getState().setZoom({ ref: 'isaac', touch: false, rise: true, at });
   }, { left: b.x + b.width / 2 - 30, right: b.x + b.width / 2 + 30, top: b.y + b.height - 80, bottom: b.y + b.height });
   const zoom = page.getByTestId('card-zoom').locator('.card-zoom-body');
@@ -297,10 +267,7 @@ test('the band of a card under an item shows over the board; the item over its b
   // Fly under the viewer's first item, as the server sends Friendly
   // Ball's catch. Only the screen changes; nobody acts on it.
   await page.evaluate(() => {
-    interface S {
-      game: { view: { players: { id: number; in_play: { under?: string[] }[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } }).fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
@@ -345,10 +312,7 @@ test('the Give ¢ dialog covers the hand and the Menu button (28.4)', async ({ b
 async function guide(page: Page, target: string, action: boolean): Promise<void> {
   await page.evaluate(
     ({ target, action }) => {
-      interface S {
-        startGuide: (steps: unknown[]) => void;
-      }
-      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+      const s = window.fourSouls.store.getState();
       const act = { id: 'act', text: () => 'act', target, keys: [' '], done: () => false };
       const steps = [{ id: 'look', text: () => 'look', target: 'coins' }, act, { id: 'end', text: () => 'end' }];
       s.startGuide(action ? steps.slice(1) : steps);
@@ -385,17 +349,14 @@ test('a zoomed card and the End turn question show above the tutorial (30.3)', a
   // A held zoom in the middle of the window, as a touch leaves it.
   const v = odo.viewportSize() ?? { width: 1280, height: 720 };
   await odo.evaluate((at) => {
-    interface S {
-      setZoom: (z: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     store.getState().setZoom({ ref: 'isaac', touch: true, rise: false, at });
   }, { left: v.width / 2 - 30, right: v.width / 2 + 30, top: v.height / 2 - 40, bottom: v.height / 2 + 40 });
   const zoom = odo.getByTestId('card-zoom').locator('.card-zoom-body');
   await expect(zoom).toBeAttached();
   expect(await onTop(zoom, dim)).toBe(true);
   await odo.evaluate(() => {
-    (window as unknown as { fourSouls: { store: { getState: () => { setZoom: (z: null) => void } } } }).fourSouls.store.getState().setZoom(null);
+    window.fourSouls.store.getState().setZoom(null);
   });
   // End turn with plays left asks first (V-46); the question is above
   // the dim, so the asked action can be finished.
@@ -420,10 +381,7 @@ test('the close question covers the table, the game menu and a zoom (35.15)', as
   // A held zoom in the middle of the window, as a touch leaves it.
   const v = kai.viewportSize() ?? { width: 1024, height: 768 };
   await kai.evaluate((at) => {
-    interface S {
-      setZoom: (z: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     store.getState().setZoom({ ref: 'isaac', touch: true, rise: false, at });
   }, { left: v.width / 2 - 30, right: v.width / 2 + 30, top: v.height / 2 - 40, bottom: v.height / 2 + 40 });
   const zoom = kai.getByTestId('card-zoom').locator('.card-zoom-body');
@@ -460,22 +418,11 @@ test('the close question covers the table, the game menu and a zoom (35.15)', as
 // The layers no test above meets (37.17, FR-51). Each state is put in
 // the page's store, as the app or the server would; nothing is sent.
 
-interface Store {
-  getState: () => {
-    game: { step: number; view: { waiting: unknown; ordering?: unknown; players: { id: number; dead?: boolean; character: { id: number }; hand?: { id: number; card: string }[] }[] }; allowed: unknown[] };
-    lobby: { table: { you: number } };
-    receive: (env: unknown) => void;
-    setZoom: (z: unknown) => void;
-    showWhy: (text: string, x: number, y: number) => void;
-  };
-  setState: (s: object) => void;
-}
-
 // setDead marks the page's own player dead, as the server's view does.
 async function setDead(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
-    const { game, lobby } = store.getState();
+    const { store } = window.fourSouls;
+    const { game, lobby } = window.fourSouls.atTable();
     const players = game.view.players.map((p, i) => (i === lobby.table.you ? { ...p, dead: true } : p));
     store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
@@ -501,7 +448,7 @@ test('the hand, the action bar and the notes on the table lie over it (37.17)', 
   await shot(nan, 'layers-last-roll');
   // other-hand: the back Obi hovers comes over Obi's character.
   await nan.evaluate(() => {
-    const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     s.receive({ type: 'presence', data: { seat: 1 - s.lobby.table.you, held: { hand: 2 } } });
   });
   const back = nan.locator('.hidden-back[data-presence]');
@@ -519,9 +466,9 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   const mid = { x: v.width / 2, y: v.height / 2 };
   // A choice with a look over it, a held zoom, a card an effect placed,
   // and the lunge's layer as lunge.ts makes it, all in the middle.
-  await quin.evaluate((mid) => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
-    const s = store.getState();
+  await quin.evaluate(() => {
+    const { store } = window.fourSouls;
+    const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const game = structuredClone(s.game);
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.sack_of_pennies.recharge_sack_of_pennies' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
@@ -540,13 +487,13 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   expect(await onTop(backdrop, quin.locator('.action-bar'))).toBe(true);
   expect(await onTop(look, backdrop)).toBe(true);
   await quin.evaluate((mid) => {
-    const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     s.setZoom({ ref: 'isaac', touch: true, rise: false, at: { left: mid.x - 30, right: mid.x + 30, top: mid.y - 40, bottom: mid.y + 40 } });
   }, mid);
   await expect(zoom).toBeAttached();
   const z = await box(zoom);
   await quin.evaluate((at) => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
+    const { store } = window.fourSouls;
     store.setState({ placed: [{ key: 1, card: 'isaac', ...at }] });
     const trail = document.createElement('div');
     trail.className = 'effects-trail';
@@ -566,8 +513,8 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   const hit = await box(burst);
   const at = { x: hit.x + hit.width / 2, y: hit.y + hit.height / 2 };
   await quin.evaluate(() => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
-    const { game, lobby } = store.getState();
+    const { store } = window.fourSouls;
+    const { game, lobby } = window.fourSouls.atTable();
     store.setState({ aiming: { source: game.view.players[lobby.table.you]?.character.id ?? 0, targets: [] } });
   });
   await quin.mouse.move(at.x - 5, at.y);
@@ -576,7 +523,7 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   await expect(head).toBeVisible();
   await expect.poll(() => onTop(head, burst)).toBe(true);
   await quin.evaluate((at) => {
-    (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState().showWhy('no target', at.x, at.y + 30);
+    window.fourSouls.store.getState().showWhy('no target', at.x, at.y + 30);
   }, at);
   const why = quin.locator('.aim-why > div');
   await expect(why).toBeVisible();
@@ -585,7 +532,7 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   expect(await stackingFaults(quin)).toEqual([]);
   // The game menu covers the effects and the lunge (19.230).
   await quin.evaluate(() => {
-    (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.setState({ aiming: null, zoom: null });
+    window.fourSouls.store.setState({ aiming: null, zoom: null });
   });
   await quin.getByRole('button', { name: tr('game_menu.button') }).click();
   const menu = quin.getByRole('dialog', { name: tr('game_menu.label') });
@@ -631,8 +578,8 @@ test('cards flying back to their deck cross the table, under a look (37.17)', as
   // An order of the monster deck's top cards, as the server sends it.
   // The answer is caught, so nothing is sent.
   await una.evaluate(() => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
-    const s = store.getState();
+    const { store } = window.fourSouls;
+    const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const game = structuredClone(s.game);
     const refs = ['fly', 'pooter'];
@@ -665,7 +612,7 @@ test('cards flying back to their deck cross the table, under a look (37.17)', as
   await expect(dialog).toBeHidden();
   expect(await onTop(flying, una.locator('.board'))).toBe(true);
   await una.evaluate(() => {
-    const { store } = (window as unknown as { fourSouls: { store: Store } }).fourSouls;
+    const { store } = window.fourSouls;
     store.setState({ looking: [{ id: 903, card: 'fly' }] });
   });
   const look = una.locator('.choice.look');

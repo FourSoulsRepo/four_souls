@@ -17,6 +17,7 @@
 // Each page must also stay small and fast to the end: element count,
 // script time per step, live sounds (growth.ts, 22.9).
 import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import type { Speed } from '../../frontend/src/playback';
 import { join } from 'node:path';
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -34,7 +35,7 @@ const maxTurns = Number(process.env.GAME_TURNS ?? 300);
 // clash check still run on each one. "off" would skip effects and claims.
 // What it drops: motion at its normal pace, which the other specs check.
 // GAME_SPEED=normal plays at the normal pace.
-const speed = process.env.GAME_SPEED ?? 'fast';
+const speed = (process.env.GAME_SPEED ?? 'fast') as Speed;
 // bans: cards the host leaves out, as server_load's -ban default does
 // (pkg/server/cmd/server_load/main.go); keep the two lists the same. Each opens an
 // engine loop a random player can repeat forever, so its turn never ends:
@@ -296,10 +297,7 @@ const progressEvery = 10;
 // souls reads each player's souls and the soul value that wins.
 async function souls(page: Page): Promise<string> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { souls: number }[]; win_souls?: number } } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     return `${(v?.players ?? []).map((p) => String(p.souls)).join('/')} of ${String(v?.win_souls ?? '?')}`;
   });
 }
@@ -372,15 +370,7 @@ async function diagnose(pages: Page[], names: string[]): Promise<void> {
     if (alive) {
       out.store = await page
         .evaluate(() => {
-          interface S {
-            game: { step: number; view: { waiting: unknown; turn: unknown; stack: unknown }; allowed: unknown; aims?: unknown; events: unknown } | null;
-            behind: boolean;
-            sent: number | null;
-            selected: unknown;
-            aiming: unknown;
-            error: string;
-          }
-          const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+          const s = window.fourSouls.store.getState();
           const g = s.game;
           return {
             step: g?.step,
@@ -548,10 +538,7 @@ interface Ending {
 
 async function ending(page: Page): Promise<Ending> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { challenge?: { lost?: boolean; reason?: { key?: string }; timer: number } } } | null;
-    }
-    const c = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view.challenge;
+    const c = window.fourSouls.store.getState().game?.view.challenge;
     return { lost: c?.lost ?? false, reason: c?.reason?.key ?? '', timer: c?.timer ?? -1 };
   });
 }
@@ -581,10 +568,7 @@ async function botsOver(page: Page): Promise<string> {
   const over = page.getByRole('dialog', { name: tr('over.title') });
   await expect(over).toBeVisible();
   const won = await page.evaluate(() => {
-    interface S {
-      game: { view: { winners?: number[] }; seats?: { seat: number; bot?: string }[] } | null;
-    }
-    const g = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game;
+    const g = window.fourSouls.store.getState().game;
     return (g?.view.winners ?? []).map((w) => g?.seats?.find((s) => s.seat === w)?.bot ?? '');
   });
   if (won.some((level) => level !== '')) {
@@ -600,11 +584,7 @@ async function teamOver(page: Page): Promise<string> {
   const over = page.getByRole('dialog', { name: tr('over.title') });
   await expect(over).toBeVisible();
   const g = await page.evaluate(() => {
-    interface S {
-      game: { view: { winners?: number[]; teams?: number[] }; seats?: { seat: number; name: string; bot?: string; bot_n?: number }[] } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return { winners: s.game?.view.winners ?? [], teams: s.game?.view.teams ?? [], seats: s.game?.seats ?? [], you: s.lobby.table?.you ?? 0 };
   });
   const name = (p: number) => {

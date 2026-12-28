@@ -14,11 +14,7 @@ import { activePage, click, settle } from './turn';
 // store's view).
 function ownsInPlay(page: Page, card: string): Promise<boolean> {
   return page.evaluate((card) => {
-    interface S {
-      game: { view: { players: { id: number; in_play: { card: string }[] | null }[] } } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const me = s.game?.view.players.find((p) => p.id === s.lobby.table?.you);
     return (me?.in_play ?? []).some((c) => c.card === card);
   }, card);

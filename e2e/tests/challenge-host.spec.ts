@@ -17,10 +17,7 @@ interface Played {
 
 async function played(page: Page): Promise<Played> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { challenge?: { id: string; difficulty: string }; bosses?: unknown[] } } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     return { challenge: v?.challenge?.id ?? '', difficulty: v?.challenge?.difficulty ?? '', bosses: v?.bosses?.length ?? 0 };
   });
 }

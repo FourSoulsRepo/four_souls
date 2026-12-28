@@ -11,6 +11,7 @@
 //  3. sounds: the most Audio elements that held a media player at once
 //     (19.135), read at each sample.
 import type { CDPSession, Page } from '@playwright/test';
+import type { TestHooks } from '../../frontend/src/testHooks';
 
 // Sample is one reading of a page: the page's step, its script time so
 // far in seconds, its element count and its live sounds.
@@ -61,8 +62,9 @@ export async function sample(page: Page, cdp: CDPSession, step: number): Promise
   const { metrics } = await cdp.send('Performance.getMetrics');
   const script = metrics.find((m) => m.name === 'ScriptDuration')?.value ?? 0;
   const { elements, sounds } = await page.evaluate(() => {
-    const w = window as unknown as { fourSouls?: { sounds?: { live: () => number } } };
-    return { elements: document.getElementsByTagName('*').length, sounds: w.fourSouls?.sounds?.live() ?? 0 };
+    // growth.spec.ts samples a page of its own, without the app.
+    const hooks: Partial<TestHooks> | undefined = window.fourSouls;
+    return { elements: document.getElementsByTagName('*').length, sounds: hooks?.sounds?.live() ?? 0 };
   });
   return { step, script, elements, sounds };
 }

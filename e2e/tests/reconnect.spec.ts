@@ -10,7 +10,6 @@ import { shot } from './shot';
 const fast = () => `${appURL()}&anim=off`;
 
 interface Wire {
-  fourSouls: { drop: () => void };
   // held: new sockets reach nobody; opened counts the others.
   held: boolean;
   opened: number;
@@ -50,7 +49,7 @@ const hold = (page: Page, held: boolean) =>
 const opened = (page: Page) => page.evaluate(() => (window as unknown as Wire).opened);
 const drop = (page: Page) =>
   page.evaluate(() => {
-    (window as unknown as Wire).fourSouls.drop();
+    window.fourSouls.drop();
   });
 
 test('a player voted out while away sees why, then the game list (FR-01)', async ({ browser }) => {
@@ -89,7 +88,7 @@ test('leaving during a stuck reconnect: a drop in the next game reconnects (FR-0
     throw new Error('no pages');
   }
   await dee.evaluate(() => {
-    (window as unknown as { fourSouls: { lostDialogAfter: (ms: number) => void } }).fourSouls.lostDialogAfter(300);
+    window.fourSouls.lostDialogAfter(300);
   });
   await holdSockets(dee);
   await hold(dee, true);

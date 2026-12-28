@@ -28,10 +28,7 @@ interface Box {
 // underBall: the cards the page's view has under Friendly Ball.
 function underBall(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { in_play: { card: string; under?: string[] }[] | null }[] } } | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const ball = s.game?.view.players.flatMap((p) => p.in_play ?? []).find((c) => c.card === 'friendly_ball');
     return ball?.under ?? [];
   });
@@ -193,11 +190,7 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
       charged: boolean;
       under?: string[];
     }
-    interface S {
-      game: { view: { players: { id: number; in_play: Card[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');

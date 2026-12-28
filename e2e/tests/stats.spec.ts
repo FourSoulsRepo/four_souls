@@ -29,11 +29,7 @@ const stackDone = (page: Page) => () => holds(page, stackHolds(0));
 // attack roll (its view's sources).
 function boosted(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { id: number; sources?: { lasts: string }[] }[] } } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const me = s.game?.view.players.find((p) => p.id === s.lobby.table?.you);
     return (me?.sources ?? []).some((x) => x.lasts === 'next_roll');
   });

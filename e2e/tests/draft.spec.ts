@@ -16,11 +16,7 @@ interface Pick {
 
 async function offersOf(page: Page): Promise<Pick> {
   return page.evaluate(() => {
-    interface S {
-      lobby: { setup: { offers?: string[]; items?: string[] } | null };
-      cards: Map<string, { name: string }>;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const offers = s.lobby.setup?.offers ?? [];
     const items = s.lobby.setup?.items ?? [];
     const names: Record<string, string> = {};

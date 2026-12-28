@@ -29,23 +29,14 @@ interface Owed {
 
 async function owed(page: Page): Promise<Owed> {
   return page.evaluate(() => {
-    interface S {
-      game: {
-        view: {
-          turn: { must_attack?: number; manual_attack?: number; must_attacks?: number; must_attack_deck?: number };
-          attack?: unknown;
-          monsters: { top?: { id: number } }[];
-        };
-      } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     return {
       mustAttack: v?.turn.must_attack ?? 0,
       manualAttack: v?.turn.manual_attack ?? 0,
       mustAttacks: v?.turn.must_attacks ?? 0,
       mustAttackDeck: v?.turn.must_attack_deck ?? 0,
       attackOpen: v?.attack !== undefined,
-      monster: v?.monsters[0]?.top?.id ?? 0,
+      monster: v?.monsters?.[0]?.top?.id ?? 0,
     };
   });
 }

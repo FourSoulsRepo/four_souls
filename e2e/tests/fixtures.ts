@@ -6,6 +6,7 @@
 // Then it closes the contexts the test opened (startGame's players),
 // so no game page outlives its test (19.38).
 import { test as base, expect, type Page } from '@playwright/test';
+import type { TestHooks } from '../../frontend/src/testHooks';
 import { realAssets } from './shot';
 import { stackingFaults } from './stacking';
 
@@ -26,8 +27,9 @@ async function check(page: Page, ask: (page: Page) => Promise<unknown[]>): Promi
 
 function clashesOf(page: Page): Promise<unknown[]> {
   return page.evaluate(() => {
-    const w = window as unknown as { fourSouls?: { clashes?: unknown[] } };
-    return w.fourSouls?.clashes ?? [];
+    // None on the rules website, nor without ?fake.
+    const hooks: Partial<TestHooks> | undefined = window.fourSouls;
+    return hooks?.clashes ?? [];
   });
 }
 

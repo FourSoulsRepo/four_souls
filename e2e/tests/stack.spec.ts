@@ -1,5 +1,6 @@
 // Stack and responses (7.8): players always see why the game waits.
 import type { Page } from '@playwright/test';
+import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { saveAndContinue } from './saves';
@@ -48,7 +49,8 @@ test('a played loot card shows on the stack; nobody is offered skip all', async 
     throw new Error('no other page');
   }
   const loot = active.locator('.hand .card.hl-act').first();
-  test.skip(!(await holds(active, may(Intent.playLoot))), 'no playable loot card in this deal');
+  // The deal must suit the test, never skip it (CLAUDE.md 5.16).
+  expect(await holds(active, may(Intent.playLoot)), 'the deal has a playable loot card').toBe(true);
   const name = await loot.getAttribute('aria-label');
   await playLoot(active, loot, click);
   // Some loot cards ask for a mode or a target before they go on the stack.
@@ -112,8 +114,7 @@ test('a player may wait for their turn; the end of the turn before asks them (N-
 // the timer before gets in. It returns the deadline.
 async function feedDeadline(page: Page, left: number): Promise<number> {
   return page.evaluate((left) => {
-    const w = window as unknown as {
-      fourSouls: { store: { getState: () => { game: { step: number } | null; receive: (e: unknown) => void } } };
+    const w = window as unknown as Window & {
       ticks?: string[];
       tickHook?: boolean;
     };
@@ -251,25 +252,7 @@ test('every player sees whom the stack waits for (V-11)', async ({ browser }) =>
 // screen changes; nobody acts on it.
 async function fakeStack(page: Page, ids: number[]): Promise<void> {
   await page.evaluate((ids) => {
-    interface Item {
-      id: number;
-      kind: number;
-      controller: number;
-      source: number;
-      card?: string;
-      roll?: number;
-      amount?: number;
-      attack?: boolean;
-      text?: string;
-      target: { player: number; is_player?: boolean };
-      ability: { card: string; index: number };
-      roll_for: { card: string; index: number };
-    }
-    interface S {
-      game: { view: { stack: Item[] | null; turn: { active: number } } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const game = store.getState().game;
     if (!game) {
       throw new Error('no game');
@@ -277,7 +260,7 @@ async function fakeStack(page: Page, ids: number[]): Promise<void> {
     const me = game.view.turn.active;
     const other = 1 - me;
     const none = { card: '', index: 0 };
-    const stack: Item[] = [
+    const stack: StackItem[] = [
       {
         id: 1,
         kind: 0,
@@ -338,16 +321,12 @@ test('a stack row zooms its own card when the row before it is redrawn (19.102)'
   await fakeStack(active, [1, 2, 3]);
   // The damage row names a card too, so its zoom shows that card.
   await active.evaluate(() => {
-    interface S {
-      game: { view: { stack: { id: number; card?: string }[] } } | null;
-      setState: (s: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: unknown) => void } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = store.getState().game;
     if (!game) {
       throw new Error('no game');
     }
-    const stack = game.view.stack.map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
+    const stack = (game.view.stack ?? []).map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
     store.setState({ game: { ...game, view: { ...game.view, stack } } });
   });
   const stack = active.getByRole('complementary', { name: tr('stack.title') });
@@ -416,10 +395,7 @@ test('a declared buy shows on top of the stack until it ends (15.91)', async ({ 
 // action step (R-TURN-08), so the others may respond.
 async function endOpen(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { turn: { step: number; end_declared?: boolean } } } | null;
-    }
-    const turn = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view.turn;
+    const turn = window.fourSouls.store.getState().game?.view.turn;
     return (turn?.end_declared ?? false) && turn?.step === 4;
   });
 }
@@ -456,7 +432,8 @@ test('a declared end of turn shows on top of the stack (19.74)', async ({ browse
     }
     return;
   }
-  test.skip(true, 'nobody could respond to an end of turn in six turns');
+  // The deal must suit the test, never skip it (CLAUDE.md 5.16).
+  throw new Error('nobody could respond to an end of turn in six turns');
 });
 
 // Frame is one animation frame after the top stack item resolved.
@@ -473,11 +450,7 @@ interface Frame {
 // were before.
 async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[] }> {
   return page.evaluate(async () => {
-    interface S {
-      game: { view: { stack: { id: number }[] | null } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const rows = [...document.querySelectorAll('.stack ol > li')];
     const [gone, below] = rows;
     const game = store.getState().game;
@@ -503,7 +476,7 @@ async function quiet(page: Page): Promise<void> {
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const s = (window as unknown as { fourSouls: { store: { getState: () => { behind: boolean; playing: unknown } } } }).fourSouls.store.getState();
+        const s = window.fourSouls.store.getState();
         return !s.behind && s.playing === null;
       }),
     )
@@ -522,13 +495,9 @@ test('a resolved stack row fades out, then the next slides up (15.51)', async ({
 
   await shot(active, 'stack-rows-before-resolve');
   const sampled = resolveTop(active);
-  // Mid-fade, then mid-slide; screenshots only.
-  if (process.env.SCREENSHOTS) {
-    await active.waitForTimeout(100);
-    await shot(active, 'stack-row-fading');
-    await active.waitForTimeout(200);
-    await shot(active, 'stack-rows-sliding');
-  }
+  // Mid-fade, then mid-slide.
+  await shot(active, 'stack-row-fading', 100);
+  await shot(active, 'stack-rows-sliding', 200);
   const { top, next, frames } = await sampled;
   await shot(active, 'stack-rows-after-resolve');
   // It fades out while it still holds its place.

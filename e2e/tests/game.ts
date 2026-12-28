@@ -1,5 +1,6 @@
 // Starts a real game on the test server with one page per player.
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import type { Speed } from '../../frontend/src/playback';
 import { appURL, serverPort } from './server';
 import { realAssets } from './shot';
 import { enabled, seen, throwButton } from './turn';
@@ -22,8 +23,8 @@ export const statMonsters = ['delirium', 'stoney'];
 // the host screen has no ban list (14.9), rollback control (17.4) or
 // seed. It wraps the page's own WebSocket send, so the socket is not
 // routed through the test runner: every message keeps its timing.
-function createOptions(page: Page, options: Record<string, unknown>): Promise<void> {
-  return page.addInitScript((options) => {
+async function createOptions(page: Page, options: Record<string, unknown>): Promise<void> {
+  await page.addInitScript((options) => {
     const send = WebSocket.prototype.send;
     WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket['send']>[0]) {
       if (typeof data === 'string' && data.startsWith('{"type":"create"')) {
@@ -42,10 +43,7 @@ function createOptions(page: Page, options: Record<string, unknown>): Promise<vo
 // server names them.
 function tableOptions(page: Page): Promise<{ host_bans?: string[]; seed?: number }> {
   return page.evaluate(() => {
-    interface S {
-      lobby: { table?: { options?: { host_bans?: string[]; seed?: number } } };
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().lobby.table?.options ?? {};
+    return window.fourSouls.store.getState().lobby.table?.options ?? {};
   });
 }
 
@@ -63,10 +61,7 @@ export function testSeed(): number {
 // gameId is the id of the game page sits at, as the server named it.
 export async function gameId(page: Page): Promise<string> {
   const id = await page.evaluate(() => {
-    interface S {
-      lobby: { table?: { game: string } };
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().lobby.table?.game;
+    return window.fourSouls.store.getState().lobby.table?.game;
   });
   if (!id) {
     throw new Error('not at a table');
@@ -242,12 +237,9 @@ export async function untilCardsStill(page: Page): Promise<void> {
 
 // setSpeed sets the page's animation speed for this session only, not
 // in its saved settings, and returns the speed before.
-export async function setSpeed(page: Page, speed: string): Promise<string> {
+export async function setSpeed(page: Page, speed: Speed): Promise<Speed> {
   return page.evaluate((speed) => {
-    interface S {
-      settings: { animation: string };
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const { settings } = store.getState();
     store.setState({ settings: { ...settings, animation: speed } });
     return settings.animation;
@@ -256,11 +248,7 @@ export async function setSpeed(page: Page, speed: string): Promise<string> {
 
 // idle: the page plays no effect and shows the latest update.
 function idle(): boolean {
-  interface S {
-    playing: unknown;
-    behind: boolean;
-  }
-  const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+  const s = window.fourSouls.store.getState();
   return s.playing === null && !s.behind;
 }
 

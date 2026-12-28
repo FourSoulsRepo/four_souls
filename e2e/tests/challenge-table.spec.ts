@@ -83,15 +83,7 @@ interface Table {
 
 async function table(page: Page): Promise<Table> {
   return page.evaluate(() => {
-    interface S {
-      game: {
-        view: {
-          minions?: { top?: unknown }[];
-          challenge?: { presents?: { kind: string; counters: number; destroyed?: boolean }[] };
-        };
-      } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     const presents = v?.challenge?.presents ?? [];
     return {
       counters: presents.map((p) => p.counters),

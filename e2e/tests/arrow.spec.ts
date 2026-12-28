@@ -48,11 +48,7 @@ function ends(page: Page, sel: string): Promise<{ from: Box; to: Box }> {
 // characterOf finds a seat's character card on a page.
 async function characterOf(page: Page, seat: 'you' | 'other'): Promise<Locator> {
   const id = await page.evaluate((who) => {
-    interface S {
-      game: { view: { players: { character: { id: number } }[] } } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const you = s.lobby.table?.you ?? 0;
     return s.game?.view.players[who === 'you' ? you : 1 - you]?.character.id ?? 0;
   }, seat);
@@ -195,10 +191,7 @@ test("an attack's pick aims an arrow from the character; the other player sees i
   await expect
     .poll(() =>
       active.evaluate(() => {
-        interface S {
-          game: { view: { attack?: { target?: number } } } | null;
-        }
-        return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view.attack?.target ?? 0;
+        return window.fourSouls.store.getState().game?.view.attack?.target ?? 0;
       }),
     )
     .toBe(id);
@@ -232,12 +225,7 @@ test("another player's arrow glides out from its source and lingers when they st
   // The other seat aims from its character at the monster, as the
   // server relays it; the head is read two frames later.
   const early = await page.evaluate(async (obj) => {
-    interface S {
-      game: { view: { players: { character: { id: number } }[] } };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const other = 1 - s.lobby.table.you;
     const from = s.game.view.players[other]?.character.id ?? 0;
     s.receive({ type: 'presence', data: { seat: other, from: { object: from }, at: { object: obj } } });
@@ -262,11 +250,7 @@ test("another player's arrow glides out from its source and lingers when they st
 
   // They stop: the arrow stays a moment, then goes.
   const kept = await page.evaluate(async () => {
-    interface S {
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     s.receive({ type: 'presence', data: { seat: 1 - s.lobby.table.you } });
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await wait(100);

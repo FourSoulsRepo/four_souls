@@ -14,11 +14,7 @@ test.setTimeout(120_000);
 // startGuide shows the dev-only test list (frontend/src/tutorial/testGuide.ts).
 async function startGuide(page: Page): Promise<void> {
   await page.evaluate(() => {
-    interface W {
-      fourSouls: { store: { getState: () => { startGuide: (steps: unknown) => void } }; testGuide: unknown };
-    }
-    const w = window as unknown as W;
-    w.fourSouls.store.getState().startGuide(w.fourSouls.testGuide);
+    window.fourSouls.store.getState().startGuide(window.fourSouls.testGuide);
   });
 }
 
@@ -34,7 +30,7 @@ function bar(page: Page): Locator {
 // sentNothing: the page sent no intent for the shown step (store.sent).
 async function sentNothing(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    const s = (window as unknown as { fourSouls: { store: { getState: () => { sent: number | null; game: { step: number } | null } } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.sent !== s.game?.step;
   });
 }

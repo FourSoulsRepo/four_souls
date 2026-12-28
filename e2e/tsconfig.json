@@ -1,0 +1,12 @@
+{
+  "extends": "../frontend/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    ".",
+    "../frontend/src/vite-env.d.ts",
+    "../frontend/src/css-vars.d.ts"
+  ],
+  "references": []
+}

@@ -201,7 +201,7 @@ test('a locked LAN game joins with the password from its row (19.149)', async ({
   await join.click();
   await expect(status).toHaveText(tr('error.password_wrong'));
   await expect(guest.getByRole('heading', { name: tr('menu.lan') })).toBeVisible();
-  await expect.poll(() => guest.evaluate(() => (window as unknown as { fourSouls: { store: { getState: () => { connected: boolean } } } }).fourSouls.store.getState().connected)).toBe(false);
+  await expect.poll(() => guest.evaluate(() => window.fourSouls.store.getState().connected)).toBe(false);
   await shot(guest, 'join-lan-password');
 
   await password.fill('pw-123');
@@ -532,7 +532,6 @@ test('deck ratios are on by default and locked when the sets are too small (GS-0
   await expect(page.getByRole('list', { name: tr('lobby.seats.seats') })).toContainText(`Ratia ${tr('lobby.seats.you')}`);
   await expect(page.getByText(trRe('lobby.options.deck_ratios'))).toBeVisible();
 });
-
 
 // Online is for servers: an address and Recent, no LAN games (15.98).
 // Back and Esc go one level up from each screen.

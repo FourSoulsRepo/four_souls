@@ -25,14 +25,6 @@ function names(base: string[]): string[] {
   return base.map((n) => (r > 0 ? `${n}${String(r)}` : n));
 }
 
-interface Store {
-  getState: () => {
-    game: { step: number; view: { stack: { card?: string; source: number; targets?: { object?: number }[] }[] | null } } | null;
-    sent: number | null;
-    held: number | null;
-  };
-}
-
 // handCard is the first hand card of that name.
 function handCard(page: Page, card: string): Locator {
   return page.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName(card) }).first();
@@ -66,7 +58,7 @@ async function middle(l: Locator): Promise<{ x: number; y: number }> {
 // stack lists the cards on the page's stack.
 function stack(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     return (store.getState().game?.view.stack ?? []).map((it) => it.card ?? '');
   });
 }
@@ -75,7 +67,7 @@ function stack(page: Page): Promise<string[]> {
 // while it stays the same.
 function sent(page: Page): Promise<{ sent: number | null; step?: number }> {
   return page.evaluate(() => {
-    const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return { sent: s.sent, step: s.game?.step };
   });
 }
@@ -286,7 +278,7 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
   await expect
     .poll(() =>
       active.evaluate((obj) => {
-        const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+        const store = window.fourSouls.store;
         return (store.getState().game?.view.stack ?? []).some((it) => it.card === 'bomb' && it.targets?.[0]?.object === obj);
       }, id),
     )
@@ -468,7 +460,7 @@ async function aCardInHand(browser: Browser, base: string[], card: string, opts:
 
 // heldCard is the hand card the page's player holds, as the store says.
 function heldCard(page: Page): Promise<number | null> {
-  return page.evaluate(() => (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState().held);
+  return page.evaluate(() => window.fourSouls.store.getState().held);
 }
 
 // loseCards shows the table without the own hand cards that lose picks,
@@ -476,12 +468,7 @@ function heldCard(page: Page): Promise<number | null> {
 async function loseCards(page: Page, card: string, lose: 'it' | 'others'): Promise<void> {
   await page.evaluate(
     ([name, which]) => {
-      interface S {
-        game: { step: number; view: { players: { hand?: { card: string }[] }[] } };
-        lobby: { table: { you: number } };
-        receive: (env: unknown) => void;
-      }
-      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+      const s = window.fourSouls.atTable();
       const game = structuredClone(s.game);
       const me = game.view.players[s.lobby.table.you];
       if (!me?.hand) {
@@ -710,12 +697,8 @@ test('touch: a pressed card that leaves the table opens no zoom (37.3)', async (
   // Pressed, and gone before the long press (0.45 s) is one.
   await expect(shop.first()).toBeVisible();
   await cal.evaluate(() => {
-    interface S {
-      game: { step: number; view: { shop: { top?: { id: number } }[] } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    const card = document.querySelector(`[data-zone="obj-${String(s.game.view.shop[0]?.top?.id)}"]`);
+    const s = window.fourSouls.inGame();
+    const card = document.querySelector(`[data-zone="obj-${String(s.game.view.shop?.[0]?.top?.id)}"]`);
     if (!card) {
       throw new Error('no shop card');
     }

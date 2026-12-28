@@ -77,8 +77,8 @@ test("another player's loot card shows large, then by the stack (15.31)", async 
   await expect(pop).toBeVisible({ timeout: 10_000 });
   await expect(pop.getByRole('img', { name })).toBeVisible();
   await expect(pop).toContainText(tr('effect.plays', { player }));
-  await other.waitForTimeout(400); // let it grow for the picture
-  await shot(other, 'played-pop');
+  // Let it grow for the picture.
+  await shot(other, 'played-pop', 400);
   // Then it shrinks into the stack, and stays large by it while it waits.
   const kept = other.getByRole('figure', { name: tr('stack.played_label', { player, card: name }) });
   await expect(pop).toHaveCount(0, { timeout: 8000 });

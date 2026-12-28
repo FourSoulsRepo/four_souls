@@ -71,19 +71,13 @@ test('the form keeps what the app saved while it was open (37.7)', async ({ page
   await ask.uncheck();
   const recent = [{ address: 'games.example.com', name: 'Basement' }];
   await page.evaluate(async (list) => {
-    interface S {
-      patchSettings: (change: object) => Promise<boolean>;
-    }
-    await (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().patchSettings({ recent: list });
+    await window.fourSouls.store.getState().patchSettings({ recent: list });
   }, recent);
   await expect(ask).not.toBeChecked();
   await page.getByRole('button', { name: tr('settings.save') }).click();
   await expect(page.getByRole('status')).toHaveText(tr('settings.saved'));
   const kept = await page.evaluate(() => {
-    interface S {
-      settings: { recent: object[]; no_end_turn_ask: boolean };
-    }
-    const { settings } = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const { settings } = window.fourSouls.store.getState();
     return { recent: settings.recent, no_end_turn_ask: settings.no_end_turn_ask };
   });
   expect(kept).toEqual({ recent, no_end_turn_ask: true });

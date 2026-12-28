@@ -100,10 +100,7 @@ function listening(port: number): Promise<boolean> {
 // step is the update step the page shows.
 function step(page: Page): Promise<number> {
   return page.evaluate(() => {
-    interface S {
-      game: { step: number } | null;
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.step ?? -1;
+    return window.fourSouls.store.getState().game?.step ?? -1;
   });
 }
 
@@ -162,7 +159,7 @@ test('a server that stays down: the badge becomes the dialog; Reconnect takes th
   }
   for (const page of [cy, dot]) {
     await page.evaluate(() => {
-      (window as unknown as { fourSouls: { lostDialogAfter: (ms: number) => void } }).fourSouls.lostDialogAfter(1500);
+      window.fourSouls.lostDialogAfter(1500);
     });
   }
   await server.stop();
@@ -186,10 +183,7 @@ test('server notices: a newer engine, a lost game', async ({ browser }) => {
   }
   const receive = (kind: string) =>
     eve.evaluate((k) => {
-      interface S {
-        receive: (env: unknown) => void;
-      }
-      (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().receive({ type: 'notice', data: { kind: k, game: 'g1' } });
+      window.fourSouls.store.getState().receive({ type: 'notice', data: { kind: k, game: 'g1' } });
     }, kind);
 
   await receive('engine_updated');
