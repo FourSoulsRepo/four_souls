@@ -98,6 +98,7 @@ URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HO
 * With `?fake`, `window.fourSouls.store` is the store: tests feed it server messages with `store.getState().receive(env)`, e.g. a burst of updates.
 * `?screen=cards` — the card gallery: every card in hand and table size. The fake has a card with an image, one whose image fails, and blank ones.
 * With `?fake`, `window.fourSouls.testGuide` is a three-step tutorial list (`src/tutorial/testGuide.ts`); `tutorial.spec.ts` shows it with `store.getState().startGuide(testGuide)` ([Client](Client#tutorial-guide)).
+* With `?fake`, `window.fourSouls.draws` counts the draws of the table, its cards and the history's rows ([below](#how-often-the-table-draws)).
 * `?noaddress` — the fake `Host` sends its address list as `null`, as Go did with no network before 19.248; `bots.spec.ts` checks that the table shows the no-network line and plays with a bot.
 * `?realcards` — leave out the fake's hand-made test cards (Isaac's placeholder art, an imageless A Dime!!, The D6 with a missing image, …), so every card is the real one at its real image path. `controls.spec.ts` uses it, so its screenshots, and the wiki picture of the tutorial, show the cards' art (30.8).
 * `?textcards` — the fake's hand-made test cards lose their images, so every card is a text card, as in a public clone; `cards.spec.ts` uses it to see Isaac's Russian text in the zoom (29.2). The hand-made cards take their other languages' names and texts from `b2.json`.
@@ -163,6 +164,18 @@ A box read as a baseline waits until the cards stand still (19.247). Animated, a
 `endTurn(page)` reads from the store whether the button glows (nothing allowed but ending the turn or passing), and waits for the button to show the same before it presses it; a glowing button ends the turn at once, any other asks first (V-46).
 
 A spec may add its own small store check next to these, for state only it needs: a challenge's counters, a flipped card in play, a boost for the next roll. A new kind of wait used by more than one spec goes into `turn.ts`.
+
+## How often the table draws
+
+A table drawn twice for one update looks right and costs double, so a test counts the draws (37.19). `Table`, `Card` and the history's rows call `drew` (`frontend/src/draws.ts`) as they draw, and `window.fourSouls.draws` holds the counts in the e2e build. `e2e/tests/draws.spec.ts` sends an update made from the one on screen and checks the exact numbers:
+
+* An update draws the table once. One that changes nothing on a card draws no card; one that changes a player's health draws that character.
+* The open History panel draws only its new rows, and every row in a new language.
+* A card that is not drawn for new actions still sends the new action when clicked, on the table and in the hand. This is the risk of memoised cards: an old click.
+
+The numbers are of production React. `E2E_DEV=1` runs StrictMode, which draws everything twice, so this file fails there.
+
+When the first test fails with more cards than it expects, some prop of `Card` is a new object on each draw ([Client](Client#drawing)).
 
 ## Whole random games
 

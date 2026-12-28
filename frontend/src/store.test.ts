@@ -80,6 +80,19 @@ describe('settings', () => {
     expect(useApp.getState().cards.get('isaac')).toMatchObject({ name: 'Isaac', image: images.en });
   });
 
+  // A new map draws every card on the table (37.19).
+  it('keeps the card map when a save leaves the language', async () => {
+    const cards = new Map([['isaac', { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', effects: [], footnotes: [], stats: [], rewards: [], image: '' }]]);
+    useApp.setState({ cards });
+    vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
+    expect(await useApp.getState().patchSettings({ volume: 40 })).toBe(true);
+    expect(useApp.getState().settings.volume).toBe(40);
+    expect(useApp.getState().cards).toBe(cards);
+    expect(await useApp.getState().patchSettings({ language: 'ru' })).toBe(true);
+    expect(useApp.getState().cards).not.toBe(cards);
+    expect(await useApp.getState().patchSettings({ language: 'en' })).toBe(true);
+  });
+
   // A language with card names only (16.10): listed once the cards load,
   // and a setting saved before that names the cards in it then.
   it('lists a card-only language and names the cards in it', async () => {

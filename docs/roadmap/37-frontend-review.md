@@ -764,7 +764,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. The planted motions of the review fail.
 
-### [ ] 37.19 Draw less (FR-26, FR-27, FR-28, FR-29, FR-30)
+### [x] 37.19 Draw less (FR-26, FR-27, FR-28, FR-29, FR-30)
 
 1. Goal: an update draws the table once, and only what changed.
 2. Tasks:
@@ -777,6 +777,33 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. The table in section D is measured again.
    2. A click after an update that changed only the actions sends the new action.
+4. Done (2026-12-28).
+   1. Section D measured again, before and after in turns on one Mac.
+      1. Median of the sessions, their spread in brackets; script and layout, ms.
+      2. 6 sessions each in Chromium, 4 in WebKit, whose clock counts whole ms.
+      3. The Mac was quieter than in the review, so compare the ratios.
+
+      | Case | Renders | Chromium | WebKit |
+      |---|---|---|---|
+      | Update that changes nothing | 988 → 185 | 5.3 (5.2–5.4) → 1.9 (1.9–2.0) | 6 (5–6) → 3 (2–3) |
+      | Own action and its answer | 1,480 → 524 | 6.2 (6.1–6.4) → 3.9 (3.4–4.0) | 13 (12–13) → 8 (8) |
+      | Aim starts or stops | 494 → 271 | 3.7 (3.6–3.8) → 3.0 (2.9–3.1) | 7 (7) → 6 (6) |
+      | Update, History open, 1,199 rows | 3,388 → 186 | 10.2 (10.1–10.6) → 3.3 (2.6–3.6) | 11 (11–12) → 4 (3–4) |
+      | Settings save, same language | 613 → 0 | 3.4 (3.2–3.5) → 0.3 (0.3) | 3 (3–4) → 1 (1) |
+
+   2. FR-26: an update with no effects shows in the task that brought it.
+      1. A third draw came from ending an aim that was not there; gone too.
+   3. FR-28: history rows are memoised.
+      1. Alone it saved nothing: the seats were new objects, and each row reads them.
+   4. FR-27: `share.ts` keeps unchanged parts; `Card` is memoised.
+      1. A card's click holds no action; it asks what the table offers now.
+      2. Not done: `PlayerArea`, `Board`; their props change with each update.
+   5. FR-30: only a new language makes a new card map.
+   6. FR-29: `e2e/tests/draws.spec.ts` holds exact numbers.
+      1. It fails on the old code (3 table draws), without the memo, and with a stale click.
+   7. No visible change: 1,389 updates of a real game, seen by two players.
+      1. The page's elements were the same after each, before and after the change.
+   8. Details: `docs/wiki/Client.md` (Drawing).
 
 ### [ ] 37.20 Load, sky and sounds (FR-31, FR-32, FR-33, FR-35, FR-37)
 

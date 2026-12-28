@@ -17,6 +17,8 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/protocol.ts` | Message and engine view types, mirroring `pkg/server/protocol` and the engine; the maps `ServerMessages` and `ClientMessages` ([Frontend tests](Frontend-tests#every-message-has-its-type)); `wsURLs` (what a typed address tries, ADR 017), `recordURL`, `errorText`. |
 | `src/lobby.ts` | Pure: how server messages change the session (screen, lobby, error). |
 | `src/playback.ts` | Pure: event → effect mapping, speed, and the update queue. |
+| `src/share.ts` | Pure: the new view with the old objects wherever nothing changed ([Drawing](#drawing)). |
+| `src/draws.ts` | Counts draws for the tests; a release counts nothing ([Drawing](#drawing)). |
 | `src/replay.ts` | Pure: the replay player's parts: a record's step as an update, moves, turns, the autoplay's pause ([Replay](#replay)). |
 | `src/animations.ts` | Animation claims: which effect brought or showed a card, and clashes ([Animations](Animations)). |
 | `src/zones.ts` | The names of the places cards and effects are at (`data-zone`): built, read back, and found on the page. |
@@ -48,8 +50,23 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 1. A server message arrives in `store.receive`.
 2. `lobby.onMessage` updates the screen and lobby.
 3. An `update` also goes to playback, which queues it.
-4. Playback plays the update's events as effects, one at a time (`store.playing`, drawn by `Effects`), then sets `store.game`. The first update has no table yet: it is drawn first, then its effects play on it; only a game start brings events then (Cain's banner, 15.43).
+4. Playback plays the update's events as effects, one at a time (`store.playing`, drawn by `Effects`), then sets `store.game`; with nothing to play it does so at once ([Drawing](#drawing)). The first update has no table yet: it is drawn first, then its effects play on it; only a game start brings events then (Cain's banner, 15.43).
 5. The table (`GameScreen`) draws `store.game`; it never changes game state itself.
+
+## Drawing
+
+An update draws the table once, and of its cards only those that changed (37.19). Four things keep it so:
+
+1. **No wait without effects.** `playback.push` shows an update with nothing to play in the task that brought it, so React draws one state, not one before and one after. An update with effects still draws first with `behind` set, which turns the buttons off.
+2. **Unchanged parts stay the same objects.** Every update is a fresh JSON tree. `share(prev, next)` (`share.ts`) gives the new view and seats with the old objects wherever they are equal; cards match by `id`. `store.game` itself is always another object, as an update is news even when its view is the same: code that must run for each update depends on `game`, never on a part of its view.
+3. **`Card` is memoised.** It draws when a prop or what it reads from the store changed. So a list or an object among its props must stay the same one: take it from the view, or keep it with `useMemo` (`useStats`), and give one shared empty list for none (`copiesOf`). A new array in the JSX draws the card every time.
+4. **Clicks are steady.** `steadyClicks` (`Interact.ts`) gives each card one click function for the whole game. It holds no action: it asks what the table offers now, so a card that was not drawn since the actions changed still sends the new action. Never give `Card` a click that closes over an action. A hand card does the same with `tap`.
+
+The rows of the open History panel are memoised too (`HistoryRow`); their tooltip is a prop, so a new language draws them again. A new language draws every card, as it brings a new card map; any other settings save keeps the map.
+
+`Table`, `PlayerArea` and `Board` are not memoised: they cost little once their cards do not draw, and their props (the actions, the names) change with nearly every update.
+
+`e2e/tests/draws.spec.ts` holds the number of draws ([Frontend tests](Frontend-tests#how-often-the-table-draws)).
 
 ## Errors
 

@@ -812,6 +812,14 @@ export const useApp = create<AppState>()((set, get) => {
   // serverURL is the WebSocket URL that opened for address: wss:// or
   // ws:// (8.18). The record download follows its scheme.
   let serverURL = '';
+  // speak turns to a language: t() reads it when the screens draw again.
+  // It gives the cards named in it; the same ones when the app speaks it
+  // already, as a new card map draws every card (37.19).
+  const speak = (lang: string): Map<string, CardInfo> => {
+    const before = language();
+    setLanguage(lang);
+    return language() === before ? get().cards : cardsInLanguage(get().cards);
+  };
   // queueSettings saves the settings, one change after another; each
   // applies at once, without a restart.
   const queueSettings = createSettingsQueue(
@@ -819,11 +827,10 @@ export const useApp = create<AppState>()((set, get) => {
     async (s) => {
       const saved = await saveSettings(s);
       const before = get().settings;
-      // The language too: t() reads it when the screens draw again.
-      setLanguage(saved.language);
+      const cards = speak(saved.language);
       setSoundVolume(saved.volume);
       setUiScale(saved.scale);
-      set({ settings: saved, cards: cardsInLanguage(get().cards) });
+      set({ settings: saved, cards });
       if (saved.fullscreen !== before.fullscreen) {
         setFullscreen(saved.fullscreen);
       }
@@ -1468,10 +1475,10 @@ export const useApp = create<AppState>()((set, get) => {
     loadSettings: async () => {
       try {
         const s = await getSettings();
-        setLanguage(s.language);
+        const cards = speak(s.language);
         setSoundVolume(s.volume);
         setUiScale(s.scale);
-        set({ settings: s, cards: cardsInLanguage(get().cards) });
+        set({ settings: s, cards });
       } catch {
         // Keep the defaults; Go already falls back to them.
       }
