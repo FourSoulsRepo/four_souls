@@ -564,6 +564,51 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
   expect(sent).toMatchObject({ kind: 4, choice: 0 });
 });
 
+// Equality: "instead each player gains that much ¢"; Counterfeit Penny
+// is the chooser's. Lucky Toe: "instead loot that much +1"; the Krampus
+// rule: "you may instead forego the reward … and put counters on the
+// present" (R-KRAMPUS-07). The outcomes are the engine's (its
+// outcome_view_test.go files).
+test('two "instead" effects: who gains, and both answers of an optional one (37.26)', async ({ browser }) => {
+  const [ugo] = await startGame(browser, ['Ugo', 'Wren'], { url: fast() });
+  if (!ugo) {
+    throw new Error('no pages');
+  }
+  // ask shows an order prompt as the server sends it to the chooser.
+  const ask = (cards: [string, string], outcomes: [object, object]) =>
+    ugo.evaluate(
+      ({ cards, outcomes }) => {
+        const s = window.fourSouls.atTable();
+        const game = structuredClone(s.game);
+        const you = s.lobby.table.you;
+        const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
+        game.view.waiting = { kind: 4, player: you, purpose: 0, options: cards.map(card), text: { key: 'prompt.replacement' } };
+        game.view.options = outcomes.map((outcome, i) => ({ object: 901 + i, player: -1, outcome }));
+        game.allowed = [0, 1].map((choice) => ({ player: you, kind: 4, choice }));
+        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+      },
+      { cards, outcomes },
+    );
+  const dialog = ugo.getByRole('dialog', { name: tr('prompt.replacement') });
+  const lines = (card: string) => dialog.locator('.choice-option').filter({ has: ugo.getByRole('button', { name: cardName(card), exact: true }) }).getByRole('list', { name: tr('choice.result') }).getByRole('listitem');
+  const you = await ugo.evaluate(() => window.fourSouls.atTable().lobby.table.you);
+  const cents = (player: number, amount: number) => ({ kind: 0, player, amount });
+  await ask(['counterfeit_penny', 'equality'], [{ actions: [cents(you, 11), cents(1 - you, 11)] }, { actions: [cents(you, 11), cents(1 - you, 10)] }]);
+  await expect(lines('equality')).toHaveText([`→ ${tr('choice.outcome.cents', { n: 11 })}`, `→ ${tr('choice.outcome.cents_other', { player: 'Wren', n: 10 })}`]);
+  await expect(lines('counterfeit_penny')).toHaveText([`→ ${tr('choice.outcome.cents', { n: 11 })}`, `→ ${tr('choice.outcome.cents_other', { player: 'Wren', n: 11 })}`]);
+  await shot(ugo, 'instead-equality');
+
+  const rule = 'how_the_krampus_stole_christmas_norm';
+  const put = 'card.how_the_krampus_stole_christmas.put_loot';
+  const offer = (n: number) => [{ player: you, take: { key: put, args: { n } } }];
+  const declined = { actions: [{ kind: 2, player: you, amount: 2 }] };
+  await ask(['lucky_toe', rule], [{ offers: offer(2), declined }, { unused: ['lucky_toe'], offers: offer(1), declined }]);
+  const loot = `→ ${tr('choice.outcome.loot', { n: 2 })}`;
+  await expect(lines('lucky_toe')).toHaveText([loot, `→ ${tr('choice.outcome.or', { take: tr(put, { n: 2 }) })}`]);
+  await expect(lines(rule)).toHaveText([loot, `→ ${tr('choice.outcome.or', { take: tr(put, { n: 1 }) })}`]);
+  await shot(ugo, 'instead-optional');
+});
+
 test('damage order: each card says the damage then taken (19.286)', async ({ browser }) => {
   const [ugo] = await startGame(browser, ['Ugo', 'Wren'], { url: fast() });
   if (!ugo) {

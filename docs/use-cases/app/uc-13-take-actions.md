@@ -87,6 +87,10 @@
   * E.g. "→ Bum-Bo! levels up by 11".
   * A card whose effect then does nothing says so.
   * With three or more cards: "Then you pick the next card".
+  * Another player's share names them: "→ Bo gains 10¢" (Equality, 37.26).
+  * Another player's own order: "Then Bo picks the next card".
+  * An optional effect shows both answers (the Krampus challenge, 37.26).
+    * "→ You loot 2", then "→ Or: Put 2 counters on the loot present".
 * **5d. Order of triggers (19.19):** two of a player's abilities trigger at once.
   * The title: "Choose which goes on the stack first; it resolves last".
   * Each option is the ability's card, with its name and ability text.

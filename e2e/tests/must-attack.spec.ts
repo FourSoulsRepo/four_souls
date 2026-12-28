@@ -197,3 +197,30 @@ test('Boss Rush!: the attack button names both bosses, both framed (19.241)', as
   await button.hover();
   await shot(active, 'must-attack-boss-rush-hover');
 });
+
+// FR-78: the engine says what is owed (view.owed), so the marks are what
+// it enforces. Monster Manual: "The active player must attack that
+// monster this turn if able." Stoney "can't be attacked", so nothing is
+// owed on it and the turn may end (R-ABIL-12); the turn's own field still
+// names it, which an older client took for a duty.
+test('Monster Manual on a monster that can\'t be attacked: no mark, and the turn may end (37.26)', async ({ browser }) => {
+  const names = repeatNames(['Gil', 'Hal']);
+  const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
+  await activePage(pages, click);
+  await saveAndContinue(pages, names.join(', '), 'bomb', 'monster_manual', false, {}, undefined, 'stoney');
+  const active = await activePage(pages, click);
+  const stoney = (await owed(active)).monster;
+  const manual = active.getByRole('group', { name: tr('table.your_items') }).getByRole('button', { name: cardName('monster_manual'), exact: true });
+  await click(active, manual);
+  await click(active, active.getByRole('group', { name: tr('board.monsters') }).getByLabel(cardName('stoney'), { exact: true }));
+  await settle(pages, click, async () => (await owed(active)).manualAttack === stoney && (await free(active)));
+  expect(await active.evaluate(() => window.fourSouls.store.getState().game?.view.owed)).toEqual({});
+  for (const page of pages) {
+    await expect(page.locator(`.card[data-zone="obj-${String(stoney)}"]`)).toBeVisible();
+    await expect(page.locator('.must-attack')).toHaveCount(0);
+  }
+  await expect(turnAction(active, 'Attack')).not.toHaveClass(/\bmust\b/);
+  expect(await canEndTurn(active)).toBe(true);
+  await active.mouse.move(1, 1);
+  await shot(active, 'must-attack-unattackable');
+});

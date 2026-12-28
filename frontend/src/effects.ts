@@ -412,7 +412,9 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           break;
         }
         if (e.text === 'outside the game') {
-          leaves(out, e);
+          // One that died goes from the slot it died in (19.73).
+          leaves(out, { ...e, prev: ctx.diedAt.get(e.prev ?? 0)?.object ?? e.prev });
+          ctx.diedAt.delete(e.prev ?? 0);
           break;
         }
         toPile(out, e, ctx);
@@ -534,7 +536,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A dead monster flies from its slot to the player; another card
         // from its place, if drawn. Each makes the soul sound (19.73).
         if (e.prev) {
-          const kind = kindOf(ctx.card(e.card ?? '')?.type ?? 'Monster Card') ?? 'monster';
+          const kind = kindOf(ctx.card(e.card ?? '')) ?? 'monster';
           const death = ctx.diedAt.get(e.prev) ?? { zone: objectZone(e.prev), object: e.prev };
           ctx.diedAt.delete(e.prev);
           out.push({ ...flyFrom(death, playerZones(e.player), e.card, kind, e.object), sound: 'soulGain' });
@@ -561,6 +563,11 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A starting item flies to its player from the chooser's picked
         // card, else from the treasure deck, silent (20.22).
         if (e.text === 'starting item') {
+          // The Clicker's comes from outside the game with the character it
+          // starts with: from no deck, so it pops in with the view (R-ZONE-15).
+          if (events.some((x) => x.kind === 'character_dealt' && x.text === 'replaced' && x.player === e.player)) {
+            break;
+          }
           out.push({ kind: 'fly', from: [keptZone(e.player), deckZone('treasure')], to: playerZones(e.player), card: e.card, back: 'treasure', start: true, ...objectOf(e.object) });
           break;
         }
@@ -612,20 +619,25 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         }
         // A deck attack reveals its card, then puts it in a slot in the
         // next update: it shows large once (19.4).
-        const kind = kindOf(ctx.card(e.card)?.type ?? '');
+        const kind = kindOf(ctx.card(e.card));
         if (!kind) {
           break; // in no deck, so it comes from none
         }
+        // A card from outside the game (R-ZONE-13) comes from no deck: from
+        // the card it was under (Friendly Ball), else from nowhere: it fades
+        // in and out large in the middle, then pops in its slot with the
+        // view (The Harbingers, 37.26).
+        const from = e.text !== 'outside the game' ? [deckZone(kind)] : e.source ? [objectZone(e.source)] : [];
         if (!ctx.seen(e.card, e.object)) {
-          out.push({ kind: 'reveal', card: e.card, deck: [deckZone(kind)], ...objectOf(e.object) });
+          out.push({ kind: 'reveal', card: e.card, deck: from, ...objectOf(e.object) });
         }
         // A card put into a slot, e.g. a deck attack's monster, is there
         // before the attack roll that follows it.
         // A challenge's new minion slot is not drawn yet: the minion
         // row's place takes it (14.25).
         const slot = e.object ? ctx.slot(e.object) : undefined;
-        if (slot) {
-          out.push({ kind: 'place', from: [deckZone(kind)], to: slot.startsWith('minion-') ? [slot, minionsZone] : [slot], card: e.card, back: kind, ...objectOf(e.object) });
+        if (slot && from.length > 0) {
+          out.push({ kind: 'place', from, to: slot.startsWith('minion-') ? [slot, minionsZone] : [slot], card: e.card, back: kind, ...objectOf(e.object) });
         }
         break;
       }
@@ -728,12 +740,14 @@ function diesAt(e: GameEvent, ctx: Context): void {
 // takes it; one that no pile takes leaves the game. Its place shows it no
 // more meanwhile. A dead card flies from where it died (19.73).
 function toPile(effects: Effect[], e: GameEvent, ctx: Context): void {
-  const pile = e.card ? pileOf(ctx.card(e.card)?.type ?? '') : 'loot';
+  const pile = e.card ? pileOf(ctx.card(e.card)) : 'loot';
   const death = ctx.diedAt.get(e.prev ?? 0);
   ctx.diedAt.delete(e.prev ?? 0);
   if (!pile) {
-    leaves(effects, death ? { ...e, prev: death.object } : e);
-    return;
+    if (e.prev) {
+      leaves(effects, death ? { ...e, prev: death.object } : e);
+    }
+    return; // one from a hand had no place on the table to fade in
   }
   if (death) {
     effects.push(flyFrom(death, [discardZone(pile)], e.card, pile, e.object));

@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import kindList from '../../.cache/engine/testdata/event_kinds.txt?raw';
 import type { CardInfo } from './cards';
 import { chargedIn, curseSlot, effectKinds, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './effects';
+import contract from './contract.json';
 import { ctx } from './effectsFixture';
 import { catchUp, weightOf } from './pace';
 import type { GameEvent, GameView } from './protocol';
 
 // monster knows every card as a monster (19.73).
-const monster = (ref: string): CardInfo => ({ ref, set: 'b2', type: 'Monster Card', name: ref, effects: [], footnotes: [], stats: [], rewards: [], image: '' });
+const monster = (ref: string): CardInfo => ({ ref, set: 'b2', type: 'Basic Monster Card', kind: 'monster', name: ref, effects: [], footnotes: [], stats: [], rewards: [], image: '' });
 
 describe('effectsFor', () => {
   it('drops a kept top card or tucks it under; only the chooser sees its face (19.147)', () => {
@@ -460,7 +461,7 @@ describe('effectsFor', () => {
 
   // Each gained soul flies with its sound (19.73).
   it('flies another soul from its place with the soul sound (19.73)', () => {
-    const c = { ...ctx, diedAt: new Map<number, Death>() };
+    const c = { ...ctx, card: monster, diedAt: new Map<number, Death>() };
     const chest: GameEvent = { kind: 'gained_soul', player: 0, object: 60, prev: 55, card: 'holy_chest' };
     expect(effectsFor([chest], c)).toEqual([
       { kind: 'fly', from: ['obj-55'], to: ['player-0'], card: 'holy_chest', back: 'monster', lifts: 55, sound: 'soulGain', object: 60 },
@@ -481,7 +482,7 @@ describe('effectsFor', () => {
   // The Lost Soul becomes a soul in play: its sound, held for a beat (18.14).
   it('plays the Lost Soul sound when it becomes a soul, with no flight (18.14)', () => {
     const lostSoul = (ref: string): CardInfo | undefined =>
-      ref === 'lost_soul' ? { ref, set: 'b2', type: 'Lost Soul Card', name: 'Lost Soul', effects: [], footnotes: [], stats: [], rewards: [], image: '' } : ctx.card(ref);
+      ref === 'lost_soul' ? { ref, set: 'b2', type: 'Lost Soul Card', kind: 'loot', name: 'Lost Soul', effects: [], footnotes: [], stats: [], rewards: [], image: '' } : ctx.card(ref);
     const e: GameEvent = { kind: 'gained_soul', player: 0, object: 70, card: 'lost_soul' };
     expect(effectsFor([e], { ...ctx, card: lostSoul })).toEqual([{ kind: 'sound', sound: 'soulGain' }]);
     // Another soul in play, with no prev, stays silent.
@@ -521,9 +522,12 @@ describe('effectsFor', () => {
   });
 
   // Dogma: "put a card named The Harbingers from outside the game into a
-  // monster slot". It is a monster (cmd/cardgen/gen.go), never a loot card.
-  // typed knows cards by their printed type.
-  const typed = (types: Record<string, string>) => ({ ...ctx, diedAt: new Map<number, Death>(), card: (ref: string): CardInfo => ({ ...monster(ref), type: new Map(Object.entries(types)).get(ref) ?? '' }) });
+  // monster slot". It is a monster, never a loot card.
+  // typed knows cards by their printed type, with the kind Go sends for it.
+  const typed = (types: Record<string, string>) => ({ ...ctx, diedAt: new Map<number, Death>(), card: (ref: string): CardInfo => {
+    const type = new Map(Object.entries(types)).get(ref) ?? '';
+    return { ...monster(ref), type, kind: new Map(Object.entries(contract.card_kinds)).get(type) ?? 'no such type' };
+  } });
 
   // R-MECH-23: "Destroy: … move it to discard"; the owner, 2026-12-28: it
   // flies there. Each card to its own deck's pile (R-ZONE-06): a trinket
@@ -596,14 +600,52 @@ describe('effectsFor', () => {
     expect(effectsFor([died, { kind: 'gained_soul', player: 1, object: 99, card: 'gus', prev: 98 }], c)).toEqual([{ ...fly, to: ['player-1'], sound: 'soulGain' }]);
   });
 
-  it('shows The Harbingers as a monster; a rule card moves to no pile (FR-74)', () => {
+  it('moves a card by the kind Go sends; one with none moves to no pile, it fades (FR-74, 37.30)', () => {
+    const typed = (kind: string) => ({ ...ctx, card: (ref: string): CardInfo => ({ ...monster(ref), kind }) });
     const e: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'the_harbingers' };
-    expect(effectsFor([e], typed({ the_harbingers: 'Outside Card' }))).toMatchObject([
+    expect(effectsFor([e], typed('monster'))).toMatchObject([
       { kind: 'reveal', deck: ['deck-monster'] },
       { kind: 'place', from: ['deck-monster'], to: ['monster-slot-1'], back: 'monster' },
     ]);
-    const rule: GameEvent = { kind: 'discarded', player: -1, object: 51, prev: 50, card: 'the_rule' };
-    expect(effectsFor([{ ...e, card: 'the_rule' }, rule], typed({ the_rule: 'Challenge Card' }))).toEqual([{ kind: 'leave', at: [['obj-50']] }]);
+    expect(effectsFor([e, { kind: 'discarded', player: -1, object: 51, prev: 50, card: 'the_rule' }], typed(''))).toEqual([{ kind: 'leave', at: [['obj-50']] }]);
+    // A card this app has no data for is guessed to be nothing; one from a
+    // hand has no place to fade in.
+    expect(effectsFor([{ kind: 'discarded', player: 0, object: 52, card: 'zz_future' }], { ...ctx, card: () => undefined })).toEqual([]);
+  });
+
+  // Dogma: "put a card named The Harbingers from outside the game into a
+  // monster slot" (R-ZONE-15): from no deck. The events are the engine's
+  // (cards/r/outside_game_test.go).
+  it('brings a card from outside the game from no deck (37.26)', () => {
+    const c = { ...ctx, card: monster };
+    const harbingers: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'the_harbingers', text: 'outside the game' };
+    expect(effectsFor([harbingers], c)).toEqual([{ kind: 'reveal', card: 'the_harbingers', deck: [], object: 50 }]);
+    // Friendly Ball: "Put a monster from under this in a monster slot".
+    const caught: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'leech', source: 33, text: 'outside the game' };
+    expect(effectsFor([caught], c)).toMatchObject([
+      { kind: 'reveal', deck: ['obj-33'] },
+      { kind: 'place', from: ['obj-33'], to: ['monster-slot-1'] },
+    ]);
+  });
+
+  // R-CARD-40: The Harbingers "put into discard, it leaves the game". One
+  // that died lies in its slot under its old number (19.73).
+  it('fades The Harbingers when it is discarded, dead or not (37.26)', () => {
+    const c = { ...ctx, card: monster, diedAt: new Map([[90, { zone: 'monster-slot-2', object: 40 }]]) };
+    const gone = (prev: number): GameEvent => ({ kind: 'discarded', player: -1, object: 95, prev, card: 'the_harbingers', text: 'outside the game' });
+    expect(effectsFor([gone(41)], c)).toEqual([{ kind: 'leave', at: [['obj-41']] }]);
+    expect(effectsFor([gone(90)], c)).toEqual([{ kind: 'leave', at: [['obj-40']] }]);
+    expect(c.diedAt.size).toBe(0);
+  });
+
+  // The Clicker: "Replace … your starting item with the chosen card's
+  // starting item", from outside the game (R-ZONE-15); Eden's, at the
+  // start of the game, comes from the treasure deck (R-SETUP-07).
+  it("flies Eden's starting item from the deck, not The Clicker's (37.26)", () => {
+    const item: GameEvent = { kind: 'gained_treasure', player: 0, object: 95, card: 'bloody_heart', text: 'starting item' };
+    const dealt = (player: number): GameEvent => ({ kind: 'character_dealt', player, object: 94, card: 'samson', prev: 1, text: 'replaced' });
+    expect(effectsFor([dealt(0), item], ctx)).toEqual([{ kind: 'leave', at: [['obj-1']] }]);
+    expect(effectsFor([item], ctx)).toMatchObject([{ kind: 'fly', from: ['choice-kept-0', 'deck-treasure'] }]);
   });
 
   it('holds a reveal only for a move of its card right after it (15.73)', () => {

@@ -246,18 +246,29 @@ export interface Forced {
   random: boolean;
 }
 
-// forcedAttack is what the turn owes, or null. A named card counts only
-// while it is on the table, on top of its slot: once it leaves or lies
-// covered (R-ZONE-10), it is no target, as the engine says (19.241).
+// forcedAttack is what the turn owes, or null: the engine says it, by the
+// checks it enforces, so a guarded boss is none (view.owed, 37.26).
+export function forcedAttack(view: GameView): Forced | null {
+  if (view.over || beforeStart(view)) {
+    return null;
+  }
+  if (!view.owed) {
+    return owedByTurn(view);
+  }
+  const { targets = [], deck = false, left = 0, random = false } = view.owed;
+  return targets.length > 0 || deck || left > 0 || random ? { targets, deck, left, random } : null;
+}
+
+// owedByTurn works the owed attack out from the turn's fields, for the
+// records and servers from before view.owed; it stays as it is. A named
+// card counts only while it is on the table, on top of its slot: once it
+// leaves or lies covered (R-ZONE-10), it is no target (19.241).
 // must_attack_one_of_cards names cards, so a boss that comes up from
 // under a dead one counts (owner, 2026-11-24); older records name
 // objects in must_attack_one_of. With none of them left, that duty is
 // gone. Several duties of a kind (the *_more fields) all stay owed, and
 // the attacker picks among them (Q-82, 19.298).
-export function forcedAttack(view: GameView): Forced | null {
-  if (view.over || beforeStart(view)) {
-    return null;
-  }
+function owedByTurn(view: GameView): Forced | null {
   const { turn } = view;
   // Monster Manual's monsters come before every other duty (Q-76).
   const manual = [turn.manual_attack ?? 0, ...(turn.manual_more ?? [])].filter((id, i, all) => id !== 0 && all.indexOf(id) === i && onTable(view, id));

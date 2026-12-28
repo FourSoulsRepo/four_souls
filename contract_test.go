@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/enginedir"
 )
 
@@ -42,6 +43,9 @@ type contract struct {
 	Fields map[string][]string `json:"fields"`
 	// Texts are the codes of Event.Text, by event kind.
 	Texts map[string][]string `json:"texts"`
+	// CardKinds is the kind each printed card type is sent with
+	// (cardinfo.CardInfo.Kind), "" for none (FR-74).
+	CardKinds map[string]string `json:"card_kinds"`
 	// OpenTexts are the event kinds with a Text made while the game runs:
 	// a seat, a counter's name, a card.
 	OpenTexts []string `json:"open_texts"`
@@ -115,6 +119,11 @@ func readContract(t *testing.T) contract {
 		Protocol:  constants(protocol, func(o *types.Const) bool { return !fromPackage(o.Type(), "time") }),
 		Challenge: constants(src.pkg, func(o *types.Const) bool { return hasPrefix(o.Name(), "Difficulty", "Present") }),
 		Fields:    map[string][]string{},
+		CardKinds: map[string]string{},
+	}
+	for _, typ := range carddb.Types() {
+		kind, _ := carddb.KindOf(typ)
+		c.CardKinds[typ] = kind.Pile()
 	}
 	for _, name := range messageEnums(protocol) {
 		values := constants(src.pkg, func(o *types.Const) bool {

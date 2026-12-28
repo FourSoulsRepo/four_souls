@@ -669,6 +669,76 @@ test('a deck attack places the monster in its slot before the attack roll', asyn
   await expect(placed).toHaveCount(0);
 });
 
+// Dogma: "put a card named The Harbingers from outside the game into a
+// monster slot". No deck gives it (R-ZONE-15): it fades in in the middle
+// and out again, then lies in its new slot (Indomitable, R-ABIL-23).
+// Friendly Ball: "Put a monster from under this in a monster slot": that
+// one grows out of the ball.
+test('a card from outside the game comes from no deck (37.26)', async ({ browser }) => {
+  const [dot] = await startGame(browser, ['Dot', 'Ike'], { animations: true });
+  if (!dot) {
+    throw new Error('no pages');
+  }
+  // bring plays the arrival of a monster in a new slot, as the engine
+  // sends it, and gives the card's centre in the first frames, from the
+  // window's middle. ball: it comes from under the viewer's character.
+  const bring = (id: number, ball: boolean) =>
+    dot.evaluate(
+      async ({ id, ball }) => {
+        const s = window.fourSouls.atTable();
+        const game = structuredClone(s.game);
+        const rows = game.view.monsters ?? [];
+        const top = rows[0]?.top;
+        const me = game.view.players.find((p) => p.id === s.lobby.table.you)?.character;
+        if (!top || !me) {
+          throw new Error('no game');
+        }
+        game.view.monsters = [...rows, { top: { ...top, id } }];
+        const events = [
+          { kind: 'expanded', player: -1, amount: 1, text: 'monster' },
+          { kind: 'card_revealed', player: -1, object: id, card: top.card, text: 'outside the game', ...(ball ? { source: me.id } : {}) },
+        ];
+        const centre = (el: Element) => {
+          const b = el.getBoundingClientRect();
+          return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        };
+        const from = centre(document.querySelector(`[data-zone="obj-${String(me.id)}"]`) ?? document.body);
+        const seen: { x: number; y: number; opacity: number }[] = [];
+        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+        await new Promise<void>((done) => {
+          const frame = () => {
+            const box = document.querySelector('[data-testid="effect-reveal"] .effect-center');
+            if (box) {
+              const at = centre(box);
+              seen.push({ x: at.x - window.innerWidth / 2, y: at.y - window.innerHeight / 2, opacity: Number(getComputedStyle(box).opacity) });
+            }
+            if (document.querySelector(`[data-zone="obj-${String(id)}"]`)) {
+              done();
+            } else {
+              requestAnimationFrame(frame);
+            }
+          };
+          requestAnimationFrame(frame);
+        });
+        return { seen, from: { x: from.x - window.innerWidth / 2, y: from.y - window.innerHeight / 2 } };
+      },
+      { id, ball },
+    );
+  const alone = (await bring(1990, false)).seen;
+  expect(alone.length).toBeGreaterThan(5);
+  // It never leaves the middle, and fades in and out there.
+  expect(Math.max(...alone.map((p) => Math.hypot(p.x, p.y)))).toBeLessThan(3);
+  expect(alone[0]?.opacity).toBeLessThan(0.5);
+  expect(Math.max(...alone.map((p) => p.opacity))).toBeGreaterThan(0.95);
+  expect(alone.at(-1)?.opacity).toBeLessThan(0.5);
+
+  const { seen: caught, from } = await bring(1991, true);
+  const start = caught[0] ?? { x: 0, y: 0, opacity: 0 };
+  // Its first frame is near the ball, not in the middle.
+  expect(Math.hypot(start.x - from.x, start.y - from.y)).toBeLessThan(Math.hypot(start.x, start.y));
+  expect(start.opacity).toBe(1);
+});
+
 test('a deck attack shows the revealed monster large once (19.4)', async ({ browser }) => {
   const [vix] = await startGame(browser, ['Vix', 'Wen'], { animations: true });
   if (!vix) {

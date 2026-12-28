@@ -53,6 +53,38 @@ func TestAppendPlayerMatchesJSON(t *testing.T) {
 	}
 }
 
+// TestAppendOwedMatchesJSON: the owed attack encodes to the bytes
+// encoding/json writes for it, whatever field comes first (37.26).
+func TestAppendOwedMatchesJSON(t *testing.T) {
+	for _, o := range []engine.OwedView{
+		{},
+		{Targets: []engine.ObjectID{9, 11}},
+		{Deck: true, Left: 2},
+		{Left: 1},
+		{Random: true},
+		{Targets: []engine.ObjectID{9}, Deck: true, Left: 1, Random: true},
+	} {
+		want, err := json.Marshal(o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := appendOwed(nil, o); string(got) != string(want) {
+			t.Errorf("owed:\n got %s\nwant %s", got, want)
+		}
+	}
+}
+
+// BenchmarkViewJSON writes a whole view with one owed attack, as a turn
+// with a forced attack sends it.
+func BenchmarkViewJSON(b *testing.B) {
+	v := fullUpdate().View
+	v.Owed = &engine.OwedView{Targets: []engine.ObjectID{9}, Left: 1}
+	b.ReportAllocs()
+	for b.Loop() {
+		ViewJSON(v)
+	}
+}
+
 // BenchmarkAppendPlayer and BenchmarkMarshalPlayer compare one player view.
 func BenchmarkAppendPlayer(b *testing.B) {
 	p := samplePlayers()[0]

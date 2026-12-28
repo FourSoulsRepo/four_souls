@@ -226,7 +226,7 @@ test("a click on a character card shows the table from that seat; autoplay goes 
 
 // futureCard is a card of a set this app does not know; only the
 // record's header has its text (RP-10).
-const futureCard = { ref: 'zz_future_card', name: 'Future Penny', type: 'Loot Card', effects: ['Gain 9¢. Then loot 1.'] };
+const futureCard = { ref: 'zz_future_card', name: 'Future Penny', type: 'Loot Card', kind: 'loot', effects: ['Gain 9¢. Then loot 1.'] };
 
 // futureRecord is a two-step record: the future card lies in the shop,
 // and Ann loots another copy of it in step 2.

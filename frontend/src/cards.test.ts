@@ -1,41 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import gen from '../../cmd/cardgen/gen.go?raw';
 import { abilityLine, artistsOf, cardName, deckKinds, iconText, inLanguage, kindOf, landscape, pileOf, textParts, translatorsOf, unknownCard } from './cards';
+import contract from './contract.json';
 import { Deck } from './protocol';
 
 const data = import.meta.glob<string>('../../pkg/card_db/data/*.json', { query: '?raw', import: 'default', eager: true });
 
-// goKinds is Go's own table of printed types, read from its source
-// (kinds in cmd/cardgen/gen.go).
-const goKinds = new Map([...(/^var kinds = [^{]*\{([\s\S]*?)^\}/m.exec(gen)?.[1] ?? '').matchAll(/"([^"]+)":\s*"(\w+)"/g)].map((m) => [m[1], m[2]]));
-
-// families are the client's kinds for the engine's: an event is in the
-// monster deck (CardKind.Deck in its cards.go), and a challenge's rule
-// card is in no deck.
-const families = new Map(
-  Object.entries({
-    CharacterCard: 'character',
-    TreasureCard: 'treasure',
-    LootCard: 'loot',
-    MonsterCard: 'monster',
-    EventCard: 'monster',
-    BonusSoulCard: 'soul',
-    RoomCard: 'room',
-    ChallengeCard: undefined,
-  }),
-);
+// goKinds is the kind Go sends each printed type with (TestContract
+// writes it from pkg/card_db/kind.go).
+const goKinds = new Map(Object.entries(contract.card_kinds));
 
 describe('kindOf', () => {
-  it("knows every type in the card data files as Go's table does (FR-74)", () => {
+  it('has a kind from Go for every type in the card data files (FR-74)', () => {
     const files = Object.values(data);
     expect(files.length).toBe(5); // b2, challenge, fsp2, g2, r
-    const types = new Set(files.flatMap((f) => [...f.matchAll(/"type": "([^"]+)"/g)].map((m) => m[1])));
-    expect(types.size).toBeGreaterThan(30);
-    for (const type of types) {
-      const go = goKinds.get(type) ?? 'not in cardgen';
-      expect([...families.keys()], type).toContain(go);
-      expect(kindOf(type ?? ''), type).toBe(families.get(go));
+    const types = [...new Set(files.flatMap((f) => [...f.matchAll(/"type": "([^"]+)"/g)].map((m) => m[1] ?? '')))];
+    expect(types.length).toBeGreaterThan(30);
+    expect(types.filter((type) => !goKinds.has(type))).toEqual([]);
+    // The Harbingers is a monster; a challenge's rule card is in no deck.
+    expect(goKinds.get('Outside Card')).toBe('monster');
+    expect(goKinds.get('Challenge Card')).toBe('');
+  });
+
+  it('draws every kind Go sends, and nothing for another (FR-74)', () => {
+    for (const [type, kind] of goKinds) {
+      expect(kindOf({ kind }), type).toBe(kind === '' ? undefined : kind);
     }
+    expect(kindOf({ kind: 'relic' })).toBeUndefined();
+    expect(kindOf(undefined)).toBeUndefined();
+    expect(kindOf(unknownCard('zz_future'))).toBeUndefined();
   });
 });
 
@@ -58,9 +50,12 @@ describe('cardName', () => {
 // Harbingers start outside the game, in no deck; so do a challenge's
 // bosses, set up apart (R-CHAL-02).
 describe('pileOf', () => {
+  const pile = (type: string) => pileOf({ type, kind: goKinds.get(type) ?? 'no such type' });
+
   it('gives a pile to every card of a deck only (37.30)', () => {
-    expect(['Paid Treasure Card', 'Trinket Card', 'Curse Card', 'Bad Event Card', 'Room Card'].map(pileOf)).toEqual(['treasure', 'loot', 'monster', 'monster', 'room']);
-    expect(['Character Card', 'Bonus Soul Card', 'Challenge Card', 'Challenge Boss Card', 'Outside Card'].map(pileOf)).toEqual(Array(5).fill(undefined));
+    expect(['Paid Treasure Card', 'Trinket Card', 'Curse Card', 'Bad Event Card', 'Room Card'].map(pile)).toEqual(['treasure', 'loot', 'monster', 'monster', 'room']);
+    expect(['Character Card', 'Bonus Soul Card', 'Challenge Card', 'Challenge Boss Card', 'Outside Card'].map(pile)).toEqual(Array(5).fill(undefined));
+    expect(pileOf(undefined)).toBeUndefined();
   });
 });
 
@@ -68,10 +63,6 @@ describe('landscape', () => {
   it('draws rooms and challenge cards landscape (14.13, 14.25)', () => {
     expect(['Room Card', 'Challenge Boss Card', 'Challenge Card'].every(landscape)).toBe(true);
     expect(['Basic Monster Card', 'Epic Boss Card', 'Character Card', 'Trinket Card', ''].some(landscape)).toBe(false);
-  });
-
-  it('keeps a challenge boss a monster', () => {
-    expect(kindOf('Challenge Boss Card')).toBe('monster');
   });
 });
 

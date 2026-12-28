@@ -8,6 +8,7 @@ import { expect, test } from './fixtures';
 import { repeatNames, startGame, statMonsters } from './game';
 import { cardName, tr } from './locale';
 import { editSave, giveSouls, saveEditContinue } from './saves';
+import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question as ask, settle, turnAction, untilPick } from './turn';
 
@@ -405,4 +406,51 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
     await expect(over.getByText(tr('event.challenge_lost.timer'))).toBeVisible();
   }
   await shot(first(pages), 'challenge-lost');
+});
+
+// R-KRAMPUS-11: "can't be attacked" while the players hold less than 6
+// souls (Hard). A duty on the guarded boss is not owed ("if able",
+// R-ABIL-12): no mark, and the turn's end is not held up by it. With
+// enough souls the same duty is owed (FR-78, 37.26).
+test('an owed attack on the guarded boss is marked only once it can be made (37.26)', async ({ browser }) => {
+  const names = repeatNames(['Guy', 'Hue']);
+  const pages = await startGame(browser, names, { setup: hostKrampusHard, url: `${appURL()}&anim=off` });
+  await activePage(pages, click);
+  const owe = (save: ChallengeSave) => {
+    const id = save.state.bosses[0]?.cards.at(-1) ?? 0;
+    (save.state.turn as { must_attack?: number }).must_attack = id;
+    return id;
+  };
+  let id = 0;
+  await saveEditContinue(pages, names.join(', '), (game) => {
+    edit(game, (save) => {
+      id = owe(save);
+    });
+  });
+  const active = await activePage(pages, click);
+  const owed = (page: Page) => page.evaluate(() => window.fourSouls.store.getState().game?.view.owed);
+  expect(await owed(active)).toEqual({});
+  for (const page of pages) {
+    await expect(boss(page).locator(`.card[data-zone="obj-${String(id)}"]`)).toBeVisible();
+    await expect(page.locator('.must-attack')).toHaveCount(0);
+  }
+  await expect(turnAction(active, 'Attack')).not.toHaveClass(/\bmust\b/);
+  expect(await canEndTurn(active)).toBe(true);
+  await shot(active, 'challenge-guarded-owed');
+
+  await saveEditContinue(pages, names.join(', '), (game) => {
+    edit(game, (save) => {
+      giveSouls(save, 6); // Hard
+      id = owe(save);
+    });
+  });
+  // The turn can't end now (R-ATK-03), so the active page is the one from
+  // before; the save keeps the turn.
+  await expect.poll(() => owed(active)).toEqual({ targets: [id] });
+  expect(await canEndTurn(active)).toBe(false);
+  for (const page of pages) {
+    await expect(boss(page).locator(`.card[data-zone="obj-${String(id)}"]`)).toHaveClass(/\bmust-attack\b/);
+  }
+  await expect(turnAction(active, 'Attack')).toHaveClass(/\bmust\b/);
+  await shot(active, 'challenge-free-owed');
 });

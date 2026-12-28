@@ -2,7 +2,7 @@
 // reasons around them are in store.play.test.ts.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { clashes, resetClaims } from '../animations';
-import type { CardInfo } from '../cards';
+import { unknownCard } from '../cards';
 import { emptyLobby } from '../lobby';
 import type { GameEvent, GameView, Update } from '../protocol';
 import { must } from '../testing';
@@ -39,8 +39,8 @@ const update = (step: number, events: GameEvent[] | null = null, more: object = 
 const roll = (amount: number): GameEvent => ({ kind: 'dice_rolled', player: 0, amount });
 
 function start(): { state: AppState; table: ReturnType<typeof createTablePlayback>; end: () => Promise<unknown> } {
-  const fly = { ref: 'fly', type: 'Basic Monster', name: 'Fly' } as unknown as CardInfo;
-  const state = { ...freshTable(), cards: new Map([['fly', fly]]), lobby: { ...emptyLobby, seat: 0 }, settings: { animation: 'normal' } } as unknown as AppState;
+  const cards = new Map([['fly', { ...unknownCard('fly'), kind: 'monster', name: 'Fly' }], ['bomb', { ...unknownCard('bomb'), kind: 'loot' }]]);
+  const state = { ...freshTable(), cards, lobby: { ...emptyLobby, seat: 0 }, settings: { animation: 'normal' } } as unknown as AppState;
   const table = createTablePlayback({ get: () => state, set: (patch) => Object.assign(state, patch) });
   // end ends the effect on screen.
   const end = () => {

@@ -19,6 +19,7 @@ import type * as Updater from '../wailsjs/go/updater/Updater';
 import type * as Runtime from '../wailsjs/runtime/runtime';
 import type { Plain, RecordSeat } from './bridge';
 import type { CardText } from './cards';
+import contract from './contract.json';
 import { fakeStep, type FakeRecording } from './fakeReplay';
 import { protocolVersion } from './protocol';
 
@@ -140,6 +141,7 @@ const cards = [
     ref: 'isaac',
     set: 'b2',
     type: 'Character Card',
+    kind: 'character',
     name: 'Isaac',
     effects: ['{Tap Effect}Play an additional loot card this turn.'],
     stats: [
@@ -154,6 +156,7 @@ const cards = [
     ref: 'the_d6',
     set: 'b2',
     type: 'Eternal Treasure Card',
+    kind: 'treasure',
     name: 'The D6',
     effects: ['{Tap Effect}Choose a dice roll. Its controller rerolls it.', 'At the end of your turn, recharge this.'],
     footnotes: [{ title: '-Eternal-', text: "This can't be destroyed or put into discard." }],
@@ -165,6 +168,7 @@ const cards = [
     ref: 'big_spider',
     set: 'b2',
     type: 'Basic Monster Card',
+    kind: 'monster',
     name: 'Big Spider',
     effects: ['When this dies, the active player may attack the monster deck an additional time.'],
     stats: [
@@ -180,6 +184,7 @@ const cards = [
     ref: 'a_dime',
     set: 'b2',
     type: '10 Cent Card',
+    kind: 'loot',
     name: 'A Dime!!',
     effects: ['Gain 10¢.'],
     image: '',
@@ -189,6 +194,7 @@ const cards = [
     ref: 'bonus_soul',
     set: 'b2',
     type: 'Bonus Soul Card',
+    kind: 'soul',
     name: 'Soul of Greed',
     effects: ['If you have 25¢ or more, gain this soul.'],
     image: '',
@@ -198,6 +204,7 @@ const cards = [
     ref: 'lost_soul',
     set: 'b2',
     type: 'Lost Soul Card',
+    kind: 'loot',
     name: 'Lost Soul',
     effects: ['When this enters play, it becomes a soul.'],
     image: '',
@@ -282,6 +289,9 @@ function testCards(): typeof cards {
   return params.has('realcards') ? [] : cards;
 }
 
+// cardKinds is Go's table of the printed types (pkg/card_db/kind.go).
+const cardKinds = new Map(Object.entries(contract.card_kinds));
+
 function realCards(): GoCard[] {
   return [b2Data, requiemData, challengeData, fourSoulsPlusData].flatMap((data) =>
     data.cards
@@ -320,6 +330,7 @@ function realCard(set: string, c: DataCard, backFace = false): GoCard {
     ref: c.version && c.version > 1 ? `${c.id}@${String(c.version)}` : c.id,
     set,
     type: c.type,
+    kind: cardKinds.get(c.type) ?? '',
     name: c.text.en?.name ?? c.id,
     effects: c.text.en?.effects ?? [],
     footnotes: c.text.en?.footnotes ?? [],

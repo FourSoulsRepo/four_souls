@@ -5,6 +5,9 @@ export interface CardInfo {
   ref: string;
   set: string;
   type: string; // e.g. "Eternal Treasure Card"
+  // kind is the pile it belongs to, '' for none (a challenge's rule card,
+  // a type this app does not know); Go works it out (FR-74). See kindOf.
+  kind: string;
   name: string; // in the chosen language; the store sets it (inLanguage)
   names?: Record<string, string>; // by language, English too (LO-02)
   translators?: Record<string, string[]>; // credited by language (CD-06)
@@ -45,44 +48,26 @@ export interface CardText {
 // Kind is the deck family a card belongs to; it sets the blank card's
 // colour and the card back.
 // A room is printed landscape (14.13).
-export type Kind = 'character' | 'treasure' | 'loot' | 'monster' | 'soul' | 'room';
+const kinds = ['character', 'treasure', 'loot', 'monster', 'soul', 'room'] as const;
+export type Kind = (typeof kinds)[number];
 
 // deckKinds are the engine's decks in Go's order (DeckKind, protocol
 // Deck) as the board's piles; option keys name them so too: "ask.deck.loot".
 export const deckKinds: readonly Kind[] = ['treasure', 'loot', 'monster', 'room'];
 
-// kindOf is the deck family of a printed card type, as Go's table has it
-// (kinds in cmd/cardgen/gen.go); cards.test.ts compares every type. A
-// challenge's rule card is in no deck: undefined.
-export function kindOf(type: string): Kind | undefined {
-  if (type === 'Challenge Card') {
-    return undefined;
-  }
-  if (type === 'Character Card') {
-    return 'character';
-  }
-  if (type === 'Bonus Soul Card') {
-    return 'soul';
-  }
-  if (type === 'Room Card') {
-    return 'room';
-  }
-  if (type.includes('Treasure')) {
-    return 'treasure';
-  }
-  if (/Monster|Boss|Event|Curse Card|Outside Card/.test(type)) {
-    return 'monster';
-  }
-  return 'loot';
+// kindOf is the kind of a card, as Go sends it (pkg/card_db/kind.go);
+// undefined for one in no deck, and for a card the app does not know.
+export function kindOf(card: Pick<CardInfo, 'kind'> | undefined): Kind | undefined {
+  return kinds.find((k) => k === card?.kind);
 }
 
-// pileOf is the kind of the discard pile a card of this printed type goes
-// to (R-ZONE-06), as the engine's discard does. Characters and bonus souls
-// have no deck, so no pile; nor do the monsters from outside the game: The
-// Harbingers and a challenge's bosses leave the game again.
-export function pileOf(type: string): Kind | undefined {
-  const kind = kindOf(type);
-  const none = kind === 'character' || kind === 'soul' || type === 'Outside Card' || type === 'Challenge Boss Card';
+// pileOf is the kind of the discard pile a card goes to (R-ZONE-06), as
+// the engine's discard does. Characters and bonus souls have no deck, so
+// no pile; nor do the monsters from outside the game: The Harbingers and a
+// challenge's bosses leave the game again.
+export function pileOf(card: Pick<CardInfo, 'kind' | 'type'> | undefined): Kind | undefined {
+  const kind = kindOf(card);
+  const none = kind === 'character' || kind === 'soul' || card?.type === 'Outside Card' || card?.type === 'Challenge Boss Card';
   return none ? undefined : kind;
 }
 
@@ -175,7 +160,7 @@ export function cardName(cards: ReadonlyMap<string, CardInfo>, ref: string): str
 
 // unknownCard stands in for a ref the app has no data for.
 export function unknownCard(ref: string): CardInfo {
-  return { ref, set: '', type: '', name: ref, effects: [], footnotes: [], stats: [], rewards: [], image: '' };
+  return { ref, set: '', type: '', kind: '', name: ref, effects: [], footnotes: [], stats: [], rewards: [], image: '' };
 }
 
 // AbilityLine is one ability's words split like a line of card text:

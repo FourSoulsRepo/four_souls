@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeRecord, logError, recordStep, saveSettings, stopHosting, stopTutorialServer, type RecordSummary } from './bridge';
 import { clashes, resetClaims } from './animations';
+import { unknownCard } from './cards';
 import { emptyLobby } from './lobby';
 import { send } from './net';
 import type { GameEvent, GameView, Update } from './protocol';
@@ -170,6 +171,7 @@ describe('a jump (FR-46)', () => {
   it('a step played again after a jump back shows its card again', async () => {
     const events: GameEvent[][] = [[], [{ kind: 'card_revealed', player: 0, card: 'fly', object: 9 }], []];
     vi.mocked(recordStep).mockImplementation((i) => Promise.resolve({ index: i, n: i + 1, events: events.at(i) ?? [], view }));
+    useApp.setState({ cards: new Map([['fly', { ...unknownCard('fly'), kind: 'monster' }]]) });
     await app().watch(summary);
     const shown: string[] = [];
     const stop = useApp.subscribe((s, before) => {

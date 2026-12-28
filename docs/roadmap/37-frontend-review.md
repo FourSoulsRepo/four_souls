@@ -1167,7 +1167,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       3. Both tests failed on the site built from the old code.
    5. Same pages before and after: DOM equal, screenshots within noise.
 
-### [ ] 37.26 Card kind and owed attack from Go (FR-74, FR-78)
+### [x] 37.26 Card kind and owed attack from Go (FR-74, FR-78)
 
 1. Goal: the engine answers, the client draws.
 2. Tasks:
@@ -1183,6 +1183,33 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    7. The Harbingers comes from outside the game, not from the monster deck (found in 37.9).
 3. Done when:
    1. A guarded boss with an owed attack shows the right marks.
+4. Done (2026-12-28).
+   1. The engine part: its branch `step-37-owed-attack`, Version 0.5.21.
+      1. An event's text is part of the step checksum, so the Version rises.
+      2. Saves from 0.5.20 are then refused, as after every new Version.
+   2. `view.owed` comes from the checks that refuse the end of the turn.
+      1. A duty that can't be met is sent empty, so the client marks nothing.
+      2. The turn's fields stay; `owedByTurn` reads them for old records and servers.
+   3. One table of printed types: `pkg/card_db/kind.go`.
+      1. `cardgen`, the app, the website and a record's cards read it.
+      2. A type nobody knows is drawn grey and flies to no pile, not as loot.
+   4. The protocol version stays 7: fields and one text are added.
+   5. An outcome names every player; an optional effect shows both answers.
+      1. The view works them out; no saved state changes.
+      2. Also: "Then Bo picks the next card", when Bo orders his own cards.
+   6. A card from outside the game comes from no deck.
+      1. The Harbingers fades in and out in the middle, then pops in its slot.
+      2. Friendly Ball's monster grows out of the ball.
+      3. The Clicker's new starting item pops in with the character.
+      4. The Harbingers put into discard fades (R-CARD-40).
+   7. Found, not fixed:
+      1. Two of Clubs doubles a loot as it happens; an outcome shows it undoubled.
+      2. The Harbingers milled off the monster deck still flies to the discard.
+         1. Its event must name the deck: a bot's memory reads it.
+   8. After the push: `engine-unlink`, `engine-bump`, `TestContract`, every gate unlinked.
+   9. Pushed with the owner's yes (2026-12-28): engine `v0.5.21` (`40ec0d6`), pinned.
+   10. Merged with 37.30: `pileOf` takes the card, its kind from Go.
+      1. A card no pile takes fades; one from a hand has no place to fade in.
 
 ### [x] 37.27 Cleanups (FR-72, FR-73, FR-84, FR-87, FR-109)
 

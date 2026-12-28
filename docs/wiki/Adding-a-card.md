@@ -342,7 +342,7 @@ A set is a Go package under `cards/` of the engine with one variable, `Set`.
 
 A fan set is played together with the Base Game, so it may be small: one card is a set. Cards of a fan set may refer to Base Game cards (a starting item, a card to search for) when the game is played with both sets.
 
-If the set also has display data (names, text, images), add `pkg/card_db/data/myset.json` in the card data format (ADR 004); then `mise exec -- go run ./cmd/cardgen -set myset` in `four_souls/` writes `doc.go`, the set list (`set_gen.go`, in place of `set.go`) and the stubs for you, and the status report counts the set. Without card data the set plays, but the client shows its cards as their IDs.
+If the set also has display data (names, text, images), add `pkg/card_db/data/myset.json` in the card data format (ADR 004), and any new printed type to `pkg/card_db/kind.go`; then `mise exec -- go run ./cmd/cardgen -set myset` in `four_souls/` writes `doc.go`, the set list (`set_gen.go`, in place of `set.go`) and the stubs for you, and the status report counts the set. Without card data the set plays, but the client shows its cards as their IDs.
 
 After the set's cards are in: `mise run bot-values`, then `mise run bots`, as for one card.
 

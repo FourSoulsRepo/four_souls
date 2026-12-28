@@ -186,7 +186,7 @@ export const Card = memo(function Card({
       data-zone={objectId === undefined ? undefined : objectZone(objectId)}
       data-tour={tour ?? (objectId === undefined ? undefined : `card-${cardRef}`)}
       data-player={player}
-      className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${marks}`}
+      className={`card size-${size} kind-${kindOf(card) ?? 'none'}${marks}`}
       style={flip.turn ? { animationDuration: `${String(halfFlip(scale))}ms` } : undefined}
       role={onClick ? 'button' : 'img'}
       aria-label={card.name}

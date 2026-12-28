@@ -3,11 +3,20 @@ import type { CardInfo } from './cards';
 import type { Death } from './effects';
 import type { GameEvent } from './protocol';
 
+// card is a card as Go sends it: Cain, a character; any other a loot card.
+const card = (ref: string): CardInfo => ({
+  ref,
+  set: 'b2',
+  ...(ref === 'cain' ? { type: 'Character Card', kind: 'character', name: 'Cain' } : { type: '1 Cent Card', kind: 'loot', name: ref }),
+  effects: [],
+  footnotes: [],
+  stats: [],
+  rewards: [],
+  image: '',
+});
+
 export const ctx = {
-  card: (ref: string): CardInfo | undefined =>
-    ref === 'cain'
-      ? { ref, set: 'b2', type: 'Character Card', name: 'Cain', effects: [], footnotes: [], stats: [], rewards: [], image: '' }
-      : undefined,
+  card: (ref: string): CardInfo | undefined => card(ref),
   name: (p: number) => ['Ann', 'Bo'].at(p) ?? '?',
   character: (p: number) => (p === 1 ? 31 : undefined),
   slot: (id: number) => (id === 50 ? 'monster-slot-1' : undefined),

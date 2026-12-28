@@ -97,10 +97,9 @@ The Go test takes the engine from the folder Go builds with, so a linked clone (
 * `protocol`: every exported constant of `pkg/server/protocol`, except the times. `challenge`: the engine's difficulties and present kinds.
 * `fields`: the strings of a stat source's `stat` and `lasts` and of a reward's `kind`.
 * `texts`: the codes the engine writes into `Event.Text`, by event kind. The test follows variables, tables and calls inside the engine to find them. `open_texts`: the kinds whose text is also made while the game runs, such as a seat or a counter's name; those values are not in the file.
+* `card_kinds`: the kind each printed card type is sent with, `""` for none (37.26). The one table is `pkg/card_db/kind.go`: `cardgen`, the app and the website read it, and `TestKindsMatchTheEngine` (`cmd/cardgen`) compares it with every card of the engine. A new type in the card data fails `TestEveryTypeHasAKind`. The client has no table of types; `cards.test.ts` checks that it draws every kind, and the fake bridge takes the kinds from this file.
 
 How the client is searched: a value with a name in a client table must have the same name and number. A step or a purpose with words of its own must give those words. A string must be in the union of `protocol.ts`, or be compared with the right field in the right file; an event's code must be compared with `text` where that event kind is handled. One place is enough: a code that the history reads and playback does not still passes.
-
-Card types are card data, not in the file: `cards.test.ts` compares `kindOf` for every type in `pkg/card_db/data/` with the table in `cmd/cardgen/gen.go` (37.9). A new type fails there.
 
 Not checked: counter names (`fear`, `trick`), card names, the types inside the website's stack situations, and the enum copies in `e2e/tests/turn.ts`.
 

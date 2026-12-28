@@ -367,7 +367,7 @@ export interface RecordSummary {
   challenge: string;
   teams?: number[]; // as RecordEntry.teams
   difficulty: string;
-  cards: { ref: string; name: string; type: string; effects: string[] }[];
+  cards: { ref: string; name: string; type: string; kind: string; effects: string[] }[]; // kind: as CardInfo.kind
   steps: number;
   // turns: where each turn starts, as an index into the steps.
   turns: { number: number; active: number; step: number }[];

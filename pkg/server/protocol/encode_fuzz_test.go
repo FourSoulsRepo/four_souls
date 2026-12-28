@@ -3,6 +3,7 @@ package protocol
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 
 	engine "github.com/FourSoulsRepo/rules_engine"
@@ -130,21 +131,24 @@ func filledUpdate(data []byte, all bool) Update {
 	return u
 }
 
-// unsetFields lists the exported fields that are zero everywhere under v.
-func unsetFields(v reflect.Value, at string, set map[string]bool) {
+// unsetFields lists the exported fields that are zero everywhere under
+// v. open are the types around v: a type inside itself (an outcome's
+// Declined) has no new fields.
+func unsetFields(v reflect.Value, at string, set map[string]bool, open ...reflect.Type) {
 	switch v.Kind() { //nolint:exhaustive // the kinds an update holds
 	case reflect.Pointer:
 		if !v.IsNil() {
-			unsetFields(v.Elem(), at, set)
+			unsetFields(v.Elem(), at, set, open...)
 		}
 	case reflect.Slice, reflect.Array:
 		for i := range v.Len() {
-			unsetFields(v.Index(i), at, set)
+			unsetFields(v.Index(i), at, set, open...)
 		}
 	case reflect.Struct:
-		if v.Type() == keyType {
+		if v.Type() == keyType || slices.Contains(open, v.Type()) {
 			return
 		}
+		open = append(slices.Clip(open), v.Type())
 		for i := range v.NumField() {
 			sf := v.Type().Field(i)
 			if !sf.IsExported() {
@@ -157,7 +161,7 @@ func unsetFields(v reflect.Value, at string, set map[string]bool) {
 			if !v.Field(i).IsZero() {
 				set[name] = true
 			}
-			unsetFields(v.Field(i), name, set)
+			unsetFields(v.Field(i), name, set, open...)
 		}
 	}
 }

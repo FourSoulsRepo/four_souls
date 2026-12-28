@@ -101,38 +101,54 @@ export interface Pile {
 }
 
 // outcomeLines says what an order of replacement effects gives, for the
-// chooser (19.17). name gives a card's title.
-export function outcomeLines(o: OutcomeView, name: (card: string) => string): string[] {
+// chooser you (19.17). With an optional one on the way (Krampus's forgo)
+// it says what declining it gives, then the answer that takes it (37.26).
+export function outcomeLines(o: OutcomeView, names: MsgNames, you: number): string[] {
+  if (!o.declined) {
+    return resultLines(o, names, you);
+  }
+  const offers = (o.offers ?? []).map((x) => {
+    const take = say(x.take, names);
+    return x.player === you ? t('choice.outcome.or', { take }) : t('choice.outcome.or_other', { player: names.player(x.player), take });
+  });
+  return [...resultLines(o.declined, names, you), ...offers];
+}
+
+// resultLines says one outcome. Equality gives every player a share, so
+// each action names who gains, when it is not the chooser (37.26).
+function resultLines(o: OutcomeView, names: MsgNames, you: number): string[] {
   if (o.again) {
-    return [t('choice.outcome.again')];
+    return [o.again_by === undefined ? t('choice.outcome.again') : t('choice.outcome.again_other', { player: names.player(o.again_by) })];
   }
   const lines: string[] = [];
   if (o.damage !== undefined) {
     lines.push(t('choice.outcome.damage', { n: o.damage })); // a damage order (19.286)
   }
   for (const a of o.actions ?? []) {
-    const card = name(a.card ?? '');
+    const card = names.card(a.card ?? '');
+    const n = a.amount;
+    const other = a.player === you ? undefined : names.player(a.player);
     if (a.kind === ActionKind.gainCents) {
-      lines.push(t('choice.outcome.cents', { n: a.amount }));
+      lines.push(other ? t('choice.outcome.cents_other', { player: other, n }) : t('choice.outcome.cents', { n }));
     } else if (a.kind === ActionKind.gainTreasure) {
-      lines.push(t('choice.outcome.treasure', { n: a.amount })); // Damocles
+      lines.push(other ? t('choice.outcome.treasure_other', { player: other, n }) : t('choice.outcome.treasure', { n })); // Damocles
     } else if (a.kind === ActionKind.loot) {
-      lines.push(t('choice.outcome.loot', { n: a.amount })); // Lucky Toe
+      lines.push(other ? t('choice.outcome.loot_other', { player: other, n }) : t('choice.outcome.loot', { n })); // Lucky Toe
     } else if (a.kind === ActionKind.becomeSoul) {
-      lines.push(t('choice.outcome.soul', { card }));
+      lines.push(other ? t('choice.outcome.soul_other', { player: other, card }) : t('choice.outcome.soul', { card }));
     } else if (a.kind === ActionKind.discardObject) {
       lines.push(t('choice.outcome.discard', { card }));
     } else if (a.kind === ActionKind.addCounters) {
-      lines.push(t('choice.outcome.level_up', { card, n: a.amount })); // Bum-Bo!
+      lines.push(t('choice.outcome.level_up', { card, n })); // Bum-Bo!
     } else if (a.kind === ActionKind.pushLingering) {
-      lines.push(t('choice.outcome.roll_cents', { card, n: a.amount })); // Poker Chip
+      lines.push(t('choice.outcome.roll_cents', { card, n })); // Poker Chip
     }
   }
   if ((o.actions ?? []).length === 0 && o.damage === undefined) {
     lines.push(t('choice.outcome.nothing'));
   }
   for (const c of o.unused ?? []) {
-    lines.push(t('choice.outcome.unused', { card: name(c) }));
+    lines.push(t('choice.outcome.unused', { card: names.card(c) }));
   }
   return lines;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CardInfo } from '../cards';
 import { hasImages, thumbnailURL } from './images';
 
-const card = (image: string): CardInfo => ({ ref: 'x', set: 'b2', type: '', name: 'X', effects: [], footnotes: [], stats: [], rewards: [], image });
+const card = (image: string): CardInfo => ({ ref: 'x', set: 'b2', type: '', kind: '', name: 'X', effects: [], footnotes: [], stats: [], rewards: [], image });
 
 describe('thumbnailURL', () => {
   it('makes one object URL per path and reuses it', () => {

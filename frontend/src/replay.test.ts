@@ -118,11 +118,11 @@ describe('replay', () => {
   });
 
   it("adds the record's text for cards the app lacks; the app's data wins (RP-10)", () => {
-    const own: CardInfo = { ref: 'a_penny', set: 'b2', type: 'Loot Card', name: 'A Penny!', effects: ['Gain 1¢.'], footnotes: [], stats: [], rewards: [], image: 'penny.png' };
+    const own: CardInfo = { ref: 'a_penny', set: 'b2', type: 'Loot Card', kind: 'loot', name: 'A Penny!', effects: ['Gain 1¢.'], footnotes: [], stats: [], rewards: [], image: 'penny.png' };
     const app = new Map([[own.ref, own]]);
     const header = [
-      { ref: 'a_penny', name: 'Old Penny', type: 'Loot Card', effects: ['Gain 2¢.'] },
-      { ref: 'zz_future', name: 'Future Card', type: 'Treasure Card', effects: ['Gain 9¢.'] },
+      { ref: 'a_penny', name: 'Old Penny', type: 'Loot Card', kind: 'loot', effects: ['Gain 2¢.'] },
+      { ref: 'zz_future', name: 'Future Card', type: 'Treasure Card', kind: 'treasure', effects: ['Gain 9¢.'] },
     ];
     const merged = withRecordCards(app, header);
     expect(merged.get('a_penny')).toBe(own);
@@ -130,6 +130,7 @@ describe('replay', () => {
       ref: 'zz_future',
       set: '',
       type: 'Treasure Card',
+      kind: 'treasure',
       name: 'Future Card',
       effects: ['Gain 9¢.'],
       footnotes: [],

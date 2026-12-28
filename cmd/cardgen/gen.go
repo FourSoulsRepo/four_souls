@@ -26,46 +26,23 @@ const (
 	docName = "doc.go"
 )
 
-// kinds maps printed card types to engine card kinds.
-var kinds = map[string]string{
-	"Character Card": "CharacterCard",
+// kinds are the engine's card kinds for the ones of card_db, which has
+// the table of printed types.
+var kinds = map[carddb.Kind]string{
+	carddb.KindCharacter: "CharacterCard",
+	carddb.KindTreasure:  "TreasureCard",
+	carddb.KindLoot:      "LootCard",
+	carddb.KindMonster:   "MonsterCard",
+	carddb.KindEvent:     "EventCard",
+	carddb.KindSoul:      "BonusSoulCard",
+	carddb.KindRoom:      "RoomCard",
+	carddb.KindChallenge: "ChallengeCard",
+}
 
-	"Passive Treasure Card":      "TreasureCard",
-	"Active Treasure Card":       "TreasureCard",
-	"Paid Treasure Card":         "TreasureCard",
-	"One-Use Treasure Card":      "TreasureCard",
-	"Eternal Treasure Card":      "TreasureCard",
-	"Soul Treasure Card":         "TreasureCard",
-	"Wildcard Card":              "LootCard",
-	"Trinket Card":               "LootCard",
-	"Pill/Rune Card":             "LootCard",
-	"Nickel Card":                "LootCard",
-	"Bomb Card":                  "LootCard",
-	"Battery Card":               "LootCard",
-	"Butter Bean Card":           "LootCard",
-	"Lost Soul Card":             "LootCard",
-	"1 Cent Card":                "LootCard",
-	"2 Cent Card":                "LootCard",
-	"3 Cent Card":                "LootCard",
-	"4 Cent Card":                "LootCard",
-	"Dice Shard/Soul Heart Card": "LootCard",
-
-	"Basic Monster Card":        "MonsterCard",
-	"Cursed Monster Card":       "MonsterCard",
-	"Holy/Charmed Monster Card": "MonsterCard",
-	"Boss Card":                 "MonsterCard",
-	"Epic Boss Card":            "MonsterCard",
-	"Good Event Card":           "EventCard",
-	"Bad Event Card":            "EventCard",
-	"Curse Card":                "EventCard",
-	"Outside Card":              "MonsterCard", // The Harbingers; the card sets Outside
-
-	"Bonus Soul Card": "BonusSoulCard",
-	"Room Card":       "RoomCard",
-
-	// A challenge's cards (ADR 028): the boss is never in a deck.
-	"Challenge Boss Card": "MonsterCard",
-	"Challenge Card":      "ChallengeCard",
+// engineKind is the engine's kind of a printed card type, or "".
+func engineKind(typ string) string {
+	k, _ := carddb.KindOf(typ)
+	return kinds[k]
 }
 
 // outsideTypes are printed types whose cards start outside the game.
@@ -176,8 +153,8 @@ func generate(db *carddb.DB, code string) ([]stub, error) {
 
 func cardStub(pkg string, c carddb.Card, startingItem bool) (stub, error) {
 	ref := c.Ref()
-	kind, ok := kinds[c.Type]
-	if !ok {
+	kind := engineKind(c.Type)
+	if kind == "" {
 		return stub{}, fmt.Errorf("cardgen: %s: unknown card type %q", ref, c.Type)
 	}
 	en := c.Text[carddb.English]

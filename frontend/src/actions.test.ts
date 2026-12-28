@@ -16,7 +16,7 @@ import {
   shownByChoice,
   shownByChoices,
 } from './actions';
-import { plainNames, type Msg, type Update } from './protocol';
+import { plainNames, type Msg, type OutcomeView, type Update } from './protocol';
 
 function update(partial: Partial<Update['view']>, allowed: Update['allowed']): Update {
   return {
@@ -320,37 +320,64 @@ describe('outcomeLines', () => {
     ['poker_chip', 'Poker Chip'],
   ]);
   const name = (ref: string) => names.get(ref) ?? ref;
+  const you = 0;
+  const lines = (o: OutcomeView) => outcomeLines(o, { card: name, player: (p) => ['Ann', 'Bo', 'Cy'].at(p) ?? '?' }, you);
 
   it('names the card that levels up and the one that does nothing', () => {
     const o = { actions: [{ kind: ActionKind.addCounters, player: 0, amount: 3, card: 'bum_bo' }], unused: ['counterfeit_penny'] };
-    expect(outcomeLines(o, name)).toEqual(['Bum-Bo! levels up by 3', 'Counterfeit Penny does nothing']);
+    expect(lines(o)).toEqual(['Bum-Bo! levels up by 3', 'Counterfeit Penny does nothing']);
   });
 
   it('says a gain, a roll, a prevention and a second pick', () => {
-    expect(outcomeLines({ actions: [{ kind: ActionKind.gainCents, player: 0, amount: 4 }] }, name)).toEqual(['You gain 4¢']);
-    expect(outcomeLines({ actions: [{ kind: ActionKind.pushLingering, player: 0, amount: 4, card: 'poker_chip' }] }, name)).toEqual([
+    expect(lines({ actions: [{ kind: ActionKind.gainCents, player: 0, amount: 4 }] })).toEqual(['You gain 4¢']);
+    expect(lines({ actions: [{ kind: ActionKind.pushLingering, player: 0, amount: 4, card: 'poker_chip' }] })).toEqual([
       'Poker Chip rolls for 4¢',
     ]);
-    expect(outcomeLines({}, name)).toEqual(['Nothing happens']);
-    expect(outcomeLines({ damage: 0 }, name)).toEqual(['You take 0 damage']); // 19.286
-    expect(outcomeLines({ damage: 1, unused: ['counterfeit_penny'] }, name)).toEqual(['You take 1 damage', 'Counterfeit Penny does nothing']);
-    expect(outcomeLines({ again: true }, name)).toEqual(['Then you pick the next card']);
+    expect(lines({})).toEqual(['Nothing happens']);
+    expect(lines({ damage: 0 })).toEqual(['You take 0 damage']); // 19.286
+    expect(lines({ damage: 1, unused: ['counterfeit_penny'] })).toEqual(['You take 1 damage', 'Counterfeit Penny does nothing']);
+    expect(lines({ again: true })).toEqual(['Then you pick the next card']);
   });
 
   // R-ABIL-33 asks for the order of two replacements. Both cards may be
   // two, one a Modeling Clay copy. Damocles: "gain that many +1";
   // Lucky Toe: "loot that much +1". So 1 treasure is 3, and 3 loot 5.
   it('says the treasure and the loot gained (37.9)', () => {
-    expect(outcomeLines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 3 }] }, name)).toEqual(['You gain 3 treasures']);
-    expect(outcomeLines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 1 }] }, name)).toEqual(['You gain 1 treasure']);
-    expect(outcomeLines({ actions: [{ kind: ActionKind.loot, player: 0, amount: 5 }] }, name)).toEqual(['You loot 5']);
+    expect(lines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 3 }] })).toEqual(['You gain 3 treasures']);
+    expect(lines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 1 }] })).toEqual(['You gain 1 treasure']);
+    expect(lines({ actions: [{ kind: ActionKind.loot, player: 0, amount: 5 }] })).toEqual(['You loot 5']);
   });
 
   // A dead monster becomes a soul (R-DEATH-08) or goes to its discard
   // (R-ZONE-06). No two cards rewrite that today.
   it('says a soul and a discard (37.9)', () => {
-    expect(outcomeLines({ actions: [{ kind: ActionKind.becomeSoul, player: 0, amount: 0, card: 'poker_chip' }] }, name)).toEqual(['You gain the soul of Poker Chip']);
-    expect(outcomeLines({ actions: [{ kind: ActionKind.discardObject, player: -1, amount: 0, card: 'poker_chip' }] }, name)).toEqual(['Poker Chip goes to discard']);
+    expect(lines({ actions: [{ kind: ActionKind.becomeSoul, player: 0, amount: 0, card: 'poker_chip' }] })).toEqual(['You gain the soul of Poker Chip']);
+    expect(lines({ actions: [{ kind: ActionKind.discardObject, player: -1, amount: 0, card: 'poker_chip' }] })).toEqual(['Poker Chip goes to discard']);
+  });
+
+  // Equality: "instead each player gains that much ¢." Counterfeit Penny
+  // is Ann's. The engine's test (outcome_view_test.go) has the numbers.
+  it('names who gains, when it is another player (37.26)', () => {
+    const cents = (player: number, amount: number) => ({ kind: ActionKind.gainCents, player, amount });
+    expect(lines({ actions: [cents(0, 11), cents(1, 10)] })).toEqual(['You gain 11¢', 'Bo gains 10¢']);
+    const other = (kind: number, amount: number, card?: string) => lines({ actions: [{ kind, player: 1, amount, ...(card ? { card } : {}) }] });
+    expect(other(ActionKind.gainTreasure, 1)).toEqual(['Bo gains 1 treasure']);
+    expect(other(ActionKind.gainTreasure, 3)).toEqual(['Bo gains 3 treasures']);
+    expect(other(ActionKind.loot, 2)).toEqual(['Bo loots 2']);
+    expect(other(ActionKind.becomeSoul, 0, 'poker_chip')).toEqual(['Bo gains the soul of Poker Chip']);
+    // R-ABIL-33: the affected player orders their own cards.
+    expect(lines({ again: true, again_by: 1 })).toEqual(['Then Bo picks the next card']);
+  });
+
+  // "You may instead forego the reward and put counters on the present"
+  // (R-KRAMPUS-07); Lucky Toe: "instead loot that much +1". The Leech's 1
+  // loot: 2 when Ann declines, in either order; the counters differ.
+  it('says both answers of an optional replacement (37.26)', () => {
+    const take = (n: number) => ({ key: 'card.how_the_krampus_stole_christmas.put_loot', args: { n } });
+    const declined = { actions: [{ kind: ActionKind.loot, player: 0, amount: 2 }] };
+    expect(lines({ unused: ['lucky_toe'], offers: [{ player: 0, take: take(1) }], declined })).toEqual(['You loot 2', 'Or: Put 1 counter on the loot present']);
+    expect(lines({ offers: [{ player: 0, take: take(2) }], declined })).toEqual(['You loot 2', 'Or: Put 2 counters on the loot present']);
+    expect(lines({ offers: [{ player: 1, take: take(2) }], declined })).toEqual(['You loot 2', 'Or Bo: Put 2 counters on the loot present']);
   });
 
   it('passes the outcome on to the choice option', () => {

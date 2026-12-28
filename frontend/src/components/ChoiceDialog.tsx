@@ -12,6 +12,7 @@ import { reducedMotion, viewScale } from '../motionPref';
 import { centerOf, sample } from '../pose';
 import type { CardView, ModeView } from '../protocol';
 import { playSound } from '../sounds';
+import { seatNames } from '../stack';
 import { seatOf, useApp } from '../store';
 import { BotText } from './BotIcon';
 import { Card } from './Card';
@@ -168,6 +169,8 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
   const character = useApp((s) => s.game ? playerOf(s.game.view, seatOf(s))?.character.card : undefined);
   const cards = choice.options.filter((o) => o.card ?? o.pile).length;
   const row = rowStyle(cards);
+  const you = useApp(seatOf);
+  const seats = useApp((s) => s.game?.seats);
   const banner = confirm ? <StartBanner caption={t('start.caption', { card: character ? nameOf(character) : '' })} /> : undefined;
   const send = picked === null ? undefined : choice.options.find((o) => (o.intent.choice ?? 0) === picked)?.intent;
   return (
@@ -237,8 +240,10 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             {o.line && <p className="choice-line">{o.line}</p>}
             {o.outcome && (
               <ul className="choice-outcome" aria-label={t('choice.result')}>
-                {outcomeLines(o.outcome, nameOf).map((l) => (
-                  <li key={l}>→ {l}</li>
+                {outcomeLines(o.outcome, seatNames(seats, nameOf), you).map((l) => (
+                  <li key={l}>
+                    → <BotText text={l} />
+                  </li>
                 ))}
               </ul>
             )}

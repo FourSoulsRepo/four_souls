@@ -1568,9 +1568,17 @@
     "text": "Then you pick the next card",
     "note": "Choice dialog, under an option (which card applies first): the player picks again after it."
   },
+  "choice.outcome.again_other": {
+    "text": "Then {player} picks the next card",
+    "note": "Choice dialog, under an option (which card applies first): another player orders their own cards next. player: a name."
+  },
   "choice.outcome.cents": {
     "text": "You gain {n}¢",
     "note": "Choice dialog, under an option: what picking it gives. n: cents."
+  },
+  "choice.outcome.cents_other": {
+    "text": "{player} gains {n}¢",
+    "note": "Choice dialog, under an option (which card applies first): another player gains cents too (Equality). player: a name; n: cents."
   },
   "choice.outcome.damage": {
     "text": "You take {n} damage",
@@ -1588,9 +1596,21 @@
     "text": "You loot {n}",
     "note": "Choice dialog, under an option (which card applies first): the player loots. n: how many loot cards."
   },
+  "choice.outcome.loot_other": {
+    "text": "{player} loots {n}",
+    "note": "Choice dialog, under an option (which card applies first): another player loots. player: a name; n: how many loot cards."
+  },
   "choice.outcome.nothing": {
     "text": "Nothing happens",
     "note": "Choice dialog, under an option that gives nothing."
+  },
+  "choice.outcome.or": {
+    "text": "Or: {take}",
+    "note": "Choice dialog, under an option (which card applies first): the other way it can go, after the lines of the first: the player may take an optional effect instead. take: that answer's words, e.g. 'Put 2 counters on the loot present'."
+  },
+  "choice.outcome.or_other": {
+    "text": "Or {player}: {take}",
+    "note": "Choice dialog, under an option (which card applies first): as choice.outcome.or, when another player is asked. player: a name; take: the answer's words."
   },
   "choice.outcome.roll_cents": {
     "text": "{card} rolls for {n}¢",
@@ -1600,12 +1620,23 @@
     "text": "You gain the soul of {card}",
     "note": "Choice dialog, under an option (which card applies first): the player gains a dead monster's soul."
   },
+  "choice.outcome.soul_other": {
+    "text": "{player} gains the soul of {card}",
+    "note": "Choice dialog, under an option (which card applies first): another player gains a dead monster's soul. player: a name."
+  },
   "choice.outcome.treasure": {
     "text": {
       "one": "You gain {n} treasure",
       "other": "You gain {n} treasures"
     },
     "note": "Choice dialog, under an option (which card applies first): the player gains treasure cards. n: how many."
+  },
+  "choice.outcome.treasure_other": {
+    "text": {
+      "one": "{player} gains {n} treasure",
+      "other": "{player} gains {n} treasures"
+    },
+    "note": "Choice dialog, under an option (which card applies first): another player gains treasure cards. player: a name; n: how many."
   },
   "choice.outcome.unused": {
     "text": "{card} does nothing",

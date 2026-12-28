@@ -234,6 +234,7 @@ export namespace cardinfo {
 	    ref: string;
 	    set: string;
 	    type: string;
+	    kind: string;
 	    name: string;
 	    names: Record<string, string>;
 	    translators: Record<string, Array<string>>;
@@ -257,6 +258,7 @@ export namespace cardinfo {
 	        this.ref = source["ref"];
 	        this.set = source["set"];
 	        this.type = source["type"];
+	        this.kind = source["kind"];
 	        this.name = source["name"];
 	        this.names = source["names"];
 	        this.translators = source["translators"];
@@ -524,6 +526,7 @@ export namespace records {
 	    ref: string;
 	    name: string;
 	    type: string;
+	    kind: string;
 	    effects: string[];
 	
 	    static createFrom(source: any = {}) {
@@ -535,6 +538,7 @@ export namespace records {
 	        this.ref = source["ref"];
 	        this.name = source["name"];
 	        this.type = source["type"];
+	        this.kind = source["kind"];
 	        this.effects = source["effects"];
 	    }
 	}

@@ -130,7 +130,7 @@ export function withRecordCards(cards: Map<string, CardInfo>, header: RecordCard
   }
   const more = missing.map((c): [string, CardInfo] => [
     c.ref,
-    { ref: c.ref, set: '', type: c.type, name: c.name, effects: c.effects, footnotes: [], stats: [], rewards: [], image: '', record: true },
+    { ref: c.ref, set: '', type: c.type, kind: c.kind, name: c.name, effects: c.effects, footnotes: [], stats: [], rewards: [], image: '', record: true },
   ]);
   return new Map([...cards, ...more]);
 }

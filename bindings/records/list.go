@@ -11,6 +11,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	carddb "github.com/FourSoulsRepo/card_db"
 	"github.com/FourSoulsRepo/four_souls/internal/msgerr"
 	"github.com/FourSoulsRepo/four_souls/internal/replay"
 	"github.com/FourSoulsRepo/record"
@@ -85,6 +86,7 @@ type Card struct {
 	Ref     string   `json:"ref"`
 	Name    string   `json:"name"`
 	Type    string   `json:"type"`
+	Kind    string   `json:"kind"` // of Type, as in Assets.Cards; "" if this app does not know it
 	Effects []string `json:"effects"`
 }
 
@@ -270,7 +272,8 @@ func summary(path string, rp *replay.Replay) Summary {
 		s.Seats = append(s.Seats, seatOf(seat))
 	}
 	for _, c := range h.Cards {
-		s.Cards = append(s.Cards, Card{Ref: c.Ref, Name: c.Name, Type: c.Type, Effects: append([]string{}, c.Effects...)})
+		kind, _ := carddb.KindOf(c.Type)
+		s.Cards = append(s.Cards, Card{Ref: c.Ref, Name: c.Name, Type: c.Type, Kind: kind.Pile(), Effects: append([]string{}, c.Effects...)})
 	}
 	for _, t := range rp.Turns() {
 		s.Turns = append(s.Turns, Turn{Number: t.Number, Active: t.Active, Step: t.Step})

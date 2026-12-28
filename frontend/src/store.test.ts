@@ -71,7 +71,7 @@ describe('settings', () => {
 
   it('names and pictures the cards in the saved language at once (16.5, 16.6)', async () => {
     const images = { en: '/cardimg/en/b2/isaac.webp', ru: '/cardimg/ru/b2/isaac.webp' };
-    const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', names: { en: 'Isaac', ru: 'Исаак' }, effects: [], footnotes: [], stats: [], rewards: [], image: images.en, images };
+    const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', kind: 'character', name: 'Isaac', names: { en: 'Isaac', ru: 'Исаак' }, effects: [], footnotes: [], stats: [], rewards: [], image: images.en, images };
     useApp.setState({ cards: new Map([['isaac', isaac]]) });
     setCardLanguages(['en', 'ru']);
     vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
@@ -83,7 +83,7 @@ describe('settings', () => {
 
   // A new map draws every card on the table (37.19).
   it('keeps the card map when a save leaves the language', async () => {
-    const cards = new Map([['isaac', { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', effects: [], footnotes: [], stats: [], rewards: [], image: '' }]]);
+    const cards = new Map([['isaac', { ref: 'isaac', set: 'b2', type: 'Character Card', kind: 'character', name: 'Isaac', effects: [], footnotes: [], stats: [], rewards: [], image: '' }]]);
     useApp.setState({ cards });
     vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
     expect(await useApp.getState().patchSettings({ volume: 40 })).toBe(true);
@@ -99,7 +99,7 @@ describe('settings', () => {
   it('lists a card-only language and names the cards in it', async () => {
     setCardLanguages([]);
     setLanguage('xx');
-    const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', name: 'Isaac', names: { en: 'Isaac', xx: 'Xisaac' }, effects: [], footnotes: [], stats: [], rewards: [], image: '' };
+    const isaac = { ref: 'isaac', set: 'b2', type: 'Character Card', kind: 'character', name: 'Isaac', names: { en: 'Isaac', xx: 'Xisaac' }, effects: [], footnotes: [], stats: [], rewards: [], image: '' };
     vi.mocked(getCards).mockResolvedValue([isaac]);
     vi.mocked(getDice).mockResolvedValue([]);
     vi.mocked(getMats).mockResolvedValue([]);
@@ -749,7 +749,7 @@ describe('replay (10.2, ADR 031)', () => {
 
   it("draws a card the app lacks from the record's text, only while it plays (RP-10)", async () => {
     useApp.setState({ cards: new Map() });
-    await useApp.getState().watch({ ...summary, cards: [{ ref: 'zz_future', name: 'Future Card', type: 'Loot Card', effects: ['Gain 9¢.'] }] });
+    await useApp.getState().watch({ ...summary, cards: [{ ref: 'zz_future', name: 'Future Card', type: 'Loot Card', kind: 'loot', effects: ['Gain 9¢.'] }] });
     expect(useApp.getState().cards.get('zz_future')).toMatchObject({ name: 'Future Card', effects: ['Gain 9¢.'], image: '' });
     useApp.getState().leaveReplay();
     expect(useApp.getState().cards.has('zz_future')).toBe(false);

@@ -227,6 +227,22 @@ describe('fighters', () => {
 describe('forced attacks', () => {
   const must = (turn: Partial<GameView['turn']>): GameView => ({ ...view, turn: { ...view.turn, ...turn } });
 
+  // The engine says what is owed; the turn's fields are not read then
+  // (37.26). R-KRAMPUS-11: "can't be attacked" below 5 souls, so the
+  // guarded boss Monster Manual names is not owed ("if able").
+  it('draws the owed attack the server sends, not the turn (FR-78)', () => {
+    const guarded = must({ manual_attack: 9 });
+    expect(mustTargets(guarded)).toEqual([9]); // an old record: as it was
+    expect(forcedAttack({ ...guarded, owed: {} })).toBeNull();
+    expect(mustAttackLine({ ...guarded, owed: {} }, names)).toBeUndefined();
+    const free = { ...guarded, owed: { targets: [9] } };
+    expect(forcedAttack(free)).toEqual({ targets: [9], deck: false, left: 0, random: false });
+    expect(mustAttackTip(free, 0, names)).toBe('You must attack: GAPER');
+    expect(mustAttackLine({ ...view, owed: { deck: true, left: 2 } }, names)).toBe('You must attack: the monster deck (2 left)');
+    expect(forcedAttack({ ...view, owed: { random: true } })?.random).toBe(true);
+    expect(forcedAttack({ ...free, over: true })).toBeNull();
+  });
+
   it('marks the monster the player must attack and names it in the banner (19.180, 19.181)', () => {
     const v = must({ must_attack: 9, must_attacks: 2 });
     expect(forcedAttack(v)).toEqual({ targets: [9], deck: false, left: 2, random: false });

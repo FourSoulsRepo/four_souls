@@ -696,12 +696,26 @@ export interface GameView {
   // random_attack: the active player owes an attack on a random
   // monster (Pilfering Krampus, Q-31); older servers send none (18.35).
   random_attack?: boolean;
+  // owed: the attack the active player must still make, as the engine
+  // enforces it (37.26). Empty: the turn holds a duty that can't be met
+  // now. None: no duty, or an older server or record (forcedAttack).
+  owed?: OwedView;
   // first_roll is the first-player roll before turn 1: who still rolls,
   // in seat order, and this round's dice so far (GS-06, 15.43).
   first_roll?: FirstRoll;
   // challenge is the co-op challenge being played; none in a regular
   // game (ADR 028, 14.20).
   challenge?: ChallengeView;
+}
+
+// OwedView is what the active player must attack (R-ATK-03): one of
+// targets, the monster deck first, left more attacks in all, or a random
+// monster (Q-31).
+export interface OwedView {
+  targets?: number[];
+  deck?: boolean;
+  left?: number;
+  random?: boolean;
 }
 
 // ChallengeView is a co-op challenge: its ID and difficulty ("normal",
@@ -791,6 +805,13 @@ export interface OutcomeView {
   again?: boolean;
   // damage is the damage then taken, in a damage order (19.286).
   damage?: number;
+  // again_by orders the rest, when that is not the chooser (37.26).
+  again_by?: number;
+  // offers are the optional replacements on the way (Krampus's forgo):
+  // who is asked, and the answer that takes it. The fields above take
+  // each of them; declined is the outcome when each is declined (37.26).
+  offers?: { player: number; take: Msg }[];
+  declined?: OutcomeView;
 }
 
 // Aim is what the allowed intent at index intent asks to target first.
