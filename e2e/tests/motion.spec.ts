@@ -3,36 +3,9 @@
 // back; a played card arrives once (ADR 012). Each state is built
 // through the store, so no test depends on the deal (CLAUDE.md 5.16).
 import type { Page } from '@playwright/test';
+import type { Effect } from '../../frontend/src/playback';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-
-interface CardView {
-  id: number;
-  card: string;
-}
-interface Player {
-  id: number;
-  hand: CardView[] | null;
-  in_play: CardView[] | null;
-}
-interface View {
-  players: Player[];
-  stack: unknown[] | null;
-  discards: (CardView | null)[];
-  waiting: { player: number; look?: { deck: number; count: number } };
-}
-interface Game {
-  step: number;
-  view: View;
-}
-interface State {
-  game: Game | null;
-  lobby: { table: { you: number } | null };
-  receive: (env: unknown) => void;
-}
-interface W {
-  fourSouls: { store: { getState: () => State; setState: (s: object) => void } };
-}
 
 // table starts an animated game for two; the first player's page.
 async function table(browser: Parameters<typeof startGame>[0]): Promise<Page> {
@@ -45,21 +18,21 @@ async function table(browser: Parameters<typeof startGame>[0]): Promise<Page> {
 
 // shown waits until every update sent is on the table.
 async function shown(page: Page, step: number): Promise<void> {
-  await expect.poll(() => page.evaluate(() => (window as unknown as W).fourSouls.store.getState().game?.step)).toBe(step);
+  await expect.poll(() => page.evaluate(() => window.fourSouls.store.getState().game?.step)).toBe(step);
 }
 
 test('a shot from the big played card starts at the card, not at the middle of card and caption', async ({ browser }) => {
   const page = await table(browser);
   // The other player's Bomb is on the stack, large beside it.
   const { step, other } = await page.evaluate(() => {
-    const s = (window as unknown as W).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const game = structuredClone(s.game);
     if (!game) {
       throw new Error('no game');
     }
     const other = game.view.players.find((p) => p.id !== s.lobby.table?.you)?.id ?? 0;
     const none = { card: '', index: 0 };
-    game.view.stack = [{ id: 501, kind: 0, card: 'bomb', source: 9301, controller: other, player: other, target: { object: 0, player: -1 }, ability: none, roll_for: none }];
+    game.view.stack = [{ id: 501, kind: 0, card: 'bomb', source: 9301, controller: other, target: { object: 0, player: -1 }, ability: none, roll_for: none }];
     game.step++;
     s.receive({ type: 'update', data: { ...game, events: [] } });
     return { step: game.step, other };
@@ -69,7 +42,7 @@ test('a shot from the big played card starts at the card, not at the middle of c
   await expect(big.locator('.card')).toBeVisible();
   // Where the shot is put, in the frame it is put there.
   const at = await page.evaluate(async (other) => {
-    const s = (window as unknown as W).fourSouls.store.getState();
+    const s = window.fourSouls.inGame();
     const middle = (el: Element | null | undefined) => {
       const r = el?.getBoundingClientRect();
       return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : { x: 0, y: 0 };
@@ -77,7 +50,7 @@ test('a shot from the big played card starts at the card, not at the middle of c
     const zone = document.querySelector('[data-zone="played-9301"]');
     const whole = middle(zone);
     const card = middle(zone?.querySelector('.card'));
-    s.receive({ type: 'update', data: { ...s.game, step: (s.game?.step ?? 0) + 1, events: [{ kind: 'damaged', player: other, amount: 1, source: 9301 }] } });
+    s.receive({ type: 'update', data: { ...s.game, step: s.game.step + 1, events: [{ kind: 'damaged', player: other, amount: 1, source: 9301 }] } });
     let shot: HTMLElement | null = null;
     while (!shot) {
       await new Promise(requestAnimationFrame);
@@ -96,7 +69,7 @@ test('the backs a tuck took over show again when the look goes on (FR-45)', asyn
   // cards, after 2 went to the bottom, if tucked.
   const send = (tucked: boolean) =>
     page.evaluate((tucked) => {
-      const s = (window as unknown as W).fourSouls.store.getState();
+      const s = window.fourSouls.store.getState();
       const game = structuredClone(s.game);
       const other = game?.view.players.find((p) => p.id !== s.lobby.table?.you);
       if (!game || !other) {
@@ -125,7 +98,7 @@ for (const place of ['in play', 'loot discard'] as const) {
   test(`an own card that lands on the card itself arrives once: ${place} (FR-44)`, async ({ browser }) => {
     const page = await table(browser);
     const low = await page.evaluate(async (place) => {
-      const { store } = (window as unknown as W).fourSouls;
+      const { store } = window.fourSouls;
       const s = store.getState();
       const game = structuredClone(s.game);
       const me = game?.view.players.find((p) => p.id === s.lobby.table?.you);
@@ -168,7 +141,7 @@ for (const place of ['in play', 'loot discard'] as const) {
 test('a played card an effect took to the discard does not fly there again (FR-44)', async ({ browser }) => {
   const page = await table(browser);
   const way = await page.evaluate(async () => {
-    const { store } = (window as unknown as W).fourSouls;
+    const { store } = window.fourSouls;
     const s = store.getState();
     const game = structuredClone(s.game);
     const card = game?.view.players.find((p) => p.id === s.lobby.table?.you)?.hand?.shift();
@@ -218,7 +191,7 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
     ['a gift', 1500, { kind: 'give', from: deck, to: slot, amount: 2 }],
   ];
   const took = await page.evaluate(async (effects) => {
-    const { getState, setState } = (window as unknown as W).fourSouls.store;
+    const { getState, setState } = window.fourSouls.store;
     const card = getState().game?.view.players[0]?.hand?.[0]?.card ?? 'bomb';
     const out: number[] = [];
     for (const [i, [, , effect]] of effects.entries()) {
@@ -231,7 +204,7 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
             resolve(performance.now() - start);
           };
           const limit = window.setTimeout(end, 4000);
-          setState({ playing: { key: 100_000 + i, scale: 1, effect: { card, ...effect }, done: end } });
+          setState({ playing: { key: 100_000 + i, scale: 1, effect: { card, ...effect } as Effect, done: end } });
         }),
       );
     }

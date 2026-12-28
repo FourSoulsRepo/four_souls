@@ -55,6 +55,10 @@ async function run(page: Page, base: number, add: number): Promise<Sample[]> {
 
 test.describe('long-game check', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'script time comes from Chromium DevTools');
+  // The growing page is all script: 15 s of the default 30 on a quiet
+  // Mac, more than 30 beside other work. The limits here are on its
+  // growth, not on this time.
+  test.setTimeout(120_000);
 
   test('a page whose list grows each step fails the check', async ({ page }) => {
     const m = measured('Grow', await run(page, 0, 4));

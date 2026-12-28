@@ -55,6 +55,22 @@ async function characterOf(page: Page, seat: 'you' | 'other'): Promise<Locator> 
   return page.locator(`[data-zone="obj-${String(id)}"]`).first();
 }
 
+// timeRest makes the page note, at the next card zoom, how long after
+// the pointer's last move it came, in ms.
+async function timeRest(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    let moved = performance.now();
+    window.addEventListener('pointermove', () => (moved = performance.now()), true);
+    const seen = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="card-zoom"]')) {
+        seen.disconnect();
+        document.documentElement.dataset.rested = String(performance.now() - moved);
+      }
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+  });
+}
+
 test('the own arrow bows up, marches, hides the pointer, and zooms a card only at rest (20.23)', async ({ browser }) => {
   // Animations on: the march and the zoom's wait are what this checks.
   const who = ['Jo', 'Kit'];
@@ -111,14 +127,16 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
 
   // Over a valid target: the ring, and its glow brightens.
   const m = await middle(monster);
+  await timeRest(active);
   await active.mouse.move(m.x, m.y, { steps: 8 });
   await expect(arrow).toHaveClass(/\bon\b/);
   await expect(monster).toHaveAttribute('data-aim-over', '');
-  // No zoom while it has just come, even past the table's usual wait...
-  await active.waitForTimeout(500);
-  await expect(zoom).toHaveCount(0);
-  // ...but once it rests still, the card zooms; the head stays in view.
+  // No zoom while it has just come, but once it rests still for 0.8 s
+  // (feel.zoom.rest) the card zooms; the head stays in view. The page
+  // times it itself: a busy machine may look long after (37.15).
   await expect(zoom).toBeVisible();
+  const rested = await active.evaluate(() => Number(document.documentElement.dataset.rested));
+  expect(rested).toBeGreaterThan(780);
   await shot(active, 'arrow-rest-zoom');
   const head = await active.locator('.aim-head').boundingBox();
   const body = await active.locator('.card-zoom-body').boundingBox();
