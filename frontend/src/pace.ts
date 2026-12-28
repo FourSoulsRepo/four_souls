@@ -26,9 +26,9 @@ export type Weight = 'minor' | 'normal' | 'key';
 const ranks: Record<Weight, number> = { minor: 0, normal: 1, key: 2 };
 
 // weightOf is an effect's own weight. Key: a player's death, a soul,
-// the game's end, the viewer's turn start. Minor: popups, a stolen
-// coin, another player's draw, a flight with no sound (to a discard),
-// a card that leaves the game.
+// the game's end, the viewer's turn start. Minor: popups, stolen
+// or given cents, another player's draw, a flight with no sound (to a
+// discard), a card that leaves the game.
 export function weightOf(e: Effect): Weight {
   switch (e.kind) {
     case 'deaths':
@@ -48,6 +48,7 @@ export function weightOf(e: Effect): Weight {
       return e.own ? 'normal' : 'minor';
     case 'popup':
     case 'steal':
+    case 'give':
     case 'leave':
       return 'minor';
     case 'tuck':
@@ -58,7 +59,6 @@ export function weightOf(e: Effect): Weight {
     case 'place':
     case 'lunge':
     case 'hits':
-    case 'give':
       return 'normal';
   }
 }

@@ -24,6 +24,8 @@ describe('catchUp (20.12)', () => {
   const minor: Effect[] = [
     { kind: 'popup', at, text: '+1¢', tone: 'good' },
     { kind: 'steal', from: at, to: at, amount: 1 },
+    // A gift weighs as a theft does (owner, 2026-12-28, step 37.15).
+    { kind: 'give', from: at, to: at, amount: 1 },
     { kind: 'draw', from: at, to: at, own: false, pace: 1 },
     { kind: 'fly', from: at, to: at, back: 'loot' },
   ];
@@ -32,7 +34,6 @@ describe('catchUp (20.12)', () => {
     { kind: 'deaths', at: [at] },
     { kind: 'turn', text: 'Pim', own: false },
     { kind: 'dice', value: 3, label: '', player: 0 },
-    { kind: 'give', from: at, to: at, amount: 1 },
   ];
   const key: Effect[] = [
     { kind: 'deaths', at: [at], player: true, sound: 'playerDied' },
@@ -51,7 +52,8 @@ describe('catchUp (20.12)', () => {
   });
 
   it('plays everything while the queue is short', () => {
-    const all = [...minor, ...normal.slice(0, 2)];
+    // One less than a burst (feel.catchUp).
+    const all = [...minor, ...normal.slice(0, 1)];
     expect(catchUp(all, 'normal', 2)).toEqual(all.map((effect) => ({ effect, scale: 1 })));
   });
 

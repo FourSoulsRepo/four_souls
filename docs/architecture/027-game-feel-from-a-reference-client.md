@@ -604,6 +604,7 @@ Each sub-step of step 20 takes the part it needs.
    8. From 9 waiting: only key effects play, at 0.4.
    9. Before, from 9 waiting every effect was skipped; 3–8 all at 0.4.
    10. Speed "off" still plays nothing, key effects too.
+   11. A gift of ¢ is minor too, as a stolen coin (owner, 2026-12-28).
 
 ### Other players live
 
