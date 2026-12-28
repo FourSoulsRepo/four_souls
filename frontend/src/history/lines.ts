@@ -14,7 +14,7 @@ const told = 'line';
 
 // historyKinds says what the history does with each engine event kind
 // (15.88): told gives a line; any other text is why it gives none. A kind
-// missing here fails history.test.ts, so no play goes untold.
+// missing here fails lines.test.ts, so no play goes untold.
 export const historyKinds: Record<string, string> = {
   activated: 'Its stack item resolves as a line, or is cancelled.',
   abilities_gained: told,

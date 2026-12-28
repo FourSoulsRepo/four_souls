@@ -285,7 +285,7 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
   await expect(arrow).toHaveCount(0);
 });
 
-// holdAnswers keeps the server's messages from the page while hold()
+// wire keeps the server's messages from the page while hold()
 // says so, then lets them through in order; spoil() makes the page's
 // next intents point at no card, so the server refuses them.
 function wire(hold: () => boolean, spoil: () => boolean) {

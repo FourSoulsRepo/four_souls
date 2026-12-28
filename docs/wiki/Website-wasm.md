@@ -65,12 +65,17 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `draft/payload.ts` | the payload built from the draft, and why an answer is left out of it |
 | `draft/steps.ts` | the wizard's steps and what each needs |
 | `BuildView.tsx` | the constructor: breadcrumbs, the current step, Back and Next |
-| `PlayersStep.tsx` … `ReviewStep.tsx` | one file per wizard step; `buildParts.tsx` and `buildUtil.ts` hold what they share; `cardLookup` there is the site's one way from a ref to its card, name and copies |
+| `PlayersStep.tsx`, `CharactersStep.tsx`, `StageStep.tsx`, `CardsStep.tsx`, `TableStep.tsx`, `StackStep.tsx`, `GoalStep.tsx`, `ReviewStep.tsx` | one file per wizard step |
+| `buildParts.tsx`, `buildUtil.ts` | what the wizard steps share; `cardLookup` in `buildUtil.ts` is the site's one way from a ref to its card, name and copies |
 | `errorStep.ts` | the step an engine error's field belongs to (ADR 038 item 12) |
 | `MoveEditor.tsx` | the move editor: kind, card, ability, choices; the Goal step and the stack view's response share it |
 | `stackLink.ts`, `StackView.tsx` | the step-by-step stack: its `<data>` (payload and moves, the seed) and its view (26.10) |
 | `markdown.ts`, `RulesText.tsx` | the own Markdown reader and its React drawing |
 | `rules.ts`, `RulesView.tsx` | the rules files, the topic index, the rules page |
+| `picker.ts`, `CardPicker.tsx` | the card picker of the wizard steps: its filter and its grid |
+| `Crash.tsx` | shows instead of the page when it fails to draw |
+| `rulesFiles.ts` | for the build: did it take in the rules files |
+| `draft/testDrafts.ts` | for unit tests only: drafts they share |
 | `site.css` | system fonts; light and dark by the browser's setting; white text lies on `--accent-fill`, never on `--accent` (contrast) |
 
 ### Loading the engine

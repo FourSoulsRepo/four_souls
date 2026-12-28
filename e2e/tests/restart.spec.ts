@@ -16,7 +16,7 @@ import { lineRe, tr } from './locale';
 
 const root = join(import.meta.dirname, '..', '..');
 
-// restartServer is this project's own server: built once, then started
+// RestartServer is this project's own server: built once, then started
 // and stopped by the tests on the same folders.
 class RestartServer {
   readonly port: number;

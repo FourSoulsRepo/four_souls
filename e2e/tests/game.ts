@@ -284,7 +284,7 @@ export async function throwFirstRoll(pages: Page[]): Promise<void> {
   throw new Error('the first-player roll never ended');
 }
 
-// fitsScreen fails when the table scrolls or a part of it leaves the
+// expectFits fails when the table scrolls or a part of it leaves the
 // window.
 export async function expectFits(page: Page): Promise<void> {
   const outside = await page.evaluate(() => {
