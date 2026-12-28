@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import kindList from '../../.cache/engine/testdata/event_kinds.txt?raw';
 import type { CardInfo } from './cards';
-import { chargedIn, effectKinds, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './effects';
+import { chargedIn, curseSlot, effectKinds, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './effects';
 import { ctx } from './effectsFixture';
 import { catchUp, weightOf } from './pace';
 import type { GameEvent, GameView } from './protocol';
@@ -103,6 +103,18 @@ describe('effectsFor', () => {
     expect(effectsFor([e], { ...ctx, shopBefore })).toEqual([
       { kind: 'fly', from: ['shop-slot-1'], to: ['player-0'], card: 'the_d6', back: 'treasure', lifts: 44, sound: 'treasureGain', object: 70 },
     ]);
+  });
+
+  // R-ABIL-20: "when it enters play the active player picks a player who
+  // gains it". Black Candle takes one out of the deck; Curse of the
+  // Soulless passes one on, by names its old holder, plus 1.
+  it('flies a curse to the player who gains it: from its slot, the deck or its old holder (FR-42)', () => {
+    const e: GameEvent = { kind: 'cursed', player: 1, object: 70, card: 'curse_of_loss' };
+    const curseBefore = (ref: string) => (ref === 'curse_of_loss' ? { zone: 'monster-slot-1', object: 44 } : undefined);
+    const fly = { kind: 'fly', to: ['player-1'], card: 'curse_of_loss', back: 'monster', object: 70 };
+    expect(effectsFor([e], { ...ctx, curseBefore })).toEqual([{ ...fly, from: ['monster-slot-1'], lifts: 44 }]);
+    expect(effectsFor([e], ctx)).toEqual([{ ...fly, from: ['deck-monster'] }]);
+    expect(effectsFor([{ ...e, by: 1 }], { ...ctx, curseBefore })).toEqual([{ ...fly, from: ['obj-70', 'player-0'] }]);
   });
 
   // A trinket is loot, not treasure; a stolen item moves no card from a deck (18.9).
@@ -648,6 +660,21 @@ describe('shopSlot', () => {
     const view = { shop: [{}, { top: { id: 9, card: 'the_d6' } }] } as unknown as GameView;
     expect(shopSlot(view, 'the_d6')).toEqual({ zone: 'shop-slot-1', object: 9 });
     expect(shopSlot(view, 'the_d20')).toBeUndefined();
+  });
+});
+
+describe('curseSlot', () => {
+  it('finds the monster slot a curse tops, and its object (37.22)', () => {
+    const view = { monsters: [{ top: { id: 7, card: 'gaper' } }, { top: { id: 9, card: 'curse_of_loss' } }] } as unknown as GameView;
+    expect(curseSlot(view, 'curse_of_loss')).toEqual({ zone: 'monster-slot-1', object: 9 });
+    expect(curseSlot(view, 'curse_of_pain')).toBeUndefined();
+  });
+
+  // How the Krampus Stole Christmas: the minions come from the monster
+  // deck, a curse too; a recorded game had one in the fourth minion slot.
+  it('finds a curse among a challenge\'s minions', () => {
+    const view = { monsters: [{ top: { id: 7, card: 'gaper' } }], minions: [{ top: { id: 30, card: 'portal' } }, { top: { id: 32, card: 'curse_of_the_blind' } }] } as unknown as GameView;
+    expect(curseSlot(view, 'curse_of_the_blind')).toEqual({ zone: 'minion-slot-1', object: 32 });
   });
 });
 

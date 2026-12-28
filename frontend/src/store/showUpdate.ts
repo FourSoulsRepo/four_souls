@@ -8,7 +8,7 @@ import { lookedAt } from '../history/look';
 import { linkMarks } from '../history/strip';
 import { moveOf, restartCut, rolledBack, voteEnded } from '../history/undo';
 import { seatNameOf } from '../lobby';
-import { bonusSlot, chargedIn, effectsFor, hpOf, seenBefore, shopSlot, slotZone, type Death, type Effect } from '../effects';
+import { bonusSlot, chargedIn, curseSlot, effectsFor, hpOf, seenBefore, shopSlot, slotZone, type Death, type Effect } from '../effects';
 import type { Update } from '../protocol';
 import { share } from './share';
 import { freshScreen, freshStep, viewerOf, type AppState } from './state';
@@ -120,6 +120,7 @@ export function effectsOf(s: Shown, u: Update, diedAt: Map<number, Death>): Effe
     slot: (id) => slotZone(u.view, id),
     before: (id) => (now ? slotZone(now, id) : undefined),
     shopBefore: (ref) => (now ? shopSlot(now, ref) : undefined),
+    curseBefore: (ref) => (now ? curseSlot(now, ref) : undefined),
     bonusBefore: (ref) => (now ? bonusSlot(now, ref) : undefined),
     diedAt,
     seen: (ref, object) => seenBefore(s.game, ref, object),

@@ -142,6 +142,14 @@ describe('effectsOf', () => {
     expect(draw).not.toHaveProperty('card');
   });
 
+  // R-ABIL-20: a player gains the curse that lay in a monster slot. It
+  // leaves the slot it tops on screen now (37.22).
+  it('flies a curse from the monster slot it tops now', () => {
+    const s = { ...empty, game: update(1, null, { view: slots(30) }) };
+    const cursed = update(2, [{ kind: 'cursed', player: 1, card: 'fly', object: 31 }]);
+    expect(effectsOf(s, cursed, new Map())).toMatchObject([{ kind: 'fly', from: ['monster-slot-0'], to: ['player-1'], lifts: 30 }]);
+  });
+
   it('a changed roll turns from the value on the stack now (15.76)', () => {
     const stack = [{ id: 4, roll: 3 }] as unknown as GameView['stack'];
     const s = { ...empty, game: update(1, null, { view: view(1, { stack }) }) };

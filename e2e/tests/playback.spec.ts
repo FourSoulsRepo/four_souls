@@ -1079,6 +1079,83 @@ test('a dead monster flies from its slot to the monster discard (19.73)', async 
   expect(near(f.flight.at(-1), discard)).toBe(true);
 });
 
+// R-ABIL-20: "when it enters play the active player picks a player who
+// gains it"; Curse of the Soulless may pass one on.
+test('a curse flies from its slot to its player, then to the next one (37.22)', async ({ browser }) => {
+  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+  if (!ari) {
+    throw new Error('no pages');
+  }
+  const slot = await centre(ari, '[data-zone="monster-slot-0"]');
+  const seats = await ari.evaluate(() => {
+    const you = window.fourSouls.atTable().lobby.table.you;
+    return { you, other: you === 0 ? 1 : 0 };
+  });
+  const bottom = await centre(ari, `[data-zone="player-${String(seats.you)}"]`);
+  const top = await centre(ari, `[data-zone="player-${String(seats.other)}"]`);
+  // gain gives the curse to player to: out of the first slot, or from
+  // the player from. It says how see-through the curse is as it lands.
+  const gain = (to: number, id: number, from?: number) =>
+    ari.evaluate(([to, id, from]) => {
+      const w = window as unknown as { landed: Promise<number> };
+      const sel = `[data-zone="player-${String(to)}"] [data-zone="obj-${String(id)}"]`;
+      w.landed = new Promise((resolve) => {
+        const seen = new MutationObserver(() => {
+          const el = document.querySelector(sel);
+          if (el) {
+            seen.disconnect();
+            requestAnimationFrame(() => {
+              resolve(Number(getComputedStyle(el).opacity));
+            });
+          }
+        });
+        seen.observe(document.body, { childList: true, subtree: true });
+      });
+      const s = window.fourSouls.inGame();
+      const game = structuredClone(s.game);
+      const first = game.view.monsters?.[0];
+      if (!first?.top && from === undefined) {
+        throw new Error('no monster');
+      }
+      const curse = { id, card: 'curse_of_loss', role: 6, charged: false };
+      if (first && from === undefined) {
+        // The table before: the curse waits in the slot for its player.
+        first.top = { id: 1930, card: curse.card, role: 6, charged: false };
+        s.receive({ type: 'update', data: { ...structuredClone(game), step: game.step + 1, events: [] } });
+        delete first.top;
+      }
+      for (const p of game.view.players) {
+        p.in_play = (p.in_play ?? []).filter((c) => c.id !== id);
+        if (p.id === to) {
+          p.in_play.push(curse);
+        }
+      }
+      const events = [{ kind: 'cursed', player: to, object: id, card: curse.card, ...(from === undefined ? {} : { by: from + 1 }) }];
+      s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
+    }, [to, id, from] as const);
+  const landed = () => ari.evaluate(() => (window as unknown as { landed: Promise<number> }).landed);
+
+  await trackFlight(ari);
+  await gain(seats.you, 1931);
+  await expect(ari.getByTestId('effect-fly')).toBeVisible();
+  // The slot shows empty while the curse flies.
+  await expect(ari.locator('[data-zone="obj-1930"]')).toHaveCount(0);
+  await shot(ari, 'curse-flies', 150);
+  expect(await landed()).toBe(1); // it flew in: no second arrival (19.6)
+  const f = await flight(ari);
+  expect(f.effects).toEqual(['fly']);
+  expect(near(f.flight[0], slot)).toBe(true);
+  expect(near(f.flight.at(-1), bottom)).toBe(true);
+
+  const held = await centre(ari, '[data-zone="obj-1931"]');
+  await trackFlight(ari);
+  await gain(seats.other, 1931, seats.you);
+  expect(await landed()).toBe(1);
+  const passed = await flight(ari);
+  expect(near(passed.flight[0], held)).toBe(true);
+  expect(near(passed.flight.at(-1), top)).toBe(true);
+});
+
 test('a dead soul monster flies from its slot to its player after a reward roll (19.73)', async ({ browser }) => {
   const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
   if (!ari) {

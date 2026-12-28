@@ -131,6 +131,9 @@ interface Context {
   before: (object: number) => string | undefined;
   // shopBefore is the shop slot a card tops in that view, if any (18.9).
   shopBefore: (card: string) => Death | undefined;
+  // curseBefore is the monster or minion slot a curse tops in that view,
+  // if any (37.22).
+  curseBefore: (card: string) => Death | undefined;
   // bonusBefore is the bonus soul card on the board in that view, if any (18.13).
   bonusBefore: (card: string) => Death | undefined;
   // diedAt keeps where each dead card died, by its held object, across
@@ -234,6 +237,14 @@ export function shopSlot(view: GameView, card: string): Death | undefined {
   return i >= 0 && top ? { zone: rowSlotZone('shop', i), object: top.id } : undefined;
 }
 
+// curseSlot is the monster or minion slot whose top card is the curse,
+// and its object.
+export function curseSlot(view: GameView, card: string): Death | undefined {
+  const top = monsterRows(view).find((s) => s.top?.card === card)?.top;
+  const zone = top && slotZone(view, top.id);
+  return zone ? { zone, object: top.id } : undefined;
+}
+
 // bonusSlot is the bonus soul card on the board for card, and its object.
 export function bonusSlot(view: GameView, card: string): Death | undefined {
   const b = (view.bonus_souls ?? []).find((c) => c.card === card);
@@ -281,7 +292,7 @@ export const effectKinds: Record<string, string> = {
   challenge_won: plays,
   character_dealt: plays,
   counters: 'The card shows its counters.',
-  cursed: 'Not yet: question 15 of step 37.',
+  cursed: plays,
   damage_pending: 'A stack item; the damage plays when it lands.',
   damaged: plays,
   deactivated: 'The cards show it with the view.',
@@ -424,6 +435,16 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           leaves(out, e);
         }
         break;
+      case 'cursed': {
+        // A curse flies to the player who gains it (R-ABIL-20): a passed
+        // one from its old holder (by, plus 1), another from the slot it
+        // topped on screen, which shows empty meanwhile, else from the
+        // monster deck.
+        const slot = e.by ? undefined : ctx.curseBefore(e.card ?? '');
+        const from = e.by ? [objectZone(e.object ?? 0), ...playerZones(e.by - 1)] : [slot?.zone ?? deckZone('monster')];
+        out.push({ kind: 'fly', from, to: playerZones(e.player), card: e.card, back: 'monster', ...(slot ? { lifts: slot.object } : {}), ...objectOf(e.object) });
+        break;
+      }
       case 'destroyed':
         // An item, a curse, a shop item or a soul; a bonus soul too, which
         // no pile takes (owner, step 37, question 15).
@@ -702,7 +723,8 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
 }
 
 // leaves fades the card an event destroyed, or took out of the game
-// (R-ZONE-13), with the ones right before it. An event names no object 0, so none is 0.
+// (R-ZONE-13), with the ones right before it. An event names no object 0,
+// so none is 0.
 function leaves(effects: Effect[], e: GameEvent): void {
   const at = [objectZone(e.prev ?? 0)];
   const last = effects.at(-1);

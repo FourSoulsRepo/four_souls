@@ -13,6 +13,7 @@ export const ctx = {
   slot: (id: number) => (id === 50 ? 'monster-slot-1' : undefined),
   before: (): string | undefined => undefined,
   shopBefore: (): Death | undefined => undefined,
+  curseBefore: (): Death | undefined => undefined,
   bonusBefore: (): Death | undefined => undefined,
   diedAt: new Map<number, Death>(),
   seen: (card: string) => card === 'pin',

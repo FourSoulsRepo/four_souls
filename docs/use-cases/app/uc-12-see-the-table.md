@@ -345,6 +345,10 @@
   * Cards destroyed together fade together.
   * Lost ¢ pop up in red on the player: "−3¢".
   * A player who had no ¢ to lose shows nothing.
+* **1an. A curse finds its player (37.22):** it flies to the player who gains it.
+  * It leaves its monster slot; the slot shows empty meanwhile.
+  * Taken out of the deck (Black Candle): it flies from the monster deck.
+  * Passed on (Curse of the Soulless): it flies from its old holder.
 
 ## Postconditions
 
