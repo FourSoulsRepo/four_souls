@@ -35,11 +35,11 @@ import { loadFonts } from './fonts';
 import { language, languages, setCardLanguages, setLanguage, t } from './i18n';
 import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
-import { seenOf } from './tutorial/checks';
-import { advance, next as nextStep, skip as skipSteps, start as startSteps } from './tutorial/guide';
+import { next as nextStep, skip as skipSteps, start as startSteps } from './tutorial/guide';
 import { findTutorial } from './tutorial/tutorials';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, type ServerUp } from './lobby';
 import { createAttempts, type Attempt } from './store/attempts';
+import { guideRun, guideWatch } from './store/guideWatch';
 import { waitForAnswer, type HelloWait } from './store/hello';
 import { createSettingsQueue } from './store/settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
@@ -50,7 +50,7 @@ import { endsGame } from './reconnect';
 import { createRetry } from './store/retry';
 import { atStart, createReplayPlayer } from './store/replayPlayer';
 import { createSeatPresence } from './store/seatPresence';
-import { freshScreen, freshTable, seatOf, type AppState } from './store/state';
+import { freshScreen, freshTable, type AppState } from './store/state';
 import { createTablePlayback } from './store/tablePlayback';
 import {
   httpBases,
@@ -918,14 +918,9 @@ export const useApp = create<AppState>()((set, get) => {
       set({ guide: startSteps(steps), guideLooked: [] });
     },
     guideCheck: () => {
-      const s = get();
-      if (!s.guide) {
-        return;
-      }
-      const where = { you: seatOf(s), behind: s.behind, sent: s.sent, zoom: s.zoom?.ref ?? '', looked: s.guideLooked, explained: s.explained.map((b) => b.object) };
-      const run = advance(s.guide, seenOf(s.game, where));
-      if (run !== s.guide) {
-        set({ guide: run });
+      const guide = guideRun(get());
+      if (guide !== get().guide) {
+        set({ guide });
       }
     },
     guideNext: () => {
@@ -967,25 +962,10 @@ export const useApp = create<AppState>()((set, get) => {
 });
 
 // A tutorial step that asks for an action ends on the store (ADR 043,
-// Decision 5): every new state on screen checks it, and a new zoom or
-// reason (30.6). A new step forgets the cards shown large; a zoom that
-// opens in the step adds its card.
+// Decision 5): every change of it asks the guide.
 useApp.subscribe((s, prev) => {
-  if (!s.guide) {
-    return;
-  }
-  const step = s.guide.index !== prev.guide?.index;
-  const ref = s.zoom?.ref;
-  // Only a zoom that opens in the step counts: one open when it began
-  // was not asked for.
-  const opened = !step && ref !== undefined && ref !== prev.zoom?.ref && !s.guideLooked.includes(ref);
-  const looked = step ? [] : opened ? [...s.guideLooked, ref] : s.guideLooked;
-  if (looked !== s.guideLooked && (looked.length > 0 || s.guideLooked.length > 0)) {
-    useApp.setState({ guideLooked: looked });
-    return; // that set checks the step
-  }
-  const moved = s.game !== prev.game || s.behind !== prev.behind || s.sent !== prev.sent || step;
-  if (moved || ref !== prev.zoom?.ref || s.explained !== prev.explained || s.guideLooked !== prev.guideLooked) {
-    s.guideCheck();
+  const patch = guideWatch(s, prev);
+  if (patch) {
+    useApp.setState(patch);
   }
 });

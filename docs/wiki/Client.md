@@ -37,6 +37,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/store/replayPlayer.ts` | Which step of a record comes next: clicks, jumps, the autoplay ([Replay](#replay)). |
 | `src/store/showUpdate.ts` | Pure: the store with an update, a rollback or a replay's jump on the table; the effects an update plays. |
 | `src/store/tablePlayback.ts` | Plays updates on the table: the queue, the effect on screen, its marks and claims, and how all of it stops. |
+| `src/store/guideWatch.ts` | Pure: what a change of the store means for the tutorial's step ([Tutorial guide](#tutorial-guide)). |
 | `src/ui.ts` | Types only: what the screens keep in the store while the player looks, aims and plays (`Zoom`, `Aiming`, `Playing`, …). |
 | `src/components/Boundary.tsx` | The error boundary; the app's and the website's ([Errors](#errors)). |
 | `src/messageOf.ts` | Pure: a failed Go call's words in the player's language (ADR 021), the deck ratios' too. |
@@ -312,7 +313,7 @@ A step (`Step` in `src/tutorial/guide.ts`):
 | `hold` | `done` comes by itself, from the app or the bot, not from the player (30.9). The step reads as a text step (no keys, its cut-outs only show) and does not move on when `done` holds: its "Next" works from then on (`run.held`). |
 | `ring` | More `data-tour` ids the ring goes around with the target, e.g. `loot-left` by the turn actions (30.9). They are cut out too; an `also` id is cut out but gets no ring. |
 
-A step that asks for an action ends when its check holds, never on a button or a text, as the named e2e waits ([Frontend tests](Frontend-tests#named-waits-228)). `seenOf` reads the same snapshot as `seen()` in `e2e/tests/turn.ts` (step, turn, active, prompt, allowed intents of a ready page, stack, attack target) plus the player's ¢ and souls; the checks mirror the e2e ones: `may`, `asked`, `stackHolds`, `onStack`, `turnFree`, `turnAtLeast`, `yourTurn`, `centsAtLeast`, `soulsAtLeast`, `all`. The store checks the step on every new state on screen (`useApp.subscribe` at the end of `store.ts`), so a step ends when the table shows the result, after its effects.
+A step that asks for an action ends when its check holds, never on a button or a text, as the named e2e waits ([Frontend tests](Frontend-tests#named-waits-228)). `seenOf` reads the same snapshot as `seen()` in `e2e/tests/turn.ts` (step, turn, active, prompt, allowed intents of a ready page, stack, attack target) plus the player's ¢ and souls; the checks mirror the e2e ones: `may`, `asked`, `stackHolds`, `onStack`, `turnFree`, `turnAtLeast`, `yourTurn`, `centsAtLeast`, `soulsAtLeast`, `all`. The store checks the step on every new state on screen (`store/guideWatch.ts`, called by the `useApp.subscribe` at the end of `store.ts`), so a step ends when the table shows the result, after its effects.
 
 The runner is pure: `advance` moves past every action step whose check holds, in turn, and stops at a text step, or at a hold step (whose check, once it holds, sets `held`); `next` is "Next" (an action step, or a hold step not yet held, does not move; after the last step the guide ends; `canNext` says which); `skip` goes to the last step. The last step never ends by itself, so a list ends with a text step; `problems` finds a list that breaks that (or ends on a hold step) or repeats an id, and a Vitest test runs it on every built-in list.
 
