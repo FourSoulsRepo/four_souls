@@ -63,13 +63,13 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
-| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280, 19.316                                 | 3     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280, 19.316, 19.318                         | 4     |
 | AG | Wire encoder: a view field never sent    | Server     | 19.311                                                 | 1     |
 | AH | Name check: a cleaned name still refused | App        | 19.312                                                 | 1     |
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
 | AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (292 items):
+Totals by system (293 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -10263,3 +10263,17 @@ Totals by system (292 items):
 5. Places checked: every `setTimeout` of an effect with a time from `feel.ts`; the others are right.
 6. Test: `motion.spec.ts` "every effect ends when its motion does", "a sound alone".
    1. On the old code: 0.8 ms.
+
+### [ ] 19.318 e2e: two playback tests read single frames of short motions
+
+1. Goal: both pass on a loaded machine.
+2. Report (the 37.22 subagent, 2026-12-28; WebKit, load average 30 to 40)
+   1. "a dead soul monster flies…" (19.73): the 0.45 s flight fell between two checks.
+      1. In 8 repeats it failed once on the old code and once on the new.
+   2. "another player's loot card rises…" (15.74): it reads the last frame of a 0.4 s move.
+      1. With slow frames that frame is up to 40 px off; the limit is 40.
+   3. Evidence: `.cache/e2e-evidence/37.22/` (not in git).
+3. Cause: the tests; no fault of the app was seen.
+4. Tasks:
+   1. Read the motion's own end (its keyframes), not the last frame seen.
+   2. Watch for the flight inside the page, not from outside.
