@@ -5,12 +5,18 @@ Which window draws over which. The decision behind these rules is ADR 015; the n
 ## The rules
 
 1. **One list, top first.** Every layer is a CSS variable `--z-<id>` in `layers.css`. Only that file holds z-index numbers. The table below lists the same ids in the same order; the first row is drawn on top.
-2. **Code names a layer, never a number.** A `z-index` elsewhere is `var(--z-<id>)`. The one exception is a number that only orders the parts of one element (a glow behind its card, a badge on its button); it carries `/* layer: local */` on its line.
+2. **Code names a layer, never a number.** A `z-index` elsewhere is `var(--z-<id>)`. The one exception is a number that only orders the parts of one element (a glow behind its card, a badge on its button); it carries `/* layer: local */` on its line, is between -3 and 3, and its element isolates it (`isolation: isolate`), so it never joins the window's order.
 3. **Every layer has a reason.** Its row says what it must cover, and why. A new window gets a row before it gets a number.
-4. **The test fails** when a bare z-index turns up, when the numbers are out of order, when a layer is unused, or when this table and `layers.css` disagree.
+4. **The test fails** when a bare z-index turns up, when the numbers are out of order, when a layer is unused, or when this table and `layers.css` disagree. A z-index is exactly `var(--z-<id>)`: no sum, no fallback number. Code (`.ts`, `.tsx`) sets none.
 5. **The pairs a player meets get an e2e test.** `e2e/tests/layers.spec.ts` checks which one is drawn on top where two overlap.
+6. **Every e2e test ends with an audit** of what the browser really stacks (37.17). `stackingFaults` in `e2e/tests/stacking.ts` walks every element with a z-index on each open page, and the fixture fails the test on:
+   * a layer *trapped* in a parent, with the parent and the property that traps it;
+   * a local number that *joins the window's layers*, as no parent isolates it;
+   * a z-index that *does nothing*, on an element with no position.
 
-A layer only counts on the window's own stacking: these elements sit in `.game` or the app root, neither of which starts a stacking context. An element inside a positioned parent with its own z-index stacks only among its siblings; that is what `layer: local` marks.
+   It sees the page as the test leaves it. A state that is gone by then (a drag, a flight) needs its own `expect(await stackingFaults(page)).toEqual([])` while it shows.
+
+A layer only counts in the window's own stacking. A parent that starts a stacking context traps the layers inside it: they then order nothing but their siblings. Opacity below 1, a transform, a filter, a fixed position, a z-index of its own, `will-change` and more each start one. So nothing between the app root and a layer may have them: not `.game`, not the board, not a player's seat. To fade or move such a parent, fade or move its parts, as a dead or kicked player's seat does (`.player.dead` in `Table.css`). The layer's own element may have all of them.
 
 ## Inventory
 
@@ -47,8 +53,12 @@ A choice shows its options over the dimmed board:
 | `strip` | The history strip at the board's left edge (20.21). | It stays bright over the board's dim while the pointer is on it. Every window and the hand cover it. | `components/InfoPanels.css` |
 | `strip-dim` | The board's light dim while the pointer is on the history strip (20.21, ADR 027 "History"). | It covers the board's cards and their local layers, so the hovered tile's popout stands out. It never catches the pointer. | `components/InfoPanels.css` |
 | `action-bar` | The status, timer and skip buttons, bottom right. | Over the table, under every window. | `components/Actions.css` |
+| `tip` | The note under the small last-roll die (15.63): who rolled it and what for. | It opens over the stack panel's own lines. Every window covers it. | `components/Actions.css` |
 | `under` | An item or curse with cards under it, and their bands above it (19.244). | A band rises above its row and may reach onto the board, which is drawn later. The holder stacks its own cards: the item on top of its bands. Every window, a raised hand card and the strip cover it. | `components/Table.css` |
+| `other-hand` | A card back another player hovers, drags or aims with (15.36, 20.13). | It lifts out of their fan over their own character and items, which are drawn later. Windows, the own hand and a card with cards under it cover it. | `components/Table.css` |
 | `sky` | The drifting night sky behind the menu screens (15.42). | Nothing: it is under everything, even the screen's own plain blocks. It is not drawn on the game table. | `components/Sky.css` |
+
+An old webview may trap the board's layers (`strip`, `strip-dim`): the board's cell has `container-type: size`, which once started a stacking context. The browsers of the tests do not; `--diagnose` checks the player's own ([Diagnostics](Diagnostics)).
 
 ## Windows and the keyboard
 
@@ -79,5 +89,5 @@ A window that is not here blocks nothing: the reconnecting badge, the history pa
 2. Add `--z-<id>` to `layers.css` between them; keep the numbers falling.
 3. Add its row to the table above, in the same place.
 4. Use `z-index: var(--z-<id>)` in the code.
-5. If it can overlap another window, add the pair to `layers.spec.ts`.
+5. Add a pair to `layers.spec.ts`: the layer over something it must cover, or under what must cover it. Every layer is in at least one.
 6. A dialog is an `Ask` or an `Overlay` (`Overlay.tsx`); a window with its own look calls `useWindow`. Add its row to "Windows and the keyboard" and its case to `windows.spec.ts`.

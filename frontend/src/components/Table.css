@@ -490,10 +490,17 @@
 }
 
 /* A kicked seat stays empty for good (N-08, 19.187): it fades as a
-   dead player does. */
-.player.dead,
-.player.kicked {
+   dead player does. The parts fade, never the seat: opacity on it would
+   trap the layers inside, such as a dragged card, under the board
+   (37.17). */
+.player:is(.dead, .kicked) :is(.own-status, .opp-status, .turn-actions, .own-character, .opp-character, .card-holder) {
   opacity: 0.6;
+}
+
+/* Cards of a hand overlap, and would show through each other: they
+   darken instead. A card held over the board stays bright. */
+.player:is(.dead, .kicked) :is(.hidden-hand > *, .hand-card:not(.dragging, .stopped, .waiting)) {
+  filter: brightness(0.65);
 }
 
 .player-cards,
@@ -1108,7 +1115,7 @@
 
 /* A hovered card comes to the front of the fan; its zoom rises from it
    (15.27, H-13). */
-.own .hand-card:hover:not(.dragging) {
+.own .hand-card:hover:not(.dragging, .stopped) {
   z-index: var(--z-hand);
 }
 
@@ -1218,7 +1225,7 @@
   pointer-events: none;
 }
 
-.hand-card.stopped,
+.own .hand-card.stopped,
 .hand-card.waiting {
   position: relative;
   z-index: var(--z-drag);
@@ -1393,7 +1400,7 @@ html.aim-cursor * {
 /* A back another player hovers, drags or aims with comes over their
    own character and items, which it would slide under. */
 .hidden-back[data-presence] {
-  z-index: 1; /* layer: local */
+  z-index: var(--z-other-hand);
 }
 
 /* A hand card they hover lifts a little toward the table; its back

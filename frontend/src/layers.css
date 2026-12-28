@@ -1,7 +1,8 @@
 /* Layers (19.26, ADR 015): every z-index on the window, top first. Only
    this file holds the numbers; the rest use var(--z-<id>). The order
    and the reasons are docs/wiki/Layers.md; the test "layer inventory"
-   (layers.test.ts) fails when the two disagree. */
+   (layers.test.ts) fails when the two disagree. The numbers -3 to 3 are
+   for the parts of one element (layer: local); no layer takes one. */
 
 :root {
   --z-close-ask: 150;
@@ -27,6 +28,8 @@
   --z-strip: 22;
   --z-strip-dim: 20;
   --z-action-bar: 10;
+  --z-tip: 7;
   --z-under: 5;
-  --z-sky: -1;
+  --z-other-hand: 4;
+  --z-sky: -10;
 }
