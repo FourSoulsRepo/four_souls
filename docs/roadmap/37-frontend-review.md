@@ -1080,7 +1080,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. Its `discarded` comes later and flies from the treasure deck, as before.
       2. By code; not seen in a game.
 
-### [ ] 37.23 Card, table and host screen (FR-65, FR-67, FR-71)
+### [x] 37.23 Card, table and host screen (FR-65, FR-67, FR-71)
 
 1. Goal: components draw; hooks and pure functions decide.
 2. Tasks:
@@ -1090,6 +1090,31 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    4. `formOf` and `setupOf` for the host form, with a round-trip test.
 3. Done when:
    1. The hover, aim, arrow and choice specs pass in both browsers.
+4. Done (2026-12-28).
+   1. FR-65: `Card.tsx` had 892 lines, now 313; its complexity went from 81 to 24.
+      1. `useZoom.ts`, `useCardFlip.ts`, `CardBadges.tsx` and `CardFace.tsx` are its parts.
+      2. `zoomOf` in `zoom.ts` builds the zoom data, once.
+      3. `cardLines.ts`: what the zoom says beside the card.
+   2. FR-67: `Table`'s complexity went from 73 to 32.
+      1. `tableState.ts`: may the player act, what holds the game, what covers the table.
+      2. `useAims.ts` and `useOffers.ts`: the game's own aims, and each card's offer.
+      3. Its markup stays whole: a split would only pass the flags on.
+   3. FR-71: `HostScreen`'s complexity went from 34 to 12.
+      1. `formOf`, `setupOf` and `hostPlan` in `hostSetup.ts`.
+      2. `HostOptions.tsx`: the detailed options.
+   4. Question 16: ESLint's `complexity` at 25, for the website and the tests too.
+      1. 20 functions have an exception with its reason on the line before.
+      2. `HandCard` has its one in `eslint.config.js`, until 37.24.
+      3. A planted function over the limit failed the lint; so did an exception with no need.
+   5. The two big moves are commits of their own.
+   6. No visible change: the old and the new build, side by side.
+      1. 660 table states from the e2e games, one in five under five other flags too.
+      2. 32,443 cards hovered and right-clicked, then clicked; 2,408 clicks did something.
+      3. The elements, the zooms and what the clicks send were the same.
+      4. A smaller set the same in WebKit, and with text cards.
+      5. 400 random host setups with 8 changes each: the same page, save and game.
+      6. Screenshots: 4 of 53 differ, on at most 17 edge pixels.
+      7. That is noise: repeated, those states are equal, and old against old differs too.
 
 ### [x] 37.24 The hand card's hold (FR-64)
 
