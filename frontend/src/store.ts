@@ -50,13 +50,13 @@ import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animation
 import { stopMarks } from './components/lunge';
 import { lastRollAfter } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death } from './playback';
-import { empty } from './presence';
 import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards } from './replay';
 import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
 import { report } from './report';
 import { createRetry } from './store/retry';
+import { createSeatPresence } from './store/seatPresence';
 import { freshScreen, freshStep, freshTable, seatOf, viewerOf, type AppState } from './store/state';
 import { share } from './store/share';
 import {
@@ -76,11 +76,6 @@ export type { Aiming, Big, Dropped, Flight, Kept, Playing, Zoom, ZoomEffects } f
 
 // noSeat is a forgotten saved seat.
 const noSeat: Rejoin = { address: '', token: '', game: '', via: '' };
-
-// presenceLife is how long a presence shows without being renewed, in
-// ms; presenceRenew is how often a sender renews a still one.
-export const presenceLife = 5000;
-export const presenceRenew = 2000;
 
 // dropConnection is for tests: it fails the connection as the network
 // would, so reconnecting can be checked.
@@ -337,21 +332,10 @@ export const useApp = create<AppState>()((set, get) => {
     void changeRecent((recent) => renamed(recent, address, name));
   };
 
-  // A seat's presence goes when it is not renewed in time: a lost
-  // message never leaves an arrow behind. Senders renew it sooner.
-  const presenceTimers = new Map<number, number>();
-  const forget = (seat: number) => {
-    window.clearTimeout(presenceTimers.get(seat));
-    presenceTimers.delete(seat);
-    set((s) => ({ presence: Object.fromEntries(Object.entries(s.presence).filter(([k]) => Number(k) !== seat)) }));
-  };
-  const clearPresence = () => {
-    for (const t of presenceTimers.values()) {
-      window.clearTimeout(t);
-    }
-    presenceTimers.clear();
-    set({ presence: {} });
-  };
+  // seatPresence is what the other seats point at (15.36).
+  const seatPresence = createSeatPresence((presence) => {
+    set({ presence });
+  });
 
   // stopEffects stops what plays, on the table and over it: the queue,
   // the update playing now, its effect, and every mark.
@@ -368,7 +352,7 @@ export const useApp = create<AppState>()((set, get) => {
   // step the old one acted at would hold its buttons (19.227).
   const leaveGame = () => {
     stopEffects();
-    clearPresence();
+    seatPresence.clear();
     serverStep = -1;
     explainedStep = -1;
     set(freshTable());
@@ -555,7 +539,7 @@ export const useApp = create<AppState>()((set, get) => {
     if (get().screen !== 'game') {
       leaveGame();
     }
-    clearPresence();
+    seatPresence.clear();
     set((s) => ({ ...lost(s), connected: false, autoJoin: null }));
     const s = get();
     if (s.screen === 'game' && !s.game?.view.over && s.lobby.welcome?.token) {
@@ -740,19 +724,7 @@ export const useApp = create<AppState>()((set, get) => {
         set({ notice: mine ? null : n });
       }
       if (env.type === 'presence') {
-        const p = env.data;
-        if (empty(p)) {
-          forget(p.seat);
-          return;
-        }
-        window.clearTimeout(presenceTimers.get(p.seat));
-        presenceTimers.set(
-          p.seat,
-          window.setTimeout(() => {
-            forget(p.seat);
-          }, presenceLife),
-        );
-        set((s) => ({ presence: { ...s.presence, [p.seat]: p } }));
+        seatPresence.receive(env.data);
       }
     },
     act: (intent) => {

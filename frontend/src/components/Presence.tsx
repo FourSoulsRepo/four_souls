@@ -6,7 +6,8 @@ import { centerOf, type Point } from '../pose';
 import { playerColor } from '../table';
 import { boardBox, fromFrame, marksOf, onFrame, presenceFor, PresencePacer, spotElement, type Pointing } from '../presence';
 import type { Presence } from '../protocol';
-import { presenceRenew, useApp } from '../store';
+import { useApp } from '../store';
+import { presenceRenew } from '../store/seatPresence';
 import { AimArrow } from './Aim';
 
 // PresenceSender shares what this player points at (15.36, N-15): the
