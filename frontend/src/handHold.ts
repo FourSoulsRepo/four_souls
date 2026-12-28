@@ -122,6 +122,7 @@ const isHeld = (h: Hold) => h.mode === 'drag' || h.mode === 'follow' || h.mode =
 
 type On<K extends HoldEvent['on']> = Extract<HoldEvent, { on: K }>;
 
+// eslint-disable-next-line complexity -- one flat switch over the events
 export function holdStep(h: Hold, e: HoldEvent): Step {
   switch (e.on) {
     case 'press':

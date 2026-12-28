@@ -108,14 +108,6 @@ export default defineConfig(
     },
   },
   {
-    // The hand card's hold is a state machine over refs; 37.24 makes it a
-    // pure module. Then this exception goes, or moves to its function.
-    files: ['src/components/HandCard.tsx'],
-    rules: {
-      complexity: 'off',
-    },
-  },
-  {
     // The card gallery is a dev-only test screen (?screen=cards).
     files: ['src/screens/CardGallery.tsx'],
     rules: {

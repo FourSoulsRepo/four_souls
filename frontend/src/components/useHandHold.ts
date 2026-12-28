@@ -115,6 +115,7 @@ export function useHandHold(now: HeldCard): HandHold {
         setReturning(0);
         return { x: from.x + from.width / 2 - home.x - home.width / 2, y: from.y + from.height / 2 - home.y - home.height / 2 + px(nowRef.current.drop) };
       };
+      // eslint-disable-next-line complexity -- one flat switch over the commands
       const run = (c: HoldCommand) => {
         const { card, action } = nowRef.current;
         const box = ref.current;
