@@ -3,7 +3,9 @@
 import type { DiceSkin, HostInfo, Icons, LanServer, MatInfo, RecordSummary, Rejoin, Settings } from '../bridge';
 import type { CardInfo, Kind } from '../cards';
 import type { LastRoll } from '../dice';
-import type { Entry, Looked, Move } from '../history';
+import type { Entry } from '../history/entry';
+import type { Looked } from '../history/look';
+import type { Move } from '../history/undo';
 import type { AutoJoin, Screen, ServerUp, Session } from '../lobby';
 import type { Block, Create, Envelope, Intent, Notice, OptionView, Presence } from '../protocol';
 import type { Replaying, ReplaySpeed } from '../replay';

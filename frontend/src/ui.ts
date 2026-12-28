@@ -2,7 +2,7 @@
 // aims and plays (FR-70): the types only, so pure modules can use them.
 import type { Choice } from './actions';
 import type { Kind } from './cards';
-import type { Outcome } from './history';
+import type { Outcome } from './history/entry';
 import type { Effect } from './playback';
 import type { CounterView, Intent, OptionView } from './protocol';
 import type { LinePart } from './stack';

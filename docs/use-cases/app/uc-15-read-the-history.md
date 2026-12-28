@@ -1,6 +1,6 @@
 # UC-15: Read the history
 
-**Module:** `frontend/src/history.ts`, `frontend/src/components/InfoPanels.tsx`, `frontend/src/components/HistoryStrip.tsx`
+**Module:** `frontend/src/history/`, `frontend/src/components/InfoPanels.tsx`, `frontend/src/components/HistoryStrip.tsx`
 **Status:** Implemented
 **Actors:** Player
 **Goal:** The player never gets lost (V-03, V-05, V-06)

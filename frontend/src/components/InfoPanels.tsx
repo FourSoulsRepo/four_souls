@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef } from 'react';
 import { drew } from '../draws';
-import { stepName, undoButton, type Entry, type Undo } from '../history';
+import type { Entry } from '../history/entry';
+import { stepName } from '../history/lines';
+import { undoButton, type Undo } from '../history/undo';
 import { t } from '../i18n';
 import type { GameView } from '../protocol';
 import { beforeStart, type Names } from '../stack';

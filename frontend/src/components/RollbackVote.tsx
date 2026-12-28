@@ -1,4 +1,4 @@
-import { moveText } from '../history';
+import { moveText } from '../history/undo';
 import { t } from '../i18n';
 import type { Update } from '../protocol';
 import { useApp } from '../store';

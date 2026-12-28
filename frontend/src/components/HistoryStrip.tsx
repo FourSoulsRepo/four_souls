@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { feel } from '../feel';
-import { heldTiles, nearestTile, stripEntries, tileSize, type Entry } from '../history';
+import type { Entry } from '../history/entry';
+import { heldTiles, nearestTile, stripEntries, tileSize } from '../history/strip';
 import { t } from '../i18n';
 import type { GameView } from '../protocol';
 import { playSound } from '../sounds';

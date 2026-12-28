@@ -10,7 +10,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { ActionKind, choiceTitle, IntentKind, PromptKind, Purpose } from './actions';
 import contract from './contract.json';
-import { historyKinds, stepName } from './history';
+import { historyKinds, stepName } from './history/lines';
 import { teamSeats } from './hostSetup';
 import { t } from './i18n';
 import { Deck, defaultPort, plainNames, protocolVersion, Role } from './protocol';
@@ -269,7 +269,7 @@ function union(path: string): Set<string> {
 }
 
 // eventFiles are the files that read an event's text.
-const eventFiles = ['./history.ts', './playback.ts', './dice.ts'];
+const eventFiles = ['./history/lines.ts', './playback.ts', './dice.ts'];
 
 // textsRead lists the codes the client compares e.text with where it
 // handles an event of that kind: in its case, in a condition that names

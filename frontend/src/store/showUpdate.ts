@@ -3,7 +3,10 @@
 import { shownByChoices } from '../actions';
 import { deckKinds } from '../cards';
 import { lastRollAfter } from '../dice';
-import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded } from '../history';
+import { entriesFor } from '../history/lines';
+import { lookedAt } from '../history/look';
+import { linkMarks } from '../history/strip';
+import { moveOf, restartCut, rolledBack, voteEnded } from '../history/undo';
 import { seatNameOf } from '../lobby';
 import { bonusSlot, chargedIn, effectsFor, hpOf, seenBefore, shopSlot, slotZone, type Death, type Effect } from '../playback';
 import type { Update } from '../protocol';

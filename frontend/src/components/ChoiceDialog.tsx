@@ -5,7 +5,7 @@ import { deckKinds, type Kind } from '../cards';
 import { diceImage, optionDiceSeat } from '../dice';
 import { choiceRow, confirmFirst, dealDelays, dealPose, pickToggle, plainAnswer } from '../choice';
 import { feel } from '../feel';
-import { lookGroups, type Looked } from '../history';
+import { lookGroups, type Looked } from '../history/look';
 import { t } from '../i18n';
 import { useWindow } from '../modal';
 import { reducedMotion, viewScale } from '../motionPref';

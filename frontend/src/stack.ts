@@ -96,7 +96,7 @@ export function partsOf(text: string, parts: Record<string, LinePart | LinePart[
 
 // stackParts says what one stack item is, in parts that keep who is who.
 // rolled, if given, stands for a roll's number: the history shows how a
-// change turned it into the result (history.ts).
+// change turned it into the result (history/lines.ts).
 export function stackParts(it: StackItem, view: GameView, n: Names, rolled?: string): LinePart[] {
   const who: LinePart = { text: n.player(it.controller), role: 'player', player: it.controller };
   const card: LinePart = { text: it.card ? n.card(it.card) : '', role: 'card' };

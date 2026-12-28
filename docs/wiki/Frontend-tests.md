@@ -264,7 +264,7 @@ So one round of `mise run e2e-games` (one game per player count, one after anoth
 ### Open items
 
 * **19.12** (`docs/roadmap/19-bugs.md`): in one serial run, 3 of 12 games hung for an hour in `page.keyboard.press('Escape')`, as if a page stopped taking input. Their seeds and records were lost. The cause is unknown: no page reload (the owner confirmed no build ran then), and no endless loop found by reading the code. The spec now catches a hang in 30 seconds and keeps its evidence, but more than 20 games since have not hung again. Next step: run rounds until one hangs, then read its stack and record.
-* **19.13**: the look dialog lists one card twice when one update looks at it twice. The server sends the events of its auto-passes in the same update (`after` in `pkg/server/flow.go`), and `lookedAt` in `frontend/src/history.ts` keeps every event. React logs a duplicate key, and the spec fails on it. Cause found; not fixed yet.
+* **19.13**: the look dialog lists one card twice when one update looks at it twice. The server sends the events of its auto-passes in the same update (`after` in `pkg/server/flow.go`), and `lookedAt` in `frontend/src/history/look.ts` keeps every event. React logs a duplicate key, and the spec fails on it. Cause found; not fixed yet.
 
 ### Working on it
 
