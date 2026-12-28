@@ -3,9 +3,8 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { arrowShows } from '../aim';
 import { feel } from '../feel';
-import type { CounterView } from '../protocol';
-import { useApp, type ZoomEffects } from '../store';
-import { boxOf, restWatch, type RestWatch } from '../zoom';
+import { useApp } from '../store';
+import { boxOf, restWatch, zoomOf, type RestWatch, type ZoomWords } from '../zoom';
 
 // How long a touch must rest on a card to zoom it (B-06).
 const LONG_PRESS_MS = 450;
@@ -14,6 +13,16 @@ const LONG_PRESS_MS = 450;
 // the last one closed (feel.zoom.grace, 20.5), in ms since the page
 // loaded.
 let warmUntil = 0;
+
+// ZoomOptions: rise is a hand card's zoom, which rises from the card
+// (15.27, H-13); words are what the zoom says beside the card.
+interface ZoomOptions {
+  zoomable?: boolean;
+  rise?: boolean;
+  words?: ZoomWords;
+}
+
+const noWords: ZoomWords = {};
 
 // useZoom zooms a card from the element it is spread on: on mouse
 // hover, beside it or rising from it, or after a long touch (B-06). A
@@ -24,16 +33,7 @@ let warmUntil = 0;
 // While the own arrow aims, no card zooms as the arrow passes: one
 // zooms once the arrow rests still on it for feel.zoom.rest, and the
 // arrow's next move closes it (20.23, ADR 027 "Target arrow").
-export function useZoom(
-  cardRef: string | undefined,
-  zoomable: boolean,
-  rise = false,
-  why?: string,
-  stats: string[] = [],
-  counters: CounterView[] = [],
-  effects?: ZoomEffects,
-  under: string[] = [],
-) {
+export function useZoom(cardRef: string | undefined, { zoomable = true, rise = false, words = noWords }: ZoomOptions = {}) {
   const setZoom = useApp((s) => s.setZoom);
   const pressRef = useRef(0);
   // waitRef is the pending timer of a table card's zoom.
@@ -97,18 +97,7 @@ export function useZoom(
     downRef.current = null;
   };
   const show = (el: HTMLElement, grow: boolean) => {
-    setZoom({
-      ref: cardRef ?? '',
-      touch: false,
-      at: boxOf(el),
-      rise,
-      ...(grow ? { grow } : {}),
-      ...(why ? { why } : {}),
-      ...(stats.length > 0 ? { stats } : {}),
-      ...(counters.length > 0 ? { counters } : {}),
-      ...(effects ? { effects } : {}),
-      ...(under.length > 0 ? { under } : {}),
-    });
+    setZoom(zoomOf(cardRef ?? '', { touch: false, at: boxOf(el), rise, ...(grow ? { grow } : {}) }, words));
   };
   // rest restarts the wait for the arrow to rest on the card.
   const rest = (el: HTMLElement, x: number, y: number) => {
@@ -159,16 +148,7 @@ export function useZoom(
         const at = boxOf(e.currentTarget);
         downRef.current = { x: e.clientX, y: e.clientY };
         pressRef.current = window.setTimeout(() => {
-          setZoom({
-            ref: cardRef,
-            touch: true,
-            at,
-            ...(why ? { why } : {}),
-            ...(stats.length > 0 ? { stats } : {}),
-            ...(counters.length > 0 ? { counters } : {}),
-            ...(effects ? { effects } : {}),
-            ...(under.length > 0 ? { under } : {}),
-          });
+          setZoom(zoomOf(cardRef, { touch: true, at }, words));
         }, LONG_PRESS_MS);
       }
     },
@@ -198,17 +178,7 @@ export function useZoom(
         zoomedRef.current = true;
         watch(el);
         window.clearTimeout(waitRef.current);
-        setZoom({
-          ref: cardRef,
-          touch: false,
-          at: boxOf(el),
-          rise,
-          ...(why ? { why } : {}),
-          ...(stats.length > 0 ? { stats } : {}),
-          ...(counters.length > 0 ? { counters } : {}),
-          ...(effects ? { effects } : {}),
-          ...(under.length > 0 ? { under } : {}),
-        });
+        show(el, false);
       }
     },
   };

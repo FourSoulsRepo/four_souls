@@ -2,22 +2,96 @@
 // effect icons. The zoomed card shows none of them.
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { useState, type CSSProperties, type PointerEvent } from 'react';
-import { ghostPath } from '../counters';
+import type { CardStats } from '../cardLines';
+import { counterColor, ghostPath } from '../counters';
 import { diceImage } from '../dice';
 import { feel } from '../feel';
 import { t } from '../i18n';
 import { motionOff, reducedMotion, viewScale } from '../motionPref';
-import type { MonsterStats, StatSource } from '../protocol';
-import { chipText, damageTaken, shownIcons, sumOf, trend, type EffectIcon, type Name, type Trend } from '../stats';
+import type { CounterView, MonsterStats, StatSource } from '../protocol';
+import { chipText, damageTaken, rewardsLine, rewardsText, shownIcons, sumOf, trend, type EffectIcon, type Name, type Trend } from '../stats';
 import { useApp } from '../store';
 import { Count } from './Count';
 import { Die } from './Die';
 import { useZoom } from './useZoom';
 
+interface CardBadgesProps {
+  counters: CounterView[];
+  fear?: number;
+  copies: string[];
+  dice?: number[];
+  owner?: number;
+  damage?: number;
+  stats?: CardStats;
+  monster?: MonsterStats;
+  // icons are the effects shown as icons (effectIcons).
+  icons: EffectIcon[];
+  name: Name;
+  // onLeave: the pointer left an icon, maybe for the card itself.
+  onLeave: (e: PointerEvent<HTMLElement>) => void;
+}
+
+// CardBadges are all of a card's marks. The parts say what each means
+// (Card's props).
+export function CardBadges({ counters, fear = 0, copies, dice, owner = -1, damage = 0, stats, monster, icons, name, onLeave }: CardBadgesProps) {
+  return (
+    <>
+      <CounterBadges counters={counters} />
+      {fear > 0 && <Badge kind="fear" value={fear} label={t('table.fear_title', { n: fear })} />}
+      {copies.map((c, i) => <CopyBadge key={`${String(i)}-${c}`} cardRef={c} name={name(c)} place={i} onLeave={onLeave} />)}
+      {dice && dice.length > 0 && <DieBadges values={dice} owner={owner} />}
+      {/* Damage shows as the lower, red health; the mark is for the rest. */}
+      {damage > 0 && !monster && !stats && <Badge kind="damage" value={damage} label={t('badge.damage', { n: damage })} />}
+      {stats && <CharacterBadges stats={stats} hurt={damage > 0} />}
+      {monster && <MonsterBadges stats={monster} hurt={damage > 0} />}
+      <RewardsMark monster={monster} />
+      <SourceIcons list={icons} name={name} onLeave={onLeave} />
+    </>
+  );
+}
+
+// CounterBadges are a card's counters by kind (7.9, 18.15). A face-down
+// card shows them too, e.g. a present's (14.25).
+export function CounterBadges({ counters }: { counters: CounterView[] }) {
+  return counters.map((c, i) => (
+    <Badge
+      key={c.name ?? ''}
+      kind="counters"
+      value={c.count}
+      label={c.name ? t('badge.counters_named', { n: c.count, name: c.name }) : t('badge.counters', { n: c.count })}
+      style={{ '--fill': counterColor(c.name), '--i': i }}
+    />
+  ));
+}
+
+// CharacterBadges are a character's health and attack, always shown
+// (H-15), and the damage it takes more.
+function CharacterBadges({ stats, hurt }: { stats: CardStats; hurt: boolean }) {
+  return (
+    <>
+      <Badge kind="hp" value={stats.hp} label={t('badge.hp', { n: stats.hp })} title={t('badge.hp_title')} hurt={hurt} trend={trend(sumOf(stats.sources, 'hp'), 0)} />
+      <Badge kind="atk" value={stats.atk} label={t('badge.atk', { n: stats.atk })} title={t('badge.atk_title')} trend={stats.printed_atk === undefined ? undefined : trend(stats.atk, stats.printed_atk)} />
+      <TakenBadge sources={stats.sources} />
+    </>
+  );
+}
+
+// RewardsMark: a monster's rewards changed this turn (14.33).
+function RewardsMark({ monster }: { monster: MonsterStats | undefined }) {
+  const line = rewardsLine(monster?.rewards);
+  return (
+    line !== '' && (
+      <span className="card-rewards-now" role="img" aria-label={line} title={line}>
+        {rewardsText(monster?.rewards)}
+      </span>
+    )
+  );
+}
+
 // MonsterBadges shows a monster's health, dice and attack, each only
 // while it differs from the print (C-03): the card shows the rest.
 // Health also shows, in red, while the monster is hurt (T-25).
-export function MonsterBadges({ stats, hurt }: { stats: MonsterStats; hurt: boolean }) {
+function MonsterBadges({ stats, hurt }: { stats: MonsterStats; hurt: boolean }) {
   return (
     <>
       {(stats.hp !== stats.printed_hp || hurt) && (
@@ -35,7 +109,7 @@ export function MonsterBadges({ stats, hurt }: { stats: MonsterStats; hurt: bool
 
 // DieBadges are the die numbers a card keeps (15.67): a stored roll or
 // a chosen number, each a die in its owner's dice look, on the art.
-export function DieBadges({ values, owner }: { values: number[]; owner: number }) {
+function DieBadges({ values, owner }: { values: number[]; owner: number }) {
   const image = useApp((s) => diceImage(s.dice, s.game?.seats, owner));
   return (
     <span className="card-dice">
@@ -54,7 +128,7 @@ export function DieBadges({ values, owner }: { values: number[]; owner: number }
 // 4 icons the fourth is followed by a "⋯ K" chip. A new icon fades in, a
 // leaving one fades out (15.93); with animations off they come and go
 // at once.
-export function SourceIcons({ list, name, onLeave }: { list: EffectIcon[]; name: Name; onLeave: (e: PointerEvent<HTMLElement>) => void }) {
+function SourceIcons({ list, name, onLeave }: { list: EffectIcon[]; name: Name; onLeave: (e: PointerEvent<HTMLElement>) => void }) {
   const scale = useApp(viewScale);
   // A rollback's table keeps the icons mounted; they only jump.
   const on = !useApp(motionOff);
@@ -104,7 +178,7 @@ function SourceIcon({ source, name, onLeave, scale }: { source: EffectIcon; name
   const present = useIsPresent();
   const calm = reducedMotion();
   const size = (scale: number) => (calm ? {} : { scale });
-  const zoom = useZoom(source.card, source.card !== undefined && present, false, undefined, source.lines);
+  const zoom = useZoom(source.card, { zoomable: present, words: { stats: source.lines } });
   return (
     // anim: source-icon
     <motion.span
@@ -148,7 +222,7 @@ function SourceIcon({ source, name, onLeave, scale }: { source: EffectIcon; name
 // TakenBadge is the damage the player takes more (18.29, ADR 037): a
 // red "+N" above the heart, only while N is above 0. It counts as the
 // heart does (count-flip). The words fit any damage, bombs too.
-export function TakenBadge({ sources }: { sources: StatSource[] | undefined }) {
+function TakenBadge({ sources }: { sources: StatSource[] | undefined }) {
   const n = damageTaken(sources);
   if (n <= 0) return null;
   const text = t('badge.damage_taken', { n });
@@ -183,7 +257,7 @@ interface BadgeProps {
 // the number in the game's hand-drawn letters. A hurt health number is
 // red while below full (T-25); a stat above its print is green, below
 // it red (15.92).
-export function Badge({ kind, value, label, title, style, hurt = false, trend: dir }: BadgeProps) {
+function Badge({ kind, value, label, title, style, hurt = false, trend: dir }: BadgeProps) {
   return (
     <span className={`card-badge card-${kind}${hurt ? ' hurt' : ''}${dir ? ` ${dir}` : ''}`} title={title} aria-label={label} style={style}>
       <svg className="card-badge-shape" viewBox="0 0 100 100" aria-hidden="true">
@@ -207,10 +281,10 @@ export function Badge({ kind, value, label, title, style, hurt = false, trend: d
 // copied card's initial. Hover or a long press zooms the copied card,
 // so the player sees which card it is (19.111). place stacks the marks
 // of several copied cards down the card's left edge (19.157).
-export function CopyBadge({ cardRef, name, place, onLeave }: { cardRef: string; name: string; place: number; onLeave: (e: PointerEvent<HTMLElement>) => void }) {
+function CopyBadge({ cardRef, name, place, onLeave }: { cardRef: string; name: string; place: number; onLeave: (e: PointerEvent<HTMLElement>) => void }) {
   const image = useApp((s) => s.cards.get(cardRef)?.image ?? '');
   const [broken, setBroken] = useState('');
-  const zoom = useZoom(cardRef, true);
+  const zoom = useZoom(cardRef);
   const label = t('badge.copy', { card: name });
   return (
     <span

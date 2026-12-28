@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keyword, placeZoom, restWatch, zoomGap, zoomMargin } from './zoom';
+import { keyword, placeZoom, restWatch, zoomGap, zoomMargin, zoomOf } from './zoom';
 
 const view = { width: 1280, height: 720 };
 const size = { width: 320, height: 450 };
@@ -94,5 +94,20 @@ describe('restWatch', () => {
     w.stop();
     vi.advanceTimersByTime(2000);
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('zoomOf', () => {
+  const at = card(10, 20);
+
+  it('leaves out what the card has nothing of', () => {
+    expect(zoomOf('pin', { touch: true, at }, {})).toStrictEqual({ ref: 'pin', touch: true, at });
+    expect(zoomOf('pin', { touch: false, at, rise: false }, { why: '', stats: [], counters: [], effects: undefined, under: [] })).toStrictEqual({ ref: 'pin', touch: false, at, rise: false });
+  });
+
+  it('takes every word along, on hover and on touch', () => {
+    const words = { why: 'Not your turn', stats: ['ATK 2'], counters: [{ count: 1 }], effects: { title: 'Effects on you', turn: ['a'], later: [] }, under: ['gaper'] };
+    expect(zoomOf('pin', { touch: false, at, rise: true, grow: true }, words)).toStrictEqual({ ref: 'pin', touch: false, at, rise: true, grow: true, ...words });
+    expect(zoomOf('pin', { touch: true, at }, words)).toStrictEqual({ ref: 'pin', touch: true, at, ...words });
   });
 });

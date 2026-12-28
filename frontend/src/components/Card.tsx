@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { memo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { claimed } from '../animations';
+import { cardLines, shownCounters, sourcesOf, type CardStats } from '../cardLines';
 import { kindOf, landscape, unknownCard, type Kind } from '../cards';
 import { drew } from '../draws';
 import { feel } from '../feel';
@@ -8,12 +9,11 @@ import { seatNameOf } from '../lobby';
 import { t } from '../i18n';
 import { reducedMotion, viewScale } from '../motionPref';
 import { fighters, mustTargets } from '../prompt';
-import { counterColor } from '../counters';
 import type { CounterView, MonsterStats, StatSource } from '../protocol';
-import { effectIcons, effectList, rewardsLine, rewardsText, statLines, sumOf, trend, type Name } from '../stats';
+import { effectIcons, type Name } from '../stats';
 import { useApp } from '../store';
 import { objectZone } from '../zones';
-import { Badge, CopyBadge, DieBadges, MonsterBadges, SourceIcons, TakenBadge } from './CardBadges';
+import { CardBadges, CounterBadges } from './CardBadges';
 import { backWord, BlankFace, faceDown } from './CardFace';
 import { halfFlip, useCardFlip } from './useCardFlip';
 import { useZoom } from './useZoom';
@@ -23,8 +23,6 @@ import './Card.css';
 const NO_COUNTERS: CounterView[] = [];
 // NO_COPIES is a card that copies nothing; shared for the same reason.
 const NO_COPIES: string[] = [];
-// NO_UNDER is a card with no cards under it; shared for the same reason.
-const NO_UNDER: string[] = [];
 
 export type CardSize = 'hand' | 'table' | 'small' | 'zoom' | 'choice';
 
@@ -63,11 +61,8 @@ interface Props {
   owner?: number;
   // highlight marks a card the player may act on or pick (7.7).
   highlight?: 'act' | 'pick' | 'aim';
-  // stats shows live health and attack as big numbers (H-15); the print
-  // and the sources say why they changed (15.92, V-41). effectsOn
-  // titles the zoom's list of the hidden effects on the player (ADR 037
-  // item 4); without it the zoom has no list.
-  stats?: { hp: number; atk: number; printed_hp?: number; printed_atk?: number; sources?: StatSource[]; effectsOn?: string };
+  // stats shows live health and attack as big numbers (H-15).
+  stats?: CardStats;
   // monster shows the stats that differ from the print (C-03).
   monster?: MonsterStats;
   // noZoom: the card does not zoom itself; its row does (15.21).
@@ -102,21 +97,21 @@ export const Card = memo(function Card({
   cardRef,
   size,
   back = 'loot',
-  damage = 0,
+  damage,
   spent = false,
   counters = NO_COUNTERS,
-  fear = 0,
+  fear,
   copies = NO_COPIES,
-  under = NO_UNDER,
+  under,
   dice,
-  owner = -1,
+  owner,
   objectId,
   player,
   highlight,
   stats,
   monster,
-  noZoom = false,
-  rise = false,
+  noZoom,
+  rise,
   why,
   cost,
   label,
@@ -128,31 +123,16 @@ export const Card = memo(function Card({
   const scale = useApp(viewScale);
   const flip = useCardFlip(cardRef, objectId, scale);
   const info = useApp((s) => (flip.face ? s.cards.get(flip.face) : undefined));
-  const backImage = useApp((s) => s.backs.get(back) ?? '');
   const [brokenImage, setBrokenImage] = useState('');
-  const zoomable = size !== 'zoom' && !noZoom;
   const cards = useApp((s) => s.cards);
   const name: Name = (ref) => (ref ? (cards.get(ref)?.name ?? ref) : t('stats.hidden_card'));
-  const sources = stats?.sources ?? monster?.sources;
-  // Sibling Rivalry's line names the active player (18.38).
-  const helps = sources?.some((s) => s.stat === 'next_attack_helper') ?? false;
-  const active = useApp((s) => (helps && s.game ? seatNameOf(s.game.seats, s.game.view.turn.active) : ''));
-  const sums = sources ? statLines(sources, printedOf(stats, monster), liveOf(stats, monster), name) : [];
-  // A monster's rewards changed this turn (14.33): a mark on the card,
-  // and a line under its zoom.
-  const rewards = rewardsLine(monster?.rewards);
-  // The zoom names the copied card first (19.111).
+  const sources = sourcesOf(stats, monster);
+  const active = useHelped(sources);
   // A card the active player must attack: a dashed frame for everyone,
   // and a line under its zoom (19.180).
   const must = useApp((s) => objectId !== undefined && !!s.game && mustTargets(s.game.view).includes(objectId));
-  const lines = [...copies.map((c) => t('badge.copy', { card: name(c) })), ...sums, ...(rewards ? [rewards] : []), ...(must ? [t('badge.must_attack')] : [])];
-  // The zoom names the player's fear with the card's counters (18.26).
-  const zoomCounters = [...counters.filter((c) => c.count > 0), ...(fear > 0 ? [{ name: 'fear', count: fear }] : [])];
-  // A character's zoom lists the hidden effects on its player (18.32,
-  // 18.34).
-  const effects = stats?.effectsOn === undefined ? undefined : { title: stats.effectsOn, ...effectList(sources, name, active) };
-  const zoomEffects = effects && effects.turn.length + effects.later.length > 0 ? effects : undefined;
-  const zoomHandlers = useZoom(cardRef, zoomable, rise, why, lines, zoomCounters, zoomEffects, under);
+  const words = { ...cardLines({ stats, monster, counters, fear, copies, must }, name, active), why, under };
+  const zoomHandlers = useZoom(cardRef, { zoomable: size !== 'zoom' && !noZoom, rise, words });
   const preview = useCostPreview(cost);
   const cardElRef = useRef<HTMLDivElement>(null);
   // Leaving an icon for the card zooms the card again.
@@ -174,66 +154,39 @@ export const Card = memo(function Card({
           showWhy(why, e.clientX, e.clientY);
         }
       : undefined);
-
-  // A face-down card shows its counters too, e.g. a present's (14.25).
-  const shown = counters.filter((c) => c.count > 0);
-  const counterBadges =
-    size !== 'zoom' &&
-    shown.map((c, i) => (
-      <Badge
-        key={c.name ?? ''}
-        kind="counters"
-        value={c.count}
-        label={c.name ? t('badge.counters_named', { n: c.count, name: c.name }) : t('badge.counters', { n: c.count })}
-        style={{ '--fill': counterColor(c.name), '--i': i }}
-      />
-    ));
+  const shown = shownCounters(counters);
 
   if (cardRef === undefined) {
-    return (
-      <div
-        className={`card size-${size} kind-${back}${shown.length > 0 ? ' has-counters' : ''}${highlight ? ` hl-${highlight}` : ''}`}
-        role={onClick ? 'button' : 'img'}
-        aria-label={label ?? faceDown(back)}
-        onClick={onClick}
-        {...preview}
-      >
-        {backImage !== '' && backImage !== brokenImage ? (
-          <img
-            src={backImage}
-            alt="" // the card itself carries the label
-            draggable={false}
-            onError={() => {
-              setBrokenImage(backImage);
-            }}
-          />
-        ) : (
-          <div className="card-back-face">{backWord(back)}</div>
-        )}
-        {counterBadges}
-      </div>
-    );
+    return <CardBack size={size} back={back} counters={shown} highlight={highlight} label={label} onClick={onClick} preview={preview} />;
   }
 
   const card = info ?? unknownCard(flip.face ?? cardRef);
   const image = card.image !== '' && card.image !== brokenImage;
   // The zoomed card shows no badges: its words stay readable.
   const badges = size !== 'zoom';
-
-  const counted = shown.reduce((n, c) => n + c.count, 0);
-  const pop = objectId !== undefined && scale > 0 && !claimed(card.ref, 'arrive');
-  const small = pop && !reducedMotion() ? { scale: 0.6 } : {};
+  const marks = marked({
+    'landscape': landscape(card.type),
+    'blank': !image,
+    'has-counters': shown.length > 0,
+    'has-copy': badges && copies.length > 0,
+    'spent': spent,
+    'fight': fight,
+    'must-attack': must,
+    'flown': lifted,
+    [`hl-${highlight ?? ''}`]: highlight !== undefined,
+    [`flip-${flip.turn ?? ''}`]: flip.turn !== undefined,
+  });
   return (
     // anim: card-pop
     <motion.div
       ref={cardElRef}
-      initial={pop ? { ...small, opacity: 0 } : false}
+      initial={objectId !== undefined && popIn(card.ref, scale)}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: feel.pop.time * scale }}
       data-zone={objectId === undefined ? undefined : objectZone(objectId)}
       data-tour={tour ?? (objectId === undefined ? undefined : `card-${cardRef}`)}
       data-player={player}
-      className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${landscape(card.type) ? ' landscape' : ''}${image ? '' : ' blank'}${counted > 0 ? ' has-counters' : ''}${badges && copies.length > 0 ? ' has-copy' : ''}${spent ? ' spent' : ''}${fight ? ' fight' : ''}${must ? ' must-attack' : ''}${lifted ? ' flown' : ''}${highlight ? ` hl-${highlight}` : ''}${flip.turn ? ` flip-${flip.turn}` : ''}`}
+      className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${marks}`}
       style={flip.turn ? { animationDuration: `${String(halfFlip(scale))}ms` } : undefined}
       role={onClick ? 'button' : 'img'}
       aria-label={card.name}
@@ -261,34 +214,93 @@ export const Card = memo(function Card({
       ) : (
         <BlankFace card={card} full={size === 'zoom'} />
       )}
-      {badges && counterBadges}
-      {badges && fear > 0 && <Badge kind="fear" value={fear} label={t('table.fear_title', { n: fear })} />}
-      {badges && copies.map((c, i) => <CopyBadge key={`${String(i)}-${c}`} cardRef={c} name={name(c)} place={i} onLeave={backToCard} />)}
-      {badges && dice && dice.length > 0 && <DieBadges values={dice} owner={owner} />}
-      {/* Damage shows as the lower, red health; the mark is for the rest. */}
-      {badges && damage > 0 && !monster && !stats && <Badge kind="damage" value={damage} label={t('badge.damage', { n: damage })} />}
-      {badges && stats && (
-        <>
-          <Badge kind="hp" value={stats.hp} label={t('badge.hp', { n: stats.hp })} title={t('badge.hp_title')} hurt={damage > 0} trend={trend(sumOf(stats.sources, 'hp'), 0)} />
-          <Badge kind="atk" value={stats.atk} label={t('badge.atk', { n: stats.atk })} title={t('badge.atk_title')} trend={stats.printed_atk === undefined ? undefined : trend(stats.atk, stats.printed_atk)} />
-          <TakenBadge sources={stats.sources} />
-        </>
+      {badges && (
+        <CardBadges
+          counters={shown}
+          fear={fear}
+          copies={copies}
+          dice={dice}
+          owner={owner}
+          damage={damage}
+          stats={stats}
+          monster={monster}
+          icons={effectIcons(sources, name, active)}
+          name={name}
+          onLeave={backToCard}
+        />
       )}
-      {badges && monster && <MonsterBadges stats={monster} hurt={damage > 0} />}
-      {badges && rewards && (
-        <span className="card-rewards-now" role="img" aria-label={rewards} title={rewards}>
-          {rewardsText(monster?.rewards)}
-        </span>
-      )}
-      {badges && <SourceIcons list={effectIcons(sources, name, active)} name={name} onLeave={backToCard} />}
     </motion.div>
   );
 });
 
+// popIn is how a new table card starts (card-pop): small and unseen, or
+// as it is when an effect just brought it (19.6) or nothing moves.
+function popIn(ref: string, scale: number) {
+  if (scale <= 0 || claimed(ref, 'arrive')) {
+    return false;
+  }
+  return reducedMotion() ? { opacity: 0 } : { scale: 0.6, opacity: 0 };
+}
+
+// useHelped names the active player for Sibling Rivalry's line (18.38);
+// '' for a card without it, which draws for no change of the turn.
+function useHelped(sources: StatSource[] | undefined): string {
+  const helps = sources?.some((s) => s.stat === 'next_attack_helper') ?? false;
+  return useApp((s) => (helps && s.game ? seatNameOf(s.game.seats, s.game.view.turn.active) : ''));
+}
+
+// marked are the classes of the marks a card has.
+function marked(marks: Record<string, boolean>): string {
+  return Object.entries(marks)
+    .map(([name, on]) => (on ? ` ${name}` : ''))
+    .join('');
+}
+
+interface CardBackProps extends Pick<Props, 'size' | 'highlight' | 'label' | 'onClick'> {
+  back: Kind;
+  counters: CounterView[];
+  preview: CostPreview;
+}
+
+// CardBack is a face-down card: its deck's back, or the deck's word when
+// the image is missing.
+function CardBack({ size, back, counters, highlight, label, onClick, preview }: CardBackProps) {
+  const image = useApp((s) => s.backs.get(back) ?? '');
+  const [brokenImage, setBrokenImage] = useState('');
+  return (
+    <div
+      className={`card size-${size} kind-${back}${counters.length > 0 ? ' has-counters' : ''}${highlight ? ` hl-${highlight}` : ''}`}
+      role={onClick ? 'button' : 'img'}
+      aria-label={label ?? faceDown(back)}
+      onClick={onClick}
+      {...preview}
+    >
+      {image !== '' && image !== brokenImage ? (
+        <img
+          src={image}
+          alt="" // the card itself carries the label
+          draggable={false}
+          onError={() => {
+            setBrokenImage(image);
+          }}
+        />
+      ) : (
+        <div className="card-back-face">{backWord(back)}</div>
+      )}
+      {size !== 'zoom' && <CounterBadges counters={counters} />}
+    </div>
+  );
+}
+
+interface CostPreview {
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
+}
+
 // useCostPreview sets the store's cost while the pointer is on a card
 // with a price, for the own cents counter (20.11). No price, no
 // handlers.
-function useCostPreview(cost: number | undefined): { onPointerEnter?: () => void; onPointerLeave?: () => void } {
+function useCostPreview(cost: number | undefined): CostPreview {
   const setCost = useApp((s) => s.setCost);
   if (cost === undefined) {
     return {};
@@ -301,15 +313,4 @@ function useCostPreview(cost: number | undefined): { onPointerEnter?: () => void
       setCost(null);
     },
   };
-}
-
-// printedOf and liveOf are a character's or monster's stats for its sums.
-function printedOf(stats: Props['stats'], monster: MonsterStats | undefined) {
-  if (monster) return { hp: monster.printed_hp, atk: monster.printed_atk, dc: monster.printed_dc };
-  return { hp: stats?.printed_hp ?? stats?.hp ?? 0, atk: stats?.printed_atk ?? stats?.atk ?? 0 };
-}
-
-function liveOf(stats: Props['stats'], monster: MonsterStats | undefined) {
-  if (monster) return { atk: monster.atk, dc: monster.dc };
-  return { atk: stats?.atk ?? 0 };
 }

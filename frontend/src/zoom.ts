@@ -2,6 +2,7 @@
 // (F-16, T-27), or, for a hand card, rising from it (H-13). Pure, so
 // tests can check it without a window.
 
+import type { Zoom } from './ui';
 import { px } from './uiScale';
 
 // Box is a rectangle in window pixels.
@@ -96,5 +97,22 @@ export function restWatch(wait: number, open: () => void): RestWatch {
       timer = undefined;
       at = null;
     },
+  };
+}
+
+// ZoomWords are what a card's zoom says beside the card.
+export type ZoomWords = Pick<Zoom, 'why' | 'stats' | 'counters' | 'effects' | 'under'>;
+
+// zoomOf is the zoom of a card. An empty list or reason is left out:
+// the zoom draws a part only when it is there.
+export function zoomOf(ref: string, how: Pick<Zoom, 'touch' | 'at' | 'rise' | 'grow'>, { why, stats, counters, effects, under }: ZoomWords): Zoom {
+  return {
+    ref,
+    ...how,
+    ...(why ? { why } : {}),
+    ...(stats?.length ? { stats } : {}),
+    ...(counters?.length ? { counters } : {}),
+    ...(effects ? { effects } : {}),
+    ...(under?.length ? { under } : {}),
   };
 }

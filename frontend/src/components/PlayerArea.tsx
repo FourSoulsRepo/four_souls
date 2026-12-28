@@ -352,7 +352,7 @@ function Souls({ player, winSouls, ui, tour = false }: { player: PlayerView; win
 function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean; zero?: boolean; card?: CardView; own: boolean; ui: Interact }) {
   const soul = card && !own ? card : undefined;
   const pick = soul ? ui.object(soul.id) : {};
-  const zoom = useZoom(card?.card, card !== undefined);
+  const zoom = useZoom(card?.card);
   const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
   const ref = useRef<HTMLSpanElement>(null);
   useFlip(ref, filled ? 1 : 0);

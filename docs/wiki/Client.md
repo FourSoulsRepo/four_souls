@@ -61,6 +61,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/components/CardBadges.tsx` | What stands on a card on the table: numbers, dice, copy marks, effect icons. |
 | `src/components/CardFace.tsx` | A card drawn without its image: its text, or its deck's word on the back. |
 | `src/components/useZoom.ts` | A card's zoom: hover, long touch, right click, the own arrow at rest. |
+| `src/cardLines.ts` | Pure: what a table card's zoom says beside it: copies, sums, rewards, counters, hidden effects. |
 | `src/components/useCardFlip.ts` | A two-sided card's turn to its other side. |
 | `src/fakeBridge.ts` | Dev only: fake Wails bindings for tests (`?fake`), at `window.go.<package>.<Struct>`. |
 | `src/testing.ts` | Helpers for unit tests only: `must`, `message`. |
