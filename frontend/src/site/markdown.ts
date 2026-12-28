@@ -24,9 +24,6 @@ export type Block =
   | { kind: 'list'; ordered: boolean; start: number; items: Item[] }
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] };
 
-// ruleId matches a rule ID anywhere in text: R-STACK-03.
-export const ruleId = /R-[A-Z]+-\d+/;
-
 const itemLine = /^( *)(?:(\d+)\.|[-*]) +(.*)$/;
 const headingLine = /^(#{1,6}) +(.*)$/;
 const tableLine = /^\s*\|.*\|\s*$/;

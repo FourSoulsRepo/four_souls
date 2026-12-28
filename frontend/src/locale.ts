@@ -221,7 +221,7 @@ export interface Gap {
 // lineGap is what is wrong with one translated line, or nothing; all
 // also asks for every required plural form (LOCALE=xx mise run i18n).
 // value is as read from JSON, so any shape may come.
-export function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
+function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
   if (typeof english === 'string') {
     if (typeof value !== 'string') {
       return { problem: 'shape', detail: holdsNote(value) ?? 'English is one text, so this must be one text too' };

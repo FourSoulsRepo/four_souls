@@ -48,7 +48,7 @@ export function reaches(top: OpenWindow, target: Node | null): 'top' | 'over' | 
 }
 
 // layerZ is a layer's number, from layers.css.
-export function layerZ(layer: Layer): number {
+function layerZ(layer: Layer): number {
   return Number(getComputedStyle(document.documentElement).getPropertyValue(`--z-${layer}`));
 }
 

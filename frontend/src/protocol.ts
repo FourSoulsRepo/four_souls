@@ -364,16 +364,16 @@ export function recordURL(ws: string, game: string, token: string): string | nul
 }
 
 // errorText is what the player reads for a server error: its text in
-// the player's language, else its message (ADR 021). names names the
-// cards and players a text may hold.
-export function errorText(e: ProtocolError, names: MsgNames = plainNames): string {
+// the player's language, else its message (ADR 021). No
+// refusal sent as an error names a card or a player.
+export function errorText(e: ProtocolError): string {
   switch (e.code) {
     case 'client_outdated':
       return t('error.client_outdated');
     case 'server_outdated':
       return t('error.server_outdated');
   }
-  const text = e.text ? say(e.text, names) : e.message;
+  const text = e.text ? say(e.text, plainNames) : e.message;
   return e.code === 'refused' && e.rule ? t('error.refused', { reason: text, rule: e.rule }) : text;
 }
 

@@ -28,8 +28,6 @@ export const curves = {
   cubicInOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
 } as const;
 
-export type Curve = keyof typeof curves;
-
 // keywords are CSS's named curves as cubic Béziers.
 const keywords = new Map<string, [number, number, number, number]>([
   ['linear', [0, 0, 1, 1]],
@@ -76,7 +74,7 @@ export interface Stop {
 
 // elasticStops is elastic-out as a keyframe list, since CSS has no
 // elastic curve: n straight steps, value 0 → 1 with the overshoot.
-export function elasticStops(n: number): Stop[] {
+function elasticStops(n: number): Stop[] {
   const stops: Stop[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;

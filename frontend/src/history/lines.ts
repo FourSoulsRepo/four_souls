@@ -655,7 +655,7 @@ function dies(it: StackItem, e: GameEvent): boolean {
   return it.target.is_player ? e.player >= 0 && it.target.player === e.player : e.player < 0 && it.target.object === e.prev;
 }
 // firstRollCode marks the first-player roll's dice (dice_rolled text).
-export const firstRollCode = 'first';
+const firstRollCode = 'first';
 
 // stepName names a turn step, in Go's order (rules_engine/turn.go).
 export function stepName(step: number): string {

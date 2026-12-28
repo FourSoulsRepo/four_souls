@@ -33,7 +33,7 @@ export const Purpose = {
   mayReplace: 20,
   gift: 21,
 } as const;
-export const Item = { loot: 0, ability: 1, trigger: 2, roll: 3, damage: 4, death: 5, penalty: 6, deathStep: 7 } as const;
+const Item = { loot: 0, ability: 1, trigger: 2, roll: 3, damage: 4, death: 5, penalty: 6, deathStep: 7 } as const;
 
 // SeenItem is one stack item, as a wait needs it.
 export interface SeenItem {
@@ -350,7 +350,7 @@ export const attackRoll: Check = (s) =>
   s.stack.some((it) => it.kind === Item.roll && it.attack && !it.thrown) &&
   s.target !== 0;
 
-export function attackRollWaits(page: Page): Promise<boolean> {
+function attackRollWaits(page: Page): Promise<boolean> {
   return holds(page, attackRoll);
 }
 
@@ -364,7 +364,7 @@ export async function untilAttackRoll(pages: Page[], press: Tap, attacker: Page)
 // stackWaits: the page shows the latest state, where the stack holds an
 // item and waits for a response to it (V-11). A resolving card's
 // question does not count: it shows as a prompt line instead (19.126).
-export const stackWaits: Check = (s) => s.ready && s.prompt.kind === Ask.priority && s.stack.length > 0;
+const stackWaits: Check = (s) => s.ready && s.prompt.kind === Ask.priority && s.stack.length > 0;
 
 // untilStackWaits waits until every page shows the stack waiting for a
 // response (19.126).
@@ -376,7 +376,7 @@ export async function untilStackWaits(pages: Page[]): Promise<void> {
 // ready, at one step, with nothing on the stack. A test that feeds the
 // pages a made-up update waits for it first; a page still behind gets
 // a real update later, and that replaces the fed one (19.278, 19.279).
-export async function untilSameStep(pages: Page[]): Promise<void> {
+async function untilSameStep(pages: Page[]): Promise<void> {
   await expect
     .poll(async () => {
       const all = await Promise.all(pages.map((p) => seen(p)));

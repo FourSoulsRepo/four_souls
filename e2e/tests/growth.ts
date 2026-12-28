@@ -29,8 +29,8 @@ export const sampleEvery = 100;
 // after the deal and the first roll; late is the game's last
 // windowSteps. Each spans at least windowSteps; a game too short for
 // two apart has no growth check.
-export const skipSteps = 200;
-export const windowSteps = 300;
+const skipSteps = 200;
+const windowSteps = 300;
 
 // limits: about twice today's values (2026-11-17; 15 games, every set,
 // 2-4 players and the challenges, up to 10547 steps; one Mac, Chromium,

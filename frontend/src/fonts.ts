@@ -5,7 +5,7 @@
 // and the stack falls back to the system font.
 import type { Fonts } from './bridge';
 
-export const families = { title: 'Four Souls Title', body: 'Four Souls Body', cyrillic: 'Four Souls Cyrillic' } as const;
+const families = { title: 'Four Souls Title', body: 'Four Souls Body', cyrillic: 'Four Souls Cyrillic' } as const;
 
 // loadFonts registers the fonts that have a URL. A face loads when text
 // first uses it; one that fails to load is skipped by the stack.

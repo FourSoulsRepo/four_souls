@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuShape, px, rem, scaleOf, scaleThatFits, setUiScale, uiScale, type Shape } from './uiScale';
+import { menuShape, px, rem, scaleOf, scaleThatFits, setUiScale, type Shape } from './uiScale';
 
 // The interface scale (ST-10, 18.18).
 describe('uiScale', () => {
@@ -20,7 +20,7 @@ describe('uiScale', () => {
   it('scales px numbers by the setting', () => {
     expect(px(12)).toBe(12);
     setUiScale(150);
-    expect(uiScale()).toBe(1.5);
+    expect(px(1)).toBe(1.5);
     expect(px(12)).toBe(18);
   });
 
@@ -86,19 +86,19 @@ describe('the applied scale', () => {
       page.dispatchEvent(new Event('resize'));
     };
     scale.setUiScale(150);
-    expect(scale.uiScale()).toBe(1.3);
+    expect(scale.px(1)).toBe(1.3);
     scale.setTable({ ...menuShape, players: 4 });
-    expect(scale.uiScale()).toBe(1.15);
+    expect(scale.px(1)).toBe(1.15);
     expect(scale.px(100)).toBeCloseTo(115);
     resize(1920, 1080);
-    expect(scale.uiScale()).toBe(1.5);
+    expect(scale.px(1)).toBe(1.5);
     resize(1024, 768);
     scale.setTable(menuShape);
-    expect(scale.uiScale()).toBe(1.3);
+    expect(scale.px(1)).toBe(1.3);
     // At or under 100 % nothing is limited.
     resize(400, 300);
-    expect(scale.uiScale()).toBe(1);
+    expect(scale.px(1)).toBe(1);
     scale.setUiScale(75);
-    expect(scale.uiScale()).toBe(0.75);
+    expect(scale.px(1)).toBe(0.75);
   });
 });

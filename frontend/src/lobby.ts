@@ -297,7 +297,7 @@ export interface TeamGroup {
 
 // teamOfSeat is a lobby seat's team: seats 0 and 1 are Team A, 2 and 3
 // Team B (ADR 040, item 2.1).
-export function teamOfSeat(seat: number): number {
+function teamOfSeat(seat: number): number {
   return seat < 2 ? 0 : 1;
 }
 

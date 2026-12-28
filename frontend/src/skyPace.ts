@@ -9,7 +9,7 @@ export const settle = 1000;
 
 // slowRate: a second with fewer frames than this is slow. It lies
 // between the pace without a GPU and the 60 of a working one.
-export const slowRate = 45;
+const slowRate = 45;
 
 // inRow: so many slow seconds in a row stop the sky. A busy moment (a
 // file read, a window opening) is over sooner, and one good second

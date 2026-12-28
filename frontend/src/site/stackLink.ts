@@ -5,7 +5,7 @@
 import { decodePayload, encodePayload } from './link';
 
 // moveKinds are the moves the engine takes (ADR 039, 2).
-export const moveKinds = ['resolve', 'pass', 'throw', 'choose', 'play', 'activate'] as const;
+const moveKinds = ['resolve', 'pass', 'throw', 'choose', 'play', 'activate'] as const;
 export type MoveKind = (typeof moveKinds)[number];
 
 // Move is one move: a response names its card, ability and choices; a
@@ -23,9 +23,6 @@ export interface StackData {
   payload: Record<string, unknown>;
   moves: Move[];
 }
-
-// maxMoves is how many moves the engine takes (ADR 039, 2.10).
-export const maxMoves = 100;
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v);

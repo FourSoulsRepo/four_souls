@@ -32,7 +32,6 @@ import { diag, settings } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
 import {
   Info as hostInfo,
-  OthersPlaying as hostOthersPlaying,
   Start as hostStart,
   StartTutorial as hostStartTutorial,
   Stop as hostStop,
@@ -328,12 +327,6 @@ function hostingAt(info: { port: number; addresses?: string[] | null }): HostInf
 
 export function stopHosting(): Promise<void> {
   return hostStop();
-}
-
-// othersPlaying tells whether friends play the game this app hosts;
-// closing the app then asks first (35.15).
-export function othersPlaying(): Promise<boolean> {
-  return hostOthersPlaying();
 }
 
 // onCloseAsk calls back when Go asks whether to close the app (35.15):

@@ -93,11 +93,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('resize', apply);
 }
 
-// uiScale is the current scale as a factor: 1 at 100 %.
-export function uiScale(): number {
-  return factor;
-}
-
 // px is n px at 100 %, in screen px at the current scale.
 export function px(n: number): number {
   return n * factor;

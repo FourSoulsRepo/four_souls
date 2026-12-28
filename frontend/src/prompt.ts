@@ -66,7 +66,7 @@ export function promptBanner(
 
 // giftOffer is the open offer of ¢ (ADR 041): the giver and the ¢, from
 // the receiver's question; null when none is asked.
-export function giftOffer(view: GameView): { from: number; n: number } | null {
+function giftOffer(view: GameView): { from: number; n: number } | null {
   const w = view.waiting;
   if (w.kind !== PromptKind.choose || w.purpose !== Purpose.gift) {
     return null;

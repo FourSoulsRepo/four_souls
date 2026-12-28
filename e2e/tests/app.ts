@@ -11,7 +11,3 @@ declare global {
     fourSouls: TestHooks;
   }
 }
-
-// Store is the app's store, AppState what getState() returns.
-export type Store = TestHooks['store'];
-export type AppState = ReturnType<Store['getState']>;

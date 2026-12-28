@@ -291,7 +291,7 @@ export function stackGap(d: Draft, item: StackDraft): StackGap | undefined {
 
 // cleanChoices are the option labels without spaces around them; empty
 // ones are left out.
-export function cleanChoices(list: readonly string[] | undefined): string[] {
+function cleanChoices(list: readonly string[] | undefined): string[] {
   return (list ?? []).map((c) => c.trim()).filter((c) => c !== '');
 }
 
@@ -347,7 +347,7 @@ export function priorityVoid(d: Draft): boolean {
 
 // priorityOf is setup.priority: the draft's seat when it may hold
 // priority, else none.
-export function priorityOf(d: Draft): number | undefined {
+function priorityOf(d: Draft): number | undefined {
   return priorityVoid(d) ? undefined : d.priority;
 }
 

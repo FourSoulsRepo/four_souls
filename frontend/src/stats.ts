@@ -48,7 +48,7 @@ export interface Live {
 // "+1" of the Trick card this turn are one "+2". Parts that last or
 // apply differently stay apart, and so does each shield (18.31). The
 // order is each first part's.
-export function merged(sources: StatSource[]): StatSource[] {
+function merged(sources: StatSource[]): StatSource[] {
   const sums = new Map<string, StatSource>();
   sources.forEach((s, i) => {
     if (shields.has(s.stat)) {
@@ -211,7 +211,7 @@ export function effectList(sources: StatSource[] | undefined, name: Name, active
 // line counts the rest (18.32). Eight lines of two rows each, their
 // titles and the count stand no taller than the zoomed card in a 720 px
 // high window.
-export const MAX_EFFECT_LINES = 8;
+const MAX_EFFECT_LINES = 8;
 
 // shownEffects cuts the list to MAX_EFFECT_LINES and says how many
 // more there are. Nine lines are eight and "1 more": the count takes the
@@ -226,7 +226,7 @@ export function shownEffects(list: EffectList): EffectList & { more: number } {
 
 // MAX_ICONS is how many icons a card shows; the rest are a "⋯ K" chip
 // (ADR 037 items 3.6, 3.16).
-export const MAX_ICONS = 4;
+const MAX_ICONS = 4;
 
 // shownIcons splits a card's icons into the ones it draws and how many
 // more the "⋯ K" chip stands for. Five icons are four and "⋯ 1": the chip

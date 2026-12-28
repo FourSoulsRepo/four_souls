@@ -136,7 +136,7 @@ async function unpacked(body: ReadableStream<Uint8Array<ArrayBuffer>>): Promise<
 }
 
 // parse reads a function's JSON answer; {"error"} throws.
-export function parse(json: string): unknown {
+function parse(json: string): unknown {
   const v: unknown = JSON.parse(json);
   if (v !== null && typeof v === 'object' && 'error' in v && typeof v.error === 'string') {
     throw new Error(v.error);

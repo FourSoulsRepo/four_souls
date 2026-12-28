@@ -37,7 +37,7 @@ export function spotOf(zone: string, hand: number[]): Spot | undefined {
 }
 
 // cardSpot is a card's spot: its hand slot, or the card itself.
-export function cardSpot(id: number, hand: number[]): Spot {
+function cardSpot(id: number, hand: number[]): Spot {
   const i = hand.indexOf(id);
   return i >= 0 ? { hand: i + 1 } : { object: id };
 }

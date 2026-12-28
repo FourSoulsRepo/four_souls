@@ -54,7 +54,9 @@ The frontend follows the same KISS rules as the backend:
 
 A test sits next to its file: `store.ts` and `store.test.ts`. They run in Node, without a DOM. `translations.test.ts` is the one that touches files: `mise run i18n` runs it on the real language files ([Client](Client#translation-checks)); the checks it calls are tested on test tables in `locale.test.ts`, so no trial language sits in `locales/`.
 
-The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) list the source files with `import.meta.glob`. Vitest's on-disk module cache (`fsModuleCache`, on by default since Vitest 5) would keep an old file list, so a new file went unchecked; `vite.config.ts` turns that cache off (19.124).
+`exports.test.ts` finds dead exports (37.27): a value no other file imports, one that only tests import and its own file does not use, a type nobody uses, a file only tests import. Delete it, or drop the word `export`; `tsc` then says when the file does not use it either. What is there for the tests is in its short list `forTests`; an entry that is no longer needed fails too.
+
+The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`, `exports.test.ts`) list the source files with `import.meta.glob`. Vitest's on-disk module cache (`fsModuleCache`, on by default since Vitest 5) would keep an old file list, so a new file went unchecked; `vite.config.ts` turns that cache off (19.124).
 
 `animation inventory` fails on a motion with no `anim:` tag, and on a tag that does not fit its row in [Animations](Animations). It parses the TypeScript and reads whole CSS declarations; `inventoryFaults` is a pure function, and its own tests plant one motion of each kind (37.18). What it sees and what it cannot see: [Animations](Animations#what-the-test-sees). A new motion fails with its file and line, as `components/marks.ts:184: animate has no tag`.
 

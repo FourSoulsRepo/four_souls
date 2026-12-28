@@ -8,7 +8,7 @@ import { t } from './i18n';
 // colorMats are named in the chosen language by matChoices, and so is
 // an image mat with a color mat's id; other image mats keep the names
 // Go gives them from their files.
-export const colorMats: readonly MatInfo[] = [
+const colorMats: readonly MatInfo[] = [
   { id: 'basement', name: '', image: '' },
   { id: 'cathedral', name: '', image: '' },
   { id: 'halloween', name: '', image: '' },

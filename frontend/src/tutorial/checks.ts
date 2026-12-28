@@ -128,9 +128,6 @@ export function turnAtLeast(n: number): Check {
   return (s) => s.turn >= n;
 }
 
-// yourTurn: the player is the active player.
-export const yourTurn: Check = (s) => s.turn > 0 && s.active === s.you;
-
 // centsAtLeast and soulsAtLeast: the player has that many.
 export function centsAtLeast(n: number): Check {
   return (s) => s.cents >= n;

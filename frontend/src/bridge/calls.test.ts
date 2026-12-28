@@ -195,7 +195,6 @@ describe('a plain call reaches its Go function', () => {
     ['getSounds', () => bridge.getSounds(), assets.Sounds],
     ['getMats', () => bridge.getMats(), assets.Mats],
     ['stopHosting', () => bridge.stopHosting(), hostGo.Stop],
-    ['othersPlaying', () => bridge.othersPlaying(), hostGo.OthersPlaying],
     ['stopTutorialServer', () => bridge.stopTutorialServer(), hostGo.StopTutorial],
     ['saveRecord', () => bridge.saveRecord('http://a'), recordsGo.SaveRecord, ['http://a']],
     ['openRecord', () => bridge.openRecord('/r'), recordsGo.Open, ['/r']],

@@ -262,7 +262,7 @@ export function helpLine(helpers: readonly number[] | undefined, share: readonly
 
 // attackOdds is the open attack's fight line, once aimed (15.94): what
 // the next roll needs and the ATK of a hit, with what changes them.
-export function attackOdds(view: GameView, n: Names): string | undefined {
+function attackOdds(view: GameView, n: Names): string | undefined {
   const odds = view.attack?.odds;
   if (!odds || view.over) {
     return undefined;

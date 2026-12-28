@@ -176,7 +176,7 @@ export interface OutcomeGrid {
   scale: number;
 }
 
-export const outcomeRow = 4;
+const outcomeRow = 4;
 
 export function outcomeGrid(n: number): OutcomeGrid {
   const columns = n <= outcomeRow ? Math.max(1, n) : Math.ceil(n / 2);

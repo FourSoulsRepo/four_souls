@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { IntentKind, PromptKind, Purpose } from '../actions';
 import type { PlayerView, Update } from '../protocol';
 import { StackKind } from '../stack';
-import { all, asked, attackRoll, centsAtLeast, damaged, may, onStack, owns, seenOf, soulsAtLeast, stackHolds, toldWhy, turnAtLeast, turnFree, yourTurn, zoomSeen } from './checks';
+import { all, asked, attackRoll, centsAtLeast, damaged, may, onStack, owns, seenOf, soulsAtLeast, stackHolds, toldWhy, turnAtLeast, turnFree, zoomSeen } from './checks';
 
 // game is an update for seat 0 with the given view parts and intents.
 function game(view: Partial<Update['view']>, allowed: number[] = []): Update {
@@ -66,11 +66,10 @@ describe('checks', () => {
     expect(turnFree(s)).toBe(false);
     expect(turnFree(seenOf(game({}, [IntentKind.endTurn]), here))).toBe(true);
     expect(turnAtLeast(2)(s)).toBe(false);
-    expect(yourTurn(s)).toBe(true);
     expect(centsAtLeast(3)(s) && !centsAtLeast(4)(s)).toBe(true);
     expect(soulsAtLeast(1)(s) && !soulsAtLeast(2)(s)).toBe(true);
-    expect(all(yourTurn, stackHolds(1))(s)).toBe(true);
-    expect(all(yourTurn, stackHolds(0))(s)).toBe(false);
+    expect(all(onStack('a_dime'), stackHolds(1))(s)).toBe(true);
+    expect(all(onStack('a_dime'), stackHolds(0))(s)).toBe(false);
   });
 });
 

@@ -86,8 +86,8 @@ export function sliderFill(at: number, steps: number): number {
 
 // Autoplay waits this long after a step's effects at 1×, in ms (ADR 031,
 // 4.6): after a step with events, and after one without.
-export const pauseAfterEvents = 800;
-export const pauseAfterQuiet = 200;
+const pauseAfterEvents = 800;
+const pauseAfterQuiet = 200;
 
 // autoplayPause is the wait after a step with events events at speed.
 export function autoplayPause(events: number, speed: ReplaySpeed): number {
