@@ -25,6 +25,7 @@ import { StartWait } from '../components/StartWait';
 import { Throw } from '../components/Throw';
 import { WhyNote } from '../components/Why';
 import { EndTurn, TurnActions } from '../components/TurnActions';
+import { drew } from '../draws';
 import { matLook } from '../mats';
 import type { Block, Update } from '../protocol';
 import { seatOf, useApp } from '../store';
@@ -96,6 +97,7 @@ function seatPicks(bottom: number, pick: (seat: number) => Promise<void>, name: 
 // Table draws the update. you is the seat at the bottom; replaying: a
 // record plays, so nobody acts and the words name every player.
 function Table({ game, you, replaying }: { game: Update; you: number; replaying: boolean }) {
+  drew('table');
   const { view } = game;
   // viewer is whom the words are told for: nobody in a replay.
   const viewer = replaying ? -1 : you;

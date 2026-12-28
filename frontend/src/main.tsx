@@ -23,11 +23,12 @@ if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).get('screen') 
 if (__TEST_HOOKS__ && new URLSearchParams(window.location.search).has('fake')) {
   const { useApp, dropConnection } = await import('./store');
   const { clashes } = await import('./animations');
+  const { draws } = await import('./draws');
   const { setLostDialogAfter } = await import('./reconnect');
   const { liveSounds, loadSounds, playSound } = await import('./sounds');
   const sounds = { load: loadSounds, play: playSound, live: liveSounds };
   const { testGuide } = await import('./tutorial/testGuide');
-  (window as unknown as { fourSouls: unknown }).fourSouls = { store: useApp, drop: dropConnection, clashes, lostDialogAfter: setLostDialogAfter, sounds, testGuide };
+  (window as unknown as { fourSouls: unknown }).fourSouls = { store: useApp, drop: dropConnection, clashes, draws, lostDialogAfter: setLostDialogAfter, sounds, testGuide };
 }
 
 const container = document.getElementById('root');

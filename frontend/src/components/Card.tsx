@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { claimed } from '../animations';
 import { iconText, kindOf, landscape, textParts, unknownCard, type CardInfo, type Kind } from '../cards';
 import { diceImage } from '../dice';
+import { drew } from '../draws';
 import { feel } from '../feel';
 import { seatNameOf } from '../lobby';
 import { t } from '../i18n';
@@ -127,6 +128,7 @@ export function Card({
   tour,
   onClick,
 }: Props) {
+  drew('card');
   const scale = useApp(viewScale);
   const flip = useFlip(cardRef, objectId, scale);
   const info = useApp((s) => (flip.face ? s.cards.get(flip.face) : undefined));
