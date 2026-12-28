@@ -61,6 +61,25 @@ Use option 1.
    1. The player opens them on purpose.
    2. They cover the effects, the zoom and the trail.
    3. Only the aim arrow and its note stay above: the pointer.
+8. The browser's real stacking is checked too (37.17).
+   1. Every e2e test ends with an audit of each open page.
+   2. It fails on a layer trapped in a parent's stacking context.
+   3. It fails on a local number that joins the window's order.
+   4. It fails on a z-index that does nothing.
+   5. Code: `e2e/tests/stacking.ts`.
+9. No parent of a layer starts a stacking context.
+   1. No opacity, transform or filter on a seat, the board or `.game`.
+   2. A dead player's seat fades its parts, not itself.
+10. Local numbers are -3 to 3; no layer takes one.
+    1. So the audit can tell the two apart.
+    2. The parent isolates them (`isolation: isolate`).
+11. The Vitest scan reads whole declarations, without comments.
+    1. A z-index is exactly `var(--z-<id>)`: no sum, no fallback.
+    2. `--z-<id>` is set only in `layers.css`.
+    3. TypeScript names no z-index at all.
+12. Every layer has a pair in `layers.spec.ts`.
+13. `--diagnose` reports a webview that traps the board's layers.
+    1. `container-type` started a stacking context in old engines.
 
 ## Consequences
 
@@ -72,11 +91,13 @@ Use option 1.
 
 ### Negative and risks
 
-1. The test reads source text; a z-index set in an odd way slips by.
-   1. It matches `z-index:` and `zIndex`, which covers today's code.
+1. The scan is a small one of its own, not a full CSS parser.
+   1. It takes comments out and reads each `z-index` declaration.
+   2. No new dependency for one test.
 2. Stacking contexts still matter.
    1. A layer inside a positioned parent with a z-index stacks locally.
-   2. The wiki page says so; the e2e pairs catch the rest.
+   2. The audit catches it, in any state a test ends in.
+   3. A state no test reaches, or that is gone at the end, is not seen.
 
 ### Neutral
 

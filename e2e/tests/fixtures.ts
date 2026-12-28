@@ -1,23 +1,34 @@
 // Every spec imports test and expect from here, not from
 // @playwright/test (19.6, ADR 012). After each test, the automatic
 // fixture fails it if any app page logged an animation clash: two
-// animations brought or showed one card (frontend/src/animations.ts).
+// animations brought or showed one card (frontend/src/animations.ts),
+// or if a window layer is trapped on one (stacking.ts, 37.17, ADR 015).
 // Then it closes the contexts the test opened (startGame's players),
 // so no game page outlives its test (19.38).
 import { test as base, expect, type Page } from '@playwright/test';
 import { realAssets } from './shot';
+import { stackingFaults } from './stacking';
 
 export { expect };
 
-async function clashesOf(page: Page): Promise<unknown[]> {
+// check asks an open page; a closed or navigating one has nothing to
+// check. Any other error is a fault of the check itself.
+async function check(page: Page, ask: (page: Page) => Promise<unknown[]>): Promise<unknown[]> {
   try {
-    return await page.evaluate(() => {
-      const w = window as unknown as { fourSouls?: { clashes?: unknown[] } };
-      return w.fourSouls?.clashes ?? [];
-    });
-  } catch {
-    return []; // a closed or navigating page has nothing to check
+    return await ask(page);
+  } catch (e) {
+    if (page.isClosed() || /closed|navigat|context was destroyed/i.test(String(e))) {
+      return [];
+    }
+    throw e;
   }
+}
+
+function clashesOf(page: Page): Promise<unknown[]> {
+  return page.evaluate(() => {
+    const w = window as unknown as { fourSouls?: { clashes?: unknown[] } };
+    return w.fourSouls?.clashes ?? [];
+  });
 }
 
 export const test = base.extend<{ clashCheck: undefined; page: Page }>({
@@ -35,7 +46,8 @@ export const test = base.extend<{ clashCheck: undefined; page: Page }>({
       const others = browser.contexts().filter((c) => c !== context);
       try {
         for (const page of [context, ...others].flatMap((c) => c.pages())) {
-          expect(await clashesOf(page), `animation clashes on ${page.url()}`).toEqual([]);
+          expect(await check(page, clashesOf), `animation clashes on ${page.url()}`).toEqual([]);
+          expect(await check(page, stackingFaults), `window layers on ${page.url()}`).toEqual([]);
         }
       } finally {
         for (const c of others) {

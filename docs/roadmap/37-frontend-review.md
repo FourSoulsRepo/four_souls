@@ -637,7 +637,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. e2e with reduced motion plays every effect kind.
 
-### [ ] 37.17 A layer list that cannot lie (FR-49, FR-50, FR-51, FR-57, FR-60)
+### [x] 37.17 A layer list that cannot lie (FR-49, FR-50, FR-51, FR-57, FR-60)
 
 1. Goal: a trapped or unlisted layer fails a test.
 2. Tasks:
@@ -649,6 +649,26 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    6. ADR 015 and `Layers.md` follow.
 3. Done when:
    1. The 7 planted mistakes fail.
+4. Done (2026-12-28).
+   1. All 7 planted mistakes fail: 6 in Vitest, the trapped layer in e2e.
+   2. FR-49: a dead or kicked seat fades its parts.
+      1. The cards of a hand darken instead: faded, they show through each other.
+      2. A dead player's card held over the board stays bright.
+      3. Screenshots: a faded hand differs by at most 15 of 255 per color.
+   3. FR-50: `scanLayers` reads whole declarations, without comments.
+      1. A small parser in the test; no PostCSS, so no new dependency.
+      2. Code may not name a z-index at all.
+   4. FR-51: `e2e/tests/stacking.ts`, run by the fixture on every open page.
+      1. It costs about 4 ms a test, 52 ms at most (468 tests).
+      2. It sees the page as the test leaves it; `layers.spec.ts` also asks mid-drag.
+      3. The 10 layers have pairs; each fails when its layer drops to the bottom.
+      4. `onTop` now also hits layers that let the pointer pass.
+   5. FR-57: two new layers, `tip` and `other-hand`; the turn icons are isolated.
+      1. Local numbers are -3 to 3, and `sky` is -10, so the two never meet.
+   6. FR-60: `--diagnose` names a webview that traps the board's layers.
+   7. One more wrong layer found and fixed.
+      1. A hand card stopped at the board's edge was in `hand`, not in `drag`.
+      2. Its aiming and hover rules won; the tutorial's dim covered it.
 
 ### [ ] 37.18 An animation list that cannot lie (FR-39, FR-40)
 
