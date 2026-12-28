@@ -26,11 +26,14 @@ export interface Sample {
 export const sampleEvery = 100;
 
 // Windows of the script time per step. early starts at skipSteps,
-// after the deal and the first roll; late is the game's last
-// windowSteps. Each spans at least windowSteps; a game too short for
-// two apart has no growth check.
+// after the deal and the first roll, and spans windowSteps. late is the
+// game's last lateShare, at least windowSteps: a busy stretch of a few
+// hundred steps costs up to 3 times the rest and passes (19.319), so a
+// game that ends in one must not look like a page that slows. A game too
+// short for two windows apart has no growth check.
 const skipSteps = 200;
 const windowSteps = 300;
+const lateShare = 1 / 3;
 
 // limits: about twice today's values (2026-11-17; 15 games, every set,
 // 2-4 players and the challenges, up to 10547 steps; one Mac, Chromium,
@@ -99,7 +102,7 @@ export function measured(page: string, samples: Sample[]): Measure {
     m.early = perStep(a, b);
   }
   const d = end;
-  const c = d && samples.findLast((s) => s.step <= d.step - windowSteps);
+  const c = d && samples.findLast((s) => s.step <= d.step - Math.max(windowSteps, d.step * lateShare));
   if (b && c && d && c.step >= b.step) {
     m.late = perStep(c, d);
   }

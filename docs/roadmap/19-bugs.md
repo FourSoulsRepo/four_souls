@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316 | 15 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318 | 55 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319 | 56 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -10303,3 +10303,25 @@ Totals by system (293 items):
       1. Its last frame is then closer to the end.
       2. Its motion has no keyframes to read: Motion draws it frame by frame.
    3. 60 of 60 passed with 10 workers, load average 25.
+
+### [x] 19.319 e2e: a whole game fails the slow-down check when it ends in a busy stretch
+
+1. Goal: the check fails a page that slows with the game, and only that.
+2. Report (the 37.29 check, 2026-12-29; `mise run e2e-games`, 4 players)
+   1. "script growth late / early 2.28, limit 2" on one page of four.
+   2. 1.6 ms a step early, 3.6 late; the game itself finished.
+   3. Evidence: the match record in `.cache/e2e-games/` (not in git).
+3. Cause: the check (22.9), most likely; the failed game's own readings were not kept.
+   1. Two more games were read every 100 steps: today's code, and the code before step 37.
+   2. No page slowed with the game's length: 0.9 to 1.3 times at the end.
+   3. Both had stretches of a few hundred steps at up to 3 times the cost, which passed.
+   4. The late window was the last 300 steps, so such a stretch filled it.
+   5. Those 8 pages cut at each possible end: 31 of 584 fail, up to 3.06 times.
+4. Fix: the late window is the last third of the game, at least 300 steps.
+   1. The same cuts: 0 of 584 fail, the highest 1.89.
+   2. A planted growth to 3 times is caught in 92% of the cuts, before 96%; to 5 times in all.
+   3. The limit stays 2.
+5. Also: a game logged a seed that was not its deal's.
+   1. The deal used `seed: 0`, so the logged seed could not repeat it.
+   2. Now each game draws one seed for the deal and the moves.
+6. Test: `growth.spec.ts`, a busy end passes and a steady growth fails.

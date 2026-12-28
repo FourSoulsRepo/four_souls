@@ -75,6 +75,25 @@ test.describe('long-game check', () => {
   });
 });
 
+// played is a game's samples whose script time per step is cost(step) ms.
+function played(end: number, cost: (step: number) => number): Sample[] {
+  const samples: Sample[] = [{ step: 0, script: 0, elements: 700, sounds: 0 }];
+  for (let step = sampleEvery; step <= end; step += sampleEvery) {
+    const script = (samples.at(-1)?.script ?? 0) + (cost(step) * sampleEvery) / 1000;
+    samples.push({ step, script, elements: 700, sounds: 0 });
+  }
+  return samples;
+}
+
+// 19.319: the costs are those of a measured game, 1.6 ms a step and
+// 4.3 in its busy stretch.
+test('a game that ends in a busy stretch passes, one that slows to its end fails', () => {
+  const busy = measured('Busy', played(7200, (step) => (step > 6700 ? 4.3 : 1.6)));
+  expect(overLimits(busy, 'g')).toEqual([]);
+  const slows = measured('Slows', played(7200, (step) => 1.6 * (1 + (2 * step) / 7200)));
+  expect(overLimits(slows, 'g')).toEqual([expect.stringMatching(/^Slows: script growth late \/ early [\d.]+, limit 2; g$/)]);
+});
+
 test('each limit names the page, the value and the game', () => {
   const m = { page: 'Ann', steps: 3000, elements: limits.elements + 1, sounds: limits.sounds + 1, early: 10, late: limits.scriptMs + 5 };
   expect(overLimits(m, 'g, seed 7')).toEqual([

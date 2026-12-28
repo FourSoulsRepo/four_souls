@@ -7,8 +7,8 @@
 // error or warning on any page. Each test logs how long its game took.
 //
 // Slow, so opt-in: FULL_GAMES=1, or `mise run e2e-games`.
-// GAME_SEED repeats the deal and the moves' choices; without it the deal
-// is random too (seed 0, ADR 032).
+// GAME_SEED repeats the deal and the moves' choices; without it each game
+// draws a random seed for both and logs it (ADR 032, 19.319).
 // GAME_TURNS caps a game (default 300 turns).
 // GAME_SPEED sets the pages' animation speed (default fast, 19.137).
 // Players in the regular games sometimes offer ¢ to each other, and a
@@ -706,7 +706,7 @@ test.describe('whole random games', () => {
         bans,
         bots: game.bots ?? [],
         // Random deals find surprises here (ADR 032, 3.).
-        seed: process.env.GAME_SEED ? seed : 0,
+        seed,
         open: (page) => {
           // A click that never lands fails fast: the next round looks
           // again, and the stall check sees a game that stops moving.
