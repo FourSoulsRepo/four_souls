@@ -5,10 +5,10 @@
 // changes while the marks fade. Only transform and opacity animate
 // (ADR 002). A shot sounds as a fireball: cast, then impact (15.50). A
 // player's skull sounds as a death (18.8) and shakes the table (20.3).
-import { curves, feel } from '../feel';
+import { feel } from '../feel';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
-import { centerOf, type Point } from '../pose';
+import { centerOf } from '../pose';
 import { firstZone } from '../zones';
 import { burst, later, layer } from './lunge';
 import { shakeTable } from './shake';
@@ -31,47 +31,6 @@ function place(el: HTMLElement, x: number, y: number): void {
   el.style.top = `${String(y)}px`;
 }
 
-// hitFrames are a damage shot's keyframes, for a way of dx, dy: it
-// drifts off as it grows, and hits at full strength.
-function hitFrames(dx: number, dy: number): Keyframe[] {
-  return [
-    { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
-    { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: feel.shot.grown },
-    { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
-  ];
-}
-
-// rollFrames are those of a changed roll's shot (15.76): it grows on its
-// card first, and fades into the die.
-function rollFrames(dx: number, dy: number): Keyframe[] {
-  const { in: grown, shot: lands, shotFade, shotCurve: easing } = feel.die;
-  return [
-    { transform: 'translate(0, 0) scale(0.4)', opacity: 0, easing },
-    { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: grown / lands, easing },
-    { opacity: 1, offset: shotFade, easing },
-    { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 0 },
-  ];
-}
-
-// shot flies a glowing ball from one point to another in ms. It is gone
-// when it lands, or on a cancel.
-export function shot(look: 'hit' | 'roll', from: Point, to: Point, ms: number): Animation {
-  const ball = document.createElement('div');
-  ball.className = `effect-shot ${look}`;
-  ball.dataset.testid = `${look}-shot`;
-  place(ball, from.x, from.y);
-  layer().append(ball);
-  const [frames, easing] = look === 'hit' ? [hitFrames, feel.shot.curve] : [rollFrames, curves.linear];
-  // anim: hit-shot, roll-shot
-  const anim = ball.animate(frames(to.x - from.x, to.y - from.y), { duration: ms, easing });
-  const end = () => {
-    ball.remove();
-  };
-  anim.onfinish = end;
-  anim.oncancel = end;
-  return anim;
-}
-
 // hits flies a shot from each source to its target, then bursts on
 // every target at once and calls done.
 export function hits(list: Hit[], scale: number, done: () => void): void {
@@ -90,7 +49,29 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
       continue;
     }
     flying = true;
-    shot('hit', centerOf(src.getBoundingClientRect()), centerOf(at), ms);
+    const a = centerOf(src.getBoundingClientRect());
+    const b = centerOf(at);
+    const shot = document.createElement('div');
+    shot.className = 'effect-shot';
+    shot.dataset.testid = 'shot';
+    place(shot, a.x, a.y);
+    layer().append(shot);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    // anim: hit-shot
+    const anim = shot.animate(
+      [
+        { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
+        { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: feel.shot.grown },
+        { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
+      ],
+      { duration: ms, easing: feel.shot.curve },
+    );
+    const end = () => {
+      shot.remove();
+    };
+    anim.onfinish = end;
+    anim.oncancel = end;
   }
   if (flying) {
     playSound('effectCast');

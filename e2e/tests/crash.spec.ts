@@ -94,7 +94,7 @@ test('leaving while a shot flies: nothing lands on the menu, and the game stays 
   await page.evaluate(async () => {
     const w = window as unknown as W;
     const trail = () => document.querySelector('.effects-trail');
-    while (!trail()?.querySelector('[data-testid="hit-shot"]')) {
+    while (!trail()?.querySelector('[data-testid="shot"]')) {
       await new Promise(requestAnimationFrame);
     }
     void w.fourSouls.store.getState().quit();

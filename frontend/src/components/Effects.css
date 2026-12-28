@@ -211,7 +211,7 @@
 }
 
 /* A roll change's shot (15.76): cool blue, apart from damage. */
-.effect-shot.roll {
+.effect-shot-roll {
   background: radial-gradient(circle, #fff 0 22%, #9fd8ff 45%, #3a7bd5 75%, rgb(58 123 213 / 0%) 100%);
   box-shadow: 0 0 0.875rem 0.375rem rgb(110 180 255 / 55%);
 }
