@@ -9,7 +9,7 @@ import { feel } from '../feel';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
 import { centerOf } from '../pose';
-import { firstZone } from '../zones';
+import { firstZone, zoneCenter } from '../zones';
 import { burst, later, layer } from './lunge';
 import { shakeTable } from './shake';
 
@@ -44,12 +44,12 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
     }
     const at = dst.getBoundingClientRect();
     landed.push({ at, amount: h.amount, lethal: h.lethal ?? false });
-    const src = firstZone(h.from);
-    if (!src) {
+    // From the large played card itself, not its caption too (37.15).
+    const a = zoneCenter(h.from);
+    if (!a) {
       continue;
     }
     flying = true;
-    const a = centerOf(src.getBoundingClientRect());
     const b = centerOf(at);
     const shot = document.createElement('div');
     shot.className = 'effect-shot';
