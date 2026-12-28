@@ -31,7 +31,7 @@ The frontend follows the same KISS rules as the backend:
 1. The server is the truth. The client computes no rules; it shows the view and sends intents.
 2. Logic goes into plain `.ts` functions or the store, with Vitest tests. Components stay thin: they read the store and draw.
 3. One Zustand store (`frontend/src/store.ts`). Tests drive it with `useApp.getState()`, no browser needed.
-4. Only `frontend/src/bridge/` talks to Wails. Unit tests mock the bridge with `vi.mock('./bridge', …)`.
+4. Only `frontend/src/bridge/` talks to Wails. Unit tests mock the bridge with `vi.mock('./bridge', …)`; the bridge's own tests (`bridge/*.test.ts`) mock `wailsjs/` instead.
 5. No layers "for later". A new library needs a reason and a `NOTICE` line.
 
 ## Unit tests

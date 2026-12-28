@@ -1,13 +1,15 @@
 // The store and net.ts together, against a fake server on fake sockets:
 // every connection attempt ends, and only one counts (step 37.2).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCardSets, getVersions, saveSettings, startHosting, startTutorialServer, stopHosting, stopTutorialServer, type HostInfo } from './bridge';
+import { findGames, getCardSets, getVersions, saveRecord, saveSettings, startHosting, startTutorialServer, stopHosting, stopTutorialServer, type HostInfo } from './bridge';
 import type { GameView, Update } from './protocol';
 import { useApp } from './store';
 
 vi.mock('./bridge', () => ({
+  findGames: vi.fn(),
   getCardSets: vi.fn(),
   getVersions: vi.fn(),
+  saveRecord: vi.fn(),
   saveSettings: vi.fn(),
   setFullscreen: vi.fn(),
   startHosting: vi.fn(),
@@ -309,6 +311,48 @@ describe('joining', () => {
     onHello = lobby;
     await Promise.all([app().joinServer('h:1'), tick(100)]);
     expect(app().settings.recent).toEqual([{ address: 'h:1', name: 'Srv' }]);
+  });
+});
+
+describe('the record of a finished game (RP-05)', () => {
+  // An app that came back after a restart has no table message: the game
+  // is the saved seat's, also once the end forgot that seat.
+  it('comes from the server joined, with the seat that just ended', async () => {
+    vi.mocked(saveRecord).mockResolvedValue('/r.fsrec');
+    const rejoin = { address: '10.0.0.2:1', token: 'tok', game: 'g1', via: 'lan' as const };
+    useApp.setState({ settings: { ...app().settings, rejoin } });
+    await Promise.all([app().joinServer('10.0.0.2:1', { recent: false }), tick(100)]);
+    last().say('update', { ...update, step: 2, view: { ...view, over: true } });
+    await tick(100);
+    expect(app().settings.rejoin.token).toBe('');
+    expect(await app().saveRecord()).toBe('/r.fsrec');
+    expect(saveRecord).toHaveBeenCalledWith('http://10.0.0.2:1/record?game=g1&token=tok');
+  });
+
+  it('says why it was not saved', async () => {
+    vi.mocked(saveRecord).mockRejectedValue(new Error('disk full'));
+    await Promise.all([app().joinServer('10.0.0.2:1', { recent: false }), tick(100)]);
+    expect(await app().saveRecord()).toBe('');
+    expect(app().error).toBe('disk full');
+  });
+});
+
+describe('the LAN search (N-13)', () => {
+  it('runs once at a time and lists what it found', async () => {
+    const found = [{ address: 'a:1', protocol: 7, app: '1', games: [] }];
+    vi.mocked(findGames).mockImplementation(() => new Promise((r) => setTimeout(r, 50, found)));
+    const both = [app().findLanGames(), app().findLanGames()];
+    expect(app().lan.searching).toBe(true);
+    await tick(50);
+    await Promise.all(both);
+    expect(findGames).toHaveBeenCalledTimes(1);
+    expect(app().lan).toEqual({ searching: false, found, error: '' });
+  });
+
+  it('shows why it failed', async () => {
+    vi.mocked(findGames).mockRejectedValue('no network');
+    await app().findLanGames();
+    expect(app().lan).toEqual({ searching: false, found: [], error: 'no network' });
   });
 });
 
