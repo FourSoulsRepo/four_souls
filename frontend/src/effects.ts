@@ -746,8 +746,8 @@ function toPile(effects: Effect[], e: GameEvent, ctx: Context): void {
   effects.push({ kind: 'fly', from, to: [discardZone(pile)], card: e.card, back: pile, ...(e.prev ? { lifts: e.prev } : {}), ...objectOf(e.object) });
 }
 
-// leaves fades the card an event took out of the game (R-ZONE-13), with the ones right before it. An event names no object 0,
-// so none is 0.
+// leaves fades the card an event took out of the game (R-ZONE-13), with
+// the ones right before it. An event names no object 0, so none is 0.
 function leaves(effects: Effect[], e: GameEvent): void {
   const at = [objectZone(e.prev ?? 0)];
   const last = effects.at(-1);
