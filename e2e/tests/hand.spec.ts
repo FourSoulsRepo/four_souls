@@ -7,6 +7,7 @@
 // gets its card from a saved game, so none depends on the deal
 // (CLAUDE.md 5.16).
 import type { Browser, Locator, Page } from '@playwright/test';
+import { finger } from './finger';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
@@ -706,4 +707,46 @@ test('touch: a pressed card that leaves the table opens no zoom (37.3)', async (
   await expect(shop).toHaveCount(0);
   await cal.waitForTimeout(700);
   await expect(zoom).toHaveCount(0);
+});
+
+test('touch: a drag plays a hand card; off the board it goes back (37.24)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Eli', 'Fia'], 'a_penny', { url: fast(), touch: true });
+  const at = await topOf(handCard(active, 'a_penny'));
+  const board = await active.getByRole('region', { name: tr('board.label') }).boundingBox();
+  if (!board) {
+    throw new Error('no board');
+  }
+  const m = await middle(playSpot(active));
+  const dragging = active.locator('.hand-card.dragging');
+  const before = await sent(active);
+  const touch = await finger(active);
+  // Off the board it goes home, and nothing is sent (UC-13 2l, 2o).
+  await touch.down(at.x, at.y);
+  await touch.move(at.x + 60, board.y + board.height + 20);
+  await expect(dragging).toHaveCount(1);
+  await expect(dragging).not.toHaveClass(/\bover\b/);
+  await touch.up();
+  await expect(active.locator('.hand-card.dragging, .hand-card.held')).toHaveCount(0);
+  expect(await heldCard(active)).toBeNull();
+  expect(await sent(active)).toEqual(before);
+  // Over the board its glow is gold, and the release plays it (2k).
+  await touch.down(at.x, at.y);
+  await touch.move(m.x, m.y);
+  await expect(dragging).toHaveClass(/\bover\b/);
+  await touch.up();
+  await expect.poll(() => stack(active)).toContain('a_penny');
+});
+
+test('touch: a card that needs a target is dragged to it (37.24)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Gus', 'Hal'], 'bomb', { url: fast(), touch: true });
+  const at = await topOf(handCard(active, 'bomb'));
+  const m = await middle(active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first());
+  const touch = await finger(active);
+  // It stops at the board's edge and aims; let go on a target, it plays
+  // there (UC-13 2n, 2o).
+  await touch.down(at.x, at.y);
+  await touch.move(m.x, m.y, 8);
+  await expect(active.locator('.hand-card.stopped')).toHaveCount(1);
+  await touch.up();
+  await expect.poll(() => stack(active)).toContain('bomb');
 });
