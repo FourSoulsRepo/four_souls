@@ -50,7 +50,13 @@ export type Kind = 'character' | 'treasure' | 'loot' | 'monster' | 'soul' | 'roo
 // deckKinds are the engine's decks (protocol Deck) as the board's piles.
 export const deckKinds: (Kind | undefined)[] = ['treasure', 'loot', 'monster', 'room'];
 
-export function kindOf(type: string): Kind {
+// kindOf is the deck family of a printed card type, as Go's table has it
+// (kinds in cmd/cardgen/gen.go); cards.test.ts compares every type. A
+// challenge's rule card is in no deck: undefined.
+export function kindOf(type: string): Kind | undefined {
+  if (type === 'Challenge Card') {
+    return undefined;
+  }
   if (type === 'Character Card') {
     return 'character';
   }
@@ -63,7 +69,7 @@ export function kindOf(type: string): Kind {
   if (type.includes('Treasure')) {
     return 'treasure';
   }
-  if (/Monster|Boss|Event|Curse Card/.test(type)) {
+  if (/Monster|Boss|Event|Curse Card|Outside Card/.test(type)) {
     return 'monster';
   }
   return 'loot';

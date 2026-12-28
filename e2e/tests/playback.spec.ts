@@ -1935,6 +1935,93 @@ test('every gained soul sounds: a dead one, a bonus soul from the board, the Los
   ]);
 });
 
+// The Clicker: "Replace your character with it and your starting item
+// with the chosen card's starting item." The old two leave the game, to
+// no pile: they fade in place (owner, step 37, question 5).
+for (const calm of [false, true]) {
+  test(`cards that leave the game fade where they lie, with no flight${calm ? ', with reduced motion too' : ''} (37.9)`, async ({ browser }) => {
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    if (!ari) {
+      throw new Error('no pages');
+    }
+    if (calm) {
+      await ari.emulateMedia({ reducedMotion: 'reduce' });
+    }
+    await ari.evaluate(() => {
+      interface Card {
+        id: number;
+        card: string;
+        role?: number;
+      }
+      interface Store {
+        getState: () => {
+          game: { step: number; view: { players: { id: number; character: Card; in_play: Card[] | null }[] } } | null;
+          lobby: { table: { you: number } | null };
+          receive: (env: unknown) => void;
+        };
+      }
+      const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+      const you = s.lobby.table?.you ?? 0;
+      const game = structuredClone(s.game);
+      const before = game?.view.players.find((p) => p.id === you);
+      if (!game || !before) {
+        throw new Error('no game');
+      }
+      // The table before: a starting item of its own object.
+      const item = { ...before.character, id: 1901, card: 'the_d6', role: 1 };
+      before.in_play = [item];
+      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+      const after = structuredClone(game);
+      const me = after.view.players.find((p) => p.id === you);
+      if (!me) {
+        throw new Error('no player');
+      }
+      const old = me.character;
+      me.character = { ...old, id: 1902, card: 'samson' };
+      me.in_play = [];
+      const events = [
+        { kind: 'discarded', player: you, card: item.card, text: 'outside the game', prev: item.id },
+        { kind: 'character_dealt', player: you, object: 1902, card: 'samson', text: 'replaced', ...(old.id ? { prev: old.id } : {}) },
+      ];
+      // Every frame: how much each old card shows, where it is, and any
+      // flying card, until the next view.
+      const w = window as unknown as { fades: { item: number; character: number; x: number; fly: boolean }[] };
+      w.fades = [];
+      const shows = (id: number) => document.querySelector(`[data-zone="obj-${String(id)}"]`);
+      const frame = () => {
+        const a = shows(item.id);
+        const b = shows(old.id);
+        if (a && b) {
+          const box = a.getBoundingClientRect();
+          w.fades.push({ item: Number(getComputedStyle(a).opacity), character: Number(getComputedStyle(b).opacity), x: box.x + box.width / 2, fly: !!document.querySelector('.effect-fly') });
+        }
+        if (!shows(1902)) {
+          requestAnimationFrame(frame);
+        }
+      };
+      // The item's own pop-in ends first.
+      window.setTimeout(() => {
+        requestAnimationFrame(frame);
+        s.receive({ type: 'update', data: { ...after, step: game.step + 2, events } });
+      }, 600);
+    });
+    const samson = ari.locator('.player-bottom [data-zone="obj-1902"]');
+    await expect(samson).toBeVisible();
+    await expect(samson).toHaveCSS('opacity', '1'); // the new card is no longer faded
+    await expect(ari.locator('[data-zone="obj-1901"]')).toHaveCount(0);
+    const fades = await ari.evaluate(() => (window as unknown as { fades: { item: number; character: number; x: number; fly: boolean }[] }).fades);
+    expect(fades.some((f) => f.fly)).toBe(false);
+    for (const of of ['item', 'character'] as const) {
+      const seen = fades.map((f) => f[of]);
+      expect(seen[0]).toBeGreaterThan(0.9);
+      expect(Math.min(...seen)).toBeLessThan(0.2);
+      expect(seen.every((o, i) => i === 0 || o <= (seen[i - 1] ?? 1))).toBe(true);
+    }
+    const xs = fades.map((f) => f.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(1);
+  });
+}
+
 test('each gained treasure flies in with its sound; a trinket and a starting item do not (18.9)', async ({ browser }) => {
   const [ola] = await startGame(browser, ['Ola', 'Pim'], { animations: true });
   if (!ola) {

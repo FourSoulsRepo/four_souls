@@ -129,6 +129,7 @@ export function claimEffect(e: Effect): boolean {
     case 'steal':
     case 'give':
     case 'deaths':
+    case 'leave':
     case 'sound':
     case 'tuck':
       return true;

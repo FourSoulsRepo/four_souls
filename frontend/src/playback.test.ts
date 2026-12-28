@@ -36,6 +36,15 @@ describe('effectsFor', () => {
     ]);
   });
 
+  // Sack Head: "Look at the top card of a deck", the room deck too.
+  it('tucks a looked-at room card at the room deck (37.9)', () => {
+    const e = (where: string): GameEvent => ({ kind: 'top_choice', player: 1, private: true, text: `room deck ${where}` });
+    expect(effectsFor([e('top'), e('bottom')], ctx)).toEqual([
+      { kind: 'tuck', deck: 'room', cards: [{ bottom: false }], tag: 'Top' },
+      { kind: 'tuck', deck: 'room', cards: [{ bottom: true }], tag: 'Bottom' },
+    ]);
+  });
+
   it("tucks a look's rest under its deck; the chooser's window flew them, so only the tag (19.147)", () => {
     const e: GameEvent = { kind: 'deck_bottom', player: -1, amount: 4, text: 'loot deck' };
     const backs = Array.from({ length: 4 }, () => ({ bottom: true }));
@@ -475,6 +484,44 @@ describe('effectsFor', () => {
   it('only reveals a card that is in no slot', () => {
     const e: GameEvent = { kind: 'card_revealed', player: 0, object: 51, card: 'fly' };
     expect(effectsFor([e], ctx)).toEqual([{ kind: 'reveal', card: 'fly', deck: ['deck-loot'], object: 51 }]);
+  });
+
+  // Q-60 names Lost Soul, The Bone, Cursed Soul, Ultra Flesh Kid and The
+  // Chest: a soul now, but nobody gained one. The sound stays (owner,
+  // step 37, question 6), for each of them.
+  it('plays the soul sound for every item that becomes a soul, with no flight (Q-60, FR-75)', () => {
+    const e: GameEvent = { kind: 'gained_soul', player: 0, object: 72, card: 'the_chest', text: 'became' };
+    expect(effectsFor([e], ctx)).toEqual([{ kind: 'sound', sound: 'soulGain' }]);
+  });
+
+  // The Clicker: "Replace your character with it and your starting item
+  // with the chosen card's starting item." The old two go outside the
+  // game (R-ZONE-13), to no pile: they fade in place (owner, step 37,
+  // question 5). The events are the engine's; Isaac is object 0, which
+  // an event leaves out.
+  it('fades the cards that leave the game where they lie (FR-76)', () => {
+    const events: GameEvent[] = [
+      { kind: 'discarded', player: 0, card: 'the_d6', text: 'outside the game', prev: 1 },
+      { kind: 'character_dealt', player: 0, object: 94, card: 'samson', text: 'replaced' },
+    ];
+    const [effect] = effectsFor(events, ctx);
+    expect(effectsFor(events, ctx)).toEqual([{ kind: 'leave', at: [['obj-1'], ['obj-0']] }]);
+    expect(effect && weightOf(effect)).toBe('minor');
+    expect(catchUp(effectsFor(events, ctx), 'off', 0)).toEqual([]);
+    // The characters dealt at the start leave nothing.
+    expect(effectsFor([{ kind: 'character_dealt', player: 0, object: 1, card: 'isaac' }], ctx)).toEqual([]);
+  });
+
+  // Dogma: "put a card named The Harbingers from outside the game into a
+  // monster slot". It is a monster (cmd/cardgen/gen.go), never a loot card.
+  it('shows The Harbingers as a monster; a rule card moves to no pile (FR-74)', () => {
+    const typed = (type: string) => ({ ...ctx, card: (ref: string): CardInfo => ({ ...monster(ref), type }) });
+    const e: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'the_harbingers' };
+    expect(effectsFor([e], typed('Outside Card'))).toMatchObject([
+      { kind: 'reveal', deck: ['deck-monster'] },
+      { kind: 'place', from: ['deck-monster'], to: ['monster-slot-1'], back: 'monster' },
+    ]);
+    expect(effectsFor([e, { kind: 'discarded', player: -1, object: 51, prev: 50, card: 'the_rule' }], typed('Challenge Card'))).toEqual([]);
   });
 
   it('holds a reveal only for a move of its card right after it (15.73)', () => {

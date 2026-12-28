@@ -503,7 +503,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. Reading places live until a reload; then a rule opens at its start.
    6. Each new test failed on the site built from the old code.
 
-### [ ] 37.9 What drifted from Go (FR-74, FR-75, FR-76, FR-77)
+### [x] 37.9 What drifted from Go (FR-74, FR-75, FR-76, FR-77)
 
 1. Goal: the client tells what the engine did.
 2. Tasks:
@@ -519,6 +519,27 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. A test checks every type in all five data files against Go's table.
    2. Each code has a history and a playback test, with its rule named.
+4. Done (2026-12-28).
+   1. `cards.test.ts` compares every type in the five files with `cmd/cardgen/gen.go`.
+   2. A rule card has no kind: no pile, no deck, a grey text face.
+   3. "Becomes a soul" has the soul sound for every such card, not only Lost Soul.
+   4. A card that leaves the game fades: the `leave` effect, `anim: card-leave`.
+      1. The Clicker's old character leaves too, so it fades with the item.
+      2. No history line: The Clicker's own line tells it.
+   5. The room step reads "Room"; the question reads "Choose an item to recharge".
+   6. The empty outcome is real: a real game reaches it for treasure and loot.
+      1. Two Damocles, one a Modeling Clay copy, then a treasure gained.
+      2. Two Lucky Toes, the same way, then a loot.
+      3. A soul or a discard: not today; only Krampus's rule card rewrites those.
+   7. The six groups of gaps left `unused` in `contract.test.ts`.
+   8. Found, not fixed:
+      1. Equality with Counterfeit Penny: the outcome says "You gain 4¢" twice.
+         1. The second gain is another player's; `outcomeLines` never reads `player`.
+      2. Krampus with Lucky Toe: both outcomes say "Nothing happens".
+         1. The engine's preview takes the forgo that the player may decline.
+      3. The Harbingers flies in from the monster deck, though it comes from outside the game.
+         1. The event does not say so; it needs the engine (37.26).
+      4. A destroyed bonus soul leaves the game with no animation (37.22).
 
 ### [x] 37.10 Free guards (FR-80, FR-81, FR-82, FR-83, FR-85, FR-86, FR-88, FR-89, FR-90, FR-93)
 

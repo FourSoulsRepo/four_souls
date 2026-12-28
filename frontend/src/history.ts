@@ -195,6 +195,10 @@ function topChoiceText(text: string, player: string): string {
       return t('history.top_kept.monster', { player });
     case 'monster deck bottom':
       return t('history.top_bottom.monster', { player });
+    case 'room deck top':
+      return t('history.top_kept.room', { player });
+    case 'room deck bottom':
+      return t('history.top_bottom.room', { player });
     case 'loot deck bottom':
       return t('history.top_bottom.loot', { player });
     default:
@@ -555,13 +559,17 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
         break;
       case 'gained_soul': {
         const bonus = e.text === 'bonus soul';
-        const text = mine(e.player)
-          ? bonus
-            ? t('history.bonus_soul.you', { card })
-            : t('history.soul.you', { card })
-          : bonus
-            ? t('history.bonus_soul.other', { player, card })
-            : t('history.soul.other', { player, card });
+        // An item that becomes a soul is no gained soul (Q-60).
+        const text =
+          e.text === 'became'
+            ? t('history.becomes_soul', { card })
+            : mine(e.player)
+              ? bonus
+                ? t('history.bonus_soul.you', { card })
+                : t('history.soul.you', { card })
+              : bonus
+                ? t('history.bonus_soul.other', { player, card })
+                : t('history.soul.other', { player, card });
         add('♥', text, e.card);
         if (e.card) gave({ text: card, card: e.card });
         break;
@@ -626,7 +634,8 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
       }
       case 'discarded':
         // A discard from a hand or a dead player's curses; a stack card's
-        // discard is its resolved line (15.74).
+        // discard is its resolved line (15.74), and so is a card's that
+        // leaves the game: nobody discards it.
         if (e.player >= 0 && !e.text) add('↓', mine(e.player) ? t('history.discard.you', { card }) : t('history.discard.other', { player, card }), e.card);
         break;
       case 'cancelled':
@@ -1111,6 +1120,8 @@ export function stepName(step: number): string {
       return t('turn_badge.step.hand_size');
     case 7:
       return t('turn_badge.step.cleanup');
+    case 8:
+      return t('turn_badge.step.room'); // before the cleanup (R-TURN-12)
     default:
       return '';
   }

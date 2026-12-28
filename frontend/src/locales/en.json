@@ -1576,9 +1576,17 @@
     "text": "You take {n} damage",
     "note": "Choice dialog, under an option (which card changes damage first): the damage then taken. n: the damage, 0 or more."
   },
+  "choice.outcome.discard": {
+    "text": "{card} goes to discard",
+    "note": "Choice dialog, under an option (which card applies first): the card is put into its discard pile."
+  },
   "choice.outcome.level_up": {
     "text": "{card} levels up by {n}",
     "note": "Choice dialog, under an option: the card (e.g. Bum-Bo!) gets n counters."
+  },
+  "choice.outcome.loot": {
+    "text": "You loot {n}",
+    "note": "Choice dialog, under an option (which card applies first): the player loots. n: how many loot cards."
   },
   "choice.outcome.nothing": {
     "text": "Nothing happens",
@@ -1587,6 +1595,17 @@
   "choice.outcome.roll_cents": {
     "text": "{card} rolls for {n}¢",
     "note": "Choice dialog, under an option: the card (e.g. Poker Chip) rolls to double or lose the n cents."
+  },
+  "choice.outcome.soul": {
+    "text": "You gain the soul of {card}",
+    "note": "Choice dialog, under an option (which card applies first): the player gains a dead monster's soul."
+  },
+  "choice.outcome.treasure": {
+    "text": {
+      "one": "You gain {n} treasure",
+      "other": "You gain {n} treasures"
+    },
+    "note": "Choice dialog, under an option (which card applies first): the player gains treasure cards. n: how many."
   },
   "choice.outcome.unused": {
     "text": "{card} does nothing",
@@ -1635,6 +1654,10 @@
   "choice.title.purchase": {
     "text": "Choose what to buy",
     "note": "Choice dialog title after Buy."
+  },
+  "choice.title.recharge": {
+    "text": "Choose an item to recharge",
+    "note": "Choice dialog title: a curse lets the player recharge only some items at the turn's start."
   },
   "choice.title.replacement": {
     "text": "Choose which card applies first",
@@ -2630,6 +2653,10 @@
     "text": "a turn was skipped",
     "note": "After 'Nothing to undo since'."
   },
+  "history.becomes_soul": {
+    "text": "{card} becomes a soul",
+    "note": "History: a player's item turned into a soul where it lies (Lost Soul, The Chest). Nobody gained a soul."
+  },
   "history.bonus_soul.other": {
     "text": "{player} gains the bonus soul {card}",
     "note": "History: a player gained a bonus soul card."
@@ -3213,6 +3240,10 @@
     "text": "{player} puts the top monster card on the bottom",
     "note": "History: a player looked at the monster deck's top card and put it on the bottom. The card stays hidden."
   },
+  "history.top_bottom.room": {
+    "text": "{player} puts the top room card on the bottom",
+    "note": "History: a player looked at the room deck's top card and put it on the bottom. The card stays hidden."
+  },
   "history.top_bottom.treasure": {
     "text": "{player} puts the top treasure card on the bottom",
     "note": "History: a player looked at the treasure deck's top card and put it on the bottom. The card stays hidden."
@@ -3228,6 +3259,10 @@
   "history.top_kept.monster": {
     "text": "{player} keeps the top monster card on top",
     "note": "History: a player looked at the monster deck's top card and left it there. The card stays hidden."
+  },
+  "history.top_kept.room": {
+    "text": "{player} keeps the top room card on top",
+    "note": "History: a player looked at the room deck's top card and left it there. The card stays hidden."
   },
   "history.top_kept.treasure": {
     "text": "{player} keeps the top treasure card on top",
@@ -7063,6 +7098,10 @@
   "turn_badge.step.recharge": {
     "text": "Recharge",
     "note": "Turn badge: the step where the player's cards recharge."
+  },
+  "turn_badge.step.room": {
+    "text": "Room",
+    "note": "Turn badge: the step near the turn's end where the player may discard a room."
   },
   "turn_badge.step.start": {
     "text": "Start of turn",

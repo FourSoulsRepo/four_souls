@@ -198,6 +198,12 @@ describe('entriesFor', () => {
 });
 
 describe('stepName', () => {
+  // R-TURN-12: the room step, between the hand size and the cleanup; Go
+  // lists it last, as 8.
+  it('names every turn step (FR-77)', () => {
+    expect(Array.from({ length: 9 }, (_, i) => stepName(i))).toEqual(['Recharge', 'Start of turn', 'Loot', 'Loot', 'Action', 'End of turn', 'Hand size', 'Cleanup', 'Room']);
+  });
+
   it('names the turn steps', () => {
     expect(stepName(4)).toBe('Action');
     expect(stepName(99)).toBe('');
@@ -231,6 +237,46 @@ describe('lookedAt', () => {
       'Bo puts the top treasure card on the bottom',
       'Bo keeps the top monster card on top',
     ]);
+  });
+
+  // Sack Head: "Look at the top card of a deck. You may put that card on
+  // the bottom of that deck." XII. The Hanged Man looks at each deck.
+  it('names the room deck too, and top or bottom (37.9)', () => {
+    const events = [
+      { kind: 'top_choice', player: 1, private: true, text: 'room deck top' },
+      { kind: 'top_choice', player: 1, private: true, text: 'room deck bottom' },
+      { kind: 'top_choice', player: 1, private: true, text: 'loot deck top' },
+    ];
+    expect(entriesFor(events, 1, 0, n, 0).map((e) => e.text)).toEqual([
+      'Bo keeps the top room card on top',
+      'Bo puts the top room card on the bottom',
+      'Bo keeps the top loot card on top',
+    ]);
+  });
+
+  // Q-60: "becomes a soul" is not gaining a soul. The words are the
+  // owner's (step 37, question 6); the icon stays.
+  it('says that an item becomes a soul, for its player and the others (Q-60, FR-75)', () => {
+    const events = [
+      { kind: 'gained_soul', player: 0, object: 8, card: 'the_chest', text: 'became' },
+      { kind: 'gained_soul', player: 1, object: 9, card: 'the_bone', text: 'became' },
+    ];
+    expect(entriesFor(events, 1, 0, n, 0)).toMatchObject([
+      { icon: '♥', text: 'THE_CHEST becomes a soul', card: 'the_chest' },
+      { icon: '♥', text: 'THE_BONE becomes a soul', card: 'the_bone' },
+    ]);
+  });
+
+  // The Clicker: "Replace your character with it and your starting item
+  // with the chosen card's starting item." The old ones go outside the
+  // game (R-ZONE-13), so nobody discards them.
+  it('tells no discard for a card that leaves the game (FR-76)', () => {
+    const events = [
+      { kind: 'discarded', player: 0, card: 'the_d6', text: 'outside the game', prev: 1 },
+      { kind: 'character_dealt', player: 0, object: 94, card: 'samson', text: 'replaced' },
+      { kind: 'gained_treasure', player: 0, object: 95, card: 'blood_lust', text: 'starting item' },
+    ];
+    expect(entriesFor(events, 1, 0, n, 0).map((e) => e.text)).toEqual(['You start with BLOOD_LUST']);
   });
 
   it('names each shuffled deck, but not the setup shuffles (19.178)', () => {

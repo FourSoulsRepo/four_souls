@@ -35,14 +35,6 @@ function because(why: string, group: string, names: string[]): Record<string, st
 // "stole: …" is an event whose text is made while the game runs. A
 // value the client should have, but has not yet, names its sub-step.
 const unused: Record<string, string> = {
-  // Gaps of the client.
-  'ChoicePurpose.ChooseRecharge': '37.9 (FR-77): Curse of Fatigue\'s question says only "Choose"',
-  'Step.StepRoom': '37.9 (FR-77): the turn badge has no name for it',
-  'gained_soul: became': '37.9 (FR-75): told as gaining a soul, against Q-60',
-  'discarded: outside the game': '37.9 (FR-76): the card flies to a discard pile',
-  ...because('found in 37.12, no sub-step yet: told to the others as "keeps the top loot card on top" (Sack Head, XII. The Hanged Man)', 'top_choice', ['room deck top', 'room deck bottom']),
-  ...because('found in 37.12, no sub-step yet: the outcome of a replacement order shows no line for it', 'ActionKind', ['ActGainTreasure', 'ActLoot', 'ActBecomeSoul', 'ActDiscardObject']),
-
   ...because('not in the outcome of a replacement order, the only place that shows actions', 'ActionKind', [
     'ActAsk',
     'ActChooseDie',
@@ -340,11 +332,13 @@ const steps = new Map(Object.entries({
   StepEndTriggers: t('turn_badge.step.end'),
   StepHandSize: t('turn_badge.step.hand_size'),
   StepCleanup: t('turn_badge.step.cleanup'),
+  StepRoom: t('turn_badge.step.room'),
 }));
 const titles = new Map(Object.entries({
   ChooseReplacement: t('choice.title.replacement'),
   ChooseCursed: t('choice.title.curse'),
   ChooseLowest: t('choice.title.bottom'),
+  ChooseRecharge: t('choice.title.recharge'),
 }));
 
 // protocolStrings are where the client has the strings of the protocol

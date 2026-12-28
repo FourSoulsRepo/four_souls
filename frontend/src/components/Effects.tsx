@@ -15,7 +15,7 @@ import { playerColor } from '../table';
 import { Coin } from './PlayerArea';
 import './Effects.css';
 import { lunge, still } from './lunge';
-import { hits, skulls } from './marks';
+import { fade, hits, skulls } from './marks';
 import { turnBanner } from './turn';
 import { Tuck } from './Tuck';
 import { px, rem } from '../uiScale';
@@ -215,6 +215,21 @@ function Effect({ playing }: { playing: Playing }) {
           playing={playing}
           start={(done) => {
             skulls(effect.at, scale, done, effect.sound, effect.player);
+          }}
+        />
+      );
+    case 'leave':
+      return (
+        <Layered
+          playing={playing}
+          start={(done) => {
+            const show = fade(effect.at, scale, done);
+            const stop = useApp.subscribe((s, old) => {
+              if (s.game !== old.game) {
+                stop();
+                show();
+              }
+            });
           }}
         />
       );

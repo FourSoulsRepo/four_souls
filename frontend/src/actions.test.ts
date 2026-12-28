@@ -3,6 +3,7 @@ import {
   ActionKind,
   actionsFor,
   aimedOption,
+  choiceTitle,
   endTurnLook,
   giveIntent,
   IntentKind,
@@ -15,7 +16,7 @@ import {
   shownByChoice,
   shownByChoices,
 } from './actions';
-import type { Msg, Update } from './protocol';
+import { plainNames, type Msg, type Update } from './protocol';
 
 function update(partial: Partial<Update['view']>, allowed: Update['allowed']): Update {
   return {
@@ -303,6 +304,14 @@ describe('blocked', () => {
   });
 });
 
+// Curse of Fatigue: "You can't recharge more than 1 item during your
+// recharge step." Its question comes with no words, only its purpose.
+describe('choiceTitle', () => {
+  it('asks which item to recharge (R-TURN-02, FR-77)', () => {
+    expect(choiceTitle({ kind: PromptKind.choose, player: 0, purpose: 13 }, plainNames)).toBe('Choose an item to recharge');
+  });
+});
+
 // 19.17: each order of replacement effects says what it gives.
 describe('outcomeLines', () => {
   const names = new Map([
@@ -326,6 +335,22 @@ describe('outcomeLines', () => {
     expect(outcomeLines({ damage: 0 }, name)).toEqual(['You take 0 damage']); // 19.286
     expect(outcomeLines({ damage: 1, unused: ['counterfeit_penny'] }, name)).toEqual(['You take 1 damage', 'Counterfeit Penny does nothing']);
     expect(outcomeLines({ again: true }, name)).toEqual(['Then you pick the next card']);
+  });
+
+  // R-ABIL-33 asks for the order of two replacements. Both cards may be
+  // two, one a Modeling Clay copy. Damocles: "gain that many +1";
+  // Lucky Toe: "loot that much +1". So 1 treasure is 3, and 3 loot 5.
+  it('says the treasure and the loot gained (37.9)', () => {
+    expect(outcomeLines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 3 }] }, name)).toEqual(['You gain 3 treasures']);
+    expect(outcomeLines({ actions: [{ kind: ActionKind.gainTreasure, player: 0, amount: 1 }] }, name)).toEqual(['You gain 1 treasure']);
+    expect(outcomeLines({ actions: [{ kind: ActionKind.loot, player: 0, amount: 5 }] }, name)).toEqual(['You loot 5']);
+  });
+
+  // A dead monster becomes a soul (R-DEATH-08) or goes to its discard
+  // (R-ZONE-06). No two cards rewrite that today.
+  it('says a soul and a discard (37.9)', () => {
+    expect(outcomeLines({ actions: [{ kind: ActionKind.becomeSoul, player: 0, amount: 0, card: 'poker_chip' }] }, name)).toEqual(['You gain the soul of Poker Chip']);
+    expect(outcomeLines({ actions: [{ kind: ActionKind.discardObject, player: -1, amount: 0, card: 'poker_chip' }] }, name)).toEqual(['Poker Chip goes to discard']);
   });
 
   it('passes the outcome on to the choice option', () => {

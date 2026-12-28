@@ -126,6 +126,10 @@ export const feel = {
     fromMiddle: 0.55,
     curve: curves.easeInOut,
   },
+  // leave: a card that leaves the game fades in place (marks.ts, 37.9).
+  leave: {
+    time: 0.5,
+  },
   // hit: a hit's size by its damage (20.3, ADR 027 principle 4).
   // Each list is by size, 1 to 3 (hitSize). burst is the starburst's
   // scale; push is how far the cards near the hit move away from it,

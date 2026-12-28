@@ -64,6 +64,12 @@
 * **2f. A shuffle (19.178):** a line names the deck.
   * "The monster deck is shuffled"; a card's shuffle and a deck refill too.
   * The deal's shuffles at the game's start have no line.
+* **2g. An item becomes a soul (37.9):** "Lost Soul becomes a soul".
+  * Nobody gained a soul, so the line names no player (Q-60).
+* **2h. A look at a deck's top card (19.90, 37.9):** the line names the deck.
+  * It says top or bottom: "Bo puts the top room card on the bottom".
+  * Only the player who looked reads the card's name.
+* **6a. The room step (37.9):** the turn badge reads "Room".
 
 ## Postconditions
 

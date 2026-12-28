@@ -22,7 +22,7 @@ export const IntentKind = {
 export const PromptKind = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
 
 // The engine actions an outcome shows, in Go's order (actions.go).
-export const ActionKind = { gainCents: 0, addCounters: 14, pushLingering: 20 } as const;
+export const ActionKind = { gainCents: 0, loot: 2, gainTreasure: 3, becomeSoul: 4, discardObject: 5, addCounters: 14, pushLingering: 20 } as const;
 
 // purposeTitle is a choice's title by its purpose, in Go's order, for
 // a prompt that comes without a question of its own.
@@ -54,6 +54,8 @@ function purposeTitle(purpose: number): string {
       return t('choice.title.curse');
     case 12:
       return t('choice.title.bottom');
+    case 13:
+      return t('choice.title.recharge'); // Curse of Fatigue
     default:
       return t('choice.title.choose');
   }
@@ -112,6 +114,14 @@ export function outcomeLines(o: OutcomeView, name: (card: string) => string): st
     const card = name(a.card ?? '');
     if (a.kind === ActionKind.gainCents) {
       lines.push(t('choice.outcome.cents', { n: a.amount }));
+    } else if (a.kind === ActionKind.gainTreasure) {
+      lines.push(t('choice.outcome.treasure', { n: a.amount })); // Damocles
+    } else if (a.kind === ActionKind.loot) {
+      lines.push(t('choice.outcome.loot', { n: a.amount })); // Lucky Toe
+    } else if (a.kind === ActionKind.becomeSoul) {
+      lines.push(t('choice.outcome.soul', { card }));
+    } else if (a.kind === ActionKind.discardObject) {
+      lines.push(t('choice.outcome.discard', { card }));
     } else if (a.kind === ActionKind.addCounters) {
       lines.push(t('choice.outcome.level_up', { card, n: a.amount })); // Bum-Bo!
     } else if (a.kind === ActionKind.pushLingering) {

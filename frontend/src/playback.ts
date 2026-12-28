@@ -71,6 +71,9 @@ export type Effect =
   // plays with the skulls when a player died (18.8), only on the
   // update's first such effect (20.14).
   | { kind: 'deaths'; at: string[][]; player?: boolean; sound?: Sound }
+  // leave: cards that leave the game fade where they lie (37.9); no
+  // pile takes them.
+  | { kind: 'leave'; at: string[][] }
   // sound: a sound with no flight, held for a beat (18.14).
   | { kind: 'sound'; sound: Sound }
   // tuck: looked-at cards a choice left on a deck: each drops on top or
@@ -298,7 +301,14 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           out.push({ kind: 'fly', from, to: ['discard-loot'], card: e.card, back: 'loot', leaves: e.prev, ...objectOf(e.object) });
           break;
         }
+        if (e.text === 'outside the game') {
+          leaves(out, e);
+          break;
+        }
         const kind = e.card ? kindOf(ctx.card(e.card)?.type ?? '') : 'loot';
+        if (!kind) {
+          break; // in no deck, so no pile takes it
+        }
         // A dead card flies from the slot it died in (19.73).
         const death = e.prev ? ctx.diedAt.get(e.prev) : undefined;
         if (death && e.prev) {
@@ -314,6 +324,12 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         out.push({ kind: 'fly', from, to: [`discard-${kind}`], card: e.card, back: kind, ...objectOf(e.object) });
         break;
       }
+      case 'character_dealt':
+        // The Clicker's old character leaves the game too.
+        if (e.text === 'replaced') {
+          leaves(out, e);
+        }
+        break;
       case 'dice_rolled':
         if (e.stack_id) {
           rolls.set(e.stack_id, amount);
@@ -399,7 +415,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A dead monster flies from its slot to the player; another card
         // from its place, if drawn. Each makes the soul sound (19.73).
         if (e.prev) {
-          const kind = kindOf(ctx.card(e.card ?? '')?.type ?? 'Monster Card');
+          const kind = kindOf(ctx.card(e.card ?? '')?.type ?? 'Monster Card') ?? 'monster';
           const death = ctx.diedAt.get(e.prev) ?? { zone: `obj-${String(e.prev)}`, object: e.prev };
           ctx.diedAt.delete(e.prev);
           out.push({ ...flyFrom(death, playerZones(e.player), e.card, kind, e.object), sound: 'soulGain' });
@@ -410,12 +426,14 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         if (e.text === 'bonus soul') {
           const death = ctx.bonusBefore(e.card ?? '');
           if (death) {
-            out.push({ ...flyFrom(death, playerZones(e.player), e.card, kindOf('Bonus Soul Card'), e.object), sound: 'soulGain' });
+            out.push({ ...flyFrom(death, playerZones(e.player), e.card, 'soul', e.object), sound: 'soulGain' });
           }
           break;
         }
-        // The Lost Soul becomes a soul in play: no flight, its own sound (18.14).
-        if (ctx.card(e.card ?? '')?.type === 'Lost Soul Card') {
+        // An item becomes a soul where it lies (Q-60: Lost Soul, The
+        // Bone, The Chest): no flight, the soul sound (18.14). Records
+        // before 0.7.0 have no such text: there the Lost Soul's type.
+        if (e.text === 'became' || ctx.card(e.card ?? '')?.type === 'Lost Soul Card') {
           out.push({ kind: 'sound', sound: 'soulGain' });
         }
         break;
@@ -476,6 +494,9 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A deck attack reveals its card, then puts it in a slot in the
         // next update: it shows large once (19.4).
         const kind = kindOf(ctx.card(e.card)?.type ?? '');
+        if (!kind) {
+          break; // in no deck, so it comes from none
+        }
         if (!ctx.seen(e.card, e.object)) {
           out.push({ kind: 'reveal', card: e.card, deck: [`deck-${kind}`], ...objectOf(e.object) });
         }
@@ -575,6 +596,18 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
   return out;
 }
 
+// leaves fades the card an event took out of the game (R-ZONE-13), with
+// the ones right before it. An event names no object 0, so none is 0.
+function leaves(effects: Effect[], e: GameEvent): void {
+  const at = [`obj-${String(e.prev ?? 0)}`];
+  const last = effects.at(-1);
+  if (last?.kind === 'leave') {
+    last.at.push(at);
+  } else {
+    effects.push({ kind: 'leave', at: [at] });
+  }
+}
+
 // oneDeathSound keeps the death sound on the first deaths of an update
 // only (20.14, ADR 027 principle 8): players who die together make one
 // sound, even when other effects come between their skulls.
@@ -613,6 +646,7 @@ export function playedEnds(e: Effect, card: string): boolean {
     case 'steal':
     case 'give':
     case 'deaths':
+    case 'leave':
     case 'sound':
     case 'tuck':
       return false;
@@ -688,7 +722,8 @@ const ranks: Record<Weight, number> = { minor: 0, normal: 1, key: 2 };
 
 // weightOf is an effect's own weight. Key: a player's death, a soul,
 // the game's end, the viewer's turn start. Minor: popups, a stolen
-// coin, another player's draw, a flight with no sound (to a discard).
+// coin, another player's draw, a flight with no sound (to a discard),
+// a card that leaves the game.
 export function weightOf(e: Effect): Weight {
   switch (e.kind) {
     case 'deaths':
@@ -708,6 +743,7 @@ export function weightOf(e: Effect): Weight {
       return e.own ? 'normal' : 'minor';
     case 'popup':
     case 'steal':
+    case 'leave':
       return 'minor';
     case 'tuck':
       return e.cards.length > 0 ? 'normal' : 'minor';

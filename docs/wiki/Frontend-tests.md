@@ -80,7 +80,9 @@ The Go test takes the engine from the folder Go builds with, so a linked clone (
 
 How the client is searched: a value with a name in a client table must have the same name and number. A step or a purpose with words of its own must give those words. A string must be in the union of `protocol.ts`, or be compared with the right field in the right file; an event's code must be compared with `text` where that event kind is handled. One place is enough: a code that the history reads and playback does not still passes.
 
-Not checked: counter names (`fear`, `trick`), card names and types, the types inside the website's stack situations, and the enum copies in `e2e/tests/turn.ts`.
+Card types are card data, not in the file: `cards.test.ts` compares `kindOf` for every type in `pkg/card_db/data/` with the table in `cmd/cardgen/gen.go` (37.9). A new type fails there.
+
+Not checked: counter names (`fear`, `trick`), card names, the types inside the website's stack situations, and the enum copies in `e2e/tests/turn.ts`.
 
 ## UI tests
 

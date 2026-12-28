@@ -52,6 +52,7 @@
   * Dice rolls show the result; cents, healing and damage pop up.
   * A new turn shows a banner; a revealed card shows large.
   * Then the table shows the update; new cards pop in.
+  * A card that leaves the game (The Clicker) fades in place (37.9).
 * **1c. Many updates at once:** effects play faster; a long queue skips them.
   * The table always ends on the latest update.
 * **1d. Animations off:** updates show at once.

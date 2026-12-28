@@ -1,26 +1,39 @@
 import { describe, expect, it } from 'vitest';
+import gen from '../../cmd/cardgen/gen.go?raw';
 import { abilityLine, artistsOf, iconText, inLanguage, kindOf, landscape, textParts, translatorsOf, unknownCard } from './cards';
 
+const data = import.meta.glob<string>('../../pkg/card_db/data/*.json', { query: '?raw', import: 'default', eager: true });
+
+// goKinds is Go's own table of printed types, read from its source
+// (kinds in cmd/cardgen/gen.go).
+const goKinds = new Map([...(/^var kinds = [^{]*\{([\s\S]*?)^\}/m.exec(gen)?.[1] ?? '').matchAll(/"([^"]+)":\s*"(\w+)"/g)].map((m) => [m[1], m[2]]));
+
+// families are the client's kinds for the engine's: an event is in the
+// monster deck (CardKind.Deck in its cards.go), and a challenge's rule
+// card is in no deck.
+const families = new Map(
+  Object.entries({
+    CharacterCard: 'character',
+    TreasureCard: 'treasure',
+    LootCard: 'loot',
+    MonsterCard: 'monster',
+    EventCard: 'monster',
+    BonusSoulCard: 'soul',
+    RoomCard: 'room',
+    ChallengeCard: undefined,
+  }),
+);
+
 describe('kindOf', () => {
-  it('sorts every Base Game type into its deck family', () => {
-    const cases: Record<string, string> = {
-      'Character Card': 'character',
-      'Bonus Soul Card': 'soul',
-      'Eternal Treasure Card': 'treasure',
-      'Soul Treasure Card': 'treasure',
-      'Basic Monster Card': 'monster',
-      'Epic Boss Card': 'monster',
-      'Holy/Charmed Monster Card': 'monster',
-      'Good Event Card': 'monster',
-      'Curse Card': 'monster',
-      'Trinket Card': 'loot',
-      'Pill/Rune Card': 'loot',
-      '1 Cent Card': 'loot',
-      'Lost Soul Card': 'loot',
-      'Room Card': 'room',
-    };
-    for (const [type, kind] of Object.entries(cases)) {
-      expect(kindOf(type), type).toBe(kind);
+  it("knows every type in the card data files as Go's table does (FR-74)", () => {
+    const files = Object.values(data);
+    expect(files.length).toBe(5); // b2, challenge, fsp2, g2, r
+    const types = new Set(files.flatMap((f) => [...f.matchAll(/"type": "([^"]+)"/g)].map((m) => m[1])));
+    expect(types.size).toBeGreaterThan(30);
+    for (const type of types) {
+      const go = goKinds.get(type) ?? 'not in cardgen';
+      expect([...families.keys()], type).toContain(go);
+      expect(kindOf(type ?? ''), type).toBe(families.get(go));
     }
   });
 });

@@ -77,7 +77,8 @@
   --frame: #c9a227;
 }
 
-.kind-loot {
+.kind-loot,
+.kind-none {
   --face: #dedad0;
   --frame: #6b6b6b;
 }

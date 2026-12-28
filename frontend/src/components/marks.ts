@@ -5,6 +5,7 @@
 // changes while the marks fade. Only transform and opacity animate
 // (ADR 002). A shot sounds as a fireball: cast, then impact (15.50). A
 // player's skull sounds as a death (18.8) and shakes the table (20.3).
+import { feel } from '../feel';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
 import { burst, find, layer } from './lunge';
@@ -96,6 +97,26 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
   } else {
     land();
   }
+}
+
+// fade fades each card that leaves the game where it lies (37.9), then
+// calls done. The cards stay hidden until the returned function shows
+// them again: the next view has them gone.
+export function fade(at: string[][], scale: number, done: () => void): () => void {
+  const ms = feel.leave.time * 1000 * scale;
+  const cards = at.flatMap((zones) => find(zones) ?? []);
+  // anim: card-leave
+  const fades = cards.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }));
+  if (fades.length > 0) {
+    window.setTimeout(done, ms);
+  } else {
+    done();
+  }
+  return () => {
+    for (const f of fades) {
+      f.cancel();
+    }
+  };
 }
 
 function skull(): SVGSVGElement {
