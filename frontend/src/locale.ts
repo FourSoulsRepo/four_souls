@@ -181,9 +181,13 @@ export function formExamples(lang: string): Partial<Record<Intl.LDMLPluralRule, 
   const found = new Map<Intl.LDMLPluralRule, number[]>();
   for (let n = 0; n <= 1000; n++) {
     const form = rules.select(n);
-    found.set(form, [...(found.get(form) ?? []), n]);
+    const first = found.get(form) ?? [];
+    // Five are enough; every line of a file is checked with these.
+    if (first.length < 5) {
+      found.set(form, [...first, n]);
+    }
   }
-  return Object.fromEntries(pluralForms.filter((f) => found.has(f)).map((f) => [f, (found.get(f) ?? []).slice(0, 5).join(', ')]));
+  return Object.fromEntries(pluralForms.filter((f) => found.has(f)).map((f) => [f, (found.get(f) ?? []).join(', ')]));
 }
 
 // placeholdersOf lists a line's {names}, of all its forms together.
@@ -206,7 +210,6 @@ export interface Gap {
 // also asks for every required plural form (LOCALE=xx mise run i18n).
 // value is as read from JSON, so any shape may come.
 export function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
-  const needed = requiredForms(lang);
   if (typeof english === 'string') {
     if (typeof value !== 'string') {
       return { problem: 'shape', detail: holdsNote(value) ?? 'English is one text, so this must be one text too' };
@@ -215,6 +218,7 @@ export function lineGap(english: Text, value: unknown, lang: string, all: boolea
       return { problem: 'missing', detail: 'empty text' };
     }
   } else {
+    const needed = requiredForms(lang);
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return { problem: 'shape', detail: `a plural line: give one text per form: ${needed.join(', ')}` };
     }
