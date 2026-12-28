@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { deckRatiosBlocked, getCardSets, getChallenges } from '../bridge';
-import { challengeSeats, createOptions, hostMode, pickChallenge, savedMode, teamSeats, teamsOf, type ChallengeChoice, type HostMode } from '../hostSetup';
+import { allSets, challengeSeats, createOptions, formOf, hostMode, hostPlan, setupOf, teamSeats, tickedSets, type ChallengeChoice, type HostForm } from '../hostSetup';
 import { useHere } from '../here';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
@@ -10,9 +10,6 @@ import { baseGame, requiem, setName, sortSets } from '../sets';
 import { useApp } from '../store';
 import { HostOptions } from './HostOptions';
 import './screens.css';
-
-// The detailed setup's starting values: the same as the simple setup.
-const simple: Options = { picking: 'random', draft_size: 3, ban_rounds: 0, ban_timer: 0, response_timer: 0 };
 
 // Host: a simple setup, with "Detailed" for the rest (GS-10). It starts
 // from the last hosted setup; the first time every card set is ticked.
@@ -32,26 +29,12 @@ export function HostScreen() {
   const saveNickname = useApp((s) => s.saveNickname);
   const show = useApp((s) => s.show);
   const [nickname, setNickname] = useState(settings.nickname);
-  const [seats, setSeats] = useState(last.seats || 2);
-  const [detailed, setDetailed] = useState(last.detailed);
-  // The game mode, and the challenges this app knows (ADR 028, ADR 040).
-  const [mode, setMode] = useState<HostMode>(() => hostMode(last.mode));
+  const [form, setForm] = useState(() => formOf(last));
+  const change = (part: Partial<HostForm>) => {
+    setForm({ ...form, ...part });
+  };
+  // The challenges this app knows (ADR 028).
   const [challenges, setChallenges] = useState<ChallengeChoice[]>([]);
-  const [challenge, setChallenge] = useState(last.challenge);
-  const [difficulty, setDifficulty] = useState(last.difficulty);
-  const [options, setOptions] = useState<Options>({
-    ...simple,
-    // Random stays the default; a draft is remembered (GS-01, 14.11).
-    picking: last.picking === 'draft' ? 'draft' : 'random',
-    draft_size: last.draft_size || 3,
-    response_timer: last.response_timer,
-    no_bonus_souls: last.no_bonus_souls,
-    no_deck_ratios: last.no_deck_ratios,
-    no_give_cents: last.no_give_cents,
-    room_deck: last.room_deck,
-    random_seats: last.random_seats,
-    rollback: last.rollback === 'soft' || last.rollback === 'god' ? last.rollback : undefined,
-  });
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const here = useHere();
@@ -67,11 +50,9 @@ export function HostScreen() {
 
   useEffect(() => {
     void getCardSets().then((sets) => {
-      const all = sortSets(sets.includes(baseGame) ? sets : [baseGame, ...sets]);
+      const all = allSets(sets);
       setAvailable(all);
-      // The core sets are on by default; a remembered choice wins.
-      const kept = last.sets === null ? all : all.filter((c) => last.sets?.includes(c));
-      setChosen(kept.includes(baseGame) ? kept : [baseGame, ...kept]);
+      setChosen(tickedSets(all, last.sets));
     });
   }, [last.sets]);
 
@@ -79,15 +60,8 @@ export function HostScreen() {
     void getChallenges().then(setChallenges);
   }, []);
 
-  // pick is the challenge to send: the chosen one, or the first the app
-  // knows; null in a regular game or when the app knows none.
-  const known = pickChallenge(challenges, challenge, difficulty);
-  const pick = mode === 'challenge' ? known : null;
-  const teams = teamsOf(mode);
-  const playing = pick ? challengeSeats : teams ? teamSeats : seats;
-  // A challenge the app can't offer shows as a regular game.
-  const shown: HostMode = mode === 'challenge' && !pick ? 'regular' : mode;
-  const levels = challenges.find((c) => c.id === known?.challenge)?.difficulties ?? [];
+  const { detailed, options } = form;
+  const { known, pick, teams, shown, playing, levels } = hostPlan(form, challenges);
 
   // The deck ratios need enough cards in each group (GS-07).
   useEffect(() => {
@@ -106,7 +80,7 @@ export function HostScreen() {
   const rooms = chosen.includes(requiem);
 
   const option = (o: Options) => {
-    setOptions({ ...options, ...o });
+    change({ options: { ...options, ...o } });
   };
 
   return (
@@ -121,28 +95,7 @@ export function HostScreen() {
           void (async () => {
             if (await saveNickname(nickname)) {
               // Remember the setup for the next host; never the password.
-              await patchSettings(
-                {
-                  host: {
-                    seats,
-                    sets: chosen,
-                    detailed,
-                    response_timer: options.response_timer ?? 0,
-                    no_bonus_souls: options.no_bonus_souls ?? false,
-                    no_deck_ratios: options.no_deck_ratios ?? false,
-                    room_deck: options.room_deck ?? false,
-                    random_seats: options.random_seats ?? false,
-                    rollback: options.rollback ?? '',
-                    picking: options.picking === 'draft' ? 'draft' : '',
-                    draft_size: options.draft_size ?? 3,
-                    mode: savedMode(mode),
-                    challenge: known?.challenge ?? '',
-                    difficulty: known?.difficulty ?? '',
-                    no_give_cents: options.no_give_cents ?? false,
-                  },
-                },
-                { form: true },
-              );
+              await patchSettings({ host: setupOf(form, chosen, known) }, { form: true });
               const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick, teams), password: password || undefined };
               if (!here()) {
                 return;
@@ -180,7 +133,7 @@ export function HostScreen() {
               aria-label={t('host.mode')}
               value={shown}
               onChange={(e) => {
-                setMode(hostMode(e.target.value));
+                change({ mode: hostMode(e.target.value) });
               }}
             >
               <option value="regular">{t('host.mode_regular')}</option>
@@ -199,7 +152,7 @@ export function HostScreen() {
                   aria-label={t('host.challenge')}
                   value={pick.challenge}
                   onChange={(e) => {
-                    setChallenge(e.target.value);
+                    change({ challenge: e.target.value });
                   }}
                 >
                   {challenges.map((c) => (
@@ -215,7 +168,7 @@ export function HostScreen() {
                   aria-label={t('host.difficulty')}
                   value={pick.difficulty}
                   onChange={(e) => {
-                    setDifficulty(e.target.value);
+                    change({ difficulty: e.target.value });
                   }}
                 >
                   {levels.map((d) => (
@@ -237,7 +190,7 @@ export function HostScreen() {
             disabled={pick !== null || teams !== null}
             aria-describedby={pick ? 'challenge-seats' : teams ? 'team-seats' : undefined}
             onChange={(e) => {
-              setSeats(Number(e.target.value));
+              change({ seats: Number(e.target.value) });
             }}
           >
             <option value={2}>2</option>
@@ -290,7 +243,7 @@ export function HostScreen() {
             type="checkbox"
             checked={detailed}
             onChange={(e) => {
-              setDetailed(e.target.checked);
+              change({ detailed: e.target.checked });
             }}
           />
           {t('host.detailed')}

@@ -35,6 +35,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/motionPref.ts` | How much motion the player wants: the speed setting's scale, reduced motion, "calm", and `data-calm` on the page for the CSS ([Animations](Animations#when-motion-is-calm)). |
 | `src/pose.ts` | Pure: the maths of the sampled motions (`draw.ts`, `choice.ts`, `tuck.ts`). |
 | `src/table.ts` | Pure: where each player sits. |
+| `src/hostSetup.ts` | Pure: the host screen's form (`formOf`, `setupOf`), the game it makes (`hostPlan`, `createOptions`), its card sets. `screens/HostScreen.tsx` draws it, `HostOptions.tsx` its detailed part. |
 | `src/tableState.ts` | Pure: what the table shows and lets the player do: may they act, does a pause or a vote hold the game, does the board glow, what covers it, which dialog asks a choice. |
 | `src/screens/useAims.ts`, `useOffers.ts` | The table's hooks: the aims the game starts and ends by itself; what each card, player and deck offers. |
 | `src/cards.ts` | Pure: card kinds (`kindOf`, the same as Go's table in `cmd/cardgen/gen.go`), text icons. |
