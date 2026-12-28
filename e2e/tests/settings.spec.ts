@@ -299,6 +299,8 @@ test('the language follows the OS until one is picked', async ({ browser }) => {
 // Interface scale (ST-10, 18.18): the root font size, so every rem in
 // the window grows with it; it survives a restart.
 test('the interface scale applies at once and survives a restart', async ({ page }) => {
+  // Large enough for 150 %: a smaller window limits it (scale.spec.ts).
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/?fake&nosplash');
   await page.getByRole('button', { name: tr('menu.settings') }).click();
   const save = page.getByRole('button', { name: tr('settings.save') });
@@ -321,7 +323,8 @@ test('the interface scale applies at once and survives a restart', async ({ page
 // Settings in the game (ST-11, 18.19): the game menu opens the form over
 // the table; a saved mat and scale show at once, without leaving.
 test('the game menu changes the settings at the table', async ({ browser }) => {
-  const [ida] = await startGame(browser, ['Ida', 'Jon'], { url: `${appURL()}&mat=basement` });
+  // Large enough for 125 %: a smaller window limits it (scale.spec.ts).
+  const [ida] = await startGame(browser, ['Ida', 'Jon'], { url: `${appURL()}&mat=basement`, viewport: { width: 1440, height: 900 } });
   if (!ida) {
     throw new Error('no pages');
   }

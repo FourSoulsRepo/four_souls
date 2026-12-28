@@ -57,6 +57,10 @@
 * **3j. Interface scale (ST-10):** a slider from 75% to 200%, 100% by default.
   * Saved with the other settings; the whole window grows or shrinks at once.
   * An older settings file reads as 100%.
+  * A small window limits a scale over 100% to what fits (37.5).
+    * The limit depends on the window, the players and the board's kind.
+    * It follows the window's size; the saved value stays.
+    * A note under the slider then says what fits.
 * **1b. In a game (ST-11, 18.19):** **Menu**, then **Settings**, opens the form over the table.
   * Fields: fullscreen, End turn question, animations, volume, scale, game mat.
   * No nickname, language or dice there; the main screen keeps them.

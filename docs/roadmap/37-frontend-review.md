@@ -433,7 +433,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    8. The vote takes no focus; its table sends nothing, as the game waits.
    9. Skip tutorial and Exit still have no key of their own.
 
-### [ ] 37.5 The table fits at every scale (FR-20, FR-61)
+### [x] 37.5 The table fits at every scale (FR-20, FR-61)
 
 1. Goal: every control is reachable at every allowed scale and window size.
 2. Tasks:
@@ -443,6 +443,20 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    4. The menu's text title shrinks.
 3. Done when:
    1. e2e over scales and sizes, in English and `qps`: each control is reachable.
+4. Done (2026-12-28).
+   1. `scaleThatFits` in `uiScale.ts`: a slot card stays 44 px wide or more at 100 %.
+      1. It counts the window, the players, rooms and a challenge.
+      2. Steps of 5 %, never under 100 %; it follows a resize.
+      3. 1024×768: 130 % for 2 players, 115 % for 3 or 4.
+      4. Off the table: the limit of 2 players.
+   2. Settings says under the slider what fits; the saved value stays.
+   3. The stack panel scrolls under its header; nothing hangs below the board.
+   4. The prompt banner lets the pointer through to the hand cards under it.
+   5. The menu's title shrinks in a short window.
+   6. `scale.spec.ts` hit-tests every control; `reach.ts` holds the lists.
+   7. At 100 % a dealt table looks the same, pixel by pixel.
+      1. A full stack changes: a played card's caption no longer hangs over the rim.
+      2. Under about 640 px high, the menu's title is smaller; Exit was cut before.
 
 ### [x] 37.6 Leaving a game and failing safely (FR-03, FR-04, FR-11, FR-12, FR-46)
 

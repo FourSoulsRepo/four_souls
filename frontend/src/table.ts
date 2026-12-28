@@ -1,7 +1,8 @@
 // Where each player sits on screen (V-02). Pure, so it is tested
 // without a browser.
 
-import { Role, type CardView, type PlayerView } from './protocol';
+import { Role, type CardView, type GameView, type PlayerView } from './protocol';
+import type { Shape } from './uiScale';
 
 export type Position = 'bottom' | 'left' | 'top' | 'right';
 
@@ -23,6 +24,11 @@ export function seatPositions(players: number, you: number): Placed[] {
   ];
   const positions = order.at(players) ?? [];
   return positions.map((position, i) => ({ position, player: (you + i) % players }));
+}
+
+// shapeOf is what takes room on this game's table (uiScale.ts).
+export function shapeOf(view: GameView): Shape {
+  return { players: view.players.length, rooms: (view.rooms ?? []).length > 0, challenge: !!view.challenge };
 }
 
 // Each seat's own color: names on the stack (S-03) and the dot by a

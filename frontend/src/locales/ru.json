@@ -1405,6 +1405,8 @@
   "settings.save": "Сохранить",
   "settings.saved": "Сохранено.",
   "settings.scale": "Масштаб интерфейса",
+  "settings.scale_table": "В этом окне стол помещается при {n}%. В окне побольше масштаб будет крупнее.",
+  "settings.scale_window": "В этом окне помещается {two}% при 2 игроках и {four}% при 3 или 4. В окне побольше масштаб будет крупнее.",
   "settings.speed.fast": "Быстро",
   "settings.speed.normal": "Обычно",
   "settings.speed.off": "Выкл.",

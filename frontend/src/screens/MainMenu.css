@@ -14,7 +14,9 @@
 
 .menu h1 {
   font-family: var(--font-title);
-  font-size: 3.5rem;
+  /* A short window shrinks it, so it and the open menu, 31rem, stay
+     inside (37.5, FR-61). Its margins shrink with it. */
+  font-size: clamp(1.25rem, calc((100vh - 31rem) / 2.6), 3.5rem);
   /* Bold for the system font; the game font has no bold face. */
   font-synthesis: none;
 }

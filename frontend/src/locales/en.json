@@ -4882,6 +4882,14 @@
     "text": "Interface scale",
     "note": "Settings: label of the slider that makes the whole window bigger or smaller, from 75% to 200%; 100% is the default size."
   },
+  "settings.scale_table": {
+    "text": "This window fits {n}% at this table. A larger window fits more.",
+    "note": "Settings in a game: under the interface scale slider, when the picked scale is too large for the window. The table then shows at n percent; the picked value stays saved."
+  },
+  "settings.scale_window": {
+    "text": "This window fits {two}% with 2 players and {four}% with 3 or 4. A larger window fits more.",
+    "note": "Settings on the main screen: under the interface scale slider, when the picked scale is too large for the window. two and four are percents: the largest scale of a table for 2 players, and for 3 or 4 players; the picked value stays saved."
+  },
   "settings.speed.fast": {
     "text": "Fast",
     "note": "Settings: animation speed choice."

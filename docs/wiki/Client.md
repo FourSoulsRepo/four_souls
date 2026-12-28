@@ -433,6 +433,26 @@ A record plays on the game table (10.2, ADR 031, UC-45). Nothing runs the rules 
 
 Every size in the frontend CSS is in `rem` (18.18, ST-10): 16 px at 100 % is 1 rem, so the root font size scales the whole window. Hairlines of 1 px and less stay in `px`. The setting `scale` (75–200 %, default 100) sets it: `setUiScale` in `uiScale.ts` puts the percent on `<html>`'s `font-size`, on load and on save. Old settings files without it read as 100 %. The board's slot card is capped at `5.75rem` (92 px at 100 %), so on a big screen the scale is what lets it grow. Pixel numbers in code are px at 100 %: `feel.ts`, the card sizes in `Effects.tsx` and `Tuck.tsx`, the zoom's gap. Code that mixes one with a measured box turns it into screen px with `px()`; code that writes CSS uses `rem()`, which the browser scales. Viewport units (`vw`, `vh`) and container units do not follow the scale.
 
+### The largest scale that fits
+
+A large scale takes the board's room, since the player areas grow and the window does not. At 150 % in a 1024×768 window the stack's text lay over Buy and Attack, and at 200 % the board had no size (FR-20). So the applied scale is limited to what the window has room for (37.5); the saved value stays, and a larger window brings it back. The table never scrolls: that would break drag and aim.
+
+`scaleThatFits` in `uiScale.ts` is the rule, a pure function of the window and the table (`Shape`: players, rooms, challenge). A slot card (`--u` in `Table.css`) stays at least 44 px wide at 100 %, about what a challenge has in the 1024×768 window. `tableNeeds` adds up the window that takes: the board's width and height in slot cards, the player areas above and below, and the two side columns with 3 or 4 players. The result is rounded down to a step of the slider (5 %), at most 200 % and never under 100 %: a scale of 100 % or less is never limited. Change the board's shape or the side columns in `Table.css`, and `tableNeeds` changes with them.
+
+| Window | 2 players | 3 or 4 | 4 with rooms | 4 in a challenge |
+|---|---|---|---|---|
+| 1024×768 | 130 % | 115 % | 105 % | 100 % |
+| 1280×720 | 120 % | 120 % | 120 % | 110 % |
+| 1440×900 | 150 % | 150 % | 150 % | 140 % |
+| 1920×1080 | 185 % | 185 % | 185 % | 165 % |
+| 2560×1440 | 200 % | 200 % | 200 % | 200 % |
+
+Off the table the limit is that of a plain table for two (`menuShape`): the menus need less. `GameScreen`'s `Table` calls `setTable` with `shapeOf(view)` in an insertion effect, so the size is set before any layout effect measures. A `resize` listener applies the limit again. Settings says under the slider what fits, when the picked scale is over it (`ScaleNote`): the numbers for 2 and for 3 or 4 players on the main screen, this table's number in a game.
+
+Inside the board the stack panel gives way: its list first, down to one row, then everything under the header scrolls (`.stack-body`), and `.board-info` clips what is below the board. The prompt banner lets the pointer through to the hand's last cards, which it may lie over at a large scale. The main menu's text title shrinks in a window shorter than about 640 px at 100 % (FR-61).
+
+`scale.spec.ts` hit-tests every control (`reach.ts`, 25 points each) at 100, 150 and 200 % in three window sizes, for 2 and 4 players, with a fresh and a full table, in the tests' language and `qps`.
+
 The game menu has Settings too (18.19, ST-11). `GameMenu` swaps its buttons for `SettingsForm`, the same form the Settings screen draws, inside a `.screen.game-settings` box in the `overlay` layer. With `inGame` it leaves out the nickname and the dice, which go out in hello so the running game would keep the old ones, and the language, which stays on the main screen. Save stores and applies them at once, as on the main screen: the mat, scale, volume, animations, fullscreen and the End turn question. Back returns to the game menu. In a game, Esc goes one level up (19.252): the form and the End game question back to the menu, nothing saved, and the menu closed, as each level's Back or Cancel. The open menu owns the keyboard, at every level, as every window does ([Layers](Layers#windows-and-the-keyboard)); its Esc stops there, so a card's action menu under it stays open. Closed, it gives the focus back to the Menu button. On the main screen, `SettingsScreen` takes Esc as Back (`useEscape`, 19.249): the menu, nothing saved.
 
 ## Settings file

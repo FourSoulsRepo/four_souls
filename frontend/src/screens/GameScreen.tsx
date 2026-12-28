@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actionsFor, aimedOption, IntentKind, Purpose, type Actions } from '../actions';
 import { onScreen, promptAim } from '../aim';
 import { ActionBar } from '../components/ActionBar';
@@ -31,8 +31,9 @@ import { seatOf, useApp } from '../store';
 import { PickScreen } from './PickScreen';
 import { activity, askedSeat, mustAttackTip, myMove, picking, promptBanner, stackPrompt, tablePick } from '../prompt';
 import { beforeStart, helpLine, seatNames, waitTurn, type Names } from '../stack';
-import { seatPositions } from '../table';
+import { seatPositions, shapeOf } from '../table';
 import { teamOf } from '../teams';
+import { menuShape, setTable } from '../uiScale';
 import '../components/Table.css';
 import './screens.css';
 
@@ -97,6 +98,15 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   const { view } = game;
   // viewer is whom the words are told for: nobody in a replay.
   const viewer = replaying ? -1 : you;
+  // The interface scale is limited to what this table leaves room for
+  // (37.5). It is a style: set before any layout effect measures.
+  const { players, rooms, challenge } = shapeOf(view);
+  useInsertionEffect(() => {
+    setTable({ players, rooms, challenge });
+    return () => {
+      setTable(menuShape);
+    };
+  }, [players, rooms, challenge]);
   const cards = useApp((s) => s.cards);
   const mat = useApp((s) => s.settings.mat);
   const mats = useApp((s) => s.mats);

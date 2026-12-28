@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { Settings } from '../bridge';
 import { Die } from '../components/Die';
 import { diceChoices } from '../dice';
@@ -8,7 +8,8 @@ import { languageName } from '../locale';
 import { matChoices, matLook, matOf } from '../mats';
 import type { Speed } from '../playback';
 import { useApp } from '../store';
-import { maxScale, minScale } from '../uiScale';
+import { shapeOf } from '../table';
+import { maxScale, menuShape, minScale, scaleStep, windowFits } from '../uiScale';
 import './screens.css';
 
 function speedOf(v: string): Speed {
@@ -161,7 +162,7 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
             type="range"
             min={minScale}
             max={maxScale}
-            step={5}
+            step={scaleStep}
             value={form.scale}
             onChange={(e) => {
               change({ scale: Number(e.target.value) });
@@ -169,6 +170,7 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
           />
           <span>{form.scale}%</span>
         </label>
+        <ScaleNote scale={form.scale} inGame={inGame} />
         {/* The looks sit on one line, above their previews (15.80). */}
         <div className="row">
           <label className="field">
@@ -228,6 +230,31 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
       </button>
     </>
   );
+}
+
+// ScaleNote says how large the interface can be in this window, when the
+// picked scale is over it (37.5): the table on screen's limit, or what
+// tables fit, off the table. It follows the window's size.
+function ScaleNote({ scale, inGame }: { scale: number; inGame: boolean }) {
+  const view = useApp((s) => (inGame ? s.game?.view : undefined));
+  const table = view && shapeOf(view);
+  const small = useSyncExternalStore(onResize, () => windowFits(table ?? menuShape));
+  const large = useSyncExternalStore(onResize, () => windowFits(table ?? { ...menuShape, players: 4 }));
+  if (scale <= large) {
+    return null;
+  }
+  return (
+    <p className="muted hint" role="note">
+      {table ? t('settings.scale_table', { n: small }) : t('settings.scale_window', { two: small, four: large })}
+    </p>
+  );
+}
+
+function onResize(changed: () => void): () => void {
+  window.addEventListener('resize', changed);
+  return () => {
+    window.removeEventListener('resize', changed);
+  };
 }
 
 // diceSet names a group of dice looks; Go sends Holy or Unholy. The

@@ -36,7 +36,8 @@ interface Props {
 // open attack or buy is a row on top (15.91), as is a declared end of
 // turn (19.74). Rows fade in and out and
 // slide (15.51). An empty stack says so (S-09). Pass glows when it
-// answers the prompt.
+// answers the prompt. Under the header the panel scrolls when the board
+// has no room for all of it (37.5).
 export function StackPanel({ view, you, names, pass, disabled, prompt, answer, watched }: Props) {
   const act = useApp((s) => s.act);
   const rows = stackRows(view, names);
@@ -67,34 +68,36 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
           </button>
         )}
       </header>
-      {view.first_roll ? (
-        <FirstRollList roll={view.first_roll} names={names} />
-      ) : empty ? (
-        <p className="stack-nothing">{t('stack.empty')}</p>
-      ) : (
-        <ol>
-          <Rows>
-            {rows.map((r) =>
-              'declared' in r ? <DeclaredRow key={r.key} parts={r.declared} odds={r.odds} help={r.help} /> : <StackRow key={r.key} it={r.item} view={view} names={names} />,
-            )}
-          </Rows>
-        </ol>
-      )}
-      {prompt && (
-        <p className="stack-wait" aria-label={t('stack.waiting_label')}>
-          <BotText text={prompt} />
-        </p>
-      )}
-      {wait.responding.length > 0 && (
-        <p className="stack-wait" aria-label={t('stack.waiting_label')}>
-          <BotText text={t('stack.waiting', { players: wait.responding.join(', ') })} />
-        </p>
-      )}
-      {wait.passed.length > 0 && (
-        <p className="stack-wait stack-passed" aria-label={t('stack.passed_label')}>
-          <BotText text={t('stack.passed', { players: wait.passed.join(', ') })} />
-        </p>
-      )}
+      <div className="stack-body">
+        {view.first_roll ? (
+          <FirstRollList roll={view.first_roll} names={names} />
+        ) : empty ? (
+          <p className="stack-nothing">{t('stack.empty')}</p>
+        ) : (
+          <ol>
+            <Rows>
+              {rows.map((r) =>
+                'declared' in r ? <DeclaredRow key={r.key} parts={r.declared} odds={r.odds} help={r.help} /> : <StackRow key={r.key} it={r.item} view={view} names={names} />,
+              )}
+            </Rows>
+          </ol>
+        )}
+        {prompt && (
+          <p className="stack-wait" aria-label={t('stack.waiting_label')}>
+            <BotText text={prompt} />
+          </p>
+        )}
+        {wait.responding.length > 0 && (
+          <p className="stack-wait" aria-label={t('stack.waiting_label')}>
+            <BotText text={t('stack.waiting', { players: wait.responding.join(', ') })} />
+          </p>
+        )}
+        {wait.passed.length > 0 && (
+          <p className="stack-wait stack-passed" aria-label={t('stack.passed_label')}>
+            <BotText text={t('stack.passed', { players: wait.passed.join(', ') })} />
+          </p>
+        )}
+      </div>
     </aside>
   );
 }
