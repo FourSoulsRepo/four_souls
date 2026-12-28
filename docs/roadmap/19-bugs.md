@@ -38,10 +38,10 @@ This step never closes; new reports are appended.
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315, 19.317 | 19 |
-| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
+| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316 | 15 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318 | 55 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -63,7 +63,7 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
-| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280, 19.316, 19.318                         | 4     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
 | AG | Wire encoder: a view field never sent    | Server     | 19.311                                                 | 1     |
 | AH | Name check: a cleaned name still refused | App        | 19.312                                                 | 1     |
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
@@ -10236,7 +10236,7 @@ Totals by system (293 items):
 6. Test: `motion.spec.ts` "every effect ends when its motion does".
    1. On the old code it fails in WebKit for the held reveal only (2.2 s).
 
-### [ ] 19.316 e2e: a guest's page never reaches the Online screen, once, WebKit
+### [x] 19.316 e2e: a guest's page never reaches the Online screen, once, WebKit
 
 1. Goal: know why a page gets stuck, then fix it.
 2. Report (main session, 2026-12-28, full run after 37.11 and 37.13)
@@ -10256,6 +10256,22 @@ Totals by system (293 items):
    1. `controls.spec.ts:163` waited 150 s for "Start Controls", after the click on Learn.
    2. It was still at the menu, before any table.
    3. The page's file is lost: the next run started before it was copied (CLAUDE.md 5.19).
+6. Cause found (main session, 2026-12-28): the app, not the test.
+   1. The main menu's Play group hid its buttons with `overflow: hidden` as it opened.
+   2. Such a box still scrolls to a button a script or the keyboard goes to.
+   3. As it grew it slid back, up to 146 px, and the button left the pointer.
+   4. Pressed on "Learn to play", released 1 ms later between two buttons: no click.
+   5. Caught once in 480 openings in WebKit, with the pointer's events logged.
+   6. A player meets it with Tab right after Play; the mouse alone does not scroll.
+   7. It fits both reports: the click in the open group, then still the menu.
+      1. Their own evidence is gone, so that it was this is not proven.
+7. Fix: `overflow: clip`, which does not scroll (`MainMenu.css`).
+   1. 1440 openings in WebKit: no click lost.
+   2. Test: `shell.spec.ts`; it fails in both browsers on the old rule.
+8. Same mechanism elsewhere (CLAUDE.md 5.26): every `overflow: hidden` checked.
+   1. No other box changes its height with buttons inside.
+   2. The table, with each window open: the focus on every button scrolls nothing.
+9. 19.280 and 19.310 are not this: they stop at a loaded game, not in the menu.
 
 ### [x] 19.317 The Lost Soul's sound does not hold the next effect
 
@@ -10268,7 +10284,7 @@ Totals by system (293 items):
 6. Test: `motion.spec.ts` "every effect ends when its motion does", "a sound alone".
    1. On the old code: 0.8 ms.
 
-### [ ] 19.318 e2e: two playback tests read single frames of short motions
+### [x] 19.318 e2e: two playback tests read single frames of short motions
 
 1. Goal: both pass on a loaded machine.
 2. Report (the 37.22 subagent, 2026-12-28; WebKit, load average 30 to 40)
@@ -10281,3 +10297,9 @@ Totals by system (293 items):
 4. Tasks:
    1. Read the motion's own end (its keyframes), not the last frame seen.
    2. Watch for the flight inside the page, not from outside.
+5. Done (main session, 2026-12-28), tests only.
+   1. Both dead monster tests wait for the effects the page itself recorded (`flown`).
+   2. The loot card's test plays at the "slow" speed.
+      1. Its last frame is then closer to the end.
+      2. Its motion has no keyframes to read: Motion draws it frame by frame.
+   3. 60 of 60 passed with 10 workers, load average 25.

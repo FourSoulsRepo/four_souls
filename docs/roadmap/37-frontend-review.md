@@ -27,6 +27,7 @@ Order: as listed under Sub-steps, most serious first; the owner may change it (q
    4. The focus ring on the table: the browser's, not the gold one (37.21).
    5. A log file: the crash screen has none to name (37.6).
 5. Open test entries in `19-bugs.md`: 19.316 (a stuck WebKit page), 19.318.
+   1. Both fixed on 2026-12-28 (37.29).
 
 ## Owner request (2026-12-27)
 

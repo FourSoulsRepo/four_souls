@@ -222,3 +222,34 @@ test('the Play group stays open on the way back (15.96)', async ({ page }) => {
   await page.getByRole('button', { name: tr('lobby.back') }).click();
   await expect(page.getByRole('group', { name: tr('menu.play') })).toBeVisible();
 });
+
+// A focus, or a script, scrolls what it wants to see into view. The Play
+// group hid its buttons with overflow: hidden as it opened, so it scrolled,
+// then slid back under the pointer, and a click between two buttons was
+// lost (19.316).
+test('the Play group never scrolls as it opens, so its buttons stay under the pointer (19.316)', async ({ page }) => {
+  await page.goto('/?fake&nosplash');
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+  const seen = await page.evaluate(
+    async ({ play, learn }) => {
+      const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === name);
+      const frame = () => new Promise(requestAnimationFrame);
+      button(play)?.click();
+      while (!button(learn)) {
+        await frame();
+      }
+      const group = document.querySelector('.menu-group');
+      const out = { scroll: 0, grew: false };
+      const first = group?.clientHeight ?? 0;
+      for (let i = 0; i < 40; i++) {
+        button(learn)?.focus();
+        out.scroll = Math.max(out.scroll, group?.scrollTop ?? 0);
+        await frame();
+      }
+      out.grew = (group?.clientHeight ?? 0) > first;
+      return out;
+    },
+    { play: tr('menu.play'), learn: tr('menu.learn') },
+  );
+  expect(seen).toEqual({ scroll: 0, grew: true });
+});

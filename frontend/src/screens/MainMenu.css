@@ -60,10 +60,11 @@
 
 /* The Play group (M-06): indented under Play. Its margins cancel the
    gaps and the room it keeps for the buttons' shadows, so it adds
-   nothing while it grows from 0. */
+   nothing while it grows from 0. clip, not hidden: a hidden box still
+   scrolls to a focused button, and moved them under the pointer (19.316). */
 .menu-group {
   margin: -0.75rem -1rem;
-  overflow: hidden;
+  overflow: clip;
   /* Nor does it widen the menu: the buttons keep their size. */
   contain: inline-size;
 }

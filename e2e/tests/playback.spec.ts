@@ -1022,6 +1022,14 @@ async function trackFlight(page: Page): Promise<void> {
   });
 }
 
+// flown waits until trackFlight saw the last of these effects play and
+// end. From outside a flight of 0.45 s can fall between two looks (19.318).
+async function flown(page: Page, effects: string[]): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (window as unknown as { effects: string[] }).effects), { timeout: 10_000 }).toEqual(effects);
+  await expect(page.locator('.effects-trail > *')).toHaveCount(0);
+  await expect(page.getByTestId('effect-fly')).toHaveCount(0);
+}
+
 function flight(page: Page): Promise<{ effects: string[]; flight: { x: number; y: number }[] }> {
   return page.evaluate(() => {
     const w = window as unknown as { effects: string[]; flight: { x: number; y: number }[]; tracking: boolean };
@@ -1063,14 +1071,10 @@ test('a dead monster flies from its slot to the monster discard (19.73)', async 
   });
   await expect(ari.getByTestId('skull')).toBeVisible();
   await shot(ari, 'death-skull');
-  await expect(ari.getByTestId('effect-fly')).toBeVisible({ timeout: 5000 });
-  await shot(ari, 'death-to-discard', 150);
-  await expect(ari.locator('.effects-trail > *')).toHaveCount(0);
-  await expect(ari.getByTestId('effect-fly')).toHaveCount(0);
-  await shot(ari, 'death-in-discard');
   // The skull first, then the card flies from its slot to the discard.
+  await flown(ari, ['deaths', 'fly']);
+  await shot(ari, 'death-in-discard');
   const f = await flight(ari);
-  expect(f.effects).toEqual(['deaths', 'fly']);
   expect(near(f.flight[0], slot)).toBe(true);
   expect(near(f.flight.at(-1), discard)).toBe(true);
 });
@@ -1180,12 +1184,8 @@ test('a dead soul monster flies from its slot to its player after a reward roll 
     s.receive({ type: 'update', data: { ...game, step: game.step + 3, events: soul } });
   }, seat);
   await expect(ari.getByTestId('skull')).toBeVisible();
-  await expect(ari.getByTestId('effect-fly')).toBeVisible({ timeout: 5000 });
-  await shot(ari, 'death-to-soul', 150);
-  await expect(ari.locator('.effects-trail > *')).toHaveCount(0);
-  await expect(ari.getByTestId('effect-fly')).toHaveCount(0);
+  await flown(ari, ['deaths', 'dice', 'fly']);
   const f = await flight(ari);
-  expect(f.effects).toEqual(['deaths', 'dice', 'fly']);
   expect(near(f.flight[0], slot)).toBe(true);
   expect(near(f.flight.at(-1), player)).toBe(true);
 });
@@ -1306,6 +1306,9 @@ test("another player's loot card rises from their hand and shrinks into the stac
   });
   const hand = await centre(ula, `[data-zone="hand-${String(other)}"]`);
   const stack = await centre(ula, '[data-zone="stack"]');
+  // Slow, so on a loaded machine too the last frame seen is close to the
+  // end of the short motion (19.318).
+  await ula.evaluate(() => window.fourSouls.store.getState().patchSettings({ animation: 'slow' }));
   await trackBoxes(ula, { pop: '[data-testid="played-pop"] .card' });
   await putLoot(ula, false, true);
   await expect(ula.getByTestId('played-pop')).toBeVisible();
