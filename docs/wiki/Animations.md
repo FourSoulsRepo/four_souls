@@ -157,3 +157,4 @@ Lunges, bursts, shots, skulls and the turn banner live in `.effects-trail`, outs
 3. If it brings a card to its place or shows it large, claim the card (`claimEffect` or `claim`). A motion that follows the view, as `hand-play` does, claims in the store's `show`, before the view is set: a claim made while React draws comes too late for the card's pop-in.
 4. If it replaces an older animation for the same event, remove the old one with its tag and row.
 5. Add an e2e test that plays it, with `startGame(…, { animations: true })`: games start with animations off (22.6, [Frontend tests](Frontend-tests)). The clash fixture then checks it with every other animated test.
+6. An event that plays it is marked `plays` in `effectKinds` (`effects.ts`); an event that plays nothing has its reason there.

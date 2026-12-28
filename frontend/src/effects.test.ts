@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import kindList from '../../.cache/engine/testdata/event_kinds.txt?raw';
 import type { CardInfo } from './cards';
-import { chargedIn, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './effects';
+import { chargedIn, effectKinds, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './effects';
 import { ctx } from './effectsFixture';
 import { catchUp, weightOf } from './pace';
 import type { GameEvent, GameView } from './protocol';
@@ -648,5 +649,34 @@ describe('chargedIn (20.8)', () => {
     expect(chargedIn(view, 1)).toEqual([11, 12]);
     expect(chargedIn(view, 0)).toEqual([2]);
     expect(chargedIn(view, 3)).toEqual([]);
+  });
+});
+
+describe('effectKinds (FR-68)', () => {
+  // sample: an event of a kind that plays; others need only their kind,
+  // a player, a card and an amount.
+  const sample = new Map<string, Partial<GameEvent>>([
+    ['character_dealt', { text: 'replaced', prev: 3 }],
+    ['deck_bottom', { text: 'loot deck' }],
+    ['gained_soul', { prev: 9 }],
+    ['gave_cents', { by: 1 }],
+    ['purchased', { card: 'the_d6' }],
+    ['top_choice', { text: 'loot deck top' }],
+  ]);
+  const shopBefore = () => ({ zone: 'shop-slot-0', object: 44 });
+  const table = { ...ctx, card: monster, shopBefore };
+
+  it('names an effect or a reason for every engine event kind', () => {
+    expect(Object.keys(effectKinds).sort()).toEqual(kindList.split('\n').filter(Boolean));
+    for (const [kind, why] of Object.entries(effectKinds)) {
+      expect(why, kind).not.toBe('');
+    }
+  });
+
+  it('plays an effect for every kind that says so, and none for another', () => {
+    for (const [kind, why] of Object.entries(effectKinds)) {
+      const effects = effectsFor([{ kind, player: 1, object: 60, card: 'gaper', amount: 1, ...sample.get(kind) }], table);
+      expect(effects.length > 0, kind).toBe(why === 'effect');
+    }
   });
 });
