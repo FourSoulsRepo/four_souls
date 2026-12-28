@@ -577,21 +577,40 @@ function FlyFromMiddle({ to, card, playing, stay }: { to: string[]; card: string
   );
 }
 
-function Popup({ at, text, tone, playing }: { at: string[]; text: string; tone: string; playing: Playing }) {
+function Popup({ at, text, tone, playing }: { at: string[]; text: string; tone: 'good' | 'bad'; playing: Playing }) {
   const [point] = useState(() => zoneCenter(at));
   useSkip(!point, playing.done);
-  if (!point) {
-    return null;
-  }
+  return point && <FloatText at={point} text={text} tone={tone} time={feel.popup.time * playing.scale} done={playing.done} />;
+}
+
+// FloatText is a short text that shows at a point, rises and fades over
+// time. With late it waits first: it starts at, is in at and fades from
+// these parts of time.
+function FloatText({
+  at,
+  text,
+  tone,
+  time,
+  late,
+  done,
+}: {
+  at: Point;
+  text: string;
+  tone: 'good' | 'bad';
+  time: number;
+  late?: [starts: number, shown: number, fades: number];
+  done?: () => void;
+}) {
+  const wait = late ? [0] : [];
   return (
     // anim: popup
     <motion.div
       className={`effect-popup effect-${tone}`}
-      style={{ left: point.x, top: point.y }}
+      style={{ left: at.x, top: at.y }}
       initial={{ opacity: 0, y: 0 }}
-      animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-      transition={{ duration: feel.popup.time * playing.scale }}
-      onAnimationComplete={playing.done}
+      animate={{ opacity: [...wait, 0, 1, 1, 0], y: [...wait, 0, -12, -24, -32] }}
+      transition={{ duration: time, ...(late ? { times: [0, ...late, 1] } : {}) }}
+      onAnimationComplete={done}
     >
       {text}
     </motion.div>
@@ -704,16 +723,7 @@ function Steal({ from, to, amount, playing }: { from: string[]; to: string[]; am
   const total = time * playing.scale;
   return (
     <>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-bad"
-        style={{ left: a.x, top: a.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-        transition={{ duration: feel.popup.time * playing.scale }}
-      >
-        −{amount}¢
-      </motion.div>
+      <FloatText at={a} text={`−${String(amount)}¢`} tone="bad" time={feel.popup.time * playing.scale} />
       {/* anim: coin-shot */}
       <motion.div
         className="effect-coin"
@@ -725,17 +735,7 @@ function Steal({ from, to, amount, playing }: { from: string[]; to: string[]; am
       >
         <Coin />
       </motion.div>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-good"
-        style={{ left: b.x, top: b.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 0, 1, 1, 0], y: [0, 0, -12, -24, -32] }}
-        transition={{ duration: total, times: [0, fly, fly + textIn, textFade, 1] }}
-        onAnimationComplete={playing.done}
-      >
-        {t('effect.stolen', { n: amount })}
-      </motion.div>
+      <FloatText at={b} text={t('effect.stolen', { n: amount })} tone="good" time={total} late={[fly, fly + textIn, textFade]} done={playing.done} />
     </>
   );
 }
@@ -759,16 +759,7 @@ function Give({ from, to, amount, playing }: { from: string[]; to: string[]; amo
   const landed = Math.min(textFade, ((n - 1) * gap + fly) / time);
   return (
     <>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-bad"
-        style={{ left: a.x, top: a.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-        transition={{ duration: feel.popup.time * playing.scale }}
-      >
-        −{amount}¢
-      </motion.div>
+      <FloatText at={a} text={`−${String(amount)}¢`} tone="bad" time={feel.popup.time * playing.scale} />
       {Array.from({ length: n }, (_, i) => (
         // anim: gift-coins
         <motion.div
@@ -784,17 +775,7 @@ function Give({ from, to, amount, playing }: { from: string[]; to: string[]; amo
           <Coin />
         </motion.div>
       ))}
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-good"
-        style={{ left: b.x, top: b.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 0, 1, 1, 0], y: [0, 0, -12, -24, -32] }}
-        transition={{ duration: total, times: [0, landed, landed + textIn, textFade, 1] }}
-        onAnimationComplete={playing.done}
-      >
-        +{amount}¢
-      </motion.div>
+      <FloatText at={b} text={`+${String(amount)}¢`} tone="good" time={total} late={[landed, landed + textIn, textFade]} done={playing.done} />
     </>
   );
 }
