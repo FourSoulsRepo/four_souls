@@ -108,7 +108,7 @@ export function fade(at: string[][], scale: number, done: () => void): () => voi
   // anim: card-leave
   const fades = cards.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }));
   if (fades.length > 0) {
-    window.setTimeout(done, ms);
+    later(done, ms);
   } else {
     done();
   }
