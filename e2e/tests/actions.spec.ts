@@ -363,7 +363,7 @@ test('idle End turn glows softly and breathes, no ring (H-20, 19.76)', async ({ 
   // box. The halo is a gradient behind the button that breathes.
   expect(look.shadow).not.toMatch(/rgba?\((\d+), (2\d\d), /);
   expect(look.halo).toMatch(/^radial-gradient/);
-  expect(look.breath).toBe('end-turn-glow');
+  expect(look.breath).toBe('breathe');
   await active.mouse.move(600, 300);
   await shot(active, 'end-turn-idle');
 });

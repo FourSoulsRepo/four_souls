@@ -193,3 +193,16 @@ button {
   display: inline-block;
   transform-origin: 50% 50%;
 }
+
+/* A halo that breathes while something may be done: from --breathe-low
+   to full opacity and back, each in its own look and time (37.15). */
+/* anim: hand-glow, prompt-glow, throw-glow, end-turn-glow */
+@keyframes breathe {
+  from {
+    opacity: var(--breathe-low);
+  }
+
+  to {
+    opacity: 1;
+  }
+}

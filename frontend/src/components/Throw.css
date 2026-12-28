@@ -52,18 +52,19 @@
   z-index: -1; /* layer: local */
   border-radius: 2.5rem;
   background: radial-gradient(rgb(255 214 90 / 90%), rgb(255 190 40 / 0%) 70%);
-  animation: throw-glow var(--feel-throw-glow) var(--feel-glow-curve) infinite alternate;
+  --breathe-low: 0.45;
+  animation: var(--feel-throw-glow) var(--feel-glow-curve) infinite alternate;
+  animation-name: breathe, throw-swell;
 }
 
+/* It also swells. */
 /* anim: throw-glow */
-@keyframes throw-glow {
+@keyframes throw-swell {
   from {
-    opacity: 0.45;
     transform: scale(0.92);
   }
 
   to {
-    opacity: 1;
     transform: scale(1.08);
   }
 }
