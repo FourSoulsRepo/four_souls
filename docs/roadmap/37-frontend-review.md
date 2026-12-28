@@ -973,7 +973,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       4. Sounds: no delay, crackle or silence; the first one too.
       5. To go back on sounds: revert the commit "every sound plays from memory".
 
-### [ ] 37.21 One look in CSS (FR-52, FR-54, FR-55, FR-56, FR-58, FR-59)
+### [x] 37.21 One look in CSS (FR-52, FR-54, FR-55, FR-56, FR-58, FR-59)
 
 1. Goal: buttons, panels and colors are each defined once.
 2. Tasks:
@@ -984,6 +984,44 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. Last: split `Actions.css` and `Table.css` by component; moves only.
 3. Done when:
    1. Screenshots match, apart from question 14.
+4. Done (2026-12-28).
+   1. `tokens.css` holds the colors, the paper and gold faces and the letters.
+      1. A color written three times, or a copy of a token, fails `tokens.test.ts`.
+      2. Colors written out in the app's CSS: 557 uses before, 349 after.
+      3. The two pick glows are one: `#b3e9ff`.
+   2. `looks.css` draws what many places share.
+      1. Boards: the ink panel, the plain plate, the backdrop.
+      2. Buttons: `cut-button`, `flat-button`, `card-button`.
+      3. A button names its look by its class; the selector lists are gone.
+   3. Question 14: draft cards are `card-button`s and lie straight.
+   4. `classes.test.ts` fails on a class no code sets.
+      1. `.lan-head` and `.records-line` are gone.
+      2. The vote's Cancel was already fixed by 37.4.
+   5. `Actions.css` and `Table.css` are split into 14 files, by component.
+      1. The built bundle has the same 900 rules.
+      2. A script listed each pair of equal weight that changed order.
+      3. One pair could matter; its losing rule was removed first.
+   6. The app's CSS: 6,583 lines before, 6,446 after.
+   7. Kept different on purpose:
+      1. End turn, the turn icons, Throw and the replay's speeds have own shapes.
+      2. The bubble has no ink edge in its shadow; the ability dialog is 94 % solid.
+   8. Kept as it was, but it looks like drift:
+      1. Cancel, View board and Give ¢ do not sink when pressed.
+      2. The dialog's Give does not rise under the pointer either.
+      3. Disabled still has several looks: Pass, Give ¢ and End turn have their own.
+      4. On the table, the browser draws the focus ring, not the gold one.
+      5. A gone present's mark is small: its larger size never won.
+   9. Changed, but in no still picture:
+      1. Pass shows the hand pointer.
+      2. The cut-out buttons share one hover timing, 80 and 160 ms.
+   10. Checked: old and new CSS on the same page, in the e2e tests' states.
+      1. Chromium and WebKit, English and Russian, and 150 % at 1920×1080.
+      2. 2,177 states: the computed styles of every element, also hovered,
+         pressed, focused and disabled.
+      3. 2,620 pairs of screenshots; the draft is the one visible change.
+      4. The replay bar's edges are smoothed differently in Chromium.
+      5. That is at most 67 of 255, on some hundred edge pixels.
+      6. Elsewhere at most 10 of 255; WebKit's gradients differ by up to 4.
 
 ### [x] 37.22 History and playback modules (FR-42, FR-63, FR-68)
 
