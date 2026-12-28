@@ -335,10 +335,13 @@ describe('a connection that dies without a word (FR-07)', () => {
   });
 
   it('the crash screen gets its answer drawn also while a question waits', async () => {
-    await play();
+    const s = await play();
     const { game } = app();
+    s.state = null;
     checkConnection();
     app().redraw();
+    // The server drops a resync while one waits: one answer for both.
+    s.say('update', update);
     await tick(100);
     expect(app().game).not.toBe(game);
   });
