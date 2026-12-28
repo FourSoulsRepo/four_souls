@@ -960,7 +960,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. Screenshots match, apart from question 14.
 
-### [ ] 37.22 History and playback modules (FR-42, FR-63, FR-68)
+### [x] 37.22 History and playback modules (FR-42, FR-63, FR-68)
 
 1. Goal: event words, effects and pacing are separate modules.
 2. Tasks:
@@ -973,6 +973,26 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    7. `give` weighs "minor", as `steal` does (37.15, owner); ADR 027 follows.
 3. Done when:
    1. Recorded games give the same history lines before and after.
+4. Done (2026-12-28).
+   1. `history.ts` (1,128 lines) is `history/`: entry, lines, strip, undo, look.
+   2. `playback.ts` (921 lines) is `effects.ts`, `pace.ts` and the queue.
+   3. Two commits only move: no line changed but the imports.
+   4. Compared over 2,261 recorded games, 93,420 updates, seen by three viewers.
+      1. The rows, the strip, the moves and the Undo button are the same.
+      2. After the moves the effects and their weights are the same too.
+      3. 40,000 random updates with every event kind: the same.
+      4. After the three animations only they and the gift's weight differ.
+   5. `effectKinds`: 33 of the 87 kinds play an effect; 54 say why none.
+   6. The new animations use motions the table had.
+      1. `destroyed` fades in place (`card-leave`); a bonus soul too.
+      2. `lost_cents` pops up "−3¢" in red (`popup`).
+      3. `cursed` flies from its slot, the deck or its old holder (`fly`).
+   7. `give` weighs "minor".
+   8. Later (question 15): `gave_card` and `moved_to_deck`.
+   9. `entriesFor` and `effectsFor` are still one long `switch` each (37.23).
+   10. Found, not fixed: an attackable item that died (Punching Bag) fades.
+      1. Its `discarded` comes later and flies from the treasure deck, as before.
+      2. By code; not seen in a game.
 
 ### [ ] 37.23 Card, table and host screen (FR-65, FR-67, FR-71)
 
