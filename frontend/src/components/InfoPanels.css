@@ -120,10 +120,8 @@
   border-radius: 0.375rem;
   color: var(--muted);
   background: var(--panel);
-  cursor: pointer;
 }
 
-.history-toggle:hover,
 .history-toggle[aria-pressed="true"] {
   color: var(--amber);
 }
@@ -321,11 +319,6 @@
 .history-undo {
   display: flex;
   margin-top: 0.25rem;
-}
-
-.history-undo .flat-button:is(:disabled, [aria-disabled='true']) {
-  opacity: 0.4;
-  cursor: default;
 }
 
 /* A tile a rollback undid (ADR 020). Not by opacity: the row's own

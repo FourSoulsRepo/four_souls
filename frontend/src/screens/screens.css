@@ -135,7 +135,6 @@
 .screen input:focus-visible,
 .screen select:focus-visible,
 .replay-bar select:focus-visible {
-  outline: 0.1875rem solid var(--title);
   outline-offset: 1px;
 }
 
@@ -176,7 +175,6 @@
 }
 
 .screen input[type="checkbox"]:focus-visible {
-  outline: 0.1875rem solid var(--title);
   outline-offset: 0.125rem;
 }
 

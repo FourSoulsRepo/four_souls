@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { endTurnLook, IntentKind, PromptKind, Purpose, type EndTurnLook, type TurnActions as Allowed } from '../actions';
+import { endTurnLook, IntentKind, PromptKind, Purpose, type TurnActions as Allowed } from '../actions';
 import { createEndTurnCue } from '../endTurnCue';
 import { feel } from '../feel';
 import { t } from '../i18n';
@@ -108,7 +108,7 @@ export function TurnActions({ allowed, disabled, step, waiting, you, left, must 
           <button
             key={tool.kind}
             type="button"
-            className={`turn-action${lit ? ' lit' : ''}${down ? ' down' : ''}${tool.must ? ' must' : ''}`}
+            className={`turn-action${down ? ' down' : ''}${tool.must ? ' must' : ''}`}
             data-tour={tool.kind === IntentKind.purchase ? 'buy' : 'attack'}
             aria-label={tool.choosing ? tool.choosingLabel : tool.label}
             aria-pressed={down}
@@ -155,21 +155,8 @@ interface EndProps {
   turn: number;
 }
 
-// lookClass is each look's classes (20.10): grey "Their turn", yellow,
-// and green with its halo once nothing is left.
-function lookClass(look: EndTurnLook): string {
-  switch (look) {
-    case 'waiting':
-      return 'theirs';
-    case 'turn':
-      return 'own';
-    case 'done':
-      return 'own idle';
-  }
-}
-
 // EndTurn is the one big End turn button at the board's right edge
-// (15.20, H-04). Its three looks (20.10, endTurnLook): grey "Their
+// (15.20, H-04). Its three looks (20.10, endTurnLook): disabled "Their
 // turn" otherwise (H-19), yellow on own turn, green with a breathing
 // halo once nothing is left to do (H-20). Then, 1.5 s later, the cue
 // plays once per turn, unless a play became possible (endTurnCue.ts).
@@ -213,7 +200,7 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   };
   useKey('e', press);
   const label = own ? t('turn.end') : t('turn.theirs');
-  const state = lookClass(look);
+  const idleClass = look === 'done' ? ' idle' : '';
   const why = own && !lit && !disabled ? reason : undefined;
   const { breath, low, hover, hoverTime, hoverCurve } = feel.endTurn;
   const glow = {
@@ -226,10 +213,10 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   return (
     <>
       {/* The slot draws the idle glow behind the button (19.76). */}
-      <span className={`end-turn-slot ${state}`} style={glow} data-tour="end-turn">
+      <span className={`end-turn-slot${idleClass}`} style={glow} data-tour="end-turn">
         <button
           type="button"
-          className={`end-turn ${state}${pressed === step ? ' down' : ''}`}
+          className={`end-turn${idleClass}${pressed === step ? ' down' : ''}`}
           data-look={look}
           title={own ? `${t('turn.end_tip')}${why ? ` · ${why}` : ''}` : t('turn.theirs')}
           aria-disabled={why ? true : undefined}

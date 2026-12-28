@@ -3,22 +3,13 @@
 .give-cents {
   --tilt: none;
   --face: var(--cream);
-  --shadow: 0 0.125rem 0 var(--ink);
-  --lift: -1px;
-  --lift-shadow: 0 0.1875rem 0 var(--ink);
-  --press: var(--lift);
-  --press-shadow: var(--lift-shadow);
+  --depth: 0.125rem;
   padding: 0.125rem 0.625rem 0.0625rem;
   border-width: 0.125rem;
   border-radius: 0.875rem 1rem 0.9375rem 0.8125rem / 0.8125rem 0.9375rem 1rem 0.875rem;
   font-size: 0.875rem;
   letter-spacing: normal;
   text-shadow: none;
-}
-
-.give-cents:disabled {
-  filter: none;
-  opacity: 0.5;
 }
 
 .give-dialog {
@@ -71,12 +62,6 @@
   font-size: 1.25rem;
   color: var(--fg);
   background: var(--accent);
-  cursor: pointer;
-}
-
-.give-amount button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .give-hint {

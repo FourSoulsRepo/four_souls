@@ -1193,7 +1193,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. The owner reviews.
 
-### [ ] 37.30 The owner's choices after the pause
+### [x] 37.30 The owner's choices after the pause
 
 1. Goal: the four choices of 2026-12-28; one of them later.
 2. Tasks:
@@ -1210,6 +1210,24 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. A test fails for a button without the shared press and disabled looks.
    2. e2e: the destroyed card lands on its discard, in both browsers.
 4. It runs before 37.27 and 37.29; the number is only the next free one.
+5. Done (2026-12-28).
+   1. A destroyed card flies to the pile of its own deck (`pileOf`).
+      1. Items to the treasure discard; trinkets and the Lost Soul to the loot one.
+      2. Curses and monsters' souls to the monster discard; a room's soul to the room one.
+      3. A bonus soul, The Harbingers and a challenge's boss fade: no pile takes them.
+      4. The Harbingers flew to the monster discard before, when discarded.
+   2. Punching Bag flies once, with its `discarded`, after its rewards.
+      1. Gus, a room that dies, now flies from its slot, as a monster does.
+      2. The Revenant is eternal: it never dies.
+   3. A card that flew off shows no more in its place: discarded ones too.
+   4. `looks.css` draws the move, the disabled look and the ring for `button` itself.
+      1. Cancel, View board and Give ¢ stayed up when pressed; Give did not move.
+      2. The flat answers, − and + and the history's button had no move at all.
+      3. Pass, Give ¢, End turn, − and +, the flat answers and Undo had disabled looks of their own.
+   5. Kept, as it means something: "Looks" in `Client.md` lists it.
+   6. The ring has ink under it, so it shows on the pale Christmas mat.
+      1. The vote's picked answer hid its ring; it no longer does.
+   7. Tests: `buttons.test.ts` and `e2e/tests/buttons.spec.ts`.
 
 ## Parked
 

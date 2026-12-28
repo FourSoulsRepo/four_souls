@@ -83,9 +83,12 @@ test('a draft offers each player characters with their starting items', async ({
         }
         if (i === 0) {
           // The cards lie straight, with no button look of their own, as
-          // the start-of-game cards do (step 37, question 14).
-          const looks = await page.locator('.pick-card').evaluateAll((els) => els.map((el) => `${getComputedStyle(el).rotate} ${getComputedStyle(el).boxShadow}`));
-          expect(looks).toEqual(offers.map(() => 'none none'));
+          // the start-of-game cards do (step 37, question 14): every color of
+          // the shadow all buttons have is see-through (37.30).
+          const looks = await page.locator('.pick-card').evaluateAll((els) =>
+            els.map((el) => `${getComputedStyle(el).rotate} ${[...new Set(getComputedStyle(el).boxShadow.match(/rgba?\([^)]*\)/g))].join()}`),
+          );
+          expect(looks).toEqual(offers.map(() => 'none rgba(0, 0, 0, 0)'));
           await shot(page, 'draft-pick');
         }
       }

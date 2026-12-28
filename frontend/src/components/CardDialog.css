@@ -104,13 +104,10 @@
   margin-top: 0.25rem;
 }
 
-/* Cancel, View board and Give on grey or gold paper. Pressed, they stay
-   up; Give does not move at all. */
+/* Cancel, View board and Give on grey or gold paper. */
 .ability-buttons .cut-button {
   --tilt: 1deg;
   --face: linear-gradient(#e9e2d0, #bfb59c);
-  --press: var(--lift);
-  --press-shadow: var(--lift-shadow);
   letter-spacing: normal;
 }
 
@@ -121,6 +118,4 @@
 .ability-buttons .give-confirm {
   --tilt: -1deg;
   --face: var(--cream);
-  --lift: 0;
-  --lift-shadow: var(--shadow);
 }

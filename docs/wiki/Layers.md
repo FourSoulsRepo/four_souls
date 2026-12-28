@@ -92,4 +92,4 @@ A window that is not here blocks nothing: the reconnecting badge, the history pa
 3. Add its row to the table above, in the same place.
 4. Use `z-index: var(--z-<id>)` in the code.
 5. Add a pair to `layers.spec.ts`: the layer over something it must cover, or under what must cover it. Every layer is in at least one.
-6. A dialog is an `Ask` or an `Overlay` (`Overlay.tsx`); a window with its own look calls `useWindow`. Add its row to "Windows and the keyboard" and its case to `windows.spec.ts`.
+6. A dialog is an `Ask` or an `Overlay` (`Overlay.tsx`); a window with its own look calls `useWindow`. Add its row to "Windows and the keyboard" and its case to `windowCases.ts`.

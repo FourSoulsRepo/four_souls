@@ -66,8 +66,9 @@
   margin-top: 0.375rem;
 }
 
+/* The vote's picked answer; the focus ring goes around it. */
 .overlay-buttons button.chosen {
-  outline: 0.125rem solid var(--pick);
+  --soft: 0 0 0 0.125rem var(--pick);
 }
 
 .overlay-votes {
