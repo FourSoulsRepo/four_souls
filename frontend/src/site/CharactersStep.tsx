@@ -4,7 +4,8 @@ import { inLanguage } from '../cards';
 import { language, t } from '../i18n';
 import { SeatItems } from './buildParts';
 import { CardPicker } from './CardPicker';
-import { removeItem, seatOf, setCharacter, takenCharacters, twiceAt, type Draft } from './draft';
+import { removeItem, setCharacter } from './draft/edit';
+import { seatOf, takenCharacters, twiceAt, type Draft } from './draft/model';
 import type { Loaded } from './engine';
 import { thumbnailURL } from './images';
 

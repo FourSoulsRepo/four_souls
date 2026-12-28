@@ -6,7 +6,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
+import { decodeDraft, encodeDraft } from '../../frontend/src/site/draft/link';
+import type { Draft } from '../../frontend/src/site/draft/model';
+import { buildPayload } from '../../frontend/src/site/draft/payload';
 import { compact, encodePayload, maxLinkData } from '../../frontend/src/site/link';
 import { decodeStackData, encodeStackData, type StackData } from '../../frontend/src/site/stackLink';
 import { expect, test } from './fixtures';

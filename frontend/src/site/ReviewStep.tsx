@@ -4,7 +4,9 @@
 // links to the step its field belongs to (errorStep).
 import { useMemo, useState } from 'react';
 import { t } from '../i18n';
-import { buildPayload, type Draft, type StepId } from './draft';
+import type { Draft } from './draft/model';
+import { buildPayload } from './draft/payload';
+import type { StepId } from './draft/steps';
 import { checkPayload, type Loaded } from './engine';
 import { errorStep } from './errorStep';
 import { encodePayload, linkWarnAt } from './link';

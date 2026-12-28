@@ -8,30 +8,21 @@ import { abilityWords, t } from '../i18n';
 import { ChoicesEditor, Suggestions } from './buildParts';
 import { cardLookup, labelSuggestions, takenNotes } from './buildUtil';
 import { CardPicker } from './CardPicker';
+import { addStackItem, moveStackItem, removeStackItem, setStackItem } from './draft/edit';
 import {
   activeSeat,
-  addStackItem,
   maxRoll,
   minRoll,
-  moveStackItem,
   overCopies,
-  prioritySeats,
-  priorityHolder,
-  priorityVoid,
-  removeStackItem,
   seatOf,
-  setStackItem,
   stackCards,
-  stackCardsOf,
-  stackGap,
   stackKinds,
   stackOf,
-  stackOwner,
   type Draft,
   type StackDraft,
-  type StackGap,
   type StackKind,
-} from './draft';
+} from './draft/model';
+import { prioritySeats, priorityHolder, priorityVoid, stackCardsOf, stackGap, stackOwner, type StackGap } from './draft/payload';
 import { abilitiesOf, type AbilityKind, type Loaded, type SiteCard } from './engine';
 import { zoneTypes } from './picker';
 

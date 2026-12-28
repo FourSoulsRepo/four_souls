@@ -5,7 +5,7 @@
 //   #/<lang>/build/<step>/<data> a wizard step and its draft (ADR 038, 6)
 //   #/<lang>/stack/<data>    a stack resolved step by step (ADR 039, 1)
 // Without <lang> the page uses the browser's language (fallback).
-import { isStep, steps, type StepId } from './draft';
+import { isStep, steps, type StepId } from './draft/steps';
 
 export type Route =
   | { lang: string; view: 'check'; data: string }

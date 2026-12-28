@@ -1,9 +1,8 @@
 // Parts the constructor's steps share (ADR 038): a seat's item list,
 // a counter entry, and a list of option labels.
 import { t } from '../i18n';
-import type { CounterDraft } from './draft';
 import { whole } from './buildUtil';
-import { maxAmount } from './draft';
+import { maxAmount, type CounterDraft } from './draft/model';
 
 interface SeatItemsProps {
   seat: number;

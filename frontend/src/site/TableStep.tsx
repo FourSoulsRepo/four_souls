@@ -10,18 +10,8 @@ import {
   addRoll,
   addSlotCard,
   addTableCounter,
-  tablePayloadOnly,
-  deckNames,
-  deckOf,
   fitMonsterDamage,
-  maxMonsterDamage,
-  maxRoll,
-  maxSlots,
-  minRoll,
-  monsterDamageOf,
   moveDeckCard,
-  onTable,
-  overCopies,
   removeDeckCard,
   removeRoll,
   removeSlotCard,
@@ -29,13 +19,25 @@ import {
   setMonsterDamage,
   setRoll,
   setTableCounter,
+} from './draft/edit';
+import {
+  deckNames,
+  deckOf,
+  maxMonsterDamage,
+  maxRoll,
+  maxSlots,
+  minRoll,
+  monsterDamageOf,
+  onTable,
+  overCopies,
   slotOf,
   slots,
   tableCards,
   type DeckName,
   type Draft,
   type SlotId,
-} from './draft';
+} from './draft/model';
+import { tablePayloadOnly } from './draft/payload';
 import type { Loaded } from './engine';
 import { deckFits, fitTypes, printedHP, slotFits } from './picker';
 

@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { inLanguage } from '../cards';
 import { language, t } from '../i18n';
+import { withCount } from './draft/edit';
 import {
   activeBeyondCount,
   canDeclare,
@@ -15,12 +16,11 @@ import {
   phaseOf,
   phases,
   seatOf,
-  withCount,
   type CountId,
   type Declared,
   type Draft,
   type Phase,
-} from './draft';
+} from './draft/model';
 import type { Loaded } from './engine';
 import { thumbnailURL } from './images';
 

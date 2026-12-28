@@ -8,22 +8,9 @@ import { t } from '../i18n';
 import { Suggestions } from './buildParts';
 import { MoveEditor } from './MoveEditor';
 import { cardLookup, labelSuggestions } from './buildUtil';
-import {
-  actionCards,
-  actionKinds,
-  actorOf,
-  afterFields,
-  goalGap,
-  goalOf,
-  maxAmount,
-  priorityHolder,
-  seatOf,
-  setGoal,
-  type AfterDraft,
-  type AfterField,
-  type Draft,
-  type GoalGap,
-} from './draft';
+import { setGoal } from './draft/edit';
+import { actionKinds, afterFields, goalOf, maxAmount, seatOf, type AfterDraft, type AfterField, type Draft } from './draft/model';
+import { actionCards, actorOf, goalGap, priorityHolder, type GoalGap } from './draft/payload';
 import { abilitiesOf, type Loaded } from './engine';
 import { whole } from './buildUtil';
 

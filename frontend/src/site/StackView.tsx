@@ -8,7 +8,7 @@ import example from '../../../internal/website/testdata/stacked-bomb-and-lucky-f
 import { abilityWords, say, t } from '../i18n';
 import { Suggestions } from './buildParts';
 import { cardLookup } from './buildUtil';
-import type { ActionKind } from './draft';
+import type { ActionKind } from './draft/model';
 import { abilitiesOf, stackOf, type Loaded, type StackAnswer, type StackEvent, type StackItem, type StackMoveResult, type StackState } from './engine';
 import { thumbnailURL } from './images';
 import { useLinkData } from './linkData';

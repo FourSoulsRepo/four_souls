@@ -3,7 +3,7 @@
 // errors name the payload field they are about ("situation: stack item
 // 2: …", "situation: monster_damage: …"); this is the one place that
 // reads them. The first pattern that matches wins.
-import type { StepId } from './draft';
+import type { StepId } from './draft/steps';
 
 const patterns: readonly (readonly [RegExp, StepId])[] = [
   // setup.stack and setup.priority; a declaration that clashes with an

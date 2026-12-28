@@ -3,7 +3,7 @@
 // names, and option labels.
 import { inLanguage } from '../cards';
 import { language, t } from '../i18n';
-import { cardCounts, holderOf, seatCards, seatOf, stackCards, stackOf, tableCards, type CopiesOf, type Draft } from './draft';
+import { cardCounts, holderOf, seatCards, seatOf, stackCards, stackOf, tableCards, type CopiesOf, type Draft } from './draft/model';
 import { monsterHPs, seatHPs, type Loaded, type SiteCard } from './engine';
 
 // whole reads a number field: a whole number from min to max, else

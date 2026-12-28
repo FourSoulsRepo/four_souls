@@ -3,7 +3,8 @@
 // response" (26.10, ADR 039 item 6.3) both use it.
 import { abilityWords, t } from '../i18n';
 import { ChoicesEditor } from './buildParts';
-import { needsCard, type ActionKind } from './draft';
+import type { ActionKind } from './draft/model';
+import { needsCard } from './draft/payload';
 import { abilitiesOf, type SiteCard } from './engine';
 
 function kindName(k: ActionKind): string {

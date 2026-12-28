@@ -2,7 +2,7 @@
 // sets only, of the types a step offers, matched by a name search. The
 // component (CardPicker.tsx) only draws what this gives.
 import { inLanguage, kindOf } from '../cards';
-import { constructorSets, type DeckName, type SlotId, type Zone } from './draft';
+import { constructorSets, type DeckName, type SlotId, type Zone } from './draft/model';
 import type { SiteCard } from './engine';
 
 export interface PickerFilter {

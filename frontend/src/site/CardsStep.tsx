@@ -5,32 +5,23 @@ import { language, t } from '../i18n';
 import { CounterRow } from './buildParts';
 import { countHP, takenNotes, whole } from './buildUtil';
 import { CardPicker } from './CardPicker';
+import { addCard, addCounter, fitDamage, removeCard, removeCounter, setCents, setCounter, setDamage, setDead, setDeactivated } from './draft/edit';
 import {
-  addCard,
-  addCounter,
-  tablePayloadOnly,
   characterCard,
-  damageOver,
-  fitDamage,
   maxAmount,
   maxDamage,
   onSeat,
   overCopies,
   playerCard,
-  removeCard,
-  removeCounter,
   seatCards,
   seatOf,
-  setCents,
-  setCounter,
-  setDamage,
-  setDead,
-  setDeactivated,
   zoneOf,
   zones,
   type Draft,
   type Zone,
-} from './draft';
+} from './draft/model';
+import { tablePayloadOnly } from './draft/payload';
+import { damageOver } from './draft/steps';
 import type { Loaded, SiteCard } from './engine';
 import { thumbnailURL } from './images';
 import { printedHP, zoneTypes } from './picker';
