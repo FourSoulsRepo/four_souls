@@ -6,7 +6,7 @@
 // then shrinks into its stack row; refused, it goes home. Each test
 // gets its card from a saved game, so none depends on the deal
 // (CLAUDE.md 5.16).
-import type { Locator, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
@@ -451,4 +451,278 @@ test('a card with modes is picked up and played by clicks; its mode is asked (20
   await ask.getByRole('button', { name: tr('actions.cancel') }).click();
   await expect(ask).toBeHidden();
   await expect(handCard(active, 'dagaz')).toHaveClass(/hl-act/);
+});
+
+// aCardInHand starts a game and gives the player whose turn it is a
+// card, from a saved game.
+async function aCardInHand(browser: Browser, base: string[], card: string, opts: Parameters<typeof startGame>[2]): Promise<Page> {
+  const who = names(base);
+  const press = opts?.touch ? tap : click;
+  const pages = await startGame(browser, who, opts);
+  await activePage(pages, press);
+  await saveAndContinue(pages, who.join(', '), card);
+  return activePage(pages, press);
+}
+
+// heldCard is the hand card the page's player holds, as the store says.
+function heldCard(page: Page): Promise<number | null> {
+  return page.evaluate(() => (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState().held);
+}
+
+// loseCards shows the table without the own hand cards that lose picks,
+// as an update of the server would.
+async function loseCards(page: Page, card: string, lose: 'it' | 'others'): Promise<void> {
+  await page.evaluate(
+    ([name, which]) => {
+      interface S {
+        game: { step: number; view: { players: { hand?: { card: string }[] }[] } };
+        lobby: { table: { you: number } };
+        receive: (env: unknown) => void;
+      }
+      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+      const game = structuredClone(s.game);
+      const me = game.view.players[s.lobby.table.you];
+      if (!me?.hand) {
+        throw new Error('no hand');
+      }
+      me.hand = me.hand.filter((c) => (c.card === name) === (which === 'others'));
+      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+    },
+    [card, lose] as const,
+  );
+}
+
+test('a flick of one move off a hand card drags it (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Ola', 'Pim'], 'a_penny', { url: fast() });
+  const at = await topOf(handCard(active, 'a_penny'));
+  const m = await middle(playSpot(active));
+  const dragging = active.locator('.hand-card.dragging');
+  // One move, and the pointer is far off the card.
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(m.x, m.y);
+  await expect(dragging).toHaveCount(1);
+  await expect(dragging).toHaveClass(/\bover\b/);
+  // The release there plays it (UC-13 2k).
+  await active.mouse.up();
+  await expect.poll(() => stack(active)).toContain('a_penny');
+});
+
+test('a flick of one move aims a card that needs a target (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Quin', 'Ros'], 'bomb', { url: fast() });
+  const at = await topOf(handCard(active, 'bomb'));
+  const m = await middle(active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first());
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(m.x, m.y);
+  await expect(active.locator('.hand-card.stopped')).toHaveCount(1);
+  // Let go on a target, it plays there (UC-13 2n).
+  await active.mouse.up();
+  await expect.poll(() => stack(active)).toContain('bomb');
+});
+
+test('after a flick is let go, a hover picks nothing up (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Sid', 'Tea'], 'a_penny', { url: fast() });
+  const at = await topOf(handCard(active, 'a_penny'));
+  const board = await active.getByRole('region', { name: tr('board.label') }).boundingBox();
+  if (!board) {
+    throw new Error('no board');
+  }
+  const before = await sent(active);
+  // Off the card and off the board, beside the hand: put back (UC-13 2l).
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(3, board.y + board.height + 60);
+  await active.mouse.up();
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.move(at.x + 12, at.y + 12, { steps: 3 });
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
+  expect(await heldCard(active)).toBeNull();
+  expect(await sent(active)).toEqual(before);
+});
+
+// missRelease lets the page see no pointer-up of the next release, as
+// when a system menu takes it.
+async function missRelease(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.addEventListener(
+      'pointerup',
+      (e) => {
+        e.stopImmediatePropagation();
+      },
+      { capture: true, once: true },
+    );
+    window.addEventListener(
+      'click',
+      (e) => {
+        e.stopImmediatePropagation();
+      },
+      { capture: true, once: true },
+    );
+  });
+}
+
+test('a move with no button down ends a press whose release was missed (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Uma', 'Vic'], 'a_penny', { url: fast() });
+  const at = await topOf(handCard(active, 'a_penny'));
+  const dragging = active.locator('.hand-card.dragging');
+  const before = await sent(active);
+  // Pressed, not moved yet.
+  await missRelease(active);
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.up();
+  await active.mouse.move(at.x + 12, at.y + 12, { steps: 3 });
+  await expect(dragging).toHaveCount(0);
+  expect(await heldCard(active)).toBeNull();
+  // Dragged already: it goes home. The drag stays low, over the hand.
+  await missRelease(active);
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(at.x + 20, at.y, { steps: 2 });
+  await expect(dragging).toHaveCount(1);
+  await active.mouse.up();
+  await active.mouse.move(at.x + 24, at.y);
+  await expect(dragging).toHaveCount(0);
+  expect(await heldCard(active)).toBeNull();
+  expect(await sent(active)).toEqual(before);
+});
+
+test('a hand card grabbed while it flies home or slides follows the pointer (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Wes', 'Xia'], 'a_penny', { animations: true });
+  const penny = handCard(active, 'a_penny');
+  const box = active.locator('.hand-card', { has: active.getByRole('button', { name: cardName('a_penny') }) }).first();
+  const at = await topOf(penny);
+  const m = await middle(playSpot(active));
+  // Every flight home and slide (0.5 s) stands still at its start, so
+  // the grab comes in the middle of it on any machine.
+  await active.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, keys: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
+      const a = animate.call(this, keys, o);
+      if (this.classList.contains('hand-card') && typeof o === 'object' && o.duration === 500) {
+        a.pause();
+      }
+      return a;
+    };
+  });
+  // off is how far the card's middle is from the pointer.
+  const off = async (p: { x: number; y: number }) => {
+    const c = await middle(box);
+    return { x: c.x - p.x, y: c.y - p.y };
+  };
+  const near = async (p: { x: number; y: number }, want: { x: number; y: number }) => {
+    await expect
+      .poll(async () => {
+        const o = await off(p);
+        return Math.hypot(o.x - want.x, o.y - want.y);
+      })
+      .toBeLessThan(3);
+  };
+
+  // Put back over the board, it flies home from there.
+  await active.mouse.click(at.x, at.y);
+  await active.mouse.move(m.x, m.y, { steps: 4 });
+  await active.keyboard.press('Escape');
+  await expect(box).toHaveClass(/\breturning\b/);
+  // Grabbed there by a drag, it follows from where it was.
+  let p = await middle(box);
+  await active.mouse.move(p.x, p.y);
+  await active.mouse.down();
+  p = { x: p.x - 80, y: p.y };
+  await active.mouse.move(p.x, p.y, { steps: 4 });
+  await near(p, { x: 0, y: 0 });
+  await active.keyboard.press('Escape');
+  await active.mouse.up();
+  await expect(box).toHaveClass(/\breturning\b/);
+  // By a click too, at once and as the pointer moves.
+  p = await middle(box);
+  await active.mouse.click(p.x, p.y);
+  await expect(box).toHaveClass(/\bheld\b/);
+  await near(p, { x: 0, y: 0 });
+  p = { x: p.x + 60, y: p.y };
+  await active.mouse.move(p.x, p.y, { steps: 4 });
+  await near(p, { x: 0, y: 0 });
+  await active.keyboard.press('Escape');
+
+  // A card that slides into the gap another one left does as well.
+  await active.evaluate(() => {
+    for (const a of document.querySelectorAll('.own .hand-card')) {
+      for (const x of a.getAnimations()) {
+        x.finish();
+      }
+    }
+  });
+  await expect(box).not.toHaveClass(/\breturning\b/);
+  await loseCards(active, 'a_penny', 'others');
+  // Only the slide is left: the fan's own turn (a CSS transition) is over.
+  await expect.poll(() => box.evaluate((el) => el.getAnimations().map((x) => x.playState))).toEqual(['paused']);
+  p = await middle(box);
+  p.y -= 40;
+  const grip = await off(p);
+  await active.mouse.move(p.x, p.y);
+  await active.mouse.down();
+  p = { x: p.x + 40, y: p.y - 10 };
+  await active.mouse.move(p.x, p.y, { steps: 4 });
+  await near(p, grip);
+  await active.keyboard.press('Escape');
+  await active.mouse.up();
+});
+
+test('a card stopped at the board edge stays there when another card leaves the hand (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Yan', 'Zoe'], 'bomb', { animations: true });
+  const at = await topOf(handCard(active, 'bomb'));
+  const m = await middle(active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first());
+  await spy(active);
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(at.x, at.y - 12, { steps: 2 });
+  await active.mouse.move(m.x, m.y, { steps: 8 });
+  await expect(active.locator('.hand-card.stopped')).toHaveCount(1);
+  await loseCards(active, 'bomb', 'others');
+  await expect(active.locator('.own .hand-card')).toHaveCount(1);
+  // No slide of the hand's gap (0.5 s) takes it back to the fan.
+  expect(await anims(active, 'stopped')).not.toContain(500);
+  await active.mouse.up();
+});
+
+test('touch: a lifted card that leaves the hand is held no more (37.3)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Abe', 'Bea'], 'a_penny', { url: fast(), touch: true });
+  const at = await topOf(handCard(active, 'a_penny'));
+  await active.touchscreen.tap(at.x, at.y);
+  await expect(active.locator('.hand-card.held.lifted')).toHaveCount(1);
+  expect(await heldCard(active)).not.toBeNull();
+  await loseCards(active, 'a_penny', 'it');
+  await expect(handCard(active, 'a_penny')).toHaveCount(0);
+  // Else no card zooms under a mouse, and the others see a held card.
+  expect(await heldCard(active)).toBeNull();
+});
+
+test('touch: a pressed card that leaves the table opens no zoom (37.3)', async ({ browser }) => {
+  const [cal] = await startGame(browser, ['Cal', 'Dot'], { url: fast(), touch: true });
+  if (!cal) {
+    throw new Error('no page');
+  }
+  const shop = cal.getByRole('group', { name: tr('board.shop') }).locator('[data-zone^="obj-"]');
+  const zoom = cal.getByTestId('card-zoom');
+  // Pressed, and gone before the long press (0.45 s) is one.
+  await expect(shop.first()).toBeVisible();
+  await cal.evaluate(() => {
+    interface S {
+      game: { step: number; view: { shop: { top?: { id: number } }[] } };
+      receive: (env: unknown) => void;
+    }
+    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const card = document.querySelector(`[data-zone="obj-${String(s.game.view.shop[0]?.top?.id)}"]`);
+    if (!card) {
+      throw new Error('no shop card');
+    }
+    card.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: 100, clientY: 100 }));
+    const game = structuredClone(s.game);
+    game.view.shop = [];
+    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+  });
+  await expect(shop).toHaveCount(0);
+  await cal.waitForTimeout(700);
+  await expect(zoom).toHaveCount(0);
 });

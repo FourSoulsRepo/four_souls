@@ -374,6 +374,8 @@ export function useZoom(
       unwatch();
       unrest();
       window.clearTimeout(waitRef.current);
+      // Nor does a pressed card get a pointer-up: its long press ends (37.3).
+      window.clearTimeout(pressRef.current);
       const { zoom, setZoom: clear } = useApp.getState();
       if (zoomedRef.current && zoom && zoom.ref === cardRef && !zoom.touch) {
         clear(null);

@@ -372,7 +372,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. The unread refusal of an older server still keeps the waits.
    4. `RecordsScreen` and `HostScreen` also stop when the player left.
 
-### [ ] 37.3 Hand card presses (FR-19, FR-23, FR-24)
+### [x] 37.3 Hand card presses (FR-19, FR-23, FR-24)
 
 1. Goal: a hand card moves only while the player holds it.
 2. Tasks:
@@ -383,6 +383,22 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. e2e in both browsers: a one-event flick drags; a later hover picks nothing up.
    2. A plain click, a tap and drag-to-aim still work.
+4. Done (2026-12-28).
+   1. FR-19: the pressed element captures the pointer at the press.
+      1. A touch does the same by itself; a click still reaches the card.
+      2. A move with no button down clears the press; a dragged card goes home.
+   2. FR-23: a grab stops the flight home; the card is held from where it was.
+      1. The same for a card that slides into a gap (`hand-gap`).
+      2. A card stopped at the board's edge no longer slides with the gap.
+   3. FR-24: a card that leaves the hand clears `store.held`, lifted or dragged.
+   4. The click a drag swallows ends at the next press on the card, playable or not.
+   5. Same mechanism checked (CLAUDE.md 5.26):
+      1. `Card` (`useZoom`: cards, soul crystals, copy marks): fixed.
+         1. A long press opened its zoom after its card had left.
+      2. `Aim`: a new press clears its swallowed click; fine.
+      3. `CardZoom`, `StackPanel`, `HistoryStrip`, `Splash`: no state from press to release.
+      4. `Presence`, `InfoPanels`, `aim.ts`: hover and moves only; no press.
+   6. Tests: `hand.spec.ts`, eight marked 37.3; each failed on the old code.
 
 ### [ ] 37.4 Windows and keys (FR-18, FR-21, FR-22, FR-25, FR-53, FR-99)
 

@@ -26,7 +26,7 @@ import { Card } from './Card';
 import { holdCard, type Held } from './dragFeel';
 import type { Interact } from './Interact';
 import { still } from './lunge';
-import { rem } from '../uiScale';
+import { px, rem } from '../uiScale';
 
 // Mode is how a hand card is held: dragged with the button down;
 // following the pointer after a click; lifted in the fan after a tap;
@@ -141,22 +141,46 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
     heldRef.current?.end();
     heldRef.current = null;
   };
-  // pickUp holds the card: it grows to its held size and sounds.
-  const pickUp = (m: 'drag' | 'follow' | 'lift', x: number, y: number) => {
+  // halt stops the card's own motions (a flight home, a closing gap),
+  // which would keep it from the pointer (37.3). It returns how far from
+  // its place in the hand the card was drawn: it is held from there. A
+  // held card has no drop of the fan.
+  const halt = (): Point => {
+    const el = elRef.current;
+    const running = (el?.getAnimations() ?? []).filter((a) => !(a instanceof CSSTransition));
+    if (!el || running.length === 0) {
+      return { x: 0, y: 0 };
+    }
+    const from = el.getBoundingClientRect();
+    for (const a of running) {
+      a.cancel();
+    }
+    const home = el.getBoundingClientRect();
+    setReturning(0);
+    return { x: from.x + from.width / 2 - home.x - home.width / 2, y: from.y + from.height / 2 - home.y - home.height / 2 + px(pose.drop) };
+  };
+  // pickUp holds the card: it grows to its held size and sounds. It
+  // returns where the card was, as halt does.
+  const pickUp = (m: 'drag' | 'follow' | 'lift', x: number, y: number): Point => {
     playSound('cardGrab');
     setZoom(null);
     setHeld(card.id);
     to(m);
+    const d = halt();
     if (m === 'lift') {
-      return;
+      return d;
     }
-    originRef.current = { x, y };
+    originRef.current = { x: x - d.x, y: y - d.y };
+    if (d.x !== 0 || d.y !== 0) {
+      setOffset(d);
+    }
     feelOn(x, y);
     const el = elRef.current;
     if (el && !calm()) {
       // anim: hand-hold
       el.animate([{ scale: '1' }, { scale: String(feel.play.grow) }], { duration: feel.play.growTime * 1000, easing: feel.play.growCurve });
     }
+    return d;
   };
   // goHome puts the card back in the fan, flying from where it is.
   const goHome = () => {
@@ -310,16 +334,16 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
     }
   });
 
-  // A card that leaves the hand while held drops its loops; the others
-  // no longer see it held.
+  // A card that leaves the hand while held, or lifted by a tap, drops
+  // its loops; the others no longer see it held.
   useEffect(
     () => () => {
-      if (heldRef.current) {
+      if (useApp.getState().held === card.id) {
         setHeld(null);
       }
       heldRef.current?.end();
     },
-    [setHeld],
+    [card.id, setHeld],
   );
 
   // A click: a playable card is picked up (a tap lifts it); one that
@@ -373,34 +397,54 @@ export function HandCard({ card, ui, pose }: { card: CardView; ui: Interact; pos
       style={style}
       onPointerDown={(e) => {
         pressRef.current = e.pointerType;
+        draggedRef.current = false;
         const m = modeRef.current;
         if ((m !== null && m !== 'lift') || e.button !== 0 || (!play && !aims)) {
           return;
         }
         startRef.current = { x: e.clientX, y: e.clientY, pointer: e.pointerId };
-        draggedRef.current = false;
+        lastRef.current = { x: 0, y: 0 };
+        // Captured from the press, so a fast flick, whose first move is
+        // off the card already, drags it, and the release is not missed
+        // (37.3). By the pressed element, as a touch is: a click still
+        // goes to it.
+        if (e.target instanceof Element) {
+          e.target.setPointerCapture(e.pointerId);
+        }
       }}
       onPointerMove={(e) => {
         const start = startRef.current;
         if (start?.pointer !== e.pointerId) {
           return;
         }
-        const x = e.clientX - start.x;
-        const y = e.clientY - start.y;
         const m = modeRef.current;
+        // The button is up, so the release was missed: nothing is held.
+        if ((e.buttons & 1) === 0) {
+          startRef.current = null;
+          if (m === 'drag') {
+            goHome();
+          }
+          return;
+        }
         if (m === null || m === 'lift') {
-          if (!dragged(x, y)) {
+          if (!dragged(e.clientX - start.x, e.clientY - start.y)) {
             return;
           }
           e.currentTarget.setPointerCapture(e.pointerId);
           draggedRef.current = true;
+          let d: Point;
           if (m === 'lift') {
+            d = halt();
             to('drag');
             feelOn(e.clientX, e.clientY);
           } else {
-            pickUp('drag', start.x, start.y);
+            d = pickUp('drag', start.x, start.y);
           }
+          start.x -= d.x;
+          start.y -= d.y;
         }
+        const x = e.clientX - start.x;
+        const y = e.clientY - start.y;
         const board = onPlayArea(e.clientX, e.clientY);
         // A card that needs a target stops at the board's edge and aims;
         // back below it, the drag goes on.
@@ -568,7 +612,7 @@ export function useHandGap(hand: RefObject<HTMLDivElement | null>, ids: string):
     lastRef.current = now;
     for (const m of moves) {
       const c = cards.find((x) => Number(x.dataset.hand) === m.id);
-      if (!c || c.classList.contains('waiting') || c.classList.contains('dragging')) {
+      if (!c || ['waiting', 'dragging', 'stopped'].some((k) => c.classList.contains(k))) {
         continue;
       }
       // anim: hand-gap

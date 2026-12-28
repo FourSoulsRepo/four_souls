@@ -176,12 +176,15 @@
   * It follows the pointer, button up; it grows a little; a grab sounds.
   * A drag past 8 px picks it up too.
   * A held card passes over other cards without zooming them.
+  * A fast flick off the card drags it too (37.3).
+  * With no button down, a hover never picks a card up (37.3).
 * **2k. Over the board (20.20):** the held card's glow turns gold.
   * It turns green again off the board; no zone lights up.
   * A release or a click on the board plays it.
   * A click on a button there, e.g. End turn, puts it back.
 * **2l. Put back (20.20):** a release or click off the board, a right click, or Esc.
   * The card flies home into the fan in 0.5 s; nothing is sent.
+  * Grabbed on its way home, it follows the pointer again (37.3).
 * **2m. Played (20.20):** the card stays where it was let go until the server answers.
   * Then it shrinks into its stack row in 0.4 s; the hand closes the gap.
   * Refused: it flies home; the reason shows (2c) and a refusal sounds.
