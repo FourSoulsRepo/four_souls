@@ -93,9 +93,6 @@ function Effect({ playing }: { playing: Playing }) {
   switch (effect.kind) {
     case 'fly':
     case 'place':
-      if (effect.middle && effect.card) {
-        return <FlyFromMiddle to={effect.to} card={effect.card} playing={playing} stay={effect.kind === 'place'} />;
-      }
       return (
         <Fly
           from={effect.from}
@@ -104,8 +101,9 @@ function Effect({ playing }: { playing: Playing }) {
           back={effect.back}
           playing={playing}
           stay={effect.kind === 'place'}
-          sound={effect.kind === 'fly' ? effect.sound : undefined}
-          start={effect.kind === 'fly' && effect.start === true}
+          large={effect.middle}
+          sound={effect.kind === 'fly' && !effect.middle ? effect.sound : undefined}
+          start={effect.kind === 'fly' && effect.start}
         />
       );
     case 'tuck':
@@ -252,6 +250,9 @@ function useSkip(skip: boolean, done: () => void) {
   }, [skip, done]);
 }
 
+// Fly moves a card from one zone to another, at a table card's size. A
+// card a held reveal left large in the middle starts there and shrinks
+// to that size on its way (15.73).
 function Fly({
   from,
   to,
@@ -259,6 +260,7 @@ function Fly({
   back,
   playing,
   stay = false,
+  large = false,
   sound,
   start = false,
 }: {
@@ -269,14 +271,16 @@ function Fly({
   playing: Playing;
   // stay leaves the card where it landed until the next view (19.3).
   stay?: boolean;
+  // large: the card starts large in the middle.
+  large?: boolean | undefined;
   // sound plays once as the card leaves (18.7).
   sound?: Sound;
   // start: a starting item, at the start-of-game screen's pace (20.22).
-  start?: boolean;
+  start?: boolean | undefined;
 }) {
   // Read the zones once, when the effect starts. A card leaving the
   // large played card starts at its size (15.74).
-  const [path] = useState(() => ({ a: zoneCenter(from), b: zoneCenter(to), grow: playedWidth(from) / cardW() }));
+  const [path] = useState(() => ({ a: large ? middle() : zoneCenter(from), b: zoneCenter(to), grow: playedWidth(from) / cardW() }));
   useSkip(!path.a || !path.b, playing.done);
   const flies = Boolean(path.a && path.b);
   // A timer, so StrictMode's second mount does not play it twice.
@@ -294,23 +298,27 @@ function Fly({
   if (!path.a || !path.b) {
     return null;
   }
-  const end = { x: path.b.x - cardW() / 2, y: path.b.y - cardH() / 2 };
+  const { a, b } = path;
   const land = () => {
     if (stay && card) {
-      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, ...end }] }));
+      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, x: b.x - cardW() / 2, y: b.y - cardH() / 2 }] }));
     }
     playing.done();
   };
+  // The card's own size; it ends at a table card's.
+  const [w, h] = large ? [zoomW(), zoomH()] : [cardW(), cardH()];
+  const { fly, start: s } = feel;
+  const [time, curve] = large ? [fly.fromMiddle, fly.curve] : start ? [s.keep, s.keepCurve] : [fly.time, fly.curve];
   return (
     // anim: fly
     <motion.div
       className="effect-fly"
-      initial={{ x: path.a.x - cardW() / 2, y: path.a.y - cardH() / 2, scale: path.grow || 0.9 }}
-      animate={{ ...end, scale: 1 }}
-      transition={{ duration: (start ? feel.start.keep : feel.fly.time) * playing.scale, ease: bezier(start ? feel.start.keepCurve : feel.fly.curve) }}
+      initial={{ x: a.x - w / 2, y: a.y - h / 2, scale: large ? 1 : path.grow || 0.9 }}
+      animate={{ x: b.x - w / 2, y: b.y - h / 2, scale: cardW() / w }}
+      transition={{ duration: time * playing.scale, ease: bezier(curve) }}
       onAnimationComplete={land}
     >
-      <Card cardRef={card} back={back} size="table" />
+      <Card cardRef={card} back={back} size={large ? 'zoom' : 'table'} />
     </motion.div>
   );
 }
@@ -543,35 +551,6 @@ function BigPlayed({ big }: { big: Big }) {
       >
         <BotText text={t('effect.plays', { player: who })} />
       </motion.div>
-      <Card cardRef={card} size="zoom" />
-    </motion.div>
-  );
-}
-
-// FlyFromMiddle moves a card a held reveal left large in the middle to
-// its place, shrinking to a table card on the way (15.73).
-function FlyFromMiddle({ to, card, playing, stay }: { to: string[]; card: string; playing: Playing; stay: boolean }) {
-  const [path] = useState(() => ({ a: middle(), b: zoneCenter(to) }));
-  useSkip(!path.b, playing.done);
-  if (!path.b) {
-    return null;
-  }
-  const b = path.b;
-  const land = () => {
-    if (stay) {
-      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, x: b.x - cardW() / 2, y: b.y - cardH() / 2 }] }));
-    }
-    playing.done();
-  };
-  return (
-    // anim: fly
-    <motion.div
-      className="effect-fly"
-      initial={{ x: path.a.x - zoomW() / 2, y: path.a.y - zoomH() / 2, scale: 1 }}
-      animate={{ x: b.x - zoomW() / 2, y: b.y - zoomH() / 2, scale: cardW() / zoomW() }}
-      transition={{ duration: feel.fly.fromMiddle * playing.scale, ease: bezier(feel.fly.curve) }}
-      onAnimationComplete={land}
-    >
       <Card cardRef={card} size="zoom" />
     </motion.div>
   );
