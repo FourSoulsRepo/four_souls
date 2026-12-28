@@ -56,6 +56,7 @@ export function MainMenu() {
       <nav className="menu-buttons" ref={nav} style={{ height }}>
         <button
           type="button"
+          className="cut-button"
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
@@ -79,6 +80,7 @@ export function MainMenu() {
               <div className="menu-group-buttons">
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   openPath('lan');
                 }}
@@ -87,6 +89,7 @@ export function MainMenu() {
               </button>
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   openPath('online');
                 }}
@@ -95,6 +98,7 @@ export function MainMenu() {
               </button>
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   show('learn');
                 }}
@@ -107,6 +111,7 @@ export function MainMenu() {
         </AnimatePresence>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('records');
           }}
@@ -115,6 +120,7 @@ export function MainMenu() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('settings');
           }}
@@ -123,13 +129,14 @@ export function MainMenu() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('update');
           }}
         >
           {t('menu.update')}
         </button>
-        <button type="button" onClick={quitApp}>
+        <button type="button" className="cut-button" onClick={quitApp}>
           {t('menu.exit')}
         </button>
       </nav>
@@ -139,6 +146,7 @@ export function MainMenu() {
         <div className="menu-buttons menu-rejoin">
           <button
             type="button"
+            className="cut-button primary"
             onClick={() => {
               void rejoin();
             }}

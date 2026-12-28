@@ -61,7 +61,7 @@ export function CardDialog({
               // eslint-disable-next-line @eslint-react/no-array-index-key
               key={i}
               type="button"
-              className="ability-line"
+              className="cut-button ability-line"
               aria-label={line.text}
               disabled={!line.pick}
               title={line.pick ? undefined : line.why}
@@ -72,7 +72,7 @@ export function CardDialog({
           ))}
           <div className="ability-buttons">
             {buttons}
-            <button type="button" className="ability-cancel" onClick={onCancel}>
+            <button type="button" className="cut-button round ability-cancel" onClick={onCancel}>
               {t('actions.cancel')}
             </button>
           </div>

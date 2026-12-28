@@ -100,15 +100,15 @@
   order: 1;
 }
 
-/* The game's cut-out buttons (style.css), a size smaller for the
+/* The game's cut-out buttons (looks.css), a size smaller for the
    bubble; Next is the gold main action. */
-.tutorial-buttons button {
+.tutorial-buttons .cut-button {
   padding: 0.3125rem 0.875rem 0.1875rem;
   font-size: 0.9375rem;
 }
 
 /* The corner bar's buttons, smaller still: they are not the step's. */
-.tutorial-bar button {
+.tutorial-bar .cut-button {
   padding: 0.25rem 0.625rem 0.125rem;
   font-size: 0.8125rem;
 }

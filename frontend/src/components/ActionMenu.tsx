@@ -52,6 +52,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
           <button
             key={a.label}
             type="button"
+            className="flat-button"
             role="menuitem"
             onClick={() => {
               act(a.intent);
@@ -60,7 +61,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
             {a.label}
           </button>
         ))}
-        <button type="button" role="menuitem" onClick={onClose}>
+        <button type="button" className="flat-button" role="menuitem" onClick={onClose}>
           {t('actions.cancel')}
         </button>
       </div>

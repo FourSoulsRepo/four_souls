@@ -60,7 +60,7 @@ export function HistoryPanel({ hide, name }: { hide: () => void; name: (p: numbe
             {t('history.mode_soft')}
           </span>
         )}
-        <button type="button" onClick={hide}>
+        <button type="button" className="flat-button small" onClick={hide}>
           {t('history.hide')}
         </button>
       </header>
@@ -123,6 +123,7 @@ function UndoButton({ undo, disabled }: { undo: Undo; disabled: boolean }) {
     <div className="history-undo">
       <button
         type="button"
+        className="flat-button small"
         title={undo.title}
         aria-disabled={why ? true : undefined}
         disabled={disabled && !why}

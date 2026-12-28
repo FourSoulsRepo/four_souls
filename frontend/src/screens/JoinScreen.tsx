@@ -85,7 +85,7 @@ function LanConnect() {
       <div className="row">
         <button
           type="button"
-          className="primary"
+          className="cut-button primary"
           onClick={() => {
             show('host');
           }}
@@ -94,6 +94,7 @@ function LanConnect() {
         </button>
         <button
           type="button"
+          className="cut-button"
           disabled={wait}
           onClick={() => {
             setBusy(true);
@@ -141,7 +142,7 @@ function LanConnect() {
               )}
               <button
                 type="button"
-                className={r.rejoin ? 'primary' : undefined}
+                className={`cut-button${r.rejoin ? ' primary' : ''}`}
                 disabled={wait || !r.joinable}
                 onClick={() => {
                   go(r.address, r.rejoin ? { rejoin: true } : { join: { game: r.game, password: passwords[r.key] } });
@@ -169,7 +170,7 @@ function LanConnect() {
               }}
             />
           </label>
-          <button type="submit" disabled={wait}>
+          <button type="submit" className="cut-button" disabled={wait}>
             {t('lobby.connect')}
           </button>
         </form>
@@ -177,7 +178,7 @@ function LanConnect() {
       <p className="status" role="status">
         {error}
       </p>
-      <button type="button" onClick={back}>
+      <button type="button" className="cut-button" onClick={back}>
         {t('lobby.back')}
       </button>
     </div>
@@ -267,7 +268,7 @@ function OnlineConnect() {
             }}
           />
         </label>
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="cut-button primary" disabled={busy}>
           {t('lobby.connect')}
         </button>
         {settings.recent.length > 0 && (
@@ -282,6 +283,7 @@ function OnlineConnect() {
                   <li key={r.address}>
                     <button
                       type="button"
+                      className="cut-button"
                       title={r.address}
                       disabled={busy}
                       onClick={() => {
@@ -296,7 +298,7 @@ function OnlineConnect() {
                     </span>
                     <button
                       type="button"
-                      className="forget"
+                      className="cut-button forget"
                       aria-label={t('lobby.online.forget_label', { server: serverLabel(r) })}
                       title={t('lobby.online.forget')}
                       disabled={busy}
@@ -318,6 +320,7 @@ function OnlineConnect() {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           show('menu');
         }}
@@ -378,6 +381,7 @@ function GameList() {
               )}
               <button
                 type="button"
+                className="cut-button"
                 disabled={g.started || g.taken >= g.seats}
                 onClick={() => {
                   joinGame(g.id, passwords[g.id]);
@@ -391,7 +395,7 @@ function GameList() {
         {create && (
           <button
             type="button"
-            className="primary"
+            className="cut-button primary"
             onClick={() => {
               show('host');
             }}
@@ -411,6 +415,7 @@ function GameList() {
                 </span>
                 <button
                   type="button"
+                  className="cut-button"
                   onClick={() => {
                     loadSave(s.id);
                   }}
@@ -427,6 +432,7 @@ function GameList() {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           void quit('join');
         }}

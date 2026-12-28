@@ -77,7 +77,7 @@ export function TableScreen() {
       <div className="row">
         <button
           type="button"
-          className={ready ? '' : 'primary'}
+          className={`cut-button${ready ? '' : ' primary'}`}
           onClick={() => {
             setReady(!ready);
           }}
@@ -86,6 +86,7 @@ export function TableScreen() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             void leaveTable();
           }}
@@ -120,7 +121,7 @@ function SeatRow({ table, seat: s, levels }: { table: Table; seat: Seat; levels:
         // seat 1 (ADR 040, item 2.3).
         <button
           type="button"
-          className="seat-swap"
+          className="cut-button seat-swap"
           aria-label={t('lobby.teams.move_label', { name: name(s) })}
           title={t('lobby.teams.move_title', { name: name(s), other: name(partner) })}
           onClick={() => {
@@ -146,6 +147,7 @@ function AddBot({ seat, levels }: { seat: number; levels: string[] }) {
         <button
           key={level}
           type="button"
+          className="cut-button"
           aria-label={t('lobby.bots.add_level', { level: botLevelName(level) })}
           onClick={() => {
             seatBot(seat, level);
@@ -195,7 +197,7 @@ function BotSeat({ seat, levels }: { seat: Seat; levels: string[] }) {
       </select>
       <button
         type="button"
-        className="forget"
+        className="cut-button forget"
         aria-label={t('lobby.bots.remove', { name })}
         title={t('lobby.bots.remove', { name })}
         onClick={() => {

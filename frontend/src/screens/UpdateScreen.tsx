@@ -118,7 +118,7 @@ export function UpdateScreen() {
         <div className="row update-buttons">
           <button
             type="button"
-            className={status ? undefined : 'primary'}
+            className={`cut-button${status ? '' : ' primary'}`}
             disabled={busy}
             onClick={() => {
               void check();
@@ -129,7 +129,7 @@ export function UpdateScreen() {
           {status?.canInstall && phase !== 'downloaded' && phase !== 'installing' && (
             <button
               type="button"
-              className="primary"
+              className="cut-button primary"
               disabled={busy}
               onClick={() => {
                 void download();
@@ -141,6 +141,7 @@ export function UpdateScreen() {
           {phase === 'downloading' && (
             <button
               type="button"
+              className="cut-button"
               onClick={() => {
                 void cancelUpdate();
               }}
@@ -151,7 +152,7 @@ export function UpdateScreen() {
           {(phase === 'downloaded' || phase === 'installing') && (
             <button
               type="button"
-              className="primary"
+              className="cut-button primary"
               disabled={busy}
               onClick={() => {
                 void install();
@@ -161,7 +162,7 @@ export function UpdateScreen() {
             </button>
           )}
           {manual && (
-            <button type="button" onClick={openReleases}>
+            <button type="button" className="cut-button" onClick={openReleases}>
               {t('update.releases')}
             </button>
           )}
@@ -170,7 +171,7 @@ export function UpdateScreen() {
       <p className="status" role="status">
         {error || statusLine(phase, status)}
       </p>
-      <button type="button" onClick={back}>
+      <button type="button" className="cut-button" onClick={back}>
         {t('update.back')}
       </button>
     </div>

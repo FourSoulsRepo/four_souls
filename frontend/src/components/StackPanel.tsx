@@ -59,7 +59,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
         {!watched && (
           <button
             type="button"
-            className={`stack-pass${lit && answer ? ' answer' : ''}`}
+            className={`cut-button round stack-pass${lit && answer ? ' answer' : ''}`}
             data-tour="pass"
             title={t('stack.pass_tip')}
             disabled={!lit}

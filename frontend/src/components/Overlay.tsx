@@ -100,7 +100,7 @@ function AskBody({ title, children, buttons, status }: AskProps) {
       {buttons.length > 0 && (
         <div className="overlay-buttons">
           {buttons.map((b) => (
-            <button key={b.text} type="button" className={b.look} disabled={b.disabled} data-focus={b.focus ? '' : undefined} onClick={b.act}>
+            <button key={b.text} type="button" className={`cut-button${b.look ? ` ${b.look}` : ''}`} disabled={b.disabled} data-focus={b.focus ? '' : undefined} onClick={b.act}>
               {b.text}
             </button>
           ))}

@@ -32,6 +32,8 @@
   --gold:
     radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 55%), transparent 45%),
     linear-gradient(var(--title), var(--gold-deep));
+  /* The Give buttons' face. */
+  --cream: linear-gradient(#ffe7a8, #e3b75a);
   /* Amber: cents, times, headings in the zoom, a hovered button's glow. */
   --amber-rgb: 255 210 122;
   --amber: rgb(var(--amber-rgb));

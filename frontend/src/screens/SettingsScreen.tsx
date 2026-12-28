@@ -218,14 +218,14 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
             ))}
           </div>
         )}
-        <button type="submit" className="primary">
+        <button type="submit" className="cut-button primary">
           {t('settings.save')}
         </button>
       </form>
       <p className="status" role="status">
         {error || (saved ? t('settings.saved') : '')}
       </p>
-      <button type="button" onClick={onBack}>
+      <button type="button" className="cut-button" onClick={onBack}>
         {t('settings.back')}
       </button>
     </>

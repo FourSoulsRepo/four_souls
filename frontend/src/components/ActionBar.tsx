@@ -40,7 +40,7 @@ export function ActionBar({ banner, paused, name, deadline, wait }: Props) {
         <div className="action-buttons">
           <button
             type="button"
-            className="secondary"
+            className="cut-button round wait-turn"
             title={t('actions.wait_tip')}
             data-tour="wait-turn"
             onClick={() => {

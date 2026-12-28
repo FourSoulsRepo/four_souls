@@ -66,65 +66,12 @@
   font-weight: 600;
 }
 
-/* The glow behind a prompt the player answers, and behind Pass when
-   passing answers it; only its opacity moves. */
-.prompt-banner.mine,
-.stack .stack-pass.answer {
-  position: relative;
-  isolation: isolate;
-}
-
-.prompt-banner.mine::before,
-.stack .stack-pass.answer::before {
-  position: absolute;
-  inset: -0.1875rem;
-  z-index: -1; /* layer: local */
-  border-radius: inherit;
-  box-shadow: 0 0 1rem 0.375rem rgb(255 205 80 / 75%);
-  content: "";
-  --breathe-low: 0.35;
-  /* anim: prompt-glow */
-  animation: breathe var(--feel-prompt-glow) var(--feel-glow-curve) infinite alternate;
-  pointer-events: none;
-}
-
-:root[data-calm] .prompt-banner.mine::before,
-:root[data-calm] .stack .stack-pass.answer::before {
-  animation: none;
-}
-
 .action-buttons {
   pointer-events: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.375rem;
-}
-
-.action-bar button,
-.action-menu button,
-.choice button,
-.player-pick {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  font: inherit;
-  color: var(--fg);
-  background: var(--accent);
-  cursor: pointer;
-}
-
-/* Dialogs and the action menu speak in the card's letters (15.24). */
-.action-menu button,
-.choice button {
-  font-family: var(--font-card);
-  font-size: 1rem;
-}
-
-.action-bar button:disabled,
-.choice button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .action-error {
@@ -153,7 +100,7 @@
   box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 50%);
 }
 
-.action-menu button:last-child {
+.action-menu .flat-button:last-child {
   background: var(--bg);
 }
 
@@ -186,8 +133,8 @@
   min-width: 0;
 }
 
-.ability-lines h2 {
-  margin: 0 0 0.25rem;
+.ability-dialog h2 {
+  margin: 0;
   font-family: var(--font-game);
   font-size: 1.75rem;
   font-weight: 400;
@@ -198,57 +145,28 @@
   rotate: -1.5deg;
 }
 
-/* Each line looks like a row of card text (15.24): parchment with an
-   ink outline and a hard shadow, the cost icon boxed at the left, the
-   card's body letters; rows tilt a little, in turn, like cut-outs. */
+.ability-lines h2 {
+  margin-bottom: 0.25rem;
+}
+
+/* Each line looks like a row of card text (15.24): a cut-out button
+   (looks.css) with the cost icon boxed at the left, in the card's body
+   letters. */
 .ability-line {
   display: flex;
   align-items: center;
   gap: 0.625rem;
   padding: 0.4375rem 0.875rem 0.4375rem 0.5rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.875rem 1.125rem 1rem 0.75rem / 0.75rem 1rem 1.125rem 0.875rem;
   font-family: var(--font-card);
-  font-size: 1.0625rem;
   line-height: 1.2;
+  letter-spacing: normal;
   text-align: left;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 0.1875rem 0 var(--ink);
-  rotate: -0.6deg;
-  cursor: pointer;
-  /* anim: pointer */
-  transition:
-    translate 80ms ease,
-    box-shadow 160ms ease;
-}
-
-.ability-line:nth-of-type(even) {
-  rotate: 0.6deg;
 }
 
 /* The card font has no bold: the cost stands out in red ink. */
 .ability-line b {
   font-weight: 400;
   color: #8a2414;
-}
-
-.ability-line:enabled:hover {
-  translate: 0 -0.125rem;
-  box-shadow:
-    0 0.3125rem 0 var(--ink),
-    0 0 0.875rem rgb(var(--amber-rgb) / 75%);
-}
-
-.ability-line:enabled:active {
-  translate: 0 0.125rem;
-  box-shadow: 0 1px 0 var(--ink);
-}
-
-.ability-line:disabled {
-  filter: grayscale(0.8) brightness(0.75);
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* The cost icon, boxed like on the card: an arrow to tap, $ to pay. */
@@ -292,29 +210,25 @@
   margin-top: 0.25rem;
 }
 
-/* Cancel in the plain-paper look of Wait for my turn. */
-.ability-cancel,
-.ability-view {
-  padding: 0.375rem 1.125rem 0.25rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.25rem 1.625rem 1.375rem 1.125rem / 1.125rem 1.375rem 1.625rem 1.25rem;
-  font-family: var(--font-game);
-  font-size: 1.125rem;
-  color: var(--ink);
-  background: linear-gradient(#e9e2d0, #bfb59c);
-  box-shadow: 0 0.1875rem 0 var(--ink);
-  rotate: 1deg;
-  cursor: pointer;
+/* Cancel, View board and Give on grey or gold paper. Pressed, they stay
+   up; Give does not move at all. */
+.ability-buttons .cut-button {
+  --tilt: 1deg;
+  --face: linear-gradient(#e9e2d0, #bfb59c);
+  --press: var(--lift);
+  --press-shadow: var(--lift-shadow);
+  letter-spacing: normal;
 }
 
-.ability-view {
-  rotate: -1deg;
+.ability-buttons .ability-view {
+  --tilt: -1deg;
 }
 
-.ability-cancel:hover,
-.ability-view:hover {
-  translate: 0 -1px;
-  box-shadow: 0 0.25rem 0 var(--ink);
+.ability-buttons .give-confirm {
+  --tilt: -1deg;
+  --face: var(--cream);
+  --lift: 0;
+  --lift-shadow: var(--shadow);
 }
 
 /* A choice: big cards over the dimmed board, nothing else in view
@@ -383,21 +297,6 @@
   gap: 1.125rem;
 }
 
-/* "View board" stands apart from the answers: plain, not red. An
-   answer that keeps the reward looks the same (19.303). */
-.choice button.choice-view,
-.choice button.choice-plain,
-.choice-peek button {
-  border: 1px solid rgb(255 255 255 / 35%);
-  background: rgb(var(--dusk-rgb) / 85%);
-}
-
-.choice button.choice-view:hover,
-.choice button.choice-plain:hover,
-.choice-peek button:hover {
-  border-color: var(--amber);
-}
-
 /* While the player views the board: the choice's title and a button
    to bring it back, small, at the bottom edge (F-20). */
 .choice-peek {
@@ -415,13 +314,8 @@
   letter-spacing: 0.03em;
 }
 
-.choice-peek button {
+.choice-peek .flat-button {
   padding: 0.375rem 0.875rem;
-  border-radius: 0.375rem;
-  font-family: var(--font-card);
-  font-size: 1rem;
-  color: var(--fg);
-  cursor: pointer;
 }
 
 .choice-option {
@@ -491,13 +385,7 @@
 }
 
 .player-pick {
-  padding: 0.125rem 0.625rem;
-  font-size: 0.75rem;
   background: #1f7fa8;
-}
-
-.action-bar button.secondary {
-  background: var(--panel);
 }
 
 .action-timer {
@@ -830,12 +718,6 @@
   color: var(--muted);
 }
 
-.stack .stack-pass {
-  padding: 0.125rem 0.875rem 1px;
-  border-width: 0.125rem;
-  font-size: 0.9375rem;
-}
-
 /* Turn actions (15.19): round icons by own name, lit when usable,
    dim when not (F-11, F-12). Isolated: a count badge may lie over the
    next icon, and no further. */
@@ -1131,61 +1013,28 @@
     0 0.1875rem 0.375rem rgb(0 0 0 / 50%);
 }
 
-/* Pass and Wait for my turn (15.20): the same cut-out look, smaller.
-   Pass is blood red, Wait plain paper. Pass sits in the stack panel
-   (15.21). */
-.action-buttons button,
-.stack .stack-pass {
-  padding: 0.375rem 1.125rem 0.25rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.25rem 1.625rem 1.375rem 1.125rem / 1.125rem 1.375rem 1.625rem 1.25rem;
-  font-family: var(--font-game);
-  font-size: 1.125rem;
-  line-height: 1.1;
-  letter-spacing: 0.03em;
-  color: #fff1d6;
-  text-shadow: 0 1px 0 var(--ink);
-  background:
+/* Wait for my turn (15.20) is plain paper. */
+.wait-turn {
+  --tilt: -1deg;
+  --face: linear-gradient(#efe2c4, #c9b48a);
+  color: #2b2016;
+}
+
+/* Pass (15.20), in the stack panel (15.21), is blood red. */
+.stack-pass {
+  --tilt: 1.5deg;
+  --face:
     radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 35%), transparent 45%),
     linear-gradient(#e0533f, #a3241a);
-  box-shadow:
-    0 0.1875rem 0 var(--ink),
-    0 0.375rem 0.625rem rgb(0 0 0 / 50%);
-  rotate: 1.5deg;
-  /* anim: pointer */
-  transition:
-    translate 80ms ease,
-    box-shadow 120ms ease;
+  color: #fff1d6;
+  text-shadow: 0 1px 0 var(--ink);
 }
 
-.action-buttons button.secondary {
-  color: #2b2016;
-  text-shadow: none;
-  background: linear-gradient(#efe2c4, #c9b48a);
-  rotate: -1deg;
-}
-
-.stack .stack-pass:disabled {
+.stack-pass:disabled {
+  --face: linear-gradient(#77726a, #4f4b45);
   color: #d6d0c4;
-  background: linear-gradient(#77726a, #4f4b45);
+  filter: none;
   opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.action-buttons button:enabled:hover,
-.stack .stack-pass:enabled:hover {
-  translate: 0 -1px;
-  box-shadow:
-    0 0.25rem 0 var(--ink),
-    0 0.4375rem 0.75rem rgb(0 0 0 / 55%);
-}
-
-.action-buttons button:enabled:active,
-.stack .stack-pass:enabled:active {
-  translate: 0 0.1875rem;
-  box-shadow:
-    0 0 0 var(--ink),
-    0 0.125rem 0.25rem rgb(0 0 0 / 50%);
 }
 
 /* Drag and aim (15.25): the dragged card's targets glow red, as in
@@ -1257,52 +1106,13 @@
   overflow: visible;
 }
 
-/* A card option is the card itself (20.18): no button look. Hover
-   lifts it a little and brightens its glow. */
-.choice button.choice-card {
-  display: block;
-  padding: 0;
-  border: none;
-  background: none;
-  /* anim: pointer */
-  transition: translate 0.15s ease-out;
-}
-
-.choice button.choice-card:hover,
-.choice button.choice-card:focus-visible {
-  translate: 0 -0.5rem;
-}
-
-.choice button.choice-card:focus-visible {
-  outline: none;
-}
-
-.choice-card:is(:hover, :focus-visible) .card.hl-pick {
-  box-shadow: 0 0 0 0.1875rem var(--pick-bright), 0 0 1.625rem 0.5rem rgb(var(--pick-rgb) / 95%);
-}
-
 /* A deck or discard pile option (20.26): the pile's card, its name
    under it in the zoom's credit look (ADR 027 "Credits" 13). */
-.choice button.choice-pile {
+.choice-pile {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-}
-
-/* A dice value option is a die (18.27); hover lifts it like a card. */
-.choice button.choice-dice {
-  display: block;
-  padding: 0;
-  border: none;
-  background: none;
-  /* anim: pointer */
-  transition: translate 0.15s ease-out;
-}
-
-.choice button.choice-dice:hover,
-.choice button.choice-dice:focus-visible {
-  translate: 0 -0.5rem;
 }
 
 .choice-pile-name {
@@ -1373,15 +1183,11 @@
   text-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 80%);
 }
 
-.choice.start button.choice-card.picked {
-  translate: 0 calc(-1 * var(--pick-lift, 0.875rem));
+.choice.start .choice-card.picked {
+  --rise: var(--pick-lift, 0.875rem);
 }
 
-.choice-card.picked .card.hl-pick {
-  box-shadow: 0 0 0 0.1875rem var(--pick-bright), 0 0 1.625rem 0.5rem rgb(var(--pick-rgb) / 95%);
-}
-
-.choice button.choice-confirm {
+.choice-confirm {
   min-width: 8.75rem;
   font-size: 1.125rem;
 }
@@ -1389,26 +1195,24 @@
 /* Give ¢ (28.4, ADR 041): a small paper button under the own coins,
    and its dialog in the ability dialog's frame. */
 .give-cents {
+  --tilt: none;
+  --face: var(--cream);
+  --shadow: 0 0.125rem 0 var(--ink);
+  --lift: -1px;
+  --lift-shadow: 0 0.1875rem 0 var(--ink);
+  --press: var(--lift);
+  --press-shadow: var(--lift-shadow);
   padding: 0.125rem 0.625rem 0.0625rem;
-  border: 0.125rem solid var(--ink);
+  border-width: 0.125rem;
   border-radius: 0.875rem 1rem 0.9375rem 0.8125rem / 0.8125rem 0.9375rem 1rem 0.875rem;
-  font-family: var(--font-game);
   font-size: 0.875rem;
-  color: var(--ink);
-  background: linear-gradient(#ffe7a8, #e3b75a);
-  box-shadow: 0 0.125rem 0 var(--ink);
+  letter-spacing: normal;
   text-shadow: none;
-  cursor: pointer;
-}
-
-.give-cents:enabled:hover {
-  translate: 0 -1px;
-  box-shadow: 0 0.1875rem 0 var(--ink);
 }
 
 .give-cents:disabled {
+  filter: none;
   opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .give-dialog {
@@ -1418,18 +1222,6 @@
   min-width: 18rem;
   margin: 0;
   color: var(--fg);
-}
-
-.give-dialog h2 {
-  margin: 0;
-  font-family: var(--font-game);
-  font-size: 1.75rem;
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  color: var(--title);
-  -webkit-text-stroke: 0.1875rem var(--ink);
-  paint-order: stroke fill;
-  rotate: -1.5deg;
 }
 
 .give-to {
@@ -1485,17 +1277,4 @@
   margin: 0;
   font-size: 0.875rem;
   color: rgb(255 255 255 / 75%);
-}
-
-.give-confirm {
-  padding: 0.375rem 1.125rem 0.25rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.25rem 1.625rem 1.375rem 1.125rem / 1.125rem 1.375rem 1.625rem 1.25rem;
-  font-family: var(--font-game);
-  font-size: 1.125rem;
-  color: var(--ink);
-  background: linear-gradient(#ffe7a8, #e3b75a);
-  box-shadow: 0 0.1875rem 0 var(--ink);
-  rotate: -1deg;
-  cursor: pointer;
 }

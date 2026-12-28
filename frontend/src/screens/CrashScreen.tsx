@@ -28,7 +28,7 @@ export function CrashScreen({ error, again }: { error: unknown; again: () => voi
         {(screen === 'game' || screen === 'table') && (
           <button
             type="button"
-            className="primary"
+            className="cut-button primary"
             onClick={() => {
               setFrom(game);
               redraw();
@@ -42,6 +42,7 @@ export function CrashScreen({ error, again }: { error: unknown; again: () => voi
         )}
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             crashMenu();
             again();

@@ -51,8 +51,8 @@
   flex-shrink: 0;
 }
 
-/* The paper look is in style.css; menu buttons are just bigger. */
-.menu-buttons button {
+/* Cut-out buttons (looks.css), just bigger. */
+.menu-buttons .cut-button {
   padding: 0.6875rem 1.5rem 0.5625rem;
   font-size: 1.25rem;
   white-space: nowrap;
@@ -77,12 +77,12 @@
 
 /* The group's tilts start the other way round: Play leans left, LAN
    right, and Learn to play leans with Records, never into it. */
-.menu-group-buttons button:nth-of-type(odd) {
-  rotate: 0.6deg;
+.menu-group-buttons .cut-button:nth-of-type(odd) {
+  --tilt: 0.6deg;
 }
 
-.menu-group-buttons button:nth-of-type(even) {
-  rotate: -0.6deg;
+.menu-group-buttons .cut-button:nth-of-type(even) {
+  --tilt: -0.6deg;
 }
 
 /* Rejoin (M-05): a gold button in the top corner, clear of the menu. */
@@ -94,8 +94,7 @@
   max-width: calc(100% - 2rem);
 }
 
-.menu-rejoin button {
-  background: var(--gold);
+.menu-rejoin .cut-button {
   white-space: normal;
 }
 

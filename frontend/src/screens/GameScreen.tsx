@@ -61,6 +61,7 @@ export function GameScreen() {
         <p className="muted">{t('game.setting_up_hint')}</p>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             if (replaying) {
               leaveReplay();

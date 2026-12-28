@@ -79,7 +79,7 @@ export function ReplayBar() {
       <section className="panel replay-bar replay-hidden" role="region" aria-label={t('replay.label')}>
         <button
           type="button"
-          className="replay-show"
+          className="cut-button replay-show"
           aria-label={t('replay.show')}
           title={t('replay.show')}
           onClick={() => {
@@ -105,7 +105,7 @@ export function ReplayBar() {
         </span>
         <button
           type="button"
-          className="replay-hide"
+          className="cut-button replay-hide"
           aria-label={t('replay.hide')}
           title={t('replay.hide')}
           onClick={() => {
@@ -130,7 +130,7 @@ export function ReplayBar() {
       <div className="replay-row">
         <button
           type="button"
-          className="replay-icon-button"
+          className="cut-button replay-icon-button"
           aria-label={t('replay.back')}
           title={t('replay.back')}
           disabled={at <= 0}
@@ -142,7 +142,7 @@ export function ReplayBar() {
         </button>
         <button
           type="button"
-          className="replay-icon-button replay-play"
+          className="cut-button replay-icon-button replay-play"
           aria-label={playing ? t('replay.pause') : t('replay.play')}
           title={playing ? t('replay.pause') : t('replay.play')}
           disabled={!playing && at >= last}
@@ -154,7 +154,7 @@ export function ReplayBar() {
         </button>
         <button
           type="button"
-          className="replay-icon-button"
+          className="cut-button replay-icon-button"
           aria-label={t('replay.forward')}
           title={t('replay.forward')}
           disabled={at >= last}
@@ -201,7 +201,7 @@ export function ReplayBar() {
         </select>
         <button
           type="button"
-          className="replay-hands"
+          className="cut-button replay-hands"
           aria-pressed={hands}
           onClick={() => {
             void replayHands(!hands);
@@ -214,7 +214,7 @@ export function ReplayBar() {
         <BotText text={seatLine(summary, seat)} />
       </p>
       <div className="replay-row">
-        <button type="button" className="replay-leave" onClick={leave}>
+        <button type="button" className="cut-button replay-leave" onClick={leave}>
           {t('replay.leave')}
         </button>
       </div>

@@ -185,7 +185,7 @@ export function Guide({ run }: { run: Run }) {
         {!action && (
           <div className="tutorial-buttons">
             {/* A hold step's Next works once the app has done it (30.9). */}
-            <button type="button" className="tutorial-next primary" onClick={guideNext} disabled={!canNext(run)}>
+            <button type="button" className="cut-button tutorial-next primary" onClick={guideNext} disabled={!canNext(run)}>
               {last ? t('tutorial.finish') : t('tutorial.next')}
             </button>
           </div>
@@ -195,12 +195,13 @@ export function Guide({ run }: { run: Run }) {
           bubble they were taken for the step's own buttons. */}
       <div ref={barRef} className="tutorial-bar" role="toolbar" aria-label={t('tutorial.bar')}>
         {!last && (
-          <button type="button" onClick={guideSkip}>
+          <button type="button" className="cut-button" onClick={guideSkip}>
             {t('tutorial.skip')}
           </button>
         )}
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             void guideExit();
           }}

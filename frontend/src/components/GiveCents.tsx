@@ -11,7 +11,7 @@ import './Actions.css';
 // player may not act it stays, disabled, so it does not blink.
 export function GiveButton({ disabled, onOpen }: { disabled: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="give-cents" title={t('give.tip')} disabled={disabled} onClick={onOpen}>
+    <button type="button" className="cut-button give-cents" title={t('give.tip')} disabled={disabled} onClick={onOpen}>
       {t('give.button')}
     </button>
   );
@@ -105,10 +105,10 @@ export function GiveDialog({ offers, name, onClose }: { offers: Intent[]; name: 
         </div>
         <p className="give-hint">{t('give.hint', { player: name(to) })}</p>
         <div className="ability-buttons">
-          <button type="submit" className="give-confirm">
+          <button type="submit" className="cut-button round give-confirm">
             {t('give.confirm', { n, player: name(to) })}
           </button>
-          <button type="button" className="ability-cancel" onClick={onClose}>
+          <button type="button" className="cut-button round ability-cancel" onClick={onClose}>
             {t('actions.cancel')}
           </button>
         </div>

@@ -455,7 +455,7 @@ export function HostScreen() {
             </fieldset>
           </>
         )}
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="cut-button primary" disabled={busy}>
           {remote ? t('host.create') : t('host.host')}
         </button>
       </form>
@@ -464,6 +464,7 @@ export function HostScreen() {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           show('join');
         }}

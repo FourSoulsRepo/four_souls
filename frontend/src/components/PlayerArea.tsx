@@ -116,7 +116,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
           {active && <Allowance player={player} deck={deckAttacks} />}
           {active && nextAttack && <NextAttack line={nextAttack} />}
           {pick.onClick && (
-            <button type="button" className="player-pick" onClick={pick.onClick}>
+            <button type="button" className="flat-button small player-pick" onClick={pick.onClick}>
               <BotText text={t('table.choose', { player: name })} />
             </button>
           )}
@@ -239,7 +239,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           )}
           {active && nextAttack && <NextAttack line={nextAttack} />}
           {pick.onClick && (
-            <button type="button" className="player-pick" onClick={pick.onClick}>
+            <button type="button" className="flat-button small player-pick" onClick={pick.onClick}>
               {t('table.choose', { player: label })}
             </button>
           )}

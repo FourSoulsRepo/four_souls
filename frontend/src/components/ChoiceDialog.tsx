@@ -225,7 +225,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             ) : (
               <button
                 type="button"
-                className={plainAnswer(choice.purpose, o.intent.choice ?? 0) ? 'choice-plain' : undefined}
+                className={`flat-button${plainAnswer(choice.purpose, o.intent.choice ?? 0) ? ' plain' : ''}`}
                 onClick={() => {
                   act(o.intent);
                 }}
@@ -280,7 +280,7 @@ function Confirm({ send }: { send: (() => void) | undefined }) {
   return (
     <button
       type="button"
-      className="choice-confirm"
+      className="flat-button choice-confirm"
       disabled={!send}
       onClick={(e) => {
         const root = e.currentTarget.closest('.choice');
@@ -327,7 +327,7 @@ function OptionCard({
   return (
     <button
       type="button"
-      className={`choice-card${picked ? ' picked' : ''}`}
+      className={`card-button choice-card${picked ? ' picked' : ''}`}
       aria-label={name}
       aria-pressed={toggle ? picked : undefined}
       data-deal={card}
@@ -360,7 +360,7 @@ function OptionCard({
 function OptionDice({ value, name, pick }: { value: number; name: string; pick: () => void }) {
   const image = useApp((s) => diceImage(s.dice, s.game?.seats, optionDiceSeat(s.game?.view.waiting, seatOf(s))));
   return (
-    <button type="button" className="choice-dice" aria-label={name} onClick={pick}>
+    <button type="button" className="card-button choice-dice" aria-label={name} onClick={pick}>
       <Die value={value} image={image} label={name} />
     </button>
   );
@@ -374,7 +374,7 @@ function OptionPile({ pile, name, pick }: { pile: Pile; name: string; pick: () =
   return (
     <button
       type="button"
-      className="choice-card choice-pile"
+      className="card-button choice-card choice-pile"
       aria-label={name}
       data-deal={pile.top ?? `${pile.discard ? 'discard' : 'deck'}-${pile.kind}`}
       onClick={() => {
@@ -511,7 +511,7 @@ function ChoiceFrame({
         <div ref={ref} className={`choice${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
           {banner ?? <h2>{title ?? label}</h2>}
           {children}
-          <button type="button" className="choice-view" onClick={hide}>
+          <button type="button" className="flat-button plain" onClick={hide}>
             {t('choice.view_board')}
           </button>
         </div>
@@ -538,7 +538,7 @@ function Peek({ title, back }: { title: ReactNode; back: () => void }) {
   return (
     <div className="choice-peek" role="group" aria-label={t('choice.viewing')}>
       <span>{title}</span>
-      <button type="button" onClick={back}>
+      <button type="button" className="flat-button plain" onClick={back}>
         {t('choice.back')}
       </button>
     </div>
@@ -590,7 +590,7 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
       buttons={
         <button
           type="button"
-          className="ability-view"
+          className="cut-button round ability-view"
           onClick={() => {
             setBoard(true);
           }}
@@ -634,7 +634,7 @@ export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number;
           </section>
         );
       })}
-      <button type="button" onClick={endLook}>
+      <button type="button" className="flat-button" onClick={endLook}>
         {t('look.ok')}
       </button>
     </div>
@@ -688,7 +688,7 @@ export function OrderDialog({ order, cards }: { order: NonNullable<Actions['orde
             <button
               key={c.id}
               type="button"
-              className="choice-card"
+              className="card-button choice-card"
               aria-label={name(c.card)}
               data-deal={c.card}
               data-object={c.id}
@@ -721,6 +721,7 @@ function PutBack({ disabled, send }: { disabled: boolean; send: () => void }) {
   return (
     <button
       type="button"
+      className="flat-button"
       disabled={disabled}
       onClick={(e) => {
         const root = e.currentTarget.closest('.choice');
@@ -767,6 +768,7 @@ export function DiscardDialog({
       </div>
       <button
         type="button"
+        className="flat-button"
         disabled={chosen.length !== discard.count}
         onClick={() => {
           act(discardIntent(discard.intent, chosen));

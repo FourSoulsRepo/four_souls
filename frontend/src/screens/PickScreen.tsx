@@ -39,7 +39,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
               <div key={c} className="pick-offer">
                 <button
                   type="button"
-                  className={`pick-card${picked === i ? ' picked' : ''}`}
+                  className={`cut-button pick-card${picked === i ? ' picked' : ''}`}
                   aria-label={name(c)}
                   aria-pressed={picked === i}
                   data-testid={`offer-${c}`}
@@ -70,7 +70,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
       {!done && (
         <button
           type="button"
-          className="primary"
+          className="cut-button primary"
           disabled={!card}
           onClick={() => {
             if (!card) {
@@ -97,6 +97,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           void quit();
         }}

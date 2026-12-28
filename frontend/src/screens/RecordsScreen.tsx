@@ -114,6 +114,7 @@ export function RecordsScreen() {
                       <span>{t('records.delete_ask')}</span>
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         onClick={() => {
                           void remove(r.path);
@@ -123,7 +124,7 @@ export function RecordsScreen() {
                       </button>
                       <button
                         type="button"
-                        className="primary"
+                        className="cut-button primary"
                         onClick={() => {
                           setAsking('');
                         }}
@@ -136,7 +137,7 @@ export function RecordsScreen() {
                       {r.why === '' && (
                         <button
                           type="button"
-                          className="primary"
+                          className="cut-button primary"
                           disabled={busy}
                           aria-label={t('records.watch_label', { name })}
                           onClick={() => {
@@ -148,6 +149,7 @@ export function RecordsScreen() {
                       )}
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         aria-label={t('records.export_label', { name })}
                         onClick={() => {
@@ -158,6 +160,7 @@ export function RecordsScreen() {
                       </button>
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         aria-label={t('records.delete_label', { name })}
                         onClick={() => {
@@ -180,6 +183,7 @@ export function RecordsScreen() {
       <div className="row">
         <button
           type="button"
+          className="cut-button"
           disabled={busy}
           onClick={() => {
             void openFile();
@@ -189,6 +193,7 @@ export function RecordsScreen() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('menu');
           }}
