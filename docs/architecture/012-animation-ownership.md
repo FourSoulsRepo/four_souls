@@ -92,6 +92,7 @@ Use option 1.
 4. Every animation site has an `anim: <id>` tag.
    1. `docs/wiki/Animations.md` has one row per id.
    2. Vitest `animation inventory` fails on a missing tag or row.
+   3. A motion several animations share lists each id in its tag (37.15).
 5. Every e2e test fails on a clash.
    1. Specs import `test` from `e2e/tests/fixtures.ts`.
    2. Its auto fixture reads `window.fourSouls.clashes`.

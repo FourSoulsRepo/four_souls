@@ -694,7 +694,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       2. Keyframes, times, curves, timers and computed CSS are the same.
    7. The calm rules that differ are listed in `Animations.md` (Calm today).
 
-### [ ] 37.15 One animation per idea (FR-43, FR-44, FR-45)
+### [x] 37.15 One animation per idea (FR-43, FR-44, FR-45)
 
 1. Goal: the double implementations are gone.
 2. Tasks:
@@ -708,6 +708,40 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. `zoneBox` would give the card alone, as `fly` does.
 3. Done when:
    1. Frames at fixed times look the same before and after.
+
+4. Done (2026-12-28).
+   1. Merged, one commit each:
+      1. The rising text: `FloatText`.
+      2. `coin-shot` and `gift-coins`: `CentsFlight`, one row `cents-flight`.
+      3. `FlyFromMiddle` is a `Fly` that starts large.
+      4. `choice-grow`, `start-banner`, `start-wait`: `growIn.ts`; ids kept.
+      5. The four breathing halos: one `@keyframes breathe`; rows kept.
+      6. Pose maths, zone lookup and "calm" were merged in 37.14.
+   2. Not merged: `hit-shot` and `roll-shot`.
+      1. Tried in one commit, taken back in a later one.
+      2. The roll's shot fades on a curve of its own, apart from its move.
+      3. One function needs both sets of keyframes and a second animation.
+      4. That reads worse than the two; they share their look in CSS.
+   3. The Throw halo's swell keeps a keyframes of its own.
+      1. So the other three halos get no transform.
+   4. A shared motion's tag lists every id it plays; the inventory test reads it.
+   5. Behavior fixes, tests in `e2e/tests/motion.spec.ts`:
+      1. FR-44: `hand-play` claims a card it brings to its own place.
+      2. If an effect brought the card already, `hand-play` shrinks where it is.
+      3. FR-45: a tuck's backs show again with the next look at the deck.
+      4. A shot from the big played card starts at the card; it was 70 px off.
+   6. Checked: 20 scenes, a frame every 48 ms, before and after.
+      1. At normal, slow and "off" speed, and with reduced motion.
+      2. In Chromium and WebKit: places, sizes, opacity and texts are the same.
+      3. The one difference is the shot from the big played card, as meant.
+   7. **Owner:** task 5, one weight for `give` and `steal`, is not changed.
+      1. Recommended: "minor" for both.
+      2. ADR 027 already lists a stolen coin as minor.
+      3. The counters and the history still show the result.
+   8. Found, not fixed: in WebKit a held `reveal` ends late.
+      1. It ends by the effect's time limit: 4 s, not 1.5 s.
+      2. The same before 37.15; Chromium is right.
+      3. The next effect waits; under load a `playback.spec.ts` test misses its 5 s.
 
 ### [ ] 37.16 Calm and "off" everywhere (FR-38, FR-47)
 
@@ -761,6 +795,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    2. A transition carries `anim: <id>` or `anim: pointer`.
    3. Each row's Code column names the file that holds its tag.
    4. Rows for the motions of FR-40.
+   5. A new use of a shared motion (`growIn`, `breathe`) needs its id in the tag (37.15).
 3. Done when:
    1. The planted motions of the review fail.
 
