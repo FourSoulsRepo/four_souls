@@ -6,6 +6,28 @@ Ideas: PR-01 (keep it simple); decisions: ADR 002, 008, 012, 015, 026, 027, 044.
 
 Order: as listed under Sub-steps, most serious first; the owner may change it (question 1).
 
+## Paused (owner, 2026-12-28)
+
+1. State: 23 of 28 fix sub-steps done, on `step-37-frontend-review`.
+   1. All five H findings are fixed.
+   2. Last full run: 943 passed, 27 skipped, 0 failed.
+   3. Nothing is pushed; `main` has neither step 36 nor step 37.
+2. Left, in this order: 37.23, 37.24, 37.27, 37.26, 37.29.
+   1. Their questions (16, 17, 18) are answered.
+   2. 37.26 needs a push to the engine repo: ask the owner first.
+3. Waits for the owner:
+   1. The Linux laptop: sky and sounds (37.20). If sound is worse, revert that one commit.
+   2. A look with reduced motion on (37.16).
+   3. The first push: the CI jobs of 37.11 have never run on GitHub.
+   4. The wording in `Releases.md` for a failed release test (37.11).
+4. Small choices for the owner:
+   1. A destroyed card: fade in place (now), or fly to its discard (37.22)?
+   2. Cancel, View board and both Give buttons do not sink when pressed (37.21).
+   3. Pass, Give ¢ and End turn: three disabled looks (37.21).
+   4. The focus ring on the table: the browser's, not the gold one (37.21).
+   5. A log file: the crash screen has none to name (37.6).
+5. Open test entries in `19-bugs.md`: 19.316 (a stuck WebKit page), 19.318.
+
 ## Owner request (2026-12-27)
 
 1. Review the frontend with up to 10 agents, each from one angle.
