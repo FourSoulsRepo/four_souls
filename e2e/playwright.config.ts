@@ -7,9 +7,9 @@
 // LOCALE=qps runs the pages in that language (16.2).
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { sitePort, serverPorts } from './tests/ports';
+import { appPort, serverPorts, sitePort } from './tests/ports';
 
-const port = 5199;
+const port = appPort;
 const dev = process.env.E2E_DEV === '1';
 const siteBuilt = existsSync(new URL('../frontend/dist-site/index.html', import.meta.url));
 
