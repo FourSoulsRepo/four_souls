@@ -40,8 +40,9 @@ export function skyLayers(images: string[], speed: Speed): SkyLayer[] {
   });
 }
 
-// skyStyle is a layer's inline style; Sky.css draws and moves it.
-export function skyStyle(l: SkyLayer): CSSProperties {
+// skyStyle is a layer's inline style; Sky.css draws and moves it. A held
+// layer (skyWatch.ts) stays where it got to, so nothing jumps.
+export function skyStyle(l: SkyLayer, held = false): CSSProperties {
   return {
     '--tile-w': `${String(l.width)}px`,
     '--tile-h': `${String(l.height)}px`,
@@ -49,6 +50,7 @@ export function skyStyle(l: SkyLayer): CSSProperties {
     animationDuration: l.seconds > 0 ? `${String(l.seconds)}s` : undefined,
     // anim: sky-drift
     animationName: l.seconds > 0 ? undefined : 'none',
+    animationPlayState: held ? 'paused' : undefined,
   };
 }
 

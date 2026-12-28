@@ -111,6 +111,7 @@ URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HO
 * `?fake` — fake Wails bindings.
 * `?nosplash` — skip the 5-second fan-game notice. Players always see it (L-01), and any key or mouse button skips it (19.251); `shell.spec.ts` checks both.
 * `?firstrun` — start without a nickname, as on the first start; otherwise the fake starts as "Player".
+* `?probe=default` — the page is a `--diagnose` probe (ADR 035); `sky.spec.ts` checks that the sky keeps moving there. `frameEvery` (`e2e/tests/frames.ts`) gives a page made-up frame times, so no test of the sky's pace depends on the machine.
 * `?anim=off` — start with animations off (until the player changes the setting).
 * With `?fake`, `window.fourSouls.drop()` fails the connection as the network would, to test reconnecting.
 * With `?fake`, `window.fourSouls.store` is the store: tests feed it server messages with `store.getState().receive(env)`, e.g. a burst of updates.

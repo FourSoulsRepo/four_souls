@@ -496,10 +496,10 @@ let checkedUrl = '';
 const listeners = new Map<string, Set<(...data: unknown[]) => void>>();
 
 w.go = {
-  // A normal start: never a --diagnose probe (ADR 035).
+  // A normal start; ?probe=<variant> is a --diagnose probe (ADR 035).
   probe: {
     Probe: {
-      Variant: () => Promise.resolve(''),
+      Variant: () => Promise.resolve(params.get('probe') ?? ''),
       Report: () => Promise.resolve(),
     },
   },

@@ -3,6 +3,7 @@
 // it saw to Go, which prints it for the report and quits.
 import { sendProbe, type ProbeResult } from './bridge';
 import { reducedMotion } from './motionPref';
+import { neverHoldSky } from './skyWatch';
 import { useApp } from './store';
 import { trapsLayers } from './traps';
 
@@ -93,6 +94,7 @@ function frameTimes(ms: number): Promise<number[]> {
 // runProbe waits for the settings and card data, shows the menu at the
 // normal animation speed (never saved), measures, and reports.
 export async function runProbe(loading: Promise<void>[]): Promise<void> {
+  neverHoldSky();
   await Promise.all(loading);
   useApp.setState((s) => ({ settings: { ...s.settings, animation: 'normal' } }));
   useApp.getState().show('menu');

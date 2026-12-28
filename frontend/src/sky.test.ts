@@ -19,6 +19,12 @@ describe('sky', () => {
     expect(still[0] && skyStyle(still[0]).animationName).toBe('none');
   });
 
+  it('stays where it got to when it is held', () => {
+    const layer = skyLayers(images, 'normal').at(1);
+    expect(layer && skyStyle(layer, true)).toMatchObject({ animationPlayState: 'paused', animationDuration: '30s' });
+    expect(layer && skyStyle(layer).animationPlayState).toBeUndefined();
+  });
+
   it('shows nothing without every layer', () => {
     expect(skyLayers([], 'normal')).toEqual([]);
     expect(skyLayers(images.slice(1), 'normal')).toEqual([]);

@@ -1,6 +1,7 @@
 // App shell (7.2): splash, main menu, settings.
 import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { frameEvery } from './frames';
 import { backToMenu, openHost } from './menu';
 import { realAssets, shot } from './shot';
 import { tr } from './locale';
@@ -151,6 +152,8 @@ test('the menus drift on the night sky, still with animations off (15.42)', asyn
   // The sky is a decoration with no role; its layers are found by class.
   const layers = page.locator('.sky .sky-layer');
   const transform = () => layers.last().evaluate((e) => getComputedStyle(e).transform);
+  // Good frame times: a slow machine holds the sky still (sky.spec.ts).
+  await frameEvery(page, 16);
   await page.goto('/?fake&nosplash');
   // The sky, then five star layers, behind the menu and moving.
   await expect(layers).toHaveCount(6);
