@@ -5,6 +5,7 @@ import { disconnect, send } from './net';
 import { noHostSetup } from './hostSetup';
 import type { Envelope, GameView, Update } from './protocol';
 import { useApp } from './store';
+import { noSounds } from './testing';
 
 vi.mock('./bridge', () => ({
   checkSeat: vi.fn(),
@@ -105,35 +106,7 @@ describe('settings', () => {
     vi.mocked(getBacks).mockResolvedValue([]);
     vi.mocked(getIcons).mockResolvedValue({ coin: '', sword: '', banner: '', sky: [] });
     vi.mocked(getFonts).mockResolvedValue({ title: '', body: '', cyrillic: '' });
-    vi.mocked(getSounds).mockResolvedValue({
-      attackHit: [],
-      effectCast: [],
-      effectImpact: [],
-      diceRoll: [],
-      lootDraw: [],
-      playerDied: [],
-      treasureGain: [],
-      soulGain: [],
-      attackHit2: [],
-      attackHit3: [],
-      lootLand: [],
-      lootDrawOther: [],
-      dragBed: [],
-      dragAir: [],
-      turnStart: [],
-      cardPlayOther: [],
-      endTurnCue: [],
-      timerTick: [],
-      timerLast: [],
-      choiceDeal: [],
-      choicePick: [],
-      cardGrab: [],
-      aimCancel: [],
-      playRefused: [],
-      historyHover: [],
-      choiceUnpick: [],
-      choiceConfirm: [],
-    });
+    vi.mocked(getSounds).mockResolvedValue(noSounds);
     expect(useApp.getState().languages).not.toContain('xx');
     await useApp.getState().loadCards();
     expect(useApp.getState().languages).toContain('xx');

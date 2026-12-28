@@ -28,7 +28,7 @@ import {
 } from '../../wailsjs/go/assets/Assets';
 import { Notice as wailsNotice, Versions as wailsVersions } from '../../wailsjs/go/about/About';
 import { SaveSettings as wailsSaveSettings, Settings as wailsSettings } from '../../wailsjs/go/prefs/Prefs';
-import { diag, settings } from '../../wailsjs/go/models';
+import { diag, settings, type assets } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
 import {
   Info as hostInfo,
@@ -257,36 +257,8 @@ export function getFonts(): Promise<Fonts> {
 // sound (18.8), the treasure gain sound (18.9), the soul gain sound, and
 // the reference client's sounds of step 20 (20.17). A sound with several
 // files plays one at random. Each list is empty without the private
-// images, and that sound stays silent.
-export interface Sounds {
-  attackHit: string[];
-  effectCast: string[];
-  effectImpact: string[];
-  diceRoll: string[];
-  lootDraw: string[];
-  playerDied: string[];
-  treasureGain: string[];
-  soulGain: string[];
-  attackHit2: string[];
-  attackHit3: string[];
-  lootLand: string[];
-  lootDrawOther: string[];
-  dragBed: string[];
-  dragAir: string[];
-  turnStart: string[];
-  cardPlayOther: string[];
-  endTurnCue: string[];
-  timerTick: string[];
-  timerLast: string[];
-  choiceDeal: string[];
-  choicePick: string[];
-  cardGrab: string[];
-  aimCancel: string[];
-  playRefused: string[];
-  historyHover: string[];
-  choiceUnpick: string[];
-  choiceConfirm: string[];
-}
+// images, and that sound stays silent. The list is Go's (FR-84).
+export type Sounds = Record<keyof assets.Sounds, string[]>;
 
 // getSounds returns the sound URLs.
 export function getSounds(): Promise<Sounds> {

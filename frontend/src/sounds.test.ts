@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sounds } from './bridge';
 import { feel } from './feel';
-import { must } from './testing';
+import { must, noSounds } from './testing';
 
 const hit = '/cardimg/assets/sounds/attack-hit-1.mp3';
 const cast = '/cardimg/assets/sounds/effect-cast.mp3';
@@ -16,38 +16,8 @@ const cueFile = '/cardimg/assets/sounds/end-turn-cue.mp3';
 
 const lands = ['1', '2', '3'].map((i) => `/cardimg/assets/sounds/loot-land-${i}.mp3`);
 
-const none: Sounds = {
-  attackHit: [],
-  effectCast: [],
-  effectImpact: [],
-  diceRoll: [],
-  lootDraw: [],
-  playerDied: [],
-  treasureGain: [],
-  soulGain: [],
-  attackHit2: [],
-  attackHit3: [],
-  lootLand: [],
-  lootDrawOther: [],
-  dragBed: [],
-  dragAir: [],
-  turnStart: [],
-  cardPlayOther: [],
-  endTurnCue: [],
-  timerTick: [],
-  timerLast: [],
-  choiceDeal: [],
-  choicePick: [],
-  cardGrab: [],
-  aimCancel: [],
-  playRefused: [],
-  historyHover: [],
-  choiceUnpick: [],
-  choiceConfirm: [],
-};
-
 const all: Sounds = {
-  ...none,
+  ...noSounds,
   attackHit: [hit],
   effectCast: [cast],
   effectImpact: [impact],
@@ -58,6 +28,16 @@ const all: Sounds = {
   soulGain: [soul],
   lootLand: lands,
 };
+
+// A sound of Go's that no code names would never be heard (FR-84).
+describe('every sound', () => {
+  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.ts', '!./fakeBridge.ts'], { query: '?raw', import: 'default', eager: true });
+
+  it('is played somewhere', () => {
+    const all = Object.values(code).join('\n');
+    expect(Object.keys(noSounds).filter((sound) => !all.includes(`'${sound}'`))).toEqual([]);
+  });
+});
 
 // FakeParam is a gain that moves with the mixer's time, as Web Audio's.
 class FakeParam {
@@ -260,8 +240,8 @@ describe('playSound', () => {
   });
 
   it('is silent without the private files, and makes no mixer', async () => {
-    sounds.loadSounds(none);
-    for (const sound of Object.keys(none) as (keyof Sounds)[]) {
+    sounds.loadSounds(noSounds);
+    for (const sound of Object.keys(noSounds) as (keyof Sounds)[]) {
       sounds.playSound(sound);
     }
     await ready();
@@ -340,7 +320,7 @@ describe('playSound', () => {
   it('wakes the mixer at a click or a key, once it has files', () => {
     const wakers: string[] = [];
     vi.stubGlobal('window', { addEventListener: (type: string) => wakers.push(type) });
-    sounds.loadSounds(none);
+    sounds.loadSounds(noSounds);
     expect(wakers).toEqual([]);
     sounds.loadSounds(all);
     expect(wakers).toEqual(['pointerdown', 'keydown']);
@@ -517,7 +497,7 @@ describe('playLoop', () => {
   const bed = '/cardimg/assets/sounds/drag-bed.mp3';
 
   it('is silent without the private files or Web Audio', () => {
-    sounds.loadSounds({ ...none, dragBed: [bed] });
+    sounds.loadSounds({ ...noSounds, dragBed: [bed] });
     const quiet = sounds.playLoop('dragAir');
     quiet.set(0.5, 0.1);
     quiet.stop(0.2);
@@ -529,7 +509,7 @@ describe('playLoop', () => {
   // The levels are mixer gains (ADR 022): a gain node per loop, the
   // player's volume on the master.
   it('loops past the silence, at its mixer gain, and fades out', async () => {
-    sounds.loadSounds({ ...none, dragBed: [bed] });
+    sounds.loadSounds({ ...noSounds, dragBed: [bed] });
     sounds.setSoundVolume(40);
     const loop = sounds.playLoop('dragBed');
     await ready();
