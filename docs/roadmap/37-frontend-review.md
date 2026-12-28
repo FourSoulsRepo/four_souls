@@ -20,7 +20,7 @@ Order: as listed under Sub-steps, most serious first; the owner may change it (q
    2. A look with reduced motion on (37.16).
    3. The first push: the CI jobs of 37.11 have never run on GitHub.
    4. The wording in `Releases.md` for a failed release test (37.11).
-4. Small choices for the owner:
+4. Small choices for the owner (answered 2026-12-28, see 37.30):
    1. A destroyed card: fade in place (now), or fly to its discard (37.22)?
    2. Cancel, View board and both Give buttons do not sink when pressed (37.21).
    3. Pass, Give ¢ and End turn: three disabled looks (37.21).
@@ -1173,6 +1173,24 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. A look at the real app on macOS and Linux.
 3. Done when:
    1. The owner reviews.
+
+### [ ] 37.30 The owner's choices after the pause
+
+1. Goal: the four choices of 2026-12-28; one of them later.
+2. Tasks:
+   1. A destroyed card flies to its discard pile, not a fade in place (changes 37.22).
+      1. The pile where the card really goes (R-MECH-23), from its kind.
+      2. A card no pile takes, like a bonus soul, keeps the 37.9 fade.
+      3. An attackable item that dies (Punching Bag): one motion, not two.
+   2. Every button sinks when pressed and rises on hover, in one way.
+      1. Cancel, View board, both Give buttons.
+   3. Every disabled button looks the same: Pass, Give ¢ and End turn too.
+   4. The gold focus ring on the table, as in the menus.
+   5. The log file is its own step later: roadmap step 38.
+3. Done when:
+   1. A test fails for a button without the shared press and disabled looks.
+   2. e2e: the destroyed card lands on its discard, in both browsers.
+4. It runs before 37.27 and 37.29; the number is only the next free one.
 
 ## Parked
 
