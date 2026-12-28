@@ -50,20 +50,15 @@
   max-width: 22rem;
   padding: 0.75rem 1rem;
   pointer-events: auto;
-  /* The ink frame of the menu panels (15.40), as .overlay-box. */
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
-  color: var(--fg);
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(var(--title-rgb) / 8%), transparent 60%),
-    rgb(var(--dusk-rgb) / 97%);
+  /* An ink panel (looks.css) with a soft shadow only: the dim under it
+     is nearly black. */
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
 }
 
 .tutorial-count {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sand);
+  color: var(--muted);
 }
 
 .tutorial-text {

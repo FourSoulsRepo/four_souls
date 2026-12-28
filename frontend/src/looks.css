@@ -1,0 +1,45 @@
+/* The looks many places share, each drawn once (37.21): boards,
+   backdrops and buttons. It loads before every component's stylesheet,
+   which places and sizes its parts, and may change a look's variables.
+   How to add one: docs/wiki/Client.md, "Looks". */
+
+/* The ink panel: a dark board with an ink frame and a thin gold rim,
+   like the game's dialogs (15.40). --panel-shadow is its soft shadow. */
+.panel,
+.overlay-box,
+.tutorial-bubble {
+  --muted: var(--sand);
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
+  color: var(--fg);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(var(--title-rgb) / 8%), transparent 60%),
+    rgb(var(--dusk-rgb) / 96%);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--title-rgb) / 18%),
+    0 0.25rem 0 var(--ink),
+    var(--panel-shadow, 0 0.625rem 1.75rem rgb(0 0 0 / 45%));
+}
+
+/* The plate: a plain dark board for cards, which bring their own
+   frames. --plate is how solid it is. */
+.ability-dialog,
+.choice.look,
+.choice-peek {
+  border-radius: 0.625rem;
+  background: rgb(var(--dusk-rgb) / var(--plate, 92%));
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+}
+
+/* The backdrop: it dims the window by --dim and holds a dialog in the
+   middle. Each one names its own layer (Layers.md). */
+.overlay,
+.choice-backdrop,
+.ability-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / var(--dim));
+}

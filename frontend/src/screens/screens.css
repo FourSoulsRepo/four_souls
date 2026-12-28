@@ -19,10 +19,8 @@
   font-synthesis: none;
 }
 
-/* A panel is a dark board with an ink frame, like the game's dialogs
-   (15.40). */
+/* An ink panel (looks.css) as wide as a form. */
 .panel {
-  --muted: var(--sand);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -31,16 +29,6 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 1.125rem 1.375rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
-  color: var(--fg);
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(var(--title-rgb) / 8%), transparent 60%),
-    rgb(var(--dusk-rgb) / 96%);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--title-rgb) / 18%),
-    0 0.25rem 0 var(--ink),
-    0 0.625rem 1.75rem rgb(0 0 0 / 45%);
 }
 
 .row {
