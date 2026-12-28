@@ -123,6 +123,7 @@ button {
   box-shadow: 0 0.1875rem 0 var(--ink);
   rotate: -0.6deg;
   cursor: pointer;
+  /* anim: pointer */
   transition:
     translate 80ms ease,
     box-shadow 160ms ease;

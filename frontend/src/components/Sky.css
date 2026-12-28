@@ -19,6 +19,7 @@
   height: calc(100% + var(--tile-h));
   background-repeat: repeat;
   background-size: var(--tile-w) var(--tile-h);
+  /* anim: sky-drift */
   animation: sky-drift linear infinite;
   will-change: transform;
 }

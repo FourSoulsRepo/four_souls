@@ -68,7 +68,8 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
       { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
     ];
     const anim = calm
-      ? calmFade(shot, ms / 1000)
+      ? // anim: hit-shot
+        calmFade(shot, ms / 1000)
       : // anim: hit-shot
         shot.animate(frames, { duration: ms, easing: feel.shot.curve });
     const end = () => {
@@ -155,7 +156,8 @@ export function skulls(at: string[][], scale: number, done: () => void, sound?: 
       { transform: 'scale(1.1) rotate(0deg)', opacity: 0 },
     ];
     const anim = reducedMotion()
-      ? calmFade(s, ms / 1000)
+      ? // anim: death-skull
+        calmFade(s, ms / 1000)
       : // anim: death-skull
         s.animate(frames, { duration: ms });
     const end = () => {

@@ -93,6 +93,11 @@ Use option 1.
    1. `docs/wiki/Animations.md` has one row per id.
    2. Vitest `animation inventory` fails on a missing tag or row.
    3. A motion several animations share lists each id in its tag (37.15).
+   4. Each use of a shared motion has its own tag (37.18).
+   5. CSS transitions count too (37.18).
+      1. One that answers a hover or a press is tagged `anim: pointer`.
+      2. It has no row.
+   6. A row's Code column names each file that holds its tag (37.18).
 5. Every e2e test fails on a clash.
    1. Specs import `test` from `e2e/tests/fixtures.ts`.
    2. Its auto fixture reads `window.fourSouls.clashes`.
@@ -113,6 +118,8 @@ Use option 1.
 2. Only effects that e2e tests play are checked for clashes.
 3. Vitest now loads CSS (`css: true`) to read the keyframes.
 4. A looted or discarded card no longer pops after its fly.
+5. The inventory test reads code, not the screen.
+   1. What it cannot see is listed in `Animations.md`.
 
 ### Neutral
 

@@ -21,10 +21,12 @@
    edge-on (flip-out), then the new face turns back from it (flip-in).
    Card.tsx sets the duration of each half. */
 .card.flip-out {
+  /* anim: card-flip */
   animation: card-flip var(--feel-flip-out-curve) forwards;
 }
 
 .card.flip-in {
+  /* anim: card-flip */
   animation: card-flip var(--feel-flip-in-curve) reverse;
 }
 
@@ -41,6 +43,7 @@
 
 /* Calm: the old face fades out, then the new one in. */
 :root[data-calm] :is(.card.flip-out, .card.flip-in) {
+  /* anim: card-flip */
   animation-name: card-flip-calm;
 }
 
@@ -713,6 +716,7 @@
 }
 
 .game :is(.board-slots, .board-decks, .bonus-souls, .board-challenge, .player) .card {
+  /* anim: card-dim */
   transition: filter var(--feel-dim) var(--feel-dim-curve);
 }
 

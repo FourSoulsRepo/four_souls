@@ -69,6 +69,7 @@ function enter(root: HTMLElement, entry: Entry, deck: Kind | undefined, scale: n
   }
   const box = entry === 'deal' && deck ? deckBox(deck) : null;
   if (entry === 'grow' || (entry === 'deal' && !box)) {
+    // anim: choice-grow
     parts.push(...els.map((el) => growIn(el, c.grow * scale, c.growCurve)));
   } else if (entry === 'deal' && box) {
     const objectOf = (el: HTMLElement) => (el.dataset.object ? Number(el.dataset.object) : undefined);
@@ -261,6 +262,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
 // StartBanner is the start-of-game screen's banner: a headline and a
 // caption over the cards (20.22). It grows in as the screen opens.
 function StartBanner({ caption }: { caption: string }) {
+  // anim: start-banner
   const ref = useGrowIn<HTMLElement>(true, feel.start.banner, feel.start.bannerCurve);
   return (
     <header ref={ref} className="start-banner">

@@ -102,11 +102,13 @@
   background: rgb(0 0 0 / var(--dim));
   opacity: 0;
   pointer-events: none;
+  /* anim: strip-dim */
   transition: opacity var(--dim-out) var(--dim-out-curve);
 }
 
 .strip-dim.on {
   opacity: 1;
+  /* anim: strip-dim */
   transition: opacity var(--dim-in) var(--dim-in-curve);
 }
 

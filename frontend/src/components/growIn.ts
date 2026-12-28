@@ -20,6 +20,7 @@ export function useGrowIn<T extends HTMLElement>(shown: boolean, seconds: number
     if (!shown || !el || reducedMotion()) {
       return;
     }
+    // anim: start-banner, start-wait
     const a = growIn(el, seconds * viewScale(useApp.getState()), easing);
     return () => {
       a.cancel();

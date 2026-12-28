@@ -47,6 +47,7 @@ export function skyStyle(l: SkyLayer): CSSProperties {
     '--tile-h': `${String(l.height)}px`,
     backgroundImage: `url("${l.image}")`,
     animationDuration: l.seconds > 0 ? `${String(l.seconds)}s` : undefined,
+    // anim: sky-drift
     animationName: l.seconds > 0 ? undefined : 'none',
   };
 }

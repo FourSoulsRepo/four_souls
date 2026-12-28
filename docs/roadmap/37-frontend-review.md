@@ -863,7 +863,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. A hand card stopped at the board's edge was in `hand`, not in `drag`.
       2. Its aiming and hover rules won; the tutorial's dim covered it.
 
-### [ ] 37.18 An animation list that cannot lie (FR-39, FR-40)
+### [x] 37.18 An animation list that cannot lie (FR-39, FR-40)
 
 1. Goal: a motion without a row fails a test.
 2. Tasks:
@@ -874,6 +874,26 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. A new use of a shared motion (`growIn`, `breathe`) needs its id in the tag (37.15).
 3. Done when:
    1. The planted motions of the review fail.
+4. Done (2026-12-28).
+   1. The review's planted motions all fail, and one of each other kind.
+      1. Each was planted in the real code, seen failing, and undone.
+      2. The same cases are tests of `inventoryFaults` in `animations.test.ts`.
+   2. The test parses the TypeScript and reads whole CSS declarations.
+      1. Every use of the `motion` library counts, but for a short quiet list.
+      2. A tag is a comment of its own; a tag above no motion fails too.
+      3. The inventory test takes about 0.4 s.
+   3. The Code column names every file that holds the tag.
+      1. So the id of a motion in another file fails.
+      2. Nine rows gained `components/calm.ts`, and `sky-drift` gained `sky.ts`.
+   4. Four new rows: `hand-fan`, `card-dim`, `aim-ring`, `strip-dim`.
+      1. The board's frame is in `board-my-move`.
+      2. Another's aimed hand back is in `others-hold`.
+   5. Nine transitions answer only the pointer: `anim: pointer`, no row.
+   6. A shared motion's tag must list just the ids of its uses.
+      1. Found by itself: any function or `@keyframes` tagged with several ids.
+      2. So each use of `growIn`, `calmFade` and `breathe` has its own tag.
+   7. What it cannot see is in `Animations.md` (What the test sees).
+   8. No visible change: the app's build is the same, byte for byte.
 
 ### [x] 37.19 Draw less (FR-26, FR-27, FR-28, FR-29, FR-30)
 

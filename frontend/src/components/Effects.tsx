@@ -136,6 +136,7 @@ function Effect({ playing }: { playing: Playing }) {
       );
     case 'banner':
       return calm ? (
+        // anim: banner
         <CalmFade className="effect-center effect-banner" seconds={duration(effect.long ? feel.banner.long : feel.banner.time)} done={done}>
           <BotText text={effect.text} />
         </CalmFade>
@@ -165,6 +166,7 @@ function Effect({ playing }: { playing: Playing }) {
       );
     case 'reveal':
       return calm ? (
+        // anim: reveal
         <CalmFade className="effect-center" seconds={duration(feel.reveal.time)} stays={effect.hold ?? false} done={done}>
           <Card cardRef={effect.card} size="zoom" />
         </CalmFade>
@@ -289,6 +291,7 @@ function CalmFade({
 }: { seconds: number; delay?: number; stays?: boolean; done?: (() => void) | undefined } & ComponentProps<'div'>) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    // anim: fly, reveal, banner, popup, dice, roll-shot
     const a = ref.current && calmFade(ref.current, seconds, { delay, stays });
     return () => {
       a?.cancel();
@@ -357,6 +360,7 @@ function Fly({
   };
   if (calm) {
     return (
+      // anim: fly
       <CalmFade
         className="effect-fly"
         style={{ transform: `translate(${String(b.x - cardW() / 2)}px, ${String(b.y - cardH() / 2)}px)` }}
@@ -649,6 +653,7 @@ function FloatText({
   if (calm) {
     const delay = time * (late?.[0] ?? 0);
     return (
+      // anim: popup
       <CalmFade className={`effect-popup effect-${tone}`} style={{ left: at.x, top: at.y }} seconds={time - delay} delay={delay} done={done}>
         {text}
       </CalmFade>
@@ -718,6 +723,7 @@ function ChangedDie({
     <>
       <div className="effect-center">
         {calm ? (
+          // anim: dice
           <CalmFade seconds={total} done={playing.done} data-testid="changed-die" data-face={face}>
             {die}
           </CalmFade>
@@ -746,6 +752,7 @@ function ChangedDie({
         )}
       </div>
       {shot && calm && (
+        // anim: roll-shot
         <CalmFade className="effect-shot effect-shot-roll" style={{ left: shot.a.x, top: shot.a.y }} seconds={fly} data-testid="roll-shot" />
       )}
       {shot && !calm && (
@@ -921,7 +928,8 @@ function ThrownDie({ values, label, image, playing }: { values: number[]; label:
         lieStill(spot);
       }
       const a = calm
-        ? calmFade(spot, ms / 1000, { delay: delay / 1000, enter: (landings[0] * ms) / 1000 })
+        ? // anim: dice-throw
+          calmFade(spot, ms / 1000, { delay: delay / 1000, enter: (landings[0] * ms) / 1000 })
         : // anim: dice-throw
           spot.querySelector('.effect-thrown')?.animate(fall, timing);
       if (a && i === spots.length - 1) {

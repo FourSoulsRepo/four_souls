@@ -13,6 +13,7 @@ import './Throw.css';
 export function StartWait({ view, you, name }: { view: GameView; you: number; name: (p: number) => string }) {
   const lines = startWaits(view, you, name);
   const shown = lines.length > 0;
+  // anim: start-wait
   const ref = useGrowIn<HTMLDivElement>(shown, feel.start.wait, feel.start.waitCurve);
   if (!shown) {
     return null;

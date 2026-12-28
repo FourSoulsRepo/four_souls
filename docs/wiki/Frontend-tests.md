@@ -56,6 +56,8 @@ A test sits next to its file: `store.ts` and `store.test.ts`. They run in Node, 
 
 The inventory tests (`animations.test.ts`, `layers.test.ts`, `i18n.test.ts`) list the source files with `import.meta.glob`. Vitest's on-disk module cache (`fsModuleCache`, on by default since Vitest 5) would keep an old file list, so a new file went unchecked; `vite.config.ts` turns that cache off (19.124).
 
+`animation inventory` fails on a motion with no `anim:` tag, and on a tag that does not fit its row in [Animations](Animations). It parses the TypeScript and reads whole CSS declarations; `inventoryFaults` is a pure function, and its own tests plant one motion of each kind (37.18). What it sees and what it cannot see: [Animations](Animations#what-the-test-sees). A new motion fails with its file and line, as `components/marks.ts:184: animate has no tag`.
+
 ## Every message has its type
 
 `protocol.ts` has one map of the messages the server sends (`ServerMessages`) and one of those the client sends (`ClientMessages`). `Envelope` is a union on `type`, so `env.type === 'saved'` gives `env.data` its type; the one cast is in `net.ts`. `send(type, data)` takes only that type's data. Nothing checks a message at run time; the golden file holds the types to Go (FR-82, FR-83):
