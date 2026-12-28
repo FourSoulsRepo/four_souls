@@ -11,7 +11,7 @@ import { challengeTimerZone, minionsZone, presentZone, rowSlotZone } from '../zo
 import { Count } from './Count';
 import type { Interact } from './Interact';
 import { Deck, Discard } from './Pile';
-import './Table.css';
+import './Board.css';
 
 // playerN names a player by seat when no names are given.
 const playerN = (p: number) => t('table.player_n', { n: p + 1 });

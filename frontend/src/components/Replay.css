@@ -117,6 +117,7 @@
   color: rgb(var(--ink-rgb) / 70%);
   background: var(--paper);
   cursor: pointer;
+  /* anim: pointer */
   transition: box-shadow 160ms ease;
 }
 

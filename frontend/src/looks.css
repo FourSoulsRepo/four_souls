@@ -70,6 +70,7 @@
   box-shadow: var(--shadow);
   rotate: var(--tilt);
   cursor: pointer;
+  /* anim: pointer */
   transition:
     translate 80ms ease,
     box-shadow 160ms ease;
@@ -141,6 +142,7 @@
   box-shadow: 0 0 1rem 0.375rem rgb(255 205 80 / 75%);
   content: "";
   --breathe-low: 0.35;
+  /* anim: prompt-glow */
   animation: breathe var(--feel-prompt-glow) var(--feel-glow-curve) infinite alternate;
   pointer-events: none;
 }
@@ -197,6 +199,7 @@
   color: var(--fg);
   background: none;
   cursor: pointer;
+  /* anim: pointer */
   transition: translate 0.15s ease-out;
 }
 

@@ -9,7 +9,7 @@ import { seatNameOf } from '../lobby';
 import { seatOf, useApp } from '../store';
 import { Card, type CardSize } from './Card';
 import type { Handle } from './Interact';
-import './Table.css';
+import './Pile.css';
 import { px, rem } from '../uiScale';
 import { deckZone, discardZone, handZone } from '../zones';
 
@@ -147,7 +147,7 @@ export function Discard({ kind, top, count, size }: { kind: Kind; top: CardView 
 const fannedBacks = 8;
 
 // othersFeel is feel.others as the CSS variables a hidden hand's backs
-// lift, float and sway by (20.13, Table.css).
+// lift, float and sway by (20.13, Presence.css).
 const othersFeel = (() => {
   const o = feel.others;
   return {
@@ -169,7 +169,7 @@ const othersFeel = (() => {
 // zone is the player's hand, so drawn cards fly to it; an empty hand
 // keeps the zone with only the count. A back the player hovers or
 // drags moves as Presence.tsx marks it (20.13); while motion is calm
-// it is in place at once (Table.css).
+// it is in place at once (Presence.css).
 export function HiddenHand({ playerId, count, size }: { playerId: number; count: number; size: CardSize }) {
   const label = t('table.hand', { n: count });
   const shown = Math.min(count, fannedBacks);

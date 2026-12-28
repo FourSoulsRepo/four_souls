@@ -28,6 +28,7 @@ import { holdCard, type Held } from './dragFeel';
 import type { Interact } from './Interact';
 import { px, rem } from '../uiScale';
 import { discardZone, findStackRow, firstZone, objectZone } from '../zones';
+import './HandCard.css';
 
 // Mode is how a hand card is held: dragged with the button down;
 // following the pointer after a click; lifted in the fan after a tap;

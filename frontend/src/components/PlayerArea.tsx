@@ -14,7 +14,7 @@ import type { Interact } from './Interact';
 import { HiddenHand, RevealedHand } from './Pile';
 import { BotText, PlayerName } from './BotIcon';
 import { Part } from './StackPanel';
-import './Table.css';
+import './PlayerArea.css';
 import { rem } from '../uiScale';
 import { handZone, objectZone, playerZone } from '../zones';
 

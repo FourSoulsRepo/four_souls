@@ -1,0 +1,86 @@
+/* Give ¢ (28.4, ADR 041): a small paper button under the own coins,
+   and its dialog in the ability dialog's frame. */
+.give-cents {
+  --tilt: none;
+  --face: var(--cream);
+  --shadow: 0 0.125rem 0 var(--ink);
+  --lift: -1px;
+  --lift-shadow: 0 0.1875rem 0 var(--ink);
+  --press: var(--lift);
+  --press-shadow: var(--lift-shadow);
+  padding: 0.125rem 0.625rem 0.0625rem;
+  border-width: 0.125rem;
+  border-radius: 0.875rem 1rem 0.9375rem 0.8125rem / 0.8125rem 0.9375rem 1rem 0.875rem;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+
+.give-cents:disabled {
+  filter: none;
+  opacity: 0.5;
+}
+
+.give-dialog {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  min-width: 18rem;
+  margin: 0;
+  color: var(--fg);
+}
+
+.give-to {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.give-amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--amber);
+}
+
+.give-amount input {
+  width: 4.5rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 0.375rem;
+  font: inherit;
+  text-align: center;
+  color: inherit;
+  background: rgb(0 0 0 / 35%);
+}
+
+.give-amount button {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--fg);
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.give-amount button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.give-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 75%);
+}

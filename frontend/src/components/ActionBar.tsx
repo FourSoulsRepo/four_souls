@@ -9,7 +9,7 @@ import { playerColor } from '../table';
 import { nextChange, tickSound, timerShows } from '../timer';
 import { BotText } from './BotIcon';
 import { isCalm } from '../motionPref';
-import './Actions.css';
+import './ActionBar.css';
 
 interface Props {
   // banner is what the game waits for (15.28); none once it is over.

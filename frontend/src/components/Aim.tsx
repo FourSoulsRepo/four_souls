@@ -25,6 +25,7 @@ import { playSound } from '../sounds';
 import { useApp, type Aiming } from '../store';
 import { rem } from '../uiScale';
 import { findZone, objectZone } from '../zones';
+import './Aim.css';
 
 // AimLayer is the player's aim (15.25): a click on a card that needs a
 // target starts it, the next click picks the target. A click on empty

@@ -3,7 +3,8 @@ import { abilityLine } from '../cards';
 import { t } from '../i18n';
 import { useWindow, type Keys } from '../modal';
 import { Card } from './Card';
-import './Actions.css';
+import './ActionMenu.css';
+import './CardDialog.css';
 
 // CardLine is one line of a card dialog: its words, and what a click
 // does. A line with no pick stays on the list, greyed; why says so.

@@ -12,7 +12,7 @@ export const defaultScale = 100;
 export const scaleStep = 5;
 
 // Shape is what a game puts on its table that needs room: how many
-// players sit at it, and the board's wider kinds (Table.css).
+// players sit at it, and the board's wider kinds (Board.css).
 export interface Shape {
   players: number;
   rooms: boolean;
@@ -28,14 +28,14 @@ export interface Size {
 // plain one for two, which needs more room than any menu screen.
 export const menuShape: Shape = { players: 2, rooms: false, challenge: false };
 
-// slotCard is the least width of a slot card, Table.css's --u, in px at
+// slotCard is the least width of a slot card, Board.css's --u, in px at
 // 100 %: about what a full table has in the app's own 1024x768 window.
 // The player areas keep their size, so a scale too large takes the
 // board's room (FR-20).
 const slotCard = 44;
 
 // tableNeeds is the window a table needs, in px at 100 %. The board is
-// so many slot cards wide and high, as Table.css has them. Around it:
+// so many slot cards wide and high, as Board.css has them. Around it:
 // the paddings, a column for a player at each side, and the players
 // above and below.
 export function tableNeeds({ players, rooms, challenge }: Shape): Size {

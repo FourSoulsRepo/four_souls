@@ -14,7 +14,7 @@ import { Card } from './Card';
 import { Die } from './Die';
 import { Row, Rows } from './Rows';
 import { skullPath } from './marks';
-import './Actions.css';
+import './StackPanel.css';
 
 interface Props {
   view: GameView;

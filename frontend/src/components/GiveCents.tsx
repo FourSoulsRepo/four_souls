@@ -4,7 +4,9 @@ import { t } from '../i18n';
 import { useWindow } from '../modal';
 import type { Intent } from '../protocol';
 import { useApp } from '../store';
-import './Actions.css';
+import './ActionMenu.css';
+import './CardDialog.css';
+import './GiveCents.css';
 
 // GiveButton opens the Give ¢ dialog (28.4, ADR 041, item 7.2). It
 // stands by the own coins while the update allows an offer; while the

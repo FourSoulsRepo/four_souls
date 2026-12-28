@@ -27,7 +27,7 @@ export function GameMenu({ host }: { host: boolean }) {
     openedRef.current = open;
   }, [open]);
   // The right column's seat name keeps clear of this button by its width
-  // (Table.css, --game-menu-width), which a translation changes (19.200).
+  // (PlayerArea.css, --game-menu-width), which a translation changes (19.200).
   // The last width stays while the menu is open.
   useLayoutEffect(() => {
     const b = buttonRef.current;

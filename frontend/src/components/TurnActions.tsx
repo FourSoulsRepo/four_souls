@@ -9,7 +9,7 @@ import type { Intent, Prompt } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp } from '../store';
 import { Ask } from './Overlay';
-import './Actions.css';
+import './TurnActions.css';
 
 interface Props {
   allowed: Allowed;

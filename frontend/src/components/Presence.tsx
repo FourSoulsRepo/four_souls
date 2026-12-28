@@ -9,6 +9,7 @@ import type { Presence } from '../protocol';
 import { useApp } from '../store';
 import { presenceRenew } from '../store/seatPresence';
 import { AimArrow } from './Aim';
+import './Presence.css';
 
 // PresenceSender shares what this player points at (15.36, N-15): the
 // aim and its arrow's head while aiming; on the player's own turn, the

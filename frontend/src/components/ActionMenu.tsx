@@ -5,7 +5,7 @@ import { useWindow } from '../modal';
 import { useApp } from '../store';
 import { findZone, objectZone } from '../zones';
 import { CardDialog, type CardLine } from './CardDialog';
-import './Actions.css';
+import './ActionMenu.css';
 
 // ActionMenu lists what the selected card can do, next to the card
 // (7.7). A card with two or more abilities opens the ability dialog

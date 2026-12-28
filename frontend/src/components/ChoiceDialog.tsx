@@ -19,7 +19,7 @@ import { CardDialog } from './CardDialog';
 import { Die } from './Die';
 import { deckBox, flyBack, keepCard } from './ChoiceBack';
 import { growIn, useGrowIn } from './growIn';
-import './Actions.css';
+import './ChoiceDialog.css';
 import { rem } from '../uiScale';
 import { keptZone } from '../zones';
 
