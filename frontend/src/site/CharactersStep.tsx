@@ -1,8 +1,8 @@
 // The Characters step (ADR 038, 8.2; 26.5).
 import { useMemo, useState } from 'react';
-import { inLanguage } from '../cards';
-import { language, t } from '../i18n';
+import { t } from '../i18n';
 import { SeatItems } from './buildParts';
+import { cardLookup } from './buildUtil';
 import { CardPicker } from './CardPicker';
 import { removeItem, setCharacter } from './draft/edit';
 import { seatOf, takenCharacters, twiceAt, type Draft } from './draft/model';
@@ -17,12 +17,8 @@ const characterTypes = ['Character Card'];
 // may remove. One seat's picker is open at a time, under that seat.
 export function CharactersStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
   const count = draft.players ?? 0;
-  const byRef = useMemo(() => new Map(loaded.cards.map((c) => [c.ref, c])), [loaded]);
+  const { byRef, nameOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
   const startingItemOf = (ref: string) => byRef.get(ref)?.startingItem;
-  const nameOf = (ref: string) => {
-    const card = byRef.get(ref);
-    return card ? inLanguage(card, language()).name : ref;
-  };
   const empty = (d: Draft, from: number) => {
     const seats = Array.from({ length: count }, (_, i) => (from + i) % count);
     return seats.find((i) => !seatOf(d, i).character);

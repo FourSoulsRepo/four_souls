@@ -1,9 +1,8 @@
 // The Players' cards step (ADR 038, 8.4; 26.7, 26.13).
 import { useMemo, useState } from 'react';
-import { inLanguage } from '../cards';
-import { language, t } from '../i18n';
+import { t } from '../i18n';
 import { CounterRow } from './buildParts';
-import { countHP, takenNotes, whole } from './buildUtil';
+import { cardLookup, countHP, takenNotes, whole } from './buildUtil';
 import { CardPicker } from './CardPicker';
 import { addCard, addCounter, fitDamage, removeCard, removeCounter, setCents, setCounter, setDamage, setDead, setDeactivated } from './draft/edit';
 import {
@@ -78,12 +77,7 @@ function zoneList(z: Zone, n: number): string {
 // is in one place only, unless its set has more copies.
 export function CardsStep({ draft, change: changeDraft, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
   const count = draft.players ?? 0;
-  const byRef = useMemo(() => new Map(loaded.cards.map((c) => [c.ref, c])), [loaded]);
-  const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
-  const nameOf = (ref: string) => {
-    const card = byRef.get(ref);
-    return card ? inLanguage(card, language()).name : ref;
-  };
+  const { byRef, nameOf, copiesOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
   // seatPrintedHP is seat j's character's printed HP, the limit when
   // the engine counts none.
   const seatPrintedHP = (d: Draft, j: number) => {

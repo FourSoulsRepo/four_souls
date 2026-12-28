@@ -4,11 +4,11 @@
 // Each step is a file of its own (PlayersStep.tsx and the rest).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n';
-import { countHP } from './buildUtil';
+import { cardLookup, countHP } from './buildUtil';
 import { CardsStep } from './CardsStep';
 import { CharactersStep } from './CharactersStep';
 import { decodeDraft, encodeDraft } from './draft/link';
-import type { CopiesOf, Draft } from './draft/model';
+import type { Draft } from './draft/model';
 import { tablePayloadOnly } from './draft/payload';
 import { stepOpen, stepProblem, steps, type StepId } from './draft/steps';
 import type { Loaded } from './engine';
@@ -106,13 +106,7 @@ export function BuildView({ lang, step, data, loaded, loading }: Props) {
     }
   }, [step]);
 
-  const copiesOf = useMemo<CopiesOf | undefined>(() => {
-    if (!loaded) {
-      return undefined;
-    }
-    const copies = new Map(loaded.cards.map((c) => [c.ref, c.copies ?? 1]));
-    return (ref: string) => copies.get(ref) ?? 1;
-  }, [loaded]);
+  const copiesOf = useMemo(() => (loaded ? cardLookup(loaded.cards).copiesOf : undefined), [loaded]);
 
   // hps are the seats' max HP as the engine counts them (fourSouls.hp),
   // so the breadcrumbs mark a living seat with damage at or above it.

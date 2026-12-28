@@ -2,12 +2,14 @@
 // and the engine's answer with its rule. The refusal is a message key
 // with values, shown through say() like the app's server messages.
 import { useMemo, useState } from 'react';
-import { inLanguage } from '../cards';
-import { language, say, t } from '../i18n';
+import { say, t } from '../i18n';
 import { plainNames, type MsgNames } from '../protocol';
+import { cardLookup } from './buildUtil';
+import { CopyLink, useCopy } from './CopyLink';
 import { checkPayload, type Checked, type Loaded } from './engine';
-import { compact, decodePayload, encodePayload, linkWarnAt } from './link';
+import { Expectation } from './Expectation';
 import { thumbnailURL } from './images';
+import { compact, decodePayload, encodePayload } from './link';
 import { useLinkData } from './linkData';
 import { checkHash, linkOf, rulesHash } from './route';
 
@@ -48,14 +50,12 @@ export function CheckView({ lang, data, loaded, loading }: Props) {
   // checked is the payload the answer is for.
   const [checked, setChecked] = useState<string>();
   const [badLink, setBadLink] = useState(false);
-  const [status, setStatus] = useState('');
-  const [link, setLink] = useState('');
+  const { copied, copy, copyLink, clear } = useCopy();
 
   // forget takes away the notes about an earlier text or link (FR-104).
   const forget = () => {
     setBadLink(false);
-    setLink('');
-    setStatus('');
+    clear();
   };
 
   const writeLink = useLinkData({
@@ -75,17 +75,12 @@ export function CheckView({ lang, data, loaded, loading }: Props) {
 
   const result = useMemo(() => (loaded && checked !== undefined ? checkPayload(loaded.engine, checked) : undefined), [loaded, checked]);
 
-  const names: MsgNames = {
-    player: plainNames.player,
-    card: (ref) => {
-      const card = loaded?.cards.find((c) => c.ref === ref);
-      return card ? inLanguage(card, language()).name : ref;
-    },
-  };
+  const { byRef, nameOf } = useMemo(() => cardLookup(loaded?.cards ?? []), [loaded]);
+  const names: MsgNames = { player: plainNames.player, card: nameOf };
 
   // thumb is a card's thumbnail URL, null in a build without images.
   const thumb = (ref: string): string | null => {
-    const card = loaded?.cards.find((c) => c.ref === ref);
+    const card = byRef.get(ref);
     return loaded && card ? thumbnailURL(loaded.engine, card.image) : null;
   };
 
@@ -96,19 +91,9 @@ export function CheckView({ lang, data, loaded, loading }: Props) {
     void writeLink(encodePayload(compact(payload)), (d) => checkHash(lang, d));
   };
 
-  const copy = async (what: string, done: string) => {
-    try {
-      await navigator.clipboard.writeText(what);
-      setStatus(done);
-    } catch {
-      setStatus(t('site.check.copy_failed'));
-    }
-  };
-
-  const copyLink = async () => {
-    const url = linkOf(checkHash(lang, await encodePayload(compact(text))));
-    setLink(url);
-    await copy(url, t('site.check.copied_link'));
+  // shareLink copies the link of the text in the box.
+  const shareLink = async () => {
+    await copyLink(linkOf(checkHash(lang, await encodePayload(compact(text)))), t('site.check.copied_link'));
   };
 
   const title = checked === undefined ? '' : titleOf(checked);
@@ -125,8 +110,7 @@ export function CheckView({ lang, data, loaded, loading }: Props) {
           rows={12}
           onChange={(e) => {
             setText(e.target.value);
-            setLink('');
-            setStatus('');
+            clear();
           }}
         />
       </label>
@@ -141,31 +125,14 @@ export function CheckView({ lang, data, loaded, loading }: Props) {
         >
           {t('site.check.run')}
         </button>
-        <button type="button" disabled={text.trim() === ''} onClick={() => void copyLink()}>
+        <button type="button" disabled={text.trim() === ''} onClick={() => void shareLink()}>
           {t('site.check.copy_link')}
         </button>
         <button type="button" disabled={text.trim() === ''} onClick={() => void copy(text, t('site.check.copied_payload'))}>
           {t('site.check.copy_payload')}
         </button>
       </div>
-      {status !== '' && (
-        <p className="note" role="status">
-          {status}
-        </p>
-      )}
-      {link !== '' && (
-        <div className="link">
-          <input
-            readOnly
-            value={link}
-            aria-label={t('site.check.link')}
-            onFocus={(e) => {
-              e.target.select();
-            }}
-          />
-          {link.length > linkWarnAt && <p className="note warn">{t('site.check.long_link', { n: link.length })}</p>}
-        </div>
-      )}
+      <CopyLink copied={copied} label={t('site.check.link')} />
       {examples.length > 0 && (
         <div className="examples">
           <span>{t('site.check.examples')}</span>
@@ -224,18 +191,7 @@ function Answered({ result, title, lang, names, thumb }: AnsweredProps) {
           </a>
         </p>
       )}
-      {a.matches !== undefined && (
-        <div className={a.matches ? 'expect ok' : 'expect no'}>
-          <p>{a.matches ? t('site.check.matches') : t('site.check.mismatch')}</p>
-          {(a.mismatch ?? []).length > 0 && (
-            <ul>
-              {(a.mismatch ?? []).map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <Expectation answer={a} />
       {events.length > 0 && (
         <details className="events">
           <summary>{t('site.check.events', { n: events.length })}</summary>

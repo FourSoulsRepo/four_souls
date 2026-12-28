@@ -1,9 +1,8 @@
 // The Table step (ADR 038, 8.5; 26.8).
 import { useMemo, useState } from 'react';
-import { inLanguage } from '../cards';
-import { language, t } from '../i18n';
+import { t } from '../i18n';
 import { CounterRow } from './buildParts';
-import { countMonsterHP, takenNotes } from './buildUtil';
+import { cardLookup, countMonsterHP, takenNotes } from './buildUtil';
 import { CardPicker } from './CardPicker';
 import {
   addDeckCard,
@@ -120,12 +119,7 @@ const rollValues = Array.from({ length: maxRoll - minRoll + 1 }, (_, i) => minRo
 // deck, top first, and the next dice rolls. A card is in one place
 // only, unless its set has more copies; the count covers the seats too.
 export function TableStep({ draft, change: changeDraft, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
-  const byRef = useMemo(() => new Map(loaded.cards.map((c) => [c.ref, c])), [loaded]);
-  const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
-  const nameOf = (ref: string) => {
-    const card = byRef.get(ref);
-    return card ? inLanguage(card, language()).name : ref;
-  };
+  const { byRef, nameOf, copiesOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
   // The engine counts each monster's HP with the cards in play, as it
   // does the players' (26.13); it answers at once, so the page asks it
   // again only when the payload changes.

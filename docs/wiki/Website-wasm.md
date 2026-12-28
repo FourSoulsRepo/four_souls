@@ -57,13 +57,15 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `linkData.ts` | `useLinkData`: a view and the `<data>` of its address (37.8) |
 | `reading.ts` | the rules page's scrolling: a link to its rule, Back to the reading place (37.8) |
 | `CheckView.tsx` | payload box, Check, Copy link, Copy payload, examples, the answer |
+| `CopyLink.tsx` | `useCopy` and `CopyLink`: copying, its note, and the link in a field; the check view and Review share it |
+| `Expectation.tsx` | whether the answer matches `expect`, and what differs; the check view and Review share it |
 | `draft/model.ts` | the situation constructor's draft: its fields and limits, and what can be read from it |
 | `draft/edit.ts` | the draft's changes; each gives a new draft |
 | `draft/link.ts` | the draft's `<data>`: `encodeDraft`, and `readDraft` for the untrusted link |
 | `draft/payload.ts` | the payload built from the draft, and why an answer is left out of it |
 | `draft/steps.ts` | the wizard's steps and what each needs |
 | `BuildView.tsx` | the constructor: breadcrumbs, the current step, Back and Next |
-| `PlayersStep.tsx` … `ReviewStep.tsx` | one file per wizard step; `buildParts.tsx` and `buildUtil.ts` hold what they share |
+| `PlayersStep.tsx` … `ReviewStep.tsx` | one file per wizard step; `buildParts.tsx` and `buildUtil.ts` hold what they share; `cardLookup` there is the site's one way from a ref to its card, name and copies |
 | `errorStep.ts` | the step an engine error's field belongs to (ADR 038 item 12) |
 | `MoveEditor.tsx` | the move editor: kind, card, ability, choices; the Goal step and the stack view's response share it |
 | `stackLink.ts`, `StackView.tsx` | the step-by-step stack: its `<data>` (payload and moves, the seed) and its view (26.10) |

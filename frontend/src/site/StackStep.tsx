@@ -84,8 +84,7 @@ function abilityKindOf(k: StackKind): AbilityKind | undefined {
 const rollValues = Array.from({ length: maxRoll - minRoll + 1 }, (_, i) => minRoll + i);
 
 export function StackStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
-  const { byRef, nameOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
-  const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
+  const { byRef, nameOf, copiesOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
   // picking is the loot item whose card picker shows.
   const [picking, setPicking] = useState<number>();
   const count = draft.players ?? 0;
