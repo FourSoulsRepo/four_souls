@@ -329,20 +329,28 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
     2. Answer (2026-12-28): as recommended.
 12. **Owner:** may the sky stop by itself when the menu draws slowly? (37.20)
     1. Recommended: yes, for that session, with no new setting.
+    2. Answer (2026-12-28): as recommended.
 13. **Owner:** may one-shot sounds play from decoded memory, against 19.135 item 5.5? (37.20)
     1. Recommended: yes, after a try on the Linux laptop.
+    2. Answer (2026-12-28): as recommended.
 14. **Owner:** should draft cards lie straight? (37.21)
     1. Recommended: yes, like the start-of-game cards.
+    2. Answer (2026-12-28): as recommended.
 15. **Owner:** which silent events get an animation? (37.22)
     1. Recommended: `destroyed`, `lost_cents` and `cursed`; the others later.
+    2. Answer (2026-12-28): as recommended.
 16. **Owner:** a complexity limit in lint? (37.23)
     1. Recommended: 25, with a named exception for each function still over it.
+    2. Answer (2026-12-28): as recommended.
 17. **Owner:** `HandCard` as a reducer now, or at its next feature? (37.24)
     1. Recommended: now, but late; it is the riskiest input code.
+    2. Answer (2026-12-28): as recommended.
 18. **Owner:** may the engine send the owed attack ready made? (37.26)
     1. Recommended: yes; old records keep the old path.
+    2. Answer (2026-12-28): as recommended.
 19. **Owner:** may the app check for a dead connection by itself? (37.28)
     1. Recommended: yes, with the existing `resync` message.
+    2. Answer (2026-12-28): as recommended.
 20. **Owner:** later wishes, not planned here:
     1. Playing the table by keyboard alone.
     2. A language switch on the website.
@@ -781,6 +789,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. Recommended: "minor" for both.
       2. ADR 027 already lists a stolen coin as minor.
       3. The counters and the history still show the result.
+      4. Answer (2026-12-28): "minor" for both; done with 37.22.
    8. Found on the way: in WebKit a held `reveal` ended late; fixed as 19.315.
       1. It ends by the effect's time limit: 4 s, not 1.5 s.
       2. The same before 37.15; Chromium is right.
@@ -917,6 +926,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    4. `history/`: entry, lines, strip, undo, look.
    5. `effects.ts`, `pace.ts` and the queue in `playback.ts`.
    6. A destroyed bonus soul leaves the game: the 37.9 fade (`card-leave`).
+   7. `give` weighs "minor", as `steal` does (37.15, owner); ADR 027 follows.
 3. Done when:
    1. Recorded games give the same history lines before and after.
 
