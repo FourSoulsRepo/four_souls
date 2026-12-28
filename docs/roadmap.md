@@ -39,7 +39,7 @@ Each step ends in something that runs and is tested.
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
 | 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
 | 36 | Engine module | The engine comes from `go.mod`, not a submodule (ADR 055) | 33, 35 | In progress |
-| 37 | Frontend review | Frontend stable, fast and simple; animation and layer lists that cannot lie | 35 | Paused |
+| 37 | Frontend review | Frontend stable, fast and simple; animation and layer lists that cannot lie | 35 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -89,7 +89,7 @@ Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, f
 Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
 Step 36 added (owner, 2026-12-26): the engine as a Go module (ADR 055).
 Step 37 added (owner, 2026-12-27): frontend review; findings first, fixes later.
-Step 37 paused (owner, 2026-12-28): 23 of 28 fix sub-steps done; the state is in its file.
+Step 37 paused and resumed (owner, 2026-12-28); the state is in its file.
 
 ---
 

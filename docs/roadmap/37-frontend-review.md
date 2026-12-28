@@ -6,7 +6,7 @@ Ideas: PR-01 (keep it simple); decisions: ADR 002, 008, 012, 015, 026, 027, 044.
 
 Order: as listed under Sub-steps, most serious first; the owner may change it (question 1).
 
-## Paused (owner, 2026-12-28)
+## State at the pause (owner, 2026-12-28; resumed the same day)
 
 1. State: 23 of 28 fix sub-steps done, on `step-37-frontend-review`.
    1. All five H findings are fixed.
