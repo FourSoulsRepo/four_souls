@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { abilityWords, t } from '../i18n';
 import { ChoicesEditor, Suggestions } from './buildParts';
-import { cardLookup, labelSuggestions, takenNotes } from './buildUtil';
+import { cardLookup, labelSuggestions, seatOption, takenNotes } from './buildUtil';
 import { CardPicker } from './CardPicker';
 import { addStackItem, moveStackItem, removeStackItem, setStackItem } from './draft/edit';
 import {
@@ -14,7 +14,6 @@ import {
   maxRoll,
   minRoll,
   overCopies,
-  seatOf,
   stackCards,
   stackKinds,
   stackOf,
@@ -92,7 +91,7 @@ export function StackStep({ draft, change, loaded }: { draft: Draft; change: (ne
   const taken = takenNotes(draft, copiesOf);
   const onStack = stackCards(draft);
   const over = overCopies(draft, copiesOf).filter((ref) => onStack.includes(ref));
-  const seatName = (i: number) => t('site.build.cards.seat_option', { n: i + 1, character: nameOf(seatOf(draft, i).character ?? '') });
+  const seatName = (i: number) => seatOption(draft, i, nameOf);
   const set = (at: number, item: StackDraft) => {
     change(setStackItem(draft, at, item));
   };

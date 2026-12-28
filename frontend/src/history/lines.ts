@@ -7,6 +7,7 @@ import type { GameEvent, GameView, StackItem } from '../protocol';
 import { attackedPlayer, findCard, StackKind, stackLine, type Names } from '../stack';
 import { rollChanges } from '../stats';
 import type { Entry, Outcome } from './entry';
+import { playerOf } from '../table';
 
 // told marks an event kind that gives a history line in historyKinds.
 const told = 'line';
@@ -179,7 +180,7 @@ export function entriesFor(events: GameEvent[], turn: number, you: number, n: Na
     if (current) current.outcome = [...(current.outcome ?? []), o];
   };
   // character is a player's character card.
-  const character = (p: number) => view.players.find((pl) => pl.id === p)?.character.card;
+  const character = (p: number) => playerOf(view, p)?.character.card;
   // targetOf is the card a stack item aims at, a player's character
   // for a player.
   const targetOf = (it: StackItem): Outcome | undefined => {

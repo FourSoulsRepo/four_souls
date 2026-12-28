@@ -1,6 +1,6 @@
 // What the player may do now, from the update's allowed intents (7.7).
 // Pure: the table only offers what the server allows.
-import type { Kind } from './cards';
+import { deckKinds, type Kind } from './cards';
 import { abilityWords, say, t } from './i18n';
 import type { Block, GameView, Intent, ModeView, Msg, MsgNames, OptionView, OutcomeView, Prompt, Update } from './protocol';
 
@@ -387,16 +387,12 @@ function optionDice(m?: Msg): number | undefined {
   return typeof n === 'number' && n >= 1 && n <= 6 ? n : undefined;
 }
 
-// pileKinds are the engine's decks in Go's order (DeckKind), as the
-// option keys name them: "ask.deck.<kind>", "ask.discard.<kind>".
-const pileKinds: Kind[] = ['treasure', 'loot', 'monster', 'room'];
-
 // optionPile is the deck or discard pile an option is, if it is one
-// (20.26). discards are the view's discard tops, in deck order.
+// (20.26): "ask.deck.<kind>", "ask.discard.<kind>". discards are the view's discard tops, in deck order.
 function optionPile(m: Msg | undefined, discards: GameView['discards'] | undefined): Pile | undefined {
   const match = /^ask\.(deck|discard)\.([a-z]+)$/.exec(m?.key ?? '');
-  const i = pileKinds.findIndex((k) => k === match?.[2]);
-  const kind = pileKinds.at(i);
+  const i = deckKinds.findIndex((k) => k === match?.[2]);
+  const kind = deckKinds.at(i);
   if (!match || i < 0 || !kind) {
     return undefined;
   }

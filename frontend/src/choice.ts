@@ -31,12 +31,17 @@ export function choiceRow(n: number): Row {
   return { scale: step.scale, gap: step.gap, wrap: n > row };
 }
 
+// delays is when each of n cards leaves: the first at once, the second
+// first later, each next one gap after the one before.
+function delays(n: number, first: number, gap: number): number[] {
+  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : first + gap * (i - 1)));
+}
+
 // dealDelays is when each of n dealt cards leaves its deck, in seconds:
 // the first at once, the second feel.choice.first later, each next one
 // feel.choice.gap after the one before.
 export function dealDelays(n: number): number[] {
-  const { first, gap } = feel.choice;
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : first + gap * (i - 1)));
+  return delays(n, feel.choice.first, feel.choice.gap);
 }
 
 // DealPose is a dealt card at one moment: its offset from its place in
@@ -68,8 +73,7 @@ export function dealPose(t: number, from: Point, scale: number): DealPose {
 // in seconds, by its place in `order`: the first at once, the rest
 // feel.choice.backFirst later and feel.choice.backGap apart.
 export function backDelays(n: number): number[] {
-  const { backFirst, backGap } = feel.choice;
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : backFirst + backGap * (i - 1)));
+  return delays(n, feel.choice.backFirst, feel.choice.backGap);
 }
 
 // Start-of-game choices (20.22, ADR 027 "Start of game"): the choice

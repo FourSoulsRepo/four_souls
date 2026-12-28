@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Role, type CardView, type PlayerView } from './protocol';
-import { seatPositions, soulCards, soulSlots, zeroSouls } from './table';
+import { Role, type CardView, type GameView, type PlayerView } from './protocol';
+import { playerOf, seatPositions, soulCards, soulSlots, zeroSouls } from './table';
+
+describe('playerOf', () => {
+  it('finds a player by the seat, and nobody at -1', () => {
+    const view = { players: [{ id: 0 }, { id: 1 }] } as GameView;
+    expect(playerOf(view, 1)).toBe(view.players[1]);
+    expect(playerOf(view, -1)).toBeUndefined();
+  });
+});
 
 describe('seatPositions', () => {
   it('puts the viewer at the bottom and the other player on top', () => {

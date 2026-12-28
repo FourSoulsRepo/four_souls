@@ -1,5 +1,6 @@
 import { useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { actionsFor, IntentKind, Purpose, type Actions } from '../actions';
+import { cardName } from '../cards';
 import { ActionBar } from '../components/ActionBar';
 import { ActionMenu } from '../components/ActionMenu';
 import { DropLayer } from '../components/HandCard';
@@ -30,7 +31,7 @@ import { seatOf, useApp } from '../store';
 import { PickScreen } from './PickScreen';
 import { activity, askedSeat, mustAttackTip, myMove, picking, promptBanner, stackPrompt } from '../prompt';
 import { helpLine, seatNames, waitTurn, type Names } from '../stack';
-import { seatPositions, shapeOf } from '../table';
+import { playerOf, seatPositions, shapeOf } from '../table';
 import { choiceDialog, tableState, type Cover } from '../tableState';
 import { teamOf } from '../teams';
 import type { Aiming } from '../ui';
@@ -112,14 +113,14 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   const [historyOpen, setHistoryOpen] = useState(false);
   // The step the Give ¢ dialog was opened at (28.4): a new step closes it.
   const [givingAt, setGivingAt] = useState<number | null>(null);
-  const names: Names = seatNames(game.seats, (ref) => cards.get(ref)?.name ?? ref);
+  const names: Names = seatNames(game.seats, (ref) => cardName(cards, ref));
   const name = names.player;
   // The server's lines are drawn in the chosen language (ADR 021): a
   // new language draws them again.
   const lang = useApp((s) => s.settings.language);
   const explained = useApp((s) => s.explained);
   const actions = useMemo(
-    () => actionsFor(game, seatNames(game.seats, (ref) => cards.get(ref)?.name ?? ref), explained),
+    () => actionsFor(game, seatNames(game.seats, (ref) => cardName(cards, ref)), explained),
     // eslint-disable-next-line react-hooks/exhaustive-deps, @eslint-react/exhaustive-deps
     [game, cards, lang, explained],
   );
@@ -131,11 +132,11 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
   const ui = useOffers({ game, you, actions, canAct, replaying, name });
   const attack = useAims(game, you, actions, canAct);
   const offered = canAct ? actions : noActions;
-  const me = view.players.at(you);
+  const me = playerOf(view, you);
   // The hand's cards in order: a hand card is shared as its slot (A-16).
   // Another list for each update, as what lies under a resting pointer
   // may be another card then: PresenceSender looks again.
-  const hand = useMemo(() => (game.view.players.at(you)?.hand ?? []).map((c) => c.id), [game, you]);
+  const hand = useMemo(() => (playerOf(game.view, you)?.hand ?? []).map((c) => c.id), [game, you]);
   // Every seat marks whom the game waits for (15.95, V-52).
   const asked = askedSeat(view);
   // What the active player does, on their seat for everyone else (15.30).

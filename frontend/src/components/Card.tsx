@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { memo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { claimed } from '../animations';
 import { cardLines, shownCounters, sourcesOf, type CardStats } from '../cardLines';
-import { kindOf, landscape, unknownCard, type Kind } from '../cards';
+import { cardName, kindOf, landscape, unknownCard, type Kind } from '../cards';
 import { drew } from '../draws';
 import { feel } from '../feel';
 import { seatNameOf } from '../lobby';
@@ -125,7 +125,7 @@ export const Card = memo(function Card({
   const info = useApp((s) => (flip.face ? s.cards.get(flip.face) : undefined));
   const [brokenImage, setBrokenImage] = useState('');
   const cards = useApp((s) => s.cards);
-  const name: Name = (ref) => (ref ? (cards.get(ref)?.name ?? ref) : t('stats.hidden_card'));
+  const name: Name = (ref) => (ref ? cardName(cards, ref) : t('stats.hidden_card'));
   const sources = sourcesOf(stats, monster);
   const active = useHelped(sources);
   // A card the active player must attack: a dashed frame for everyone,

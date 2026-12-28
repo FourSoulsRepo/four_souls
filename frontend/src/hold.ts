@@ -2,6 +2,7 @@
 // hand"): the plain decisions, with no page. HandCard.tsx runs them.
 import { feel } from './feel';
 import { Deck, type GameView } from './protocol';
+import { playerOf } from './table';
 import { px } from './uiScale';
 import { discardZone, objectZone } from './zones';
 
@@ -100,7 +101,7 @@ export function into(card: Rect, natural: { w: number; h: number }, row: Rect | 
 // once). null while it is on the stack, whose row is not the card, or
 // when no view tells. Its flight there brings it (hand-play, FR-44).
 export function landsOn(card: { id: number; card: string }, before: GameView, after: GameView, you: number): { to: string; object: number } | null {
-  const held = (v: GameView) => (v.players.find((p) => p.id === you)?.hand ?? []).some((c) => c.id === card.id);
+  const held = (v: GameView) => (playerOf(v, you)?.hand ?? []).some((c) => c.id === card.id);
   if (!held(before) || held(after) || (after.stack ?? []).some((it) => it.card === card.card)) {
     return null;
   }

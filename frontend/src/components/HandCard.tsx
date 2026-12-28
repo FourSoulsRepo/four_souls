@@ -21,6 +21,7 @@ import { useApp, type Dropped } from '../store';
 import { Card } from './Card';
 import type { Interact } from './Interact';
 import { useHandHold } from './useHandHold';
+import { playerOf } from '../table';
 import { rem } from '../uiScale';
 import { discardZone, findStackRow, firstZone, objectZone } from '../zones';
 import './HandCard.css';
@@ -113,7 +114,7 @@ export function DropLayer({ you }: { you: number }) {
     if (!d || !s.game || s.game.step === d.step) {
       return false;
     }
-    return !(s.game.view.players.at(you)?.hand ?? []).some((c) => c.id === d.id);
+    return !(playerOf(s.game.view, you)?.hand ?? []).some((c) => c.id === d.id);
   });
   if (!dropped || !gone) {
     return null;

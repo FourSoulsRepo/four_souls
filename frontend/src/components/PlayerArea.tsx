@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { cardName } from '../cards';
 import { fanPose, type FanPose } from '../feel';
 import { t } from '../i18n';
 import { counterColor, fearOf, playerCounters } from '../counters';
@@ -353,7 +354,7 @@ function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean;
   const soul = card && !own ? card : undefined;
   const pick = soul ? ui.object(soul.id) : {};
   const zoom = useZoom(card?.card);
-  const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
+  const name = useApp((s) => (card ? cardName(s.cards, card.card) : ''));
   const ref = useRef<HTMLSpanElement>(null);
   useFlip(ref, filled ? 1 : 0);
   // As a card a flight took away (Card.tsx).
@@ -458,7 +459,7 @@ function cardsRow(kind: string, cards: CardView[]): { className: string; style?:
 function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; size: CardSize; ui: Interact }) {
   const spent = useSpent();
   const under = card.under ?? NO_UNDER;
-  const name = useApp((s) => s.cards.get(card.card)?.name ?? card.card);
+  const name = useApp((s) => cardName(s.cards, card.card));
   return (
     <div className={`card-holder${under.length > 0 ? ' has-under' : ''}`}>
       {under.length > 0 && (

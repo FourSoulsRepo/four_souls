@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cardName } from '../cards';
 import { challengeEnd } from '../challenge';
 import { t } from '../i18n';
 import type { Update } from '../protocol';
@@ -192,10 +193,9 @@ export function EndOverlay({ game, you, name }: { game: Update; you: number; nam
   const quit = useApp((s) => s.quit);
   const error = useApp((s) => s.error);
   const cards = useApp((s) => s.cards);
-  const cardName = (ref: string) => cards.get(ref)?.name ?? ref;
   const [saved, setSaved] = useState('');
   const winners = game.view.winners ?? [];
-  const challenge = challengeEnd(game.view, { player: name, card: cardName });
+  const challenge = challengeEnd(game.view, { player: name, card: (ref) => cardName(cards, ref) });
   const team = teamEndTitle(winners, game.view.teams, you, name);
   const title = challenge?.title ?? team ?? winTitle(winners, you, name);
   return (

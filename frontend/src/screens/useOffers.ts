@@ -6,6 +6,7 @@ import { interact, noInteract, steadyClicks, type Interact } from '../components
 import { t } from '../i18n';
 import type { Update } from '../protocol';
 import { useApp } from '../store';
+import { playerOf } from '../table';
 
 // seatPicks is a replay's table (ADR 031, 4.10): nothing acts, but a
 // click on another player's character card shows the table from there.
@@ -44,7 +45,7 @@ export function useOffers({ game, you, actions, canAct, replaying, name }: Table
   const explain = useApp((s) => s.explain);
   // The viewer's own cards: a click on one asks why it can't be used.
   const mine = useMemo(() => {
-    const p = game.view.players.find((pl) => pl.id === you);
+    const p = playerOf(game.view, you);
     return new Set([p?.character.id, ...(p?.in_play ?? []).map((c) => c.id), ...(p?.hand ?? []).map((c) => c.id)]);
   }, [game, you]);
   const replaySeat = useApp((s) => s.replaySeat);

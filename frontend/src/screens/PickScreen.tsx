@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cardName } from '../cards';
 import { SeatName } from '../components/BotIcon';
 import { Card } from '../components/Card';
 import { pickToggle } from '../choice';
@@ -18,7 +19,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
   const quit = useApp((s) => s.quit);
   const error = useApp((s) => s.error);
   const cards = useApp((s) => s.cards);
-  const name = (ref: string) => cards.get(ref)?.name ?? ref;
+  const name = (ref: string) => cardName(cards, ref);
   const [picked, setPicked] = useState<number | null>(null);
   const [sent, setSent] = useState(false);
   const offers = setup.offers ?? [];

@@ -76,6 +76,11 @@ export function cardLookup(cards: readonly SiteCard[]): CardLookup {
   };
 }
 
+// seatOption names a seat in a list of the page: its number and character.
+export function seatOption(d: Draft, seat: number, nameOf: CardLookup['nameOf']): string {
+  return t('site.build.cards.seat_option', { n: seat + 1, character: nameOf(seatOf(d, seat).character ?? '') });
+}
+
 // playerLabel is a seat's option label: "player 2 (maggy)" (wiki
 // https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md, action.choices).
 export function playerLabel(d: Draft, seat: number): string {

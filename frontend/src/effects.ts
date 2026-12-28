@@ -8,6 +8,7 @@ import { drawPace } from './feel';
 import { say, t } from './i18n';
 import { Role, type GameEvent, type GameView, type Update } from './protocol';
 import type { Sound } from './sounds';
+import { playerOf } from './table';
 import { deckZone, discardZone, handZone, keptZone, minionsZone, objectZone, playedZone, playerZone, presentZone, rowSlotZone, stackPanelZone, stackSourceZone } from './zones';
 
 // An effect names the places it plays at by zone (data-zone on the
@@ -226,7 +227,7 @@ export function hpOf(view: GameView, e: GameEvent): number | undefined {
 // chargedIn is a player's character and items charged in a view: what
 // their turn's recharge readies (20.8).
 export function chargedIn(view: GameView, player: number): number[] {
-  const p = view.players.find((x) => x.id === player);
+  const p = playerOf(view, player);
   if (!p) {
     return [];
   }

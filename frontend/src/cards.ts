@@ -47,8 +47,9 @@ export interface CardText {
 // A room is printed landscape (14.13).
 export type Kind = 'character' | 'treasure' | 'loot' | 'monster' | 'soul' | 'room';
 
-// deckKinds are the engine's decks (protocol Deck) as the board's piles.
-export const deckKinds: (Kind | undefined)[] = ['treasure', 'loot', 'monster', 'room'];
+// deckKinds are the engine's decks in Go's order (DeckKind, protocol
+// Deck) as the board's piles; option keys name them so too: "ask.deck.loot".
+export const deckKinds: readonly Kind[] = ['treasure', 'loot', 'monster', 'room'];
 
 // kindOf is the deck family of a printed card type, as Go's table has it
 // (kinds in cmd/cardgen/gen.go); cards.test.ts compares every type. A
@@ -164,6 +165,12 @@ export function translatorsOf(card: CardInfo, lang: string): string[] {
 // picked for this face, none when the data has no public name.
 export function artistsOf(card: CardInfo): string[] {
   return card.artists ?? [];
+}
+
+// cardName is a card's name in the chosen language; one the app has no
+// data for goes by its ref.
+export function cardName(cards: ReadonlyMap<string, CardInfo>, ref: string): string {
+  return cards.get(ref)?.name ?? ref;
 }
 
 // unknownCard stands in for a ref the app has no data for.

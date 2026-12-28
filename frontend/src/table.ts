@@ -1,4 +1,4 @@
-// Where each player sits on screen (V-02). Pure, so it is tested
+// Where each player sits on screen (V-02), and what lies at a seat. Pure, so it is tested
 // without a browser.
 
 import { Role, type CardView, type GameView, type PlayerView } from './protocol';
@@ -24,6 +24,11 @@ export function seatPositions(players: number, you: number): Placed[] {
   ];
   const positions = order.at(players) ?? [];
   return positions.map((position, i) => ({ position, player: (you + i) % players }));
+}
+
+// playerOf is the player at a seat; none for nobody (-1).
+export function playerOf(view: GameView, id: number): PlayerView | undefined {
+  return view.players.find((p) => p.id === id);
 }
 
 // shapeOf is what takes room on this game's table (uiScale.ts).

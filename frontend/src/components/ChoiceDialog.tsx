@@ -1,7 +1,7 @@
 import { createContext, use, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { discardIntent, modeLines, orderIntent, outcomeLines, type Actions, type Pile } from '../actions';
 import { claimDeal, dealKey } from '../animations';
-import { deckKinds, type Kind } from '../cards';
+import { cardName, deckKinds, type Kind } from '../cards';
 import { diceImage, optionDiceSeat } from '../dice';
 import { choiceRow, confirmFirst, dealDelays, dealPose, pickToggle, plainAnswer } from '../choice';
 import { feel } from '../feel';
@@ -20,6 +20,7 @@ import { Die } from './Die';
 import { deckBox, flyBack, keepCard } from './ChoiceBack';
 import { growIn, useGrowIn } from './growIn';
 import './ChoiceDialog.css';
+import { playerOf } from '../table';
 import { rem } from '../uiScale';
 import { keptZone } from '../zones';
 
@@ -160,14 +161,14 @@ function rowStyle(n: number): { className: string; style: CSSProperties } {
 // and Confirm sends it. The kept card then flies to the player.
 export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions['choice']>; subject?: string | undefined }) {
   const act = useApp((s) => s.act);
-  const cardName = (ref: string) => useApp.getState().cards.get(ref)?.name ?? ref;
+  const nameOf = (ref: string) => cardName(useApp.getState().cards, ref);
   const look = useLook();
   const confirm = confirmFirst(choice.purpose);
   const [picked, setPicked] = useState<number | null>(null);
-  const character = useApp((s) => s.game?.view.players.find((p) => p.id === seatOf(s))?.character.card);
+  const character = useApp((s) => s.game ? playerOf(s.game.view, seatOf(s))?.character.card : undefined);
   const cards = choice.options.filter((o) => o.card ?? o.pile).length;
   const row = rowStyle(cards);
-  const banner = confirm ? <StartBanner caption={t('start.caption', { card: character ? cardName(character) : '' })} /> : undefined;
+  const banner = confirm ? <StartBanner caption={t('start.caption', { card: character ? nameOf(character) : '' })} /> : undefined;
   const send = picked === null ? undefined : choice.options.find((o) => (o.intent.choice ?? 0) === picked)?.intent;
   return (
     <ChoiceFrame
@@ -190,7 +191,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
               <OptionCard
                 card={o.card}
                 object={o.target?.object}
-                name={cardName(o.card)}
+                name={nameOf(o.card)}
                 deck={look}
                 pick={() => {
                   act(o.intent);
@@ -236,7 +237,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             {o.line && <p className="choice-line">{o.line}</p>}
             {o.outcome && (
               <ul className="choice-outcome" aria-label={t('choice.result')}>
-                {outcomeLines(o.outcome, cardName).map((l) => (
+                {outcomeLines(o.outcome, nameOf).map((l) => (
                   <li key={l}>→ {l}</li>
                 ))}
               </ul>
@@ -553,7 +554,7 @@ function Peek({ title, back }: { title: ReactNode; back: () => void }) {
 export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Actions['choice']>; card: string | undefined; modes: ModeView[] }) {
   const act = useApp((s) => s.act);
   const [board, setBoard] = useState(false);
-  const name = useApp((s) => (card ? (s.cards.get(card)?.name ?? card) : choice.title));
+  const name = useApp((s) => (card ? (cardName(s.cards, card)) : choice.title));
   if (board) {
     return (
       <Peek
@@ -658,7 +659,7 @@ export function OrderDialog({ order, cards }: { order: NonNullable<Actions['orde
   const row = rowStyle(cards.length);
   const big = !choiceRow(cards.length).wrap;
   const size = big ? 'choice' : 'table';
-  const name = (ref: string) => useApp.getState().cards.get(ref)?.name ?? ref;
+  const name = (ref: string) => cardName(useApp.getState().cards, ref);
   return (
     <ChoiceFrame label={order.title} className={`order${big ? ' order-big' : ''}`} style={big ? row.style : undefined} look={look} cards>
       <p className="order-hint">{t('order.hint')}</p>

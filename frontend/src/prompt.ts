@@ -5,6 +5,7 @@ import { say, t } from './i18n';
 import type { GameView } from './protocol';
 import { monsterRows } from './challenge';
 import { attackTarget, beforeStart, findCard, partsOf, StackKind, stackLine, type LinePart, type Names } from './stack';
+import { playerOf } from './table';
 import type { Aiming } from './ui';
 
 // BannerKind is the prompt a banner is about. "aim" is the player's own
@@ -225,7 +226,7 @@ export function activity(view: GameView, n: Names): LinePart[] | null {
 // target is chosen.
 export function fighters(view: GameView): number[] {
   const target = view.attack?.target ?? 0;
-  const attacker = view.players.find((p) => p.id === view.turn.active)?.character.id;
+  const attacker = playerOf(view, view.turn.active)?.character.id;
   if (view.over || target === 0 || attacker === undefined) {
     return [];
   }

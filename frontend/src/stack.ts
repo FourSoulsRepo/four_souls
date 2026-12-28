@@ -5,6 +5,7 @@ import { say, t } from './i18n';
 import { seatNameOf } from './lobby';
 import type { GameView, Seat, StackItem } from './protocol';
 import { oddsLine, rollChanges, type Name } from './stats';
+import { playerOf } from './table';
 
 // beforeStart: turn 1 has not started. The start-of-game choices come
 // first (Eden), then the first-player roll (15.43, 19.142); nobody has
@@ -266,7 +267,7 @@ export function attackOdds(view: GameView, n: Names): string | undefined {
   if (!odds || view.over) {
     return undefined;
   }
-  const attacker = view.players.find((p) => p.id === view.turn.active);
+  const attacker = playerOf(view, view.turn.active);
   return oddsLine(odds, attacker?.printed_atk ?? odds.atk, sourceName(n));
 }
 

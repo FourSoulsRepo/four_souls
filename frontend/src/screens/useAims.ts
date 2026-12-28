@@ -6,6 +6,7 @@ import { onScreen, promptAim } from '../aim';
 import { tablePick } from '../prompt';
 import type { OptionView, Update } from '../protocol';
 import { useApp } from '../store';
+import { playerOf } from '../table';
 
 // AttackArrow aims an attack's pick on the table from the own character
 // (20.23, ADR 027 "Target arrow" 16.14); the others see it as an aim.
@@ -53,6 +54,6 @@ export function useAims({ step, view }: Update, you: number, actions: Actions, c
     () => (canAct && choice?.purpose === Purpose.attackTarget && tablePick(choice) ? choice.options.flatMap((o) => (o.target ? [o.target] : [])) : null),
     [canAct, choice],
   );
-  const source = view.players.at(you)?.character.id;
+  const source = playerOf(view, you)?.character.id;
   return targets && !aiming && source !== undefined ? { source, targets } : null;
 }

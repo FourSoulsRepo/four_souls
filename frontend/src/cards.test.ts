@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import gen from '../../cmd/cardgen/gen.go?raw';
-import { abilityLine, artistsOf, iconText, inLanguage, kindOf, landscape, pileOf, textParts, translatorsOf, unknownCard } from './cards';
+import { abilityLine, artistsOf, cardName, deckKinds, iconText, inLanguage, kindOf, landscape, pileOf, textParts, translatorsOf, unknownCard } from './cards';
+import { Deck } from './protocol';
 
 const data = import.meta.glob<string>('../../pkg/card_db/data/*.json', { query: '?raw', import: 'default', eager: true });
 
@@ -35,6 +36,21 @@ describe('kindOf', () => {
       expect([...families.keys()], type).toContain(go);
       expect(kindOf(type ?? ''), type).toBe(families.get(go));
     }
+  });
+});
+
+// Deck's numbers are Go's (contract.test.ts).
+describe('deckKinds', () => {
+  it('has each deck at its number', () => {
+    expect(Object.fromEntries(deckKinds.map((k, i) => [k, i]))).toEqual(Deck);
+  });
+});
+
+describe('cardName', () => {
+  it("is the card's name, or its ref without data", () => {
+    const cards = new Map([['the_bone', { ...unknownCard('the_bone'), name: 'The Bone' }]]);
+    expect(cardName(cards, 'the_bone')).toBe('The Bone');
+    expect(cardName(cards, 'other')).toBe('other');
   });
 });
 

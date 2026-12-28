@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Action } from '../actions';
+import { cardName } from '../cards';
 import { abilityWords, t } from '../i18n';
 import { useWindow } from '../modal';
 import { useApp } from '../store';
@@ -77,7 +78,7 @@ function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onCl
   const card = useApp((s) =>
     s.game?.view.players.flatMap((p) => [p.character, ...(p.in_play ?? [])]).find((c) => c.id === id),
   );
-  const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
+  const name = useApp((s) => (card ? cardName(s.cards, card.card) : ''));
   // An empty line is not an ability the player uses.
   const lines = (card?.abilities ?? []).flatMap((text, i): CardLine[] => {
     if (text === '') {

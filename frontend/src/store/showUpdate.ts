@@ -1,7 +1,7 @@
 // What an update makes of the store as it shows, and the effects it
 // plays before that. Pure: tablePlayback.ts says when.
 import { shownByChoices } from '../actions';
-import { deckKinds } from '../cards';
+import { cardName, deckKinds } from '../cards';
 import { lastRollAfter } from '../dice';
 import { entriesFor } from '../history/lines';
 import { lookedAt } from '../history/look';
@@ -12,6 +12,7 @@ import { bonusSlot, chargedIn, curseSlot, effectsFor, hpOf, seenBefore, shopSlot
 import type { Update } from '../protocol';
 import { share } from './share';
 import { freshScreen, freshStep, viewerOf, type AppState } from './state';
+import { playerOf } from '../table';
 
 // Shown is what of the store an update is read against.
 export type Shown = Pick<AppState, 'game' | 'history' | 'moves' | 'lastRoll' | 'cards' | 'lobby' | 'replay'>;
@@ -19,7 +20,7 @@ export type Shown = Pick<AppState, 'game' | 'history' | 'moves' | 'lastRoll' | '
 // names reads players from an update and cards from the card data.
 const names = (s: Shown, u: Update) => ({
   player: (p: number) => seatNameOf(u.seats, p),
-  card: (ref: string) => s.cards.get(ref)?.name ?? ref,
+  card: (ref: string) => cardName(s.cards, ref),
 });
 
 // onTable is an update for the table: the parts of its view and seats
@@ -116,7 +117,7 @@ export function effectsOf(s: Shown, u: Update, diedAt: Map<number, Death>): Effe
   return effectsFor(u.events ?? [], {
     card: (ref) => s.cards.get(ref),
     name: names(s, u).player,
-    character: (p) => u.view.players.find((x) => x.id === p)?.character.id,
+    character: (p) => playerOf(u.view, p)?.character.id,
     slot: (id) => slotZone(u.view, id),
     before: (id) => (now ? slotZone(now, id) : undefined),
     shopBefore: (ref) => (now ? shopSlot(now, ref) : undefined),

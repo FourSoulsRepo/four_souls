@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { t } from '../i18n';
 import { CounterRow } from './buildParts';
-import { cardLookup, countHP, takenNotes, whole } from './buildUtil';
+import { cardLookup, countHP, seatOption, takenNotes, whole } from './buildUtil';
 import { CardPicker } from './CardPicker';
 import { addCard, addCounter, fitDamage, removeCard, removeCounter, setCents, setCounter, setDamage, setDead, setDeactivated } from './draft/edit';
 import {
@@ -147,7 +147,7 @@ export function CardsStep({ draft, change: changeDraft, loaded }: { draft: Draft
                 setOpen(undefined);
               }}
             />
-            {t('site.build.cards.seat_option', { n: j + 1, character: nameOf(seatOf(draft, j).character ?? '') })}
+            {seatOption(draft, j, nameOf)}
           </label>
         ))}
       </fieldset>
