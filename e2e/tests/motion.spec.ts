@@ -3,7 +3,7 @@
 // back; a played card arrives once (ADR 012). Each state is built
 // through the store, so no test depends on the deal (CLAUDE.md 5.16).
 import type { Page } from '@playwright/test';
-import type { Effect } from '../../frontend/src/playback';
+import type { Effect } from '../../frontend/src/effects';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 

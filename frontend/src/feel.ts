@@ -345,7 +345,7 @@ export const feel = {
     flipCurve: curves.expoOut,
   },
   // catchUp: a lagging client catches up by weight (20.12, ADR 027
-  // principle 7, catchUp in playback.ts). Thresholds count the updates
+  // principle 7, catchUp in pace.ts). Thresholds count the updates
   // still waiting. From dropMinor on, minor effects are dropped; from
   // shorten on, or with burst or more effects in one update, the rest
   // play at short of their time; from dropNormal on, only key effects

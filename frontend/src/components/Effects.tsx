@@ -6,7 +6,7 @@ import { drawTime, otherPose, ownPose, type DrawPath, type DrawPose } from '../d
 import { bezier, curves, feel } from '../feel';
 import { t } from '../i18n';
 import { reducedMotion } from '../motionPref';
-import type { Effect } from '../playback';
+import type { Effect } from '../effects';
 import { centerOf, sample, type Point } from '../pose';
 import { playSound, type Sound } from '../sounds';
 import { useApp, type Big, type Playing } from '../store';

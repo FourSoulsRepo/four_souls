@@ -3,7 +3,7 @@
 // state it is given, so it is a selector too, useApp(isCalm). markCalm
 // tells the CSS.
 import type { Settings } from './bridge';
-import type { Speed } from './playback';
+import type { Speed } from './pace';
 
 export interface MotionState {
   settings: Pick<Settings, 'animation'>;

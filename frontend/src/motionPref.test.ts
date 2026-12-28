@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { calmAt, isCalm, markCalm, motionOff, motionScale, reducedMotion, speedScale, viewScale } from './motionPref';
-import type { Speed } from './playback';
+import type { Speed } from './pace';
 
 const at = (animation: Speed, jumped = false) => ({ settings: { animation }, jumped });
 

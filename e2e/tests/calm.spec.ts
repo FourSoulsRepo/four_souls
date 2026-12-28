@@ -4,7 +4,7 @@
 // questions 10 and 11 of step 37, and the times of
 // docs/wiki/Animations.md ("When calm").
 import type { Page } from '@playwright/test';
-import type { Effect } from '../../frontend/src/playback';
+import type { Effect } from '../../frontend/src/effects';
 import { expect, test } from './fixtures';
 import { setSpeed, startGame } from './game';
 

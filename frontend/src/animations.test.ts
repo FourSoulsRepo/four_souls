@@ -2,7 +2,7 @@ import ts from 'typescript';
 import { beforeEach, describe, expect, it } from 'vitest';
 import doc from '../../docs/wiki/Animations.md?raw';
 import { arrivedBy, claim, claimDeal, claimEffect, claimed, clashes, dealKey, forgetClaims, nextBeat, resetClaims } from './animations';
-import type { Effect } from './playback';
+import type { Effect } from './effects';
 
 describe('claims', () => {
   beforeEach(() => {

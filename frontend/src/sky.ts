@@ -7,7 +7,7 @@
 import type { CSSProperties } from 'react';
 import { feel } from './feel';
 import { speedScale } from './motionPref';
-import type { Speed } from './playback';
+import type { Speed } from './pace';
 import type { Screen } from './lobby';
 
 // SkyLayer is one drifting tile: its picture, its drawn size, and the

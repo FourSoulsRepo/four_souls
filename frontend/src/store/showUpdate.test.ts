@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyLobby } from '../lobby';
-import type { Death } from '../playback';
+import type { Death } from '../effects';
 import type { GameEvent, GameView, Update } from '../protocol';
 import { effectsOf, showJump, showUpdate, type Shown } from './showUpdate';
 

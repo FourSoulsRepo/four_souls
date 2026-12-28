@@ -86,7 +86,7 @@ export function Guide({ run }: { run: Run }) {
   const guideSkip = useApp((s) => s.guideSkip);
   const guideExit = useApp((s) => s.guideExit);
   // rolling: a die's effect plays on the table: a throw, or a roll
-  // that changes (playback.ts, kind dice).
+  // that changes (effects.ts, kind dice).
   const rolling = useApp((s) => s.playing?.effect.kind === 'dice');
   // rolledOn: the hideAfterRoll step a die has rolled on; set while
   // rendering, as React's "adjust state on a change" pattern.

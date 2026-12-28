@@ -3,7 +3,7 @@
 import type { Choice } from './actions';
 import type { Kind } from './cards';
 import type { Outcome } from './history/entry';
-import type { Effect } from './playback';
+import type { Effect } from './effects';
 import type { CounterView, Intent, OptionView } from './protocol';
 import type { LinePart } from './stack';
 import type { EffectList } from './stats';

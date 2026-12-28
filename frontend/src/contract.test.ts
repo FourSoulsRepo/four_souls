@@ -269,7 +269,7 @@ function union(path: string): Set<string> {
 }
 
 // eventFiles are the files that read an event's text.
-const eventFiles = ['./history/lines.ts', './playback.ts', './dice.ts'];
+const eventFiles = ['./history/lines.ts', './effects.ts', './dice.ts'];
 
 // textsRead lists the codes the client compares e.text with where it
 // handles an event of that kind: in its case, in a condition that names

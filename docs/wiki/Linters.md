@@ -52,7 +52,7 @@ Presets: typescript-eslint strict and stylistic type-checked, `@eslint-react` st
 * `eval`, `new Function`, string timers and `javascript:` URLs are errors.
 * `dangerouslySetInnerHTML` is an error.
 * Only `src/bridge/` may import the generated Wails bindings, and `src/fakeBridge.ts`, for their types.
-* A `switch` over a union names every member or has a `default` (`switch-exhaustiveness-check`, FR-81). So a new screen or effect kind fails until something draws it. The effect switches in `animations.ts` and `playback.ts` have no `default` on purpose: a new effect kind needs a decision about its claim, its weight and the played card.
+* A `switch` over a union names every member or has a `default` (`switch-exhaustiveness-check`, FR-81). So a new screen or effect kind fails until something draws it. The effect switches in `animations.ts`, `effects.ts` and `pace.ts` have no `default` on purpose: a new effect kind needs a decision about its claim, its weight and the played card.
 * No UI text in JSX: letters in JSX text, text attributes, or strings shown as children are errors; the text goes to `en.json` and `t()` (ADR 021, [Client](Client#languages)). The dev-only card gallery is exempt.
 
 Warnings fail the run (`--max-warnings 0`).

@@ -17,7 +17,7 @@
 // Each page must also stay small and fast to the end: element count,
 // script time per step, live sounds (growth.ts, 22.9).
 import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import type { Speed } from '../../frontend/src/playback';
+import type { Speed } from '../../frontend/src/pace';
 import { join } from 'node:path';
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';

@@ -6,7 +6,7 @@ import { shownLanguage, t } from '../i18n';
 import { useEscape } from '../keys';
 import { languageName } from '../locale';
 import { matChoices, matLook, matOf } from '../mats';
-import type { Speed } from '../playback';
+import type { Speed } from '../pace';
 import { useApp } from '../store';
 import { shapeOf } from '../table';
 import { maxScale, menuShape, minScale, scaleStep, windowFits } from '../uiScale';

@@ -3,7 +3,7 @@
 // build replaces this folder and nothing else (A-14).
 import type { HostSetup } from '../hostSetup';
 import type { CardInfo, Kind } from '../cards';
-import type { Speed } from '../playback';
+import type { Speed } from '../pace';
 import type { Difficulty, GameEvent, GameView } from '../protocol';
 import { CardSets as wailsCardSets, Challenges as wailsChallenges, DeckRatios as wailsDeckRatios } from '../../wailsjs/go/setup/Setup';
 import { CheckSeat as wailsCheckSeat, FindGames as wailsFindGames, ServerStatus as wailsServerStatus } from '../../wailsjs/go/join/Join';

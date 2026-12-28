@@ -8,7 +8,7 @@
 // Time is counted in beats: a beat is one update, from its first effect
 // until the next update's effects start, so it covers the cards its view
 // mounts too.
-import type { Effect } from './playback';
+import type { Effect } from './effects';
 
 // arrive: the card comes to its place on the table. show: it shows
 // large in the middle of the screen.

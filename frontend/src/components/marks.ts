@@ -7,7 +7,7 @@
 // player's skull sounds as a death (18.8) and shakes the table (20.3).
 import { feel } from '../feel';
 import { reducedMotion } from '../motionPref';
-import type { Hit } from '../playback';
+import type { Hit } from '../effects';
 import { playSound, type Sound } from '../sounds';
 import { centerOf } from '../pose';
 import { firstZone, zoneCenter } from '../zones';

@@ -1,6 +1,6 @@
 // Starts a real game on the test server with one page per player.
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import type { Speed } from '../../frontend/src/playback';
+import type { Speed } from '../../frontend/src/pace';
 import { appURL, serverPort } from './server';
 import { realAssets } from './shot';
 import { enabled, seen, throwButton } from './turn';

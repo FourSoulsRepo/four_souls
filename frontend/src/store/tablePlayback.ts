@@ -3,8 +3,9 @@
 // queue, the effect on screen, and where the dead cards lie.
 import { claim, claimEffect, claimed, forgetClaims, nextBeat } from '../animations';
 import { stopMarks } from '../components/lunge';
+import { playedEnds, type Death } from '../effects';
 import { landsOn } from '../hold';
-import { createPlayback, playedEnds, type Death } from '../playback';
+import { createPlayback } from '../playback';
 import type { Update } from '../protocol';
 import { report } from '../report';
 import { effectsOf, showJump, showUpdate } from './showUpdate';

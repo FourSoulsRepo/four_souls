@@ -8,7 +8,7 @@ import { lookedAt } from '../history/look';
 import { linkMarks } from '../history/strip';
 import { moveOf, restartCut, rolledBack, voteEnded } from '../history/undo';
 import { seatNameOf } from '../lobby';
-import { bonusSlot, chargedIn, effectsFor, hpOf, seenBefore, shopSlot, slotZone, type Death, type Effect } from '../playback';
+import { bonusSlot, chargedIn, effectsFor, hpOf, seenBefore, shopSlot, slotZone, type Death, type Effect } from '../effects';
 import type { Update } from '../protocol';
 import { share } from './share';
 import { freshScreen, freshStep, viewerOf, type AppState } from './state';
