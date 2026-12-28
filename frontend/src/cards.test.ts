@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import gen from '../../cmd/cardgen/gen.go?raw';
-import { abilityLine, artistsOf, iconText, inLanguage, kindOf, landscape, textParts, translatorsOf, unknownCard } from './cards';
+import { abilityLine, artistsOf, iconText, inLanguage, kindOf, landscape, pileOf, textParts, translatorsOf, unknownCard } from './cards';
 
 const data = import.meta.glob<string>('../../pkg/card_db/data/*.json', { query: '?raw', import: 'default', eager: true });
 
@@ -35,6 +35,16 @@ describe('kindOf', () => {
       expect([...families.keys()], type).toContain(go);
       expect(kindOf(type ?? ''), type).toBe(families.get(go));
     }
+  });
+});
+
+// R-ZONE-06: a card goes to its own deck's discard. R-CARD-40: The
+// Harbingers start outside the game, in no deck; so do a challenge's
+// bosses, set up apart (R-CHAL-02).
+describe('pileOf', () => {
+  it('gives a pile to every card of a deck only (37.30)', () => {
+    expect(['Paid Treasure Card', 'Trinket Card', 'Curse Card', 'Bad Event Card', 'Room Card'].map(pileOf)).toEqual(['treasure', 'loot', 'monster', 'monster', 'room']);
+    expect(['Character Card', 'Bonus Soul Card', 'Challenge Card', 'Challenge Boss Card', 'Outside Card'].map(pileOf)).toEqual(Array(5).fill(undefined));
   });
 });
 

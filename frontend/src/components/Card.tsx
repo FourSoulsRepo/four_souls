@@ -172,6 +172,8 @@ export const Card = memo(function Card({
     }
   };
   const showWhy = useApp((s) => s.showWhy);
+  // A flight took the card away: its place stays, empty (37.30).
+  const lifted = useApp((s) => objectId !== undefined && s.lifted.includes(objectId));
   // A card in a fight has a red frame for everyone (15.31, F-19).
   const fight = useApp((s) => objectId !== undefined && !!s.game && fighters(s.game.view).includes(objectId));
   const click =
@@ -240,7 +242,7 @@ export const Card = memo(function Card({
       data-zone={objectId === undefined ? undefined : objectZone(objectId)}
       data-tour={tour ?? (objectId === undefined ? undefined : `card-${cardRef}`)}
       data-player={player}
-      className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${landscape(card.type) ? ' landscape' : ''}${image ? '' : ' blank'}${counted > 0 ? ' has-counters' : ''}${badges && copies.length > 0 ? ' has-copy' : ''}${spent ? ' spent' : ''}${fight ? ' fight' : ''}${must ? ' must-attack' : ''}${highlight ? ` hl-${highlight}` : ''}${flip.turn ? ` flip-${flip.turn}` : ''}`}
+      className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${landscape(card.type) ? ' landscape' : ''}${image ? '' : ' blank'}${counted > 0 ? ' has-counters' : ''}${badges && copies.length > 0 ? ' has-copy' : ''}${spent ? ' spent' : ''}${fight ? ' fight' : ''}${must ? ' must-attack' : ''}${lifted ? ' flown' : ''}${highlight ? ` hl-${highlight}` : ''}${flip.turn ? ` flip-${flip.turn}` : ''}`}
       style={flip.turn ? { animationDuration: `${String(halfFlip(scale))}ms` } : undefined}
       role={onClick ? 'button' : 'img'}
       aria-label={card.name}

@@ -136,9 +136,14 @@ describe('effectsFor', () => {
   });
 
   it('flies a discarded card from where it was to its deck discard', () => {
-    const e: GameEvent = { kind: 'discarded', player: -1, object: 12, prev: 7, card: 'cain' };
-    expect(effectsFor([e], ctx)).toEqual([
-      { kind: 'fly', from: ['obj-7', 'deck-character'], to: ['discard-character'], card: 'cain', back: 'character', object: 12 },
+    // From the table: its place shows it no more meanwhile (37.30).
+    const e: GameEvent = { kind: 'discarded', player: -1, object: 12, prev: 7, card: 'fly' };
+    expect(effectsFor([e], { ...ctx, card: monster })).toEqual([
+      { kind: 'fly', from: ['obj-7', 'deck-monster'], to: ['discard-monster'], card: 'fly', back: 'monster', lifts: 7, object: 12 },
+    ]);
+    // From a hand: the event names no old object.
+    expect(effectsFor([{ kind: 'discarded', player: 1, object: 13, card: 'a_dime' }], ctx)).toEqual([
+      { kind: 'fly', from: ['obj-13', 'hand-1', 'player-1', 'deck-loot'], to: ['discard-loot'], card: 'a_dime', back: 'loot', object: 13 },
     ]);
   });
 
@@ -517,27 +522,88 @@ describe('effectsFor', () => {
 
   // Dogma: "put a card named The Harbingers from outside the game into a
   // monster slot". It is a monster (cmd/cardgen/gen.go), never a loot card.
-  // R-MECH-23: "Destroy: … move it to discard". Which look it gets is the
-  // owner's (step 37, question 15): the fade of 37.9. The events are the
-  // engine's: DestroyObject sends no discarded, an attackable item that
-  // died sends object_died first.
-  it('fades destroyed cards where they lie: items, a shop item, a bonus soul (FR-42)', () => {
-    const item: GameEvent = { kind: 'destroyed', player: 1, object: 90, card: 'the_d6', prev: 12 };
-    const shop: GameEvent = { kind: 'destroyed', player: -1, object: 91, card: 'the_d20', prev: 13 };
-    const soul: GameEvent = { kind: 'destroyed', player: 0, object: 92, card: 'soul_of_envy', prev: 14 };
-    expect(effectsFor([item, shop, soul], ctx)).toEqual([{ kind: 'leave', at: [['obj-12'], ['obj-13'], ['obj-14']] }]);
-    const died: GameEvent = { kind: 'object_died', player: -1, object: 93, card: 'punching_bag', prev: 15, text: 'item' };
-    expect(effectsFor([died, { kind: 'destroyed', player: 1, object: 93, card: 'punching_bag', prev: 15 }], ctx)).toEqual([{ kind: 'leave', at: [['obj-15']] }]);
+  // typed knows cards by their printed type.
+  const typed = (types: Record<string, string>) => ({ ...ctx, diedAt: new Map<number, Death>(), card: (ref: string): CardInfo => ({ ...monster(ref), type: new Map(Object.entries(types)).get(ref) ?? '' }) });
+
+  // R-MECH-23: "Destroy: … move it to discard"; the owner, 2026-12-28: it
+  // flies there. Each card to its own deck's pile (R-ZONE-06): a trinket
+  // and the Lost Soul are loot, a curse and a killed monster's soul are
+  // from the monster deck.
+  it.each([
+    ['an item', 'Active Treasure Card', 'treasure'],
+    ['a trinket', 'Trinket Card', 'loot'],
+    ['a curse', 'Curse Card', 'monster'],
+    ["a monster's soul", 'Boss Card', 'monster'],
+    ['the Lost Soul', 'Lost Soul Card', 'loot'],
+    ["a room's soul", 'Room Card', 'room'],
+  ])('flies %s that is destroyed to its discard (37.30)', (_, type, pile) => {
+    const e: GameEvent = { kind: 'destroyed', player: 1, object: 90, card: 'x', prev: 12 };
+    expect(effectsFor([e], typed({ x: type }))).toEqual([
+      { kind: 'fly', from: ['obj-12', 'player-1', `deck-${pile}`], to: [`discard-${pile}`], card: 'x', back: pile, lifts: 12, object: 90 },
+    ]);
+  });
+
+  it('flies a destroyed shop item from its slot to the treasure discard (37.30)', () => {
+    const e: GameEvent = { kind: 'destroyed', player: -1, object: 91, card: 'the_d20', prev: 13 };
+    expect(effectsFor([e], typed({ the_d20: 'Active Treasure Card' }))).toEqual([
+      { kind: 'fly', from: ['obj-13', 'deck-treasure'], to: ['discard-treasure'], card: 'the_d20', back: 'treasure', lifts: 13, object: 91 },
+    ]);
+  });
+
+  // A bonus soul has no deck; a monster from outside the game (R-CARD-40)
+  // goes back there: no pile takes them, so they fade (owner, 2026-12-28).
+  it('fades a destroyed card that no pile takes (37.30)', () => {
+    const c = typed({ soul_of_envy: 'Bonus Soul Card', the_harbingers: 'Outside Card' });
+    const bonus: GameEvent = { kind: 'destroyed', player: 0, object: 92, card: 'soul_of_envy', prev: 14 };
+    const outside: GameEvent = { kind: 'destroyed', player: 1, object: 93, card: 'the_harbingers', prev: 15 };
+    expect(effectsFor([bonus, outside], c)).toEqual([{ kind: 'leave', at: [['obj-14'], ['obj-15']] }]);
+    // Killed with no soul to give, The Harbingers fade where they died.
+    const before = (id: number) => (id === 40 ? 'monster-slot-0' : undefined);
+    const died: GameEvent = { kind: 'died', player: -1, object: 94, card: 'the_harbingers', prev: 40 };
+    const discarded: GameEvent = { kind: 'discarded', player: -1, object: 95, card: 'the_harbingers', prev: 94 };
+    expect(effectsFor([died, discarded], { ...c, before })).toEqual([
+      { kind: 'deaths', at: [['obj-40']] },
+      { kind: 'leave', at: [['obj-40']] },
+    ]);
+  });
+
+  // Punching Bag: "This item can be attacked." It dies, so it is destroyed
+  // (R-MECH-05, R-MECH-24); the pile takes it after its rewards
+  // (R-DEATH-06, R-DEATH-08). One card, one motion (ADR 012).
+  it('flies an attackable item that died once, when its pile takes it (37.30)', () => {
+    const c = typed({ punching_bag: 'Passive Treasure Card' });
+    const died: GameEvent[] = [
+      { kind: 'object_died', player: -1, object: 93, card: 'punching_bag', prev: 15, text: 'item' },
+      { kind: 'destroyed', player: 1, object: 93, card: 'punching_bag', prev: 15 },
+    ];
+    const discarded: GameEvent = { kind: 'discarded', player: -1, object: 96, card: 'punching_bag', prev: 93 };
+    // Its owner's area, when a view drawn in between has the item no more.
+    const fly = { kind: 'fly', from: ['obj-15', 'player-1'], to: ['discard-treasure'], card: 'punching_bag', back: 'treasure', lifts: 15, object: 96 };
+    expect(effectsFor([...died, discarded], c)).toEqual([fly]);
+    expect(effectsFor(died, c)).toEqual([]);
+    expect(effectsFor([discarded], c)).toEqual([fly]);
+    expect(c.diedAt.size).toBe(0);
+    // Destroyed alive, by a card: it is in the pile at once.
+    expect(effectsFor([{ kind: 'destroyed', player: 1, object: 97, card: 'punching_bag', prev: 16 }], c)).toHaveLength(1);
+  });
+
+  // Gus, a room that can be attacked: as a dead monster (19.73).
+  it('flies a room that died from its slot to its discard, or as a soul (37.30)', () => {
+    const c = { ...typed({ gus: 'Room Card' }), before: (id: number) => (id === 20 ? 'room-slot-0' : undefined) };
+    const died: GameEvent = { kind: 'object_died', player: -1, object: 98, card: 'gus', prev: 20, text: 'room' };
+    const fly = { kind: 'fly', from: ['room-slot-0'], card: 'gus', back: 'room', lifts: 20, object: 99 };
+    expect(effectsFor([died, { kind: 'discarded', player: -1, object: 99, card: 'gus', prev: 98 }], c)).toEqual([{ ...fly, to: ['discard-room'] }]);
+    expect(effectsFor([died, { kind: 'gained_soul', player: 1, object: 99, card: 'gus', prev: 98 }], c)).toEqual([{ ...fly, to: ['player-1'], sound: 'soulGain' }]);
   });
 
   it('shows The Harbingers as a monster; a rule card moves to no pile (FR-74)', () => {
-    const typed = (type: string) => ({ ...ctx, card: (ref: string): CardInfo => ({ ...monster(ref), type }) });
     const e: GameEvent = { kind: 'card_revealed', player: -1, object: 50, card: 'the_harbingers' };
-    expect(effectsFor([e], typed('Outside Card'))).toMatchObject([
+    expect(effectsFor([e], typed({ the_harbingers: 'Outside Card' }))).toMatchObject([
       { kind: 'reveal', deck: ['deck-monster'] },
       { kind: 'place', from: ['deck-monster'], to: ['monster-slot-1'], back: 'monster' },
     ]);
-    expect(effectsFor([e, { kind: 'discarded', player: -1, object: 51, prev: 50, card: 'the_rule' }], typed('Challenge Card'))).toEqual([]);
+    const rule: GameEvent = { kind: 'discarded', player: -1, object: 51, prev: 50, card: 'the_rule' };
+    expect(effectsFor([{ ...e, card: 'the_rule' }, rule], typed({ the_rule: 'Challenge Card' }))).toEqual([{ kind: 'leave', at: [['obj-50']] }]);
   });
 
   it('holds a reveal only for a move of its card right after it (15.73)', () => {

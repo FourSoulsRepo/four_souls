@@ -23,8 +23,8 @@ export interface AppState extends Session {
   // left is the sources of stack items whose card flew away; they hide
   // until the next view is shown (19.41).
   left: number[];
-  // lifted is the table cards a dead card's flight took off their slot;
-  // they hide until the next view is shown (19.73).
+  // lifted is the table cards a flight took off their place; they hide
+  // until the next view is shown (19.73, 37.30).
   lifted: number[];
   // charged is the cards a turn's recharge readied while its banner
   // shows; they show charged until the next view is shown (20.8).

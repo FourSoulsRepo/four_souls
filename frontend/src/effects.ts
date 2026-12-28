@@ -1,7 +1,7 @@
 // Which effects an update's events play (7.6, V-08), before its view
 // shows. An effect only changes what is drawn; the game state is the
 // server's.
-import { kindOf, type CardInfo, type Kind } from './cards';
+import { kindOf, pileOf, type CardInfo, type Kind } from './cards';
 import { monsterRows } from './challenge';
 import { firstPlayerText, tieText } from './dice';
 import { drawPace } from './feel';
@@ -69,8 +69,8 @@ export type Effect =
   // plays with the skulls when a player died (18.8), only on the
   // update's first such effect (20.14).
   | { kind: 'deaths'; at: string[][]; player?: boolean; sound?: Sound }
-  // leave: destroyed cards and cards that leave the game fade where they
-  // lie (37.9, 37.22), and stay gone until the view is drawn.
+  // leave: cards that leave the game fade where they lie (37.9), a
+  // destroyed one no pile takes too, and stay gone until the view is drawn.
   | { kind: 'leave'; at: string[][] }
   // sound: a sound with no flight, held for a beat (18.14).
   | { kind: 'sound'; sound: Sound }
@@ -90,10 +90,12 @@ export interface Hit {
 
 const noPlayer = -1;
 
-// Death is where a dead card died: its slot zone, and its object there.
+// Death is where a dead card died: its zone, and its object there. player
+// is whose item it was: a view drawn since has its place no more (37.30).
 export interface Death {
   zone: string;
   object: number;
+  player?: number;
 }
 
 // objectOf is an effect's object field, when the event names one.
@@ -117,7 +119,8 @@ export function seenBefore(shown: Pick<Update, 'events' | 'view'> | null | undef
 
 // flyFrom flies a dead card from where it died, once (19.73).
 function flyFrom(death: Death, to: string[], card: string | undefined, back: Kind, object?: number): Extract<Effect, { kind: 'fly' }> {
-  return { kind: 'fly', from: [death.zone], to, card, back, lifts: death.object, ...objectOf(object) };
+  const from = [death.zone, ...(death.player === undefined ? [] : playerZones(death.player))];
+  return { kind: 'fly', from, to, card, back, lifts: death.object, ...objectOf(object) };
 }
 
 interface Context {
@@ -330,7 +333,7 @@ export const effectKinds: Record<string, string> = {
   lost_cents: plays,
   minion_arrived: 'Its card_revealed brings the card.',
   moved_to_deck: 'Not yet: a card back into its deck (owner, step 37, question 15).',
-  object_died: 'An item is destroyed next; a room is discarded.',
+  object_died: 'Its card flies when it is discarded, or gained as a soul.',
   paid: 'The counter counts down (`count-flip`).',
   passed_priority: 'A pass changes nothing on the table.',
   penalty_paid: 'Each loss has its own event.',
@@ -410,23 +413,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           leaves(out, e);
           break;
         }
-        const kind = e.card ? kindOf(ctx.card(e.card)?.type ?? '') : 'loot';
-        if (!kind) {
-          break; // in no deck, so no pile takes it
-        }
-        // A dead card flies from the slot it died in (19.73).
-        const death = e.prev ? ctx.diedAt.get(e.prev) : undefined;
-        if (death && e.prev) {
-          ctx.diedAt.delete(e.prev);
-          out.push(flyFrom(death, [discardZone(kind)], e.card, kind, e.object));
-          break;
-        }
-        const from = [objectZone(e.prev ?? e.object ?? 0)];
-        if (e.player !== noPlayer) {
-          from.push(...handZones(e.player));
-        }
-        from.push(deckZone(kind));
-        out.push({ kind: 'fly', from, to: [discardZone(kind)], card: e.card, back: kind, ...objectOf(e.object) });
+        toPile(out, e, ctx);
         break;
       }
       case 'character_dealt':
@@ -446,9 +433,18 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         break;
       }
       case 'destroyed':
-        // An item, a curse, a shop item or a soul; a bonus soul too, which
-        // no pile takes (owner, step 37, question 15).
-        leaves(out, e);
+        // An attackable item that died is destroyed at once, but goes to
+        // its pile only after its rewards, with a discarded of its own: it
+        // flies once, then (37.30).
+        if (e.prev && e.object && events.some((d) => d.kind === 'object_died' && d.object === e.object)) {
+          ctx.diedAt.set(e.object, { zone: objectZone(e.prev), object: e.prev, player: e.player });
+          break;
+        }
+        // Any other goes to its pile now (R-MECH-23; owner, 2026-12-28).
+        toPile(out, e, ctx);
+        break;
+      case 'object_died':
+        diesAt(e, ctx);
         break;
       case 'dice_rolled':
         if (e.stack_id) {
@@ -515,12 +511,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         break;
       }
       case 'died': {
-        // A monster's card left its place under a new ID (prev). Where it
-        // died is kept for its flight to the discard or a soul (19.73).
-        const zone = e.prev ? ctx.before(e.prev) : undefined;
-        if (zone && e.prev && e.object) {
-          ctx.diedAt.set(e.object, { zone, object: e.prev });
-        }
+        diesAt(e, ctx);
         const at = e.prev ? [objectZone(e.prev)] : hitZones(e, ctx);
         let last = out.at(-1);
         if (last?.kind === 'deaths') {
@@ -722,8 +713,40 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
   return out;
 }
 
-// leaves fades the card an event destroyed, or took out of the game
-// (R-ZONE-13), with the ones right before it. An event names no object 0,
+// diesAt keeps the slot a monster or a room died in, for its flight to the
+// discard or a soul: its card left the slot under a new ID (19.73).
+function diesAt(e: GameEvent, ctx: Context): void {
+  const zone = e.prev ? ctx.before(e.prev) : undefined;
+  if (zone && e.prev && e.object) {
+    ctx.diedAt.set(e.object, { zone, object: e.prev });
+  }
+}
+
+// toPile flies a discarded or destroyed card to the discard pile that
+// takes it; one that no pile takes leaves the game. Its place shows it no
+// more meanwhile. A dead card flies from where it died (19.73).
+function toPile(effects: Effect[], e: GameEvent, ctx: Context): void {
+  const pile = e.card ? pileOf(ctx.card(e.card)?.type ?? '') : 'loot';
+  const death = ctx.diedAt.get(e.prev ?? 0);
+  ctx.diedAt.delete(e.prev ?? 0);
+  if (!pile) {
+    leaves(effects, death ? { ...e, prev: death.object } : e);
+    return;
+  }
+  if (death) {
+    effects.push(flyFrom(death, [discardZone(pile)], e.card, pile, e.object));
+    return;
+  }
+  // With no place of its own on the table before, it was in a hand.
+  const from = [objectZone(e.prev ?? e.object ?? 0)];
+  if (e.player !== noPlayer) {
+    from.push(...(e.prev ? playerZones(e.player) : handZones(e.player)));
+  }
+  from.push(deckZone(pile));
+  effects.push({ kind: 'fly', from, to: [discardZone(pile)], card: e.card, back: pile, ...(e.prev ? { lifts: e.prev } : {}), ...objectOf(e.object) });
+}
+
+// leaves fades the card an event took out of the game (R-ZONE-13), with the ones right before it. An event names no object 0,
 // so none is 0.
 function leaves(effects: Effect[], e: GameEvent): void {
   const at = [objectZone(e.prev ?? 0)];

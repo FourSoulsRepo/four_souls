@@ -355,10 +355,12 @@ function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean;
   const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
   const ref = useRef<HTMLSpanElement>(null);
   useFlip(ref, filled ? 1 : 0);
+  // As a card a flight took away (Card.tsx).
+  const lifted = useApp((s) => soul !== undefined && s.lifted.includes(soul.id));
   return (
     <span
       ref={ref}
-      className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
+      className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${lifted ? ' flown' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       data-zone={soul ? objectZone(soul.id) : undefined}
       role={pick.onClick ? 'button' : card ? 'img' : undefined}
       aria-label={card ? t('table.soul', { card: name }) : undefined}

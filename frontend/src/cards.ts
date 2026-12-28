@@ -75,6 +75,16 @@ export function kindOf(type: string): Kind | undefined {
   return 'loot';
 }
 
+// pileOf is the kind of the discard pile a card of this printed type goes
+// to (R-ZONE-06), as the engine's discard does. Characters and bonus souls
+// have no deck, so no pile; nor do the monsters from outside the game: The
+// Harbingers and a challenge's bosses leave the game again.
+export function pileOf(type: string): Kind | undefined {
+  const kind = kindOf(type);
+  const none = kind === 'character' || kind === 'soul' || type === 'Outside Card' || type === 'Challenge Boss Card';
+  return none ? undefined : kind;
+}
+
 // landscapeTypes are the card types printed landscape: rooms (14.13)
 // and a challenge's boss and rule cards (14.25, ADR 028).
 const landscapeTypes = ['Room Card', 'Challenge Boss Card', 'Challenge Card'];

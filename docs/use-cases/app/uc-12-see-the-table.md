@@ -340,9 +340,9 @@
   * The zoom lists it under "This turn".
   * It stays through that attack and goes once the attack ends.
 * **1am. Destroyed cards and lost ¢ (37.22):** each loss shows where it happens.
-  * A destroyed item, curse or shop item fades in place.
-  * A destroyed soul fades too, a bonus soul as well.
-  * Cards destroyed together fade together.
+  * A destroyed card flies to its discard pile (37.30).
+  * A bonus soul has no pile: it fades in place.
+  * Cards destroyed together fly one after another.
   * Lost ¢ pop up in red on the player: "−3¢".
   * A player who had no ¢ to lose shows nothing.
 * **1an. A curse finds its player (37.22):** it flies to the player who gains it.

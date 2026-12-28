@@ -2007,72 +2007,218 @@ for (const calm of [false, true]) {
   });
 }
 
-// R-MECH-23: "Destroy: … move it to discard". A bonus soul has no pile.
-// Either way the card fades where it lies (owner, step 37, question 15).
-test('destroyed cards fade where they lie: items, a shop item, a bonus soul (37.22)', async ({ browser }) => {
-  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
-  if (!ari) {
-    throw new Error('no pages');
-  }
-  await ari.evaluate(() => {
-    const s = window.fourSouls.inGame();
-    const you = s.lobby.table?.you ?? 0;
-    const game = structuredClone(s.game);
-    const me = game.view.players.find((p) => p.id === you);
-    const other = game.view.players.find((p) => p.id !== you);
-    const slot = game.view.shop?.find((x) => x.top);
-    if (!me || !other || !slot?.top) {
-      throw new Error('no table');
-    }
-    // The table before: an item each, and a bonus soul of the viewer.
-    me.in_play = [
-      { id: 1911, card: 'the_d6', role: 2, charged: true },
-      { id: 1912, card: 'bonus_soul', role: 5, charged: false },
-    ];
-    me.souls = 1;
-    other.in_play = [{ id: 1913, card: 'the_d20', role: 2, charged: true }];
-    const shop = slot.top.id;
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
-    const after = structuredClone(game);
-    for (const p of after.view.players) {
-      p.in_play = [];
-      p.souls = 0;
-    }
-    const empty = after.view.shop?.find((x) => x.top?.id === shop);
-    delete empty?.top;
-    const events = [
-      { kind: 'destroyed', player: you, object: 1921, card: 'the_d6', prev: 1911 },
-      { kind: 'destroyed', player: you, object: 1922, card: 'bonus_soul', prev: 1912 },
-      { kind: 'destroyed', player: other.id, object: 1923, card: 'the_d20', prev: 1913 },
-      { kind: 'destroyed', player: -1, object: 1924, card: slot.top.card, prev: shop },
-    ];
-    // Every frame until the next view: how much each card still shows.
-    const w = window as unknown as { fades: { shows: number[]; fly: boolean }[] };
-    w.fades = [];
-    const cards = [1911, 1912, 1913, shop];
+// Gone is one frame of cards that go to their discards: the flying card,
+// by its effect's key and its centre, and which of the watched table
+// cards still show, by their objects.
+interface Gone {
+  key: number;
+  x: number;
+  y: number;
+  shows: number[];
+}
+
+// arrived waits until a table card has popped in.
+async function arrived(page: Page, id: number): Promise<void> {
+  const card = page.locator(`[data-zone="obj-${String(id)}"]`);
+  await expect(card).toHaveCSS('opacity', '1');
+  await expect(card).toHaveCSS('transform', 'none');
+}
+
+// watchGone records every frame in window.gone, and the kinds of the
+// effects in window.effects, until one of the cards leaves the table.
+async function watchGone(page: Page, cards: number[]): Promise<void> {
+  await page.evaluate((cards) => {
+    const w = window as unknown as Window & { gone: Gone[]; effects: string[] };
+    w.gone = [];
+    w.effects = [];
+    w.fourSouls.store.subscribe((s, old) => {
+      if (s.playing && s.playing.key !== old.playing?.key) {
+        w.effects.push(s.playing.effect.kind);
+      }
+    });
+    const end = performance.now() + 15_000;
     const frame = () => {
-      const els = cards.flatMap((id) => document.querySelector(`[data-zone="obj-${String(id)}"]`) ?? []);
-      if (els.length === cards.length) {
-        w.fades.push({ shows: els.map((el) => Number(getComputedStyle(el).opacity)), fly: !!document.querySelector('.effect-fly') });
+      const el = document.querySelector('.effect-fly .card');
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const shows = cards.filter((id) => {
+          const c = document.querySelector(`[data-zone="obj-${String(id)}"]`);
+          return c?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        });
+        w.gone.push({ key: w.fourSouls.store.getState().playing?.key ?? 0, x: r.left + r.width / 2, y: r.top + r.height / 2, shows });
+      }
+      if (performance.now() < end) {
         requestAnimationFrame(frame);
       }
     };
-    // The cards' own pop-in ends first.
-    window.setTimeout(() => {
-      requestAnimationFrame(frame);
-      s.receive({ type: 'update', data: { ...after, step: game.step + 2, events } });
-    }, 600);
+    requestAnimationFrame(frame);
+  }, cards);
+}
+
+// flights are the watched frames, one list for each flight.
+async function flights(page: Page): Promise<{ effects: string[]; flights: Gone[][] }> {
+  const { effects, gone } = await page.evaluate(() => {
+    const w = window as unknown as { gone: Gone[]; effects: string[] };
+    return { effects: w.effects, gone: w.gone };
   });
-  await expect(ari.locator('[data-zone="obj-1911"], [data-zone="obj-1912"], [data-zone="obj-1913"]')).toHaveCount(3);
-  await expect(ari.locator('[data-zone="obj-1911"], [data-zone="obj-1912"], [data-zone="obj-1913"]')).toHaveCount(0);
-  const fades = await ari.evaluate(() => (window as unknown as { fades: { shows: number[]; fly: boolean }[] }).fades);
-  expect(fades.some((f) => f.fly)).toBe(false);
-  for (const i of [0, 1, 2, 3]) {
-    const seen = fades.map((f) => f.shows[i] ?? -1);
-    expect(seen[0], String(i)).toBeGreaterThan(0.9);
-    expect(Math.min(...seen), String(i)).toBeLessThan(0.2);
-  }
-});
+  const keys = [...new Set(gone.map((g) => g.key))];
+  return { effects, flights: keys.map((k) => gone.filter((g) => g.key === k)) };
+}
+
+// R-MECH-23: "Destroy: … move it to discard", each to its own deck's pile
+// (R-ZONE-06); a bonus soul has none. The owner (2026-12-28): the card
+// flies to its discard; what no pile takes fades.
+for (const calm of [false, true]) {
+  test(`destroyed cards land on their discards; a bonus soul fades${calm ? ', with reduced motion too' : ''} (37.30)`, async ({ browser }) => {
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    if (!ari) {
+      throw new Error('no pages');
+    }
+    if (calm) {
+      await ari.emulateMedia({ reducedMotion: 'reduce' });
+    }
+    // The table before: the viewer's item, trinket and bonus soul, and the
+    // other player's curse.
+    const shop = await ari.evaluate(() => {
+      const s = window.fourSouls.inGame();
+      const you = s.lobby.table?.you ?? 0;
+      const game = structuredClone(s.game);
+      const me = game.view.players.find((p) => p.id === you);
+      const other = game.view.players.find((p) => p.id !== you);
+      const top = game.view.shop?.[0]?.top;
+      if (!me || !other || !top) {
+        throw new Error('no table');
+      }
+      me.in_play = [
+        { id: 1911, card: 'the_d6', role: 2, charged: true },
+        { id: 1912, card: 'swallowed_penny', role: 2, charged: true },
+        { id: 1914, card: 'soul_of_envy', role: 5, charged: false },
+      ];
+      me.souls = 1;
+      other.in_play = [{ id: 1913, card: 'curse_of_loss', role: 6, charged: false }];
+      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+      return top.id;
+    });
+    await arrived(ari, 1912);
+    const at = (id: number) => centre(ari, `[data-zone="obj-${String(id)}"]`);
+    const pile = (kind: string) => centre(ari, `[data-zone="discard-${kind}"]`);
+    const treasure = await pile('treasure');
+    const ways = [
+      { from: await at(1911), to: treasure },
+      { from: await at(1912), to: await pile('loot') },
+      { from: await at(1913), to: await pile('monster') },
+      { from: await at(shop), to: treasure },
+    ];
+    const cards = [1911, 1912, 1913, shop];
+    await watchGone(ari, cards);
+    await ari.evaluate(() => {
+      const s = window.fourSouls.inGame();
+      const you = s.lobby.table?.you ?? 0;
+      const after = structuredClone(s.game);
+      const first = after.view.shop?.[0];
+      const top = first?.top;
+      const other = after.view.players.find((p) => p.id !== you);
+      if (!top || !other) {
+        throw new Error('no table');
+      }
+      for (const p of after.view.players) {
+        p.in_play = [];
+        p.souls = 0;
+      }
+      delete first.top;
+      // The piles as the engine leaves them: treasure, loot, monster.
+      after.view.discards = [{ id: 1924, card: top.card, charged: false }, { id: 1922, card: 'swallowed_penny', charged: false }, { id: 1923, card: 'curse_of_loss', charged: false }, null];
+      after.view.discard_sizes = [2, 1, 1, 0];
+      const events = [
+        { kind: 'destroyed', player: you, object: 1921, card: 'the_d6', prev: 1911 },
+        { kind: 'destroyed', player: you, object: 1922, card: 'swallowed_penny', prev: 1912 },
+        { kind: 'destroyed', player: other.id, object: 1923, card: 'curse_of_loss', prev: 1913 },
+        { kind: 'destroyed', player: -1, object: 1924, card: top.card, prev: top.id },
+        { kind: 'destroyed', player: you, object: 1925, card: 'soul_of_envy', prev: 1914 },
+      ];
+      s.receive({ type: 'update', data: { ...after, step: after.step + 1, events } });
+    });
+    await expect(ari.getByTestId('effect-fly')).toBeVisible();
+    await shot(ari, `destroyed-flies${calm ? '-calm' : ''}`, 200);
+    await expect(ari.locator('[data-zone="obj-1914"]')).toHaveCount(0, { timeout: 15_000 });
+    const got = await flights(ari);
+    expect(got.effects).toEqual(['fly', 'fly', 'fly', 'fly', 'leave']);
+    expect(got.flights).toHaveLength(4);
+    got.flights.forEach((f, i) => {
+      const way = ways[i];
+      if (!way) {
+        throw new Error('no way');
+      }
+      // With reduced motion the card shows at its pile, and never moves.
+      expect(near(f[0], calm ? way.to : way.from), `${String(i)} starts`).toBe(true);
+      expect(near(f.at(-1), way.to), `${String(i)} lands`).toBe(true);
+      // Its place shows it no more; the next ones still do.
+      expect(f.at(-1)?.shows, `${String(i)} shows`).toEqual(cards.slice(i + 1));
+    });
+    // What landed last is the top of each pile.
+    await expect(ari.locator('[data-zone="discard-treasure"] [data-zone="obj-1924"]')).toBeVisible();
+    await expect(ari.locator('[data-zone="discard-loot"] [data-zone="obj-1922"]')).toBeVisible();
+    await expect(ari.locator('[data-zone="discard-monster"] [data-zone="obj-1923"]')).toBeVisible();
+  });
+}
+
+// Punching Bag: "This item can be attacked." It dies, is destroyed, and
+// goes to its pile after its rewards (R-MECH-05, R-DEATH-08), here in the
+// same update and in later ones. One card, one motion (ADR 012).
+for (const later of [false, true]) {
+  test(`an attackable item that dies flies once, to its discard${later ? ', also in later updates' : ''} (37.30)`, async ({ browser }) => {
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    if (!ari) {
+      throw new Error('no pages');
+    }
+    await ari.evaluate(() => {
+      const s = window.fourSouls.inGame();
+      const game = structuredClone(s.game);
+      const me = game.view.players.find((p) => p.id === s.lobby.table?.you);
+      if (!me) {
+        throw new Error('no player');
+      }
+      me.in_play = [{ id: 1911, card: 'punching_bag', role: 2, charged: true }];
+      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+    });
+    await arrived(ari, 1911);
+    const you = await ari.evaluate(() => window.fourSouls.atTable().lobby.table.you);
+    const item = await centre(ari, '[data-zone="obj-1911"]');
+    const to = await centre(ari, '[data-zone="discard-treasure"]');
+    await watchGone(ari, [1911]);
+    await ari.evaluate(([you, later]) => {
+      const s = window.fourSouls.inGame();
+      const held = structuredClone(s.game);
+      for (const p of held.view.players) {
+        p.in_play = [];
+      }
+      const after = structuredClone(held);
+      after.view.discards[0] = { id: 1921, card: 'punching_bag', charged: false };
+      const died = [
+        { kind: 'object_died', player: -1, object: 1920, card: 'punching_bag', prev: 1911, text: 'item' },
+        { kind: 'destroyed', player: you, object: 1920, card: 'punching_bag', prev: 1911 },
+      ];
+      const reward = [{ kind: 'gained_cents', player: you, amount: 5 }];
+      const discarded = [{ kind: 'discarded', player: -1, object: 1921, card: 'punching_bag', prev: 1920 }];
+      if (later) {
+        s.receive({ type: 'update', data: { ...held, step: held.step + 1, events: died } });
+        s.receive({ type: 'update', data: { ...held, step: held.step + 2, events: reward } });
+        s.receive({ type: 'update', data: { ...after, step: held.step + 3, events: discarded } });
+      } else {
+        s.receive({ type: 'update', data: { ...after, step: held.step + 1, events: [...died, ...reward, ...discarded] } });
+      }
+    }, [you, later] as const);
+    await expect(ari.locator('[data-zone="discard-treasure"] [data-zone="obj-1921"]')).toBeVisible();
+    const got = await flights(ari);
+    expect(got.effects).toEqual(['popup', 'fly']);
+    expect(got.flights).toHaveLength(1);
+    // A later flight starts at the player's area, as it is without the item.
+    const area = await centre(ari, `[data-zone="player-${String(you)}"]`);
+    expect(near(got.flights[0]?.[0], later ? area : item)).toBe(true);
+    expect(near(got.flights[0]?.at(-1), to)).toBe(true);
+    expect(got.flights[0]?.every((g) => g.shows.length === 0)).toBe(true);
+  });
+}
 
 test('each gained treasure flies in with its sound; a trinket and a starting item do not (18.9)', async ({ browser }) => {
   const [ola] = await startGame(browser, ['Ola', 'Pim'], { animations: true });
