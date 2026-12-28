@@ -63,13 +63,13 @@ This step never closes; new reports are appended.
 | AC | Keys: a screen ignores Esc               | Client     | 19.249, 19.252                                         | 2     |
 | AD | Go to client: a nil list sent as null    | Server     | 19.248                                                 | 1     |
 | AE | Timer or kick: no forced answer          | Server     | 19.255                                                 | 1     |
-| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280                                         | 2     |
+| AF | e2e test: fails once, cause not found     | e2e        | 19.257, 19.280, 19.316                                 | 3     |
 | AG | Wire encoder: a view field never sent    | Server     | 19.311                                                 | 1     |
 | AH | Name check: a cleaned name still refused | App        | 19.312                                                 | 1     |
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
 | AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (290 items):
+Totals by system (291 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
@@ -10229,3 +10229,20 @@ Totals by system (290 items):
    3. The other player's big card ends by no event: playback goes on by a timer.
 6. Test: `motion.spec.ts` "every effect ends when its motion does".
    1. On the old code it fails in WebKit for the held reveal only (2.2 s).
+
+### [ ] 19.316 e2e: a guest's page never reaches the Online screen, once, WebKit
+
+1. Goal: know why a page gets stuck, then fix it.
+2. Report (main session, 2026-12-28, full run after 37.11 and 37.13)
+   1. `table.spec.ts:307`, WebKit only: 909 passed, 1 failed.
+   2. `startGame` waited 28 s for the guest's nickname field.
+   3. The host's page was fine; tests beside it took about 4 s.
+   4. Rerun of the test: 18 of 18 passed.
+   5. The same path alone, 6 at a time, 212 times in WebKit: never stuck.
+   6. Evidence: `.cache/e2e-evidence/37.11/full1/` (not in git).
+3. Cause: not found yet.
+   1. The evidence has the host's page only, so nobody saw the guest's.
+   2. Like 19.280 and 19.310, both older than step 37: one WebKit page, a full run.
+4. Tasks:
+   1. [x] A failed test keeps what every page shows (`fixtures.ts`, `pages/`).
+   2. At the next such failure, read the stuck page's file.

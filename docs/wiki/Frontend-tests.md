@@ -271,5 +271,6 @@ So one round of `mise run e2e-games` (one game per player count, one after anoth
 * More games: add `--repeat-each N`; `--workers 3` plays three at once. Each repeat hosts under its own names (`Rnd<players>r<repeat><Name>`), so its progress lines stay apart.
 * Progress lines start with the host's name, so games played at once stay apart.
 * A failed game's record lands in `.cache/e2e-games/`. Replay it in Go with `engine.Replay` or by applying each step's intent to `engine.NewGame`; the header's `setup` (seed, sets, characters) rebuilds the deal.
+* A failed test keeps what each of its pages showed in `e2e/test-results/<test>/pages/`: a picture, and a JSON file with the store's screen, connection, step and the visible text (19.316). Playwright's own error context has the first page only.
 * `e2e/test-results/` and the test servers' folders are emptied when a run starts: copy anything you need before the next run.
 * A Wails build during a run no longer breaks it: e2e Vite watches no files. Before that setting, the owner's build at 11:10 reloaded every test page and failed three games.
