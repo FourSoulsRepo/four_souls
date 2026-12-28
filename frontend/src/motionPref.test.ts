@@ -73,7 +73,7 @@ describe('calm', () => {
 describe('markCalm', () => {
   it('keeps data-calm on the page as the setting or the system changes', () => {
     let reduce = false;
-    let onSystem = () => {};
+    let onSystem: (() => void) | undefined;
     vi.stubGlobal('window', {
       matchMedia: () => ({
         matches: reduce,
@@ -83,11 +83,11 @@ describe('markCalm', () => {
       }),
     });
     let state = at('normal');
-    let onStore: (s: typeof state, old: typeof state) => void = () => {};
+    let onStore: ((s: typeof state, old: typeof state) => void) | undefined;
     const set = (next: typeof state) => {
       const old = state;
       state = next;
-      onStore(next, old);
+      onStore?.(next, old);
     };
     const marked = new Set<string>();
     const root = {
@@ -112,7 +112,7 @@ describe('markCalm', () => {
     set(at('slow'));
     expect([...marked]).toEqual([]);
     reduce = true;
-    onSystem();
+    onSystem?.();
     expect([...marked]).toEqual(['data-calm']);
   });
 });

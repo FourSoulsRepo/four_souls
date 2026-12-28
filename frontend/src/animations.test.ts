@@ -252,7 +252,7 @@ describe('animation inventory', () => {
     const cells = (row: string) => row.split(' | ').map((c) => c.replace(/\|\s*$/, '').trim());
     const at = cells(head).indexOf('When calm');
     expect(at).toBeGreaterThan(0);
-    expect(rows.filter((r) => !cells(r)[at])).toEqual([]);
+    expect(rows.filter((r) => !cells(r).at(at))).toEqual([]);
   });
 
   it('asks for calm in one place: motionPref.ts, and data-calm in the CSS (37.16)', () => {

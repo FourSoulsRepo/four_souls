@@ -795,7 +795,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       2. The same before 37.15; Chromium is right.
       3. The next effect waits; under load a `playback.spec.ts` test misses its 5 s.
 
-### [ ] 37.16 Calm and "off" everywhere (FR-38, FR-47)
+### [x] 37.16 Calm and "off" everywhere (FR-38, FR-47)
 
 1. Goal: reduced motion and speed "off" work for every row.
 2. Tasks:
@@ -805,6 +805,31 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    4. The differences to settle are in `Animations.md` (Calm today).
 3. Done when:
    1. e2e with reduced motion plays every effect kind.
+4. Done (2026-12-28).
+   1. FR-38: with reduced motion nothing travels, turns or scales.
+      1. One form, `calmFade`: in over 0.2 s, still, out over 0.2 s.
+      2. A flown card shows where it lands; a shot glows on its source.
+      3. Cents changing hands: the two texts, no coin.
+      4. The view too: new cards, stack rows, icons, a flip, the Play group.
+   2. Times are the motion's own, but for two.
+      1. A flown card shows for 0.8 s, not 0.45 s: no path leads the eye to it.
+      2. A shot glows for 0.6 s, not 0.45 s.
+   3. FR-47: at "off" the five loops stand still and stay visible.
+      1. So do the fan's, the dimmed cards' and the board frame's transitions.
+   4. One rule: code asks `motionPref.ts`, CSS asks `:root[data-calm]`.
+      1. `markCalm` keeps that mark; no `@media` rule is left.
+      2. A test fails on `prefers-reduced-motion` anywhere else.
+   5. `Animations.md` has the column "When calm"; a test wants every row filled.
+   6. The rules website has no motion of its own.
+   7. Tests: `e2e/tests/calm.spec.ts`, places and sizes on every frame.
+      1. A new effect kind without a calm case fails the type check (37.11 adds it).
+      2. On the old code every row of FR-38 and every loop of FR-47 fails.
+   8. Checked: what each motion starts, before and after, in 45 scenes.
+      1. At normal, slow and "off" speed: the same, but the stopped loops at "off".
+   9. **Owner:** found, not changed, as it would change normal play.
+      1. The Lost Soul's sound should hold the next effect for 0.6 s (18.14).
+      2. It holds it for 0.6 ms: seconds are passed as milliseconds.
+      3. So since 18.14; the fix is one factor in `Effects.tsx`.
 
 ### [x] 37.17 A layer list that cannot lie (FR-49, FR-50, FR-51, FR-57, FR-60)
 

@@ -210,7 +210,9 @@ test('with reduced motion the view changes in place: cards, stack rows, icons, a
       `const c = window.fourSouls.store.getState().cards; const at = me.character.card; c.set('other_side', { ...c.get(at), ref: 'other_side', front: at }); me.character.card = 'other_side';`,
       '.card.flip-out, .card.flip-in',
     ],
-    ['the hand closes up', `me.hand = me.hand.slice(1); other.hand_count = 2;`, ''],
+    // From four cards on the hand is a fan, which turns its cards.
+    ['a hand of six', `me.hand = [1, 2, 3, 4, 5, 6].map((i) => ({ ...me.hand[0], id: 9300 + i }));`, ''],
+    ['the hand closes up', `me.hand = me.hand.slice(2);`, ''],
   ];
   for (const [name, patch, look] of steps) {
     const got = await change(patch, look);
@@ -262,6 +264,8 @@ for (const calm of ['off', 'reduced motion', 'neither'] as const) {
     ];
     const lit = new Set<string>();
     const running = new Set<string>();
+    // moves: the halos with a motion of their own, ended or not.
+    const moves = new Set<string>();
     for (const wait of waits) {
       await page.evaluate((wait) => {
         const s = (window as unknown as W).fourSouls.store.getState();
@@ -278,11 +282,13 @@ for (const calm of ['off', 'reduced motion', 'neither'] as const) {
       await expect.poll(() => page.evaluate(() => (window as unknown as W).fourSouls.store.getState().playing)).toBeNull();
       await page.waitForTimeout(1500);
       const now = await page.evaluate((loops) => {
-        const lit = loops.filter((l) => {
+        const style = (l: string) => {
           const [host = '', pseudo] = l.split('::');
           const el = document.querySelector(host);
-          return el !== null && Number(getComputedStyle(el, `::${pseudo ?? ''}`).opacity) > 0.3;
-        });
+          return el && getComputedStyle(el, `::${pseudo ?? ''}`);
+        };
+        const lit = loops.filter((l) => Number(style(l)?.opacity ?? 0) > 0.3);
+        const moves = lit.filter((l) => style(l)?.animationName !== 'none');
         const running = document
           .getAnimations()
           .filter((a) => a.playState === 'running')
@@ -290,13 +296,15 @@ for (const calm of ['off', 'reduced motion', 'neither'] as const) {
             const e = a.effect as KeyframeEffect;
             return `${e.target?.getAttribute('class') ?? ''}${e.pseudoElement ?? ''}`;
           });
-        return { lit, running };
+        return { lit, moves, running };
       }, loops);
       now.lit.forEach((l) => lit.add(l));
+      now.moves.forEach((l) => moves.add(l));
       now.running.forEach((r) => running.add(r));
     }
     // Every halo shows, moving or not.
     expect([...lit].sort()).toEqual([...loops].sort());
+    expect([...moves].sort()).toEqual(calm === 'neither' ? [...loops].sort() : []);
     if (calm === 'neither') {
       expect([...running].join('\n')).toMatch(/throw-shake/);
       // The board's pulse has ended; the rest go on.
