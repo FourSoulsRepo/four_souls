@@ -32,6 +32,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/keys.ts` | Who gets a key: the top window, a hotkey of the table (`useKey`), or a menu screen's Esc (`useEscape`); the decisions are pure. |
 | `src/components/Overlay.tsx` | The one dialog shell: `Overlay`, the question `Ask` on it, and `AskBeside` for the rollback vote. |
 | `src/store.ts` | The Zustand store; wires the pure parts to the bridge, the socket and playback. |
+| `src/ui.ts` | Types only: what the screens keep in the store while the player looks, aims and plays (`Zoom`, `Aiming`, `Playing`, …). |
 | `src/components/Boundary.tsx` | The error boundary; the app's and the website's ([Errors](#errors)). |
 | `src/messageOf.ts` | Pure: a failed Go call's words in the player's language (ADR 021), the deck ratios' too. |
 | `src/report.ts` | Logs an error: where, its words, its stack ([Errors](#errors)). |

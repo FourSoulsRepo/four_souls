@@ -5,7 +5,7 @@ import { say, t } from './i18n';
 import type { GameView } from './protocol';
 import { monsterRows } from './challenge';
 import { attackTarget, beforeStart, findCard, partsOf, StackKind, stackLine, type LinePart, type Names } from './stack';
-import type { Aiming } from './store';
+import type { Aiming } from './ui';
 
 // BannerKind is the prompt a banner is about. "aim" is the player's own
 // aim, before anything is sent (15.25).
