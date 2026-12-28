@@ -116,6 +116,9 @@ Use options 1, 5, 9 and 12.
    6. Fixed seed, two or more browser pages, speed 0.
    7. Each new screen gets a Playwright check.
    8. Typecheck, lint and Vitest gate every commit.
+   9. CI runs a small Chromium set on every push (owner, 2026-12-28).
+   10. The full suite runs on a release tag, in Chromium and WebKit.
+   11. No draft release without a pass; nothing runs nightly.
 7. KISS
    1. The server is the truth; the client computes no rules.
    2. Logic goes into plain functions with tests.

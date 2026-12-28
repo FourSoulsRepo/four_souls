@@ -84,15 +84,18 @@ echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
 '''
 
 [tasks.frontend-deps]
-description = "Install the frontend's npm packages from its lock file (npm ci)"
-dir = "frontend"
-run = "npm ci --no-audit --no-fund"
+description = "Install the npm packages of frontend/ and e2e/ from their lock files (npm ci)"
+run = '''
+(cd frontend && npm ci --no-audit --no-fund) || exit 1
+# mise run frontend checks e2e/ too (37.11). This downloads no browser.
+cd e2e && npm ci --no-audit --no-fund
+'''
 
-# Playwright lives in e2e/, so frontend installs never download Chromium.
+# E2E_BROWSERS: only these browsers; empty is both.
 [tasks._e2e-deps]
 hide = true
 dir = "e2e"
-run = "npm install --no-audit --no-fund && npx playwright install chromium webkit"
+run = "npm install --no-audit --no-fund && npx playwright install ${E2E_BROWSERS:-chromium webkit}"
 
 # The engine files the frontend and e2e read (rules text, event kinds,
 # Base Game situations), copied from the engine Go builds with into
@@ -349,23 +352,28 @@ if [ -n "$LOCALE" ]; then all=; fi
 I18N_LOCALE="$LOCALE" I18N_AREA="$AREA" npx vitest run --reporter=default src/translations.test.ts $all
 '''
 
-# Frontend checks for every commit (ADR 008).
+# Frontend checks for every commit (ADR 008). The UI tests' code in e2e/
+# is typechecked and linted here too, with the frontend's tools (37.11).
 [tasks.frontend]
-description = "Typecheck, lint and unit-test the frontend"
+description = "Typecheck, lint and unit-test the frontend; typecheck and lint e2e/"
 run = "scripts/timed.sh frontend mise run _frontend"
 
 [tasks._frontend]
 hide = true
 depends = ["_engine-files"]
-dir = "frontend"
-run = "npm run typecheck && npm run lint && npm test"
+run = '''
+(cd frontend && npm run typecheck && npm run lint) || exit 1
+(cd e2e && npm run typecheck && npm run lint) || exit 1
+cd frontend && npm test
+'''
 
 # Fake Wails bindings; no Go process needed. site first: site.spec.ts
 # tests the built rules website (12.2), and copies the engine files
 # the specs read (_engine-files). E2E_WORKERS: how many Playwright
-# workers run at once (19.38).
+# workers run at once (19.38). E2E_BROWSERS: chromium or webkit alone;
+# a release runs one job for each (37.11).
 [tasks.e2e]
-description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS)"
+description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS, E2E_BROWSERS)"
 env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}" }
 run = "scripts/timed.sh e2e mise run _e2e"
 
@@ -374,7 +382,22 @@ hide = true
 run = [
 	{ task = "site" },
 	{ task = "_e2e-deps" },
-	'cd e2e && npx playwright test --workers "$E2E_WORKERS"',
+	'cd e2e && npx playwright test --workers "$E2E_WORKERS" --project ${E2E_BROWSERS:-chromium webkit}',
+]
+
+# The set CI runs on every push (37.11): the specs of e2e/small.ts, in
+# Chromium, without the rules website.
+[tasks.e2e-small]
+description = "Run the small UI test set of CI: e2e/small.ts, Chromium only (E2E_WORKERS)"
+env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}", E2E_BROWSERS = "chromium" }
+run = "scripts/timed.sh e2e-small mise run _e2e-small"
+
+[tasks._e2e-small]
+hide = true
+depends = ["_engine-files"]
+run = [
+	{ task = "_e2e-deps" },
+	'cd e2e && E2E_SMALL=1 npx playwright test --workers "$E2E_WORKERS" --project chromium',
 ]
 
 [tasks.e2e-games]

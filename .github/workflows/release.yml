@@ -1,11 +1,12 @@
 name: Release
 
 # A version tag (v1.2.3, or v1.2.3-test for a trial) builds every platform
-# with card images and makes a draft GitHub release; the owner checks it
-# and publishes it by hand. Each platform also gets a "for-poor" archive:
-# the same game without card images, so cards show as text. The server
-# has its own archives, one per platform. The rules website deploys on
-# every push to main instead (site.yml). Publishing the draft starts
+# with card images and runs the full UI test suite. Only when both pass it
+# makes a draft GitHub release; the owner checks it and publishes it by
+# hand. Each platform also gets a "for-poor" archive: the same game
+# without card images, so cards show as text. The server has its own
+# archives, one per platform. The rules website deploys on every push to
+# main instead (site.yml). Publishing the draft starts
 # server-image.yml: the server image on GHCR, from these archives.
 on:
   push:
@@ -39,7 +40,7 @@ jobs:
         run: mise run release-notes > notes.md
       - uses: actions/upload-artifact@v4
         with:
-          name: notes
+          name: release-notes
           path: notes.md
           retention-days: 7
 
@@ -112,7 +113,7 @@ jobs:
           ls -la
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.edition.prefix }}${{ matrix.target.name }}
+          name: release-${{ matrix.edition.prefix }}${{ matrix.target.name }}
           path: dist/*
           if-no-files-found: error
           retention-days: 7
@@ -133,21 +134,62 @@ jobs:
         run: mise run server-archives
       - uses: actions/upload-artifact@v4
         with:
-          name: server
+          name: release-server
           path: dist/*
           if-no-files-found: error
           retention-days: 7
 
+  # The full UI test suite, one job per browser (37.11, owner 2026-12-28).
+  # The draft release needs both: a failure here means no release. The
+  # tests run on text cards, so they need no private images.
+  e2e:
+    name: UI tests (${{ matrix.browser }})
+    needs: notes
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/tools
+      - run: mise run frontend-deps
+      - name: Install the browser and its system packages
+        working-directory: e2e
+        run: mise exec -- npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test
+        env:
+          E2E_BROWSERS: ${{ matrix.browser }}
+          E2E_WORKERS: "2"
+        run: mise run e2e
+      # What a failure leaves (CLAUDE.md 5.19), as in ci.yml. Never part of
+      # the release: that job takes only release-*.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-${{ matrix.browser }}-${{ github.run_attempt }}
+          path: |
+            e2e/test-results/
+            .cache/e2e/
+            .cache/timings/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
   release:
     name: Draft release
-    needs: [notes, build, server]
+    needs: [notes, build, server, e2e]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
+      # Only the release's files: after a rerun, a failed UI test run's
+      # evidence is still among this run's artifacts.
       - uses: actions/download-artifact@v4
         with:
+          pattern: release-*
           path: dist
           merge-multiple: true
       - name: Create the draft release

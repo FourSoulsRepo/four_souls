@@ -122,6 +122,13 @@
        1. Run it when `TestContract` says `frontend/src/contract.json` is stale.
        2. Then `mise run frontend` names each value the client lacks.
        3. Details: `docs/wiki/Frontend-tests.md` (Every value from Go is known).
+   35. `mise run e2e-small`: the UI tests CI runs on every push (37.11).
+       1. Chromium only; the list is `e2e/small.ts`.
+       2. It never replaces the full `mise run e2e` in a gate (5.10).
+       3. A release runs the full suite; without a pass there is no draft.
+   36. `mise run frontend` typechecks and lints `e2e/` too.
+       1. `window.fourSouls` has the app's types (`e2e/tests/app.ts`).
+       2. Never write a shape of the store by hand in a test.
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.

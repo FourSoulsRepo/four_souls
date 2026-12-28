@@ -9,12 +9,28 @@ The frontend is tested like the Go code (ADR 008). Its layers, from fast to slow
 | Update fields | Go test, Vitest | `view_fields_test.go`, `viewFields.test.ts` | `mise run test`, `mise run frontend` |
 | Go's values | Go test, Vitest | `contract_test.go`, `contract.test.ts` | `mise run test`, `mise run frontend` |
 | UI tests | Playwright | `e2e/tests/*.spec.ts` | `mise run e2e` |
+| UI tests, small set | Playwright, Chromium | the specs of `e2e/small.ts` | `mise run e2e-small`; CI on every push |
 
 Frontend changes gate on `mise run frontend && mise run e2e`, next to the Go gate. `mise run e2e` runs every test in Chromium and in WebKit (the engine of macOS's WKWebView, and the nearest check for Linux's WebKitGTK).
 
 It runs five Playwright workers at once (`workers` in `e2e/playwright.config.ts`; `E2E_WORKERS=N mise run e2e` for another number). Each test opens two to four app pages. Before 19.38 the pages of past tests stayed open, and five workers slowed a laptop into 30 s game-start timeouts (19.35); three became the default. Since each test closes its pages, a sweep showed no swapping up to eight workers; past three, flaky tests failed more often, and once they were fixed (19.14 – 19.51) the default became five: about 3.7 minutes for a full run instead of 6.
 
 The automatic fixture in `e2e/tests/fixtures.ts` closes every context a test opened when the test ends. Before that, `startGame`'s pages stayed open until the worker ended: about 175 live game pages per browser by the end of a run, each with a WebSocket and a looping glow animation. The laptop ran out of memory and swapped, and whichever test ran then timed out (19.38). A test that opens its own contexts needs no cleanup of its own.
+
+## What CI runs
+
+| When | Workflow | UI tests |
+|---|---|---|
+| every push and pull request | `ci.yml`, job `e2e` | `mise run e2e-small`: the specs of `e2e/small.ts`, Chromium |
+| a version tag | `release.yml`, job `e2e` | `mise run e2e`: every spec, one job for Chromium and one for WebKit |
+
+The draft release needs both release jobs, so a failed UI test means no release ([Releases](Releases)). Nothing runs nightly (owner, 2026-12-28).
+
+`e2e/small.ts` is the one list of the small set, with the reason next to each spec. It holds what failed most in full runs, what caught the planted bugs of step 37's review, and the menu specs that take seconds. A spec that is renamed or gone stops the run. To change the set, edit the list and run `mise run e2e-small`.
+
+On CI (`CI` is set) a test has 60 s and a check 10 s, twice the local limits, for the slower machine; a test that sets its own time keeps it. There are no retries: a failure is real. CI also keeps a Playwright trace of each failed test. The job uploads `e2e/test-results/`, the servers' match records (`.cache/e2e/`) and the timings as an artifact for 7 days. Open a trace with `cd e2e && mise exec -- npx playwright show-trace <trace.zip>`. `CI=1 mise run e2e-small` runs the same way here.
+
+CI has no card images. Every test must pass on text cards.
 
 ## Random runs of the store
 
@@ -103,6 +119,10 @@ URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HO
 * `?realcards` — leave out the fake's hand-made test cards (Isaac's placeholder art, an imageless A Dime!!, The D6 with a missing image, …), so every card is the real one at its real image path. `controls.spec.ts` uses it, so its screenshots, and the wiki picture of the tutorial, show the cards' art (30.8).
 * `?textcards` — the fake's hand-made test cards lose their images, so every card is a text card, as in a public clone; `cards.spec.ts` uses it to see Isaac's Russian text in the zoom (29.2). The hand-made cards take their other languages' names and texts from `b2.json`.
 
+The type of `window.fourSouls` is the app's own: `frontend/src/testHooks.ts` builds it, and `e2e/tests/app.ts` declares it for the tests (37.11). So a test reads `window.fourSouls.store.getState()` with no cast, and a field that moves or goes fails the typecheck. Never write a shape of the store, an update or a card by hand; import the type from `frontend/src/protocol.ts`. `window.fourSouls.inGame()` is the store's state with `game` never null; `atTable()` also has `lobby.table`, for the player's own seat. Elsewhere they throw. A page that came back with Rejoin has a game but no table. Code that may run before the game starts reads `store.getState()`.
+
+`mise run frontend` typechecks and lints `e2e/` ([Linters](Linters#ui-tests-typescript-and-eslint)).
+
 Every new screen gets a Playwright test. Find elements the way a player does: by role and visible text (`getByRole('button', { name: 'Save' })`), not by CSS classes.
 
 `e2e/tests/game.ts` has `startGame(browser, names)`: a real game with one page per player, and `expectFits(page)`, which fails when the table scrolls or leaves the window. Tests share one server and its game list, so guests join the host's game by its id (`lobbyGame`, 19.31); player names may repeat. A test that saves and continues a game finds its save by the players' names, so it names them with `repeatNames(names)`: from the second `--repeat-each` repeat on, each name gets the repeat's number, and repeats running at once never see each other's saves (19.152).
@@ -118,6 +138,8 @@ Each test sees the same deal on every run (TS-11, ADR 032). The test servers run
 The options go into the `create` message inside the host page: an init script wraps `WebSocket.prototype.send` and adds them to a message that starts with `{"type":"create"` (`createOptions`, `game.ts`). Before 22.7, Playwright's WebSocket routing added the bans, which sent every message of the host page through the test runner; with a seed in every test, that would have slowed every host page and set it apart from its guests. `startGame` then reads the table's options from the host's store and checks that the server kept the bans and the seed.
 
 A deal can still hold a card that changes what a test sees. `startGame(browser, names, { bans })` leaves cards out of the game (GS-13): it adds `host_bans` to the host's `create` options the same way, since the host screen has no ban list yet. A test that checks a fresh monster's stats passes `bans: statMonsters` (Delirium and Stoney, 14.10); `TestStatMonsterBans` in the engine's `cards` proves that list is complete for the Base Game. Bans from before fixed deals stay with their reasons: they keep a test right when its deal changes.
+
+A test that does not suit its deal fails; it never skips itself (37.11): a skipped test checks nothing, and nobody sees it. So a test checks what it needs from the deal, e.g. `expect(await holds(active, may(Intent.playLoot)), 'the deal has a playable loot card').toBe(true)`. When an engine change moves the deals and it fails, give it another `seed` or a ban with a reason.
 
 Bans are a last resort, not a way to silence a failure. A test bans only the fewest cards it needs, and a comment next to the bans says what each card changes that the test checks. A test never bans a card just because it failed on that card: such a failure may be a real engine or client bug, so find the cause first.
 

@@ -1,6 +1,6 @@
 # Releases
 
-A version tag builds every platform and makes a **draft** GitHub release (`.github/workflows/release.yml`). Nothing is public until the owner publishes the draft.
+A version tag builds every platform, runs the full UI test suite and makes a **draft** GitHub release (`.github/workflows/release.yml`). The draft appears only when the builds and the tests pass. Nothing is public until the owner publishes it.
 
 ## Make a release
 
@@ -15,6 +15,16 @@ git push origin v0.1.0
 A tag with a suffix, like `v0.1.0-test`, is a trial: its draft is marked as a pre-release, never the latest one. Delete trial drafts and tags when done.
 
 The version shown in the app's main menu is the tag without the `v`.
+
+## The UI tests decide
+
+Job `e2e` runs `mise run e2e` once for Chromium and once for WebKit, on Linux, next to the builds (37.11, owner 2026-12-28). Job `release` needs both, so a failed test means no draft.
+
+1. Download the failed job's artifact `e2e-<browser>-<attempt>`: traces, match records, timings ([Frontend tests](Frontend-tests#what-ci-runs)). It stays 7 days.
+2. Find the cause. Never press "Re-run failed jobs" to see if it passes.
+3. A fix is a commit on `main`. Delete the tag, then tag the new commit and push the tag again; there was no release, so nobody has the old one.
+
+The builds' artifacts are named `release-…`; job `release` takes only those, so a failed run's evidence never gets into a release.
 
 ## Versions
 

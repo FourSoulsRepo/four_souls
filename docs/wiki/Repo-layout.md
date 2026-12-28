@@ -97,8 +97,9 @@ The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the
 | `mise run lint` | golangci-lint in every game module, plus embed mode |
 | `mise run wasm` | builds the website for `js/wasm` (the engine repo builds the engine itself) |
 | `mise run site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |
-| `mise run frontend` | typecheck, lint and Vitest for the frontend |
+| `mise run frontend` | typecheck, lint and Vitest for the frontend; typecheck and lint for `e2e/` |
 | `mise run e2e` | `mise run site`, then Playwright UI tests (the app and the rules website) |
+| `mise run e2e-small` | the small UI test set CI runs on every push (`e2e/small.ts`, Chromium) |
 | `mise run internal` | play-test app with card images; `PLATFORM=windows/amd64` |
 | `mise run screenshots` | `mise run e2e`, saving UI screenshots into `.cache/screenshots/` |
 | `mise run doctor` | checks the tools each task needs ([Developer setup](Developer-setup)) |
