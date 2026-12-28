@@ -121,7 +121,7 @@ The rules website has its own spec, `site.spec.ts`: it opens the page `mise run 
 
 Match dialogs and buttons by exact name where a question could contain the same word (`{ name: 'Discard', exact: true }`).
 
-Network play runs against the real Go server: `e2e/playwright.config.ts` starts `pkg/server/cmd/server` next to Vite, one per browser project (Chromium on port 4799, WebKit on 4797; `e2e/tests/ports.ts`), so the two runs never see each other's games. Tests reach theirs with `serverPort()` and `appURL()` (`e2e/tests/server.ts`). The fake `Host` binding (`window.go.host.Host`) points at it (`?server=PORT`), so one page "hosts" and others join it by address. Use separate browser contexts for separate players: each has its own `localStorage`, like a separate app. `E2E_PORT_SHIFT=100` moves every port of the run (`e2e/tests/ports.ts`), so a second checkout can run its tests at the same time.
+Network play runs against the real Go server: `e2e/playwright.config.ts` starts `pkg/server/cmd/server` next to Vite, one per browser project (Chromium on port 4799, WebKit on 4797; `e2e/tests/ports.ts`), so the two runs never see each other's games. Tests reach theirs with `serverPort()` and `appURL()` (`e2e/tests/server.ts`). The fake `Host` binding (`window.go.host.Host`) points at it (`?server=PORT`), so one page "hosts" and others join it by address. Use separate browser contexts for separate players: each has its own `localStorage`, like a separate app. `E2E_PORT_SHIFT=100` (or 200, 300; 400 meets the unshifted app port) moves every port of the run (`e2e/tests/ports.ts`), so a second checkout can run its tests at the same time.
 
 ### Named waits (22.8)
 

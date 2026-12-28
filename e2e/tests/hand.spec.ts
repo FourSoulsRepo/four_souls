@@ -156,6 +156,8 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   await expect(held).toHaveCount(1);
   await active.mouse.click(m.x, m.y, { button: 'right' });
   await expect(held).toHaveCount(0);
+  // It flies home from the board (37.3); only then is it there to click.
+  await expect(active.locator('.hand-card.returning')).toHaveCount(0);
   await active.mouse.click(at.x, at.y);
   await expect(held).toHaveCount(1);
   await active.keyboard.press('Escape');

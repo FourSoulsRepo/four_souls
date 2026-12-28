@@ -399,6 +399,9 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       3. `CardZoom`, `StackPanel`, `HistoryStrip`, `Splash`: no state from press to release.
       4. `Presence`, `InfoPanels`, `aim.ts`: hover and moves only; no press.
    6. Tests: `hand.spec.ts`, eight marked 37.3; each failed on the old code.
+   7. The older test "a click picks a hand card up" clicked during the flight home.
+      1. It passed because FR-23 kept the held card in the hand.
+      2. It now waits for the flight to end.
 
 ### [x] 37.4 Windows and keys (FR-18, FR-21, FR-22, FR-25, FR-53, FR-99)
 
