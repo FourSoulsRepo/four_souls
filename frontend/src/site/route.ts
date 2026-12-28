@@ -74,6 +74,14 @@ export function buildHash(lang: string, step: StepId, data: string): string {
   return routeHash({ lang, view: 'build', step, data });
 }
 
+// replaceHash puts a hash in place of the current one. replaceState tells
+// nobody, so the shell would keep the old route and miss a later click
+// on it (37.8); it also keeps the entry's reading place (reading.ts).
+export function replaceHash(hash: string): void {
+  window.history.replaceState(window.history.state, '', hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 // linkOf is the full address of a route's hash on this page.
 export function linkOf(hash: string): string {
   return `${window.location.href.split('#')[0] ?? ''}${hash}`;

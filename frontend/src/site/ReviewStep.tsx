@@ -16,13 +16,15 @@ interface Props {
   // encoded is the draft's data, for the constructor link.
   encoded: string;
   loaded: Loaded | undefined;
+  // loading is false once the engine is ready or its load failed.
+  loading: boolean;
   // go opens a step of the wizard.
   go: (step: StepId) => void;
   // stepName names a step.
   stepName: (step: StepId) => string;
 }
 
-export function ReviewStep({ lang, draft, encoded, loaded, go, stepName }: Props) {
+export function ReviewStep({ lang, draft, encoded, loaded, loading, go, stepName }: Props) {
   const payload = useMemo(() => buildPayload(draft), [draft]);
   // compact is what the links carry; shown is what the page shows.
   const compact = JSON.stringify(payload);
@@ -94,7 +96,7 @@ export function ReviewStep({ lang, draft, encoded, loaded, go, stepName }: Props
           {link.length > linkWarnAt && <p className="note warn">{t('site.check.long_link', { n: link.length })}</p>}
         </div>
       )}
-      {!checked && <p className="note">{t('site.build.loading')}</p>}
+      {loading && <p className="note">{t('site.build.loading')}</p>}
       {checked && 'error' in checked && (
         <section className="answer error" aria-live="polite">
           <h3>{t('site.check.error')}</h3>

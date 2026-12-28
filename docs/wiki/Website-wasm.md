@@ -54,6 +54,8 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `images.ts` | object URLs of the card thumbnails, made once per path |
 | `route.ts` | the routes in the URL fragment |
 | `link.ts` | the `<data>` of a check link |
+| `linkData.ts` | `useLinkData`: a view and the `<data>` of its address (37.8) |
+| `reading.ts` | the rules page's scrolling: a link to its rule, Back to the reading place (37.8) |
 | `CheckView.tsx` | payload box, Check, Copy link, Copy payload, examples, the answer |
 | `draft.ts` | the situation constructor's draft, its `<data>`, the payload built from it, the steps and what each needs |
 | `BuildView.tsx` | the constructor: breadcrumbs, the current step, Back and Next |
@@ -63,7 +65,7 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 | `stackLink.ts`, `StackView.tsx` | the step-by-step stack: its `<data>` (payload and moves, the seed) and its view (26.10) |
 | `markdown.ts`, `RulesText.tsx` | the own Markdown reader and its React drawing |
 | `rules.ts`, `RulesView.tsx` | the rules files, the topic index, the rules page |
-| `site.css` | system fonts; light and dark by the browser's setting |
+| `site.css` | system fonts; light and dark by the browser's setting; white text lies on `--accent-fill`, never on `--accent` (contrast) |
 
 ### Loading the engine
 
@@ -73,6 +75,7 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 4. The page unpacks the stream with `DecompressionStream("gzip")` only when its first bytes are gzip's (`1f 8b`). Some hosts send `.gz` files with `Content-Encoding: gzip` (Vite's dev server and `vite preview` do), and then the browser has unpacked it already; the progress bar then has no total.
 5. `WebAssembly.instantiateStreaming` compiles it as it arrives; `go.run` sets `globalThis.fourSouls`.
 6. The page reads `version()`, `cards()` and `notice()` once. A failure shows its reason; the rules page works without the engine.
+7. After a failed load, Retry beside the reason starts a new one (37.8). An old browser without `DecompressionStream` gets no Retry. The views' "still loading" notes show only while the engine loads (`loading`), never beside the error.
 
 ### Routes
 
@@ -89,11 +92,27 @@ All routes live in the URL fragment, so GitHub Pages needs no rewrites and a pay
 | `#/<lang>/stack/<data>` | the [step-by-step stack](#step-by-step-stack) of `<data>`: a payload and its moves |
 | `#/<lang>/stack` | the step-by-step stack with no data: a button opens the site's stacked example |
 
-`<lang>` is a code of two or three letters; without it, the page takes the browser's language among the locale files, else English, and rewrites the address. A language with no file shows English (`t()` falls back). The FAQ route (12.6) comes later; anything else opens the check view.
+`<lang>` is a code of two or three letters; without it, the page takes the browser's language among the locale files, else English, and rewrites the address. A language with no file shows the browser's language, else English; the page's `lang` is the language shown, not the one in the address. The FAQ route (12.6) comes later; anything else opens the check view.
+
+#### Views and their address
+
+The check, constructor and stack views read and write their `<data>` through one hook, `useLinkData` (`linkData.ts`, 37.8):
+
+1. An address the reader opened (a link, Back, the menu) is decoded and shown. A broken one calls `broken`.
+2. Data the view wrote itself is never read back. The check view used to do that on the next progress step of the engine's load, and the text typed since was lost (FR-100).
+3. Only the newest read or write finishes, and a view that is gone writes nothing.
+4. An address is replaced with `replaceHash` (`route.ts`), never with `history.replaceState` directly: that tells nobody, so the shell would miss a later click on the address it last drew.
+
+A new address, a new check or an edit of the text takes away the notes about the one before: the broken-link note, the copied link, a stack move's error.
+
+#### Scrolling
+
+* Rules page (`reading.ts`): a link scrolls to its rule, also when the address already names it. Each history entry gets a number in `history.state`, and the page keeps the last scroll place per number, so Back and Forward return to the reading place, from another view too. The places live as long as the page; after a reload an entry opens at its rule.
+* Constructor: another step focuses its heading and scrolls to it. The first step shown leaves the page at its top.
 
 ### Check links
 
-`<data>` is the payload JSON without spaces, compressed with `CompressionStream("deflate-raw")`, in base64url with no `=` padding. `decodePayload` reverses it; a cut link says it is broken. Check also replaces the address with the payload's link, so a reload keeps it. Copy link copies the link and shows it in a field; above 2000 characters the page warns that some chats cut long links. Copy payload always works. `link.test.ts` round-trips it; the e2e test opens a link the page copied.
+`<data>` is the payload JSON without spaces, compressed with `CompressionStream("deflate-raw")`, in base64url with no `=` padding. `decodePayload` reverses it; a cut link says it is broken, and so does one that unpacks to more than 1 MB (`maxLinkData`; a 389 KB link could hold 300 MB). It unpacks in small pieces and stops there. Check also replaces the address with the payload's link, so a reload keeps it. Copy link copies the link and shows it in a field; above 2000 characters the page warns that some chats cut long links. Copy payload always works. `link.test.ts` round-trips it; the e2e test opens a link the page copied.
 
 ### Situation constructor
 
@@ -144,7 +163,7 @@ Vite imports `.cache/engine/docs/rules/*.md` as text, except `README.md` and `op
 ### Tests
 
 * Vitest: `src/site/*.test.ts` in `mise run frontend`; `draft.test.ts` covers the draft's round trip, old links, the payload, the step needs, the characters' starting items, the Stage windows, the players' cards and the table; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `stack.test.ts` the stack, priority and goal, the payload of the `b2` file `interactions/lucky-foot-bomb.json`, and the damage mark; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
-* Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `mise run e2e` runs `mise run site` first, so it tests the current build. Run without a build, the spec skips and says to run `mise run site`.
+* Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `mise run e2e` runs `mise run site` first, so it tests the current build. Run without a build, the spec skips and says to run `mise run site`. Its tests with an `FR-1xx` name cover the website findings of the frontend review (37.8).
 * `mise run screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9), `screen-site-stack` (the stacked example resolved down to its roll), `screen-site-stack-response` (a response and a refusal) and `screen-site-stack-phone` (26.10); `TAGS=cardimages mise run screenshots` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build

@@ -48,6 +48,8 @@
 * **5b. Start over:** every move is dropped.
 * **5c. The browser's back button:** each move is a history entry.
 * **5d. The player clicks a rule ID:** the rules page opens at that rule.
+* **2a. The engine does not load:** the page shows why, with Retry.
+* **4e. Another move, or Back, after 4d:** the reason goes.
 
 ## Postconditions
 

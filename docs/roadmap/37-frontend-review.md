@@ -464,7 +464,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    8. `checkRejoin` forgets only the seat it asked about.
    9. `store.prop.test.ts`: 200 seeded runs each, one live and three replay tests.
 
-### [ ] 37.8 Website behavior (FR-100, FR-101, FR-102, FR-103, FR-104, FR-105, FR-108)
+### [x] 37.8 Website behavior (FR-100, FR-101, FR-102, FR-103, FR-104, FR-105, FR-108)
 
 1. Goal: the website loses no text and recovers from a failed load.
 2. Tasks:
@@ -475,6 +475,14 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. A link stops at 1 MB of data; stale notes go; contrast and `lang`.
 3. Done when:
    1. `site.spec.ts` has one test per item.
+4. Done (2026-12-28).
+   1. `useLinkData` serves the check, constructor and stack views.
+   2. An address the page replaces now tells the shell.
+      1. Before, the menu's "Build a situation" could keep the old draft.
+   3. The menu's "Check a situation" opens an empty check page.
+   4. Stale notes checked in all three views and on Review.
+   5. Reading places live until a reload; then a rule opens at its start.
+   6. Each new test failed on the site built from the old code.
 
 ### [ ] 37.9 What drifted from Go (FR-74, FR-75, FR-76, FR-77)
 

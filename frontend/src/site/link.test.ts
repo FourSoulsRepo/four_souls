@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compact, decodePayload, encodePayload, fromBase64url, toBase64url } from './link';
+import { compact, decodePayload, encodePayload, fromBase64url, maxLinkData, toBase64url } from './link';
 
 const payload = sample();
 
@@ -42,6 +42,12 @@ describe('check links (ADR 026, 7)', () => {
     expect(text).not.toMatch(/[+/=]/);
     expect(fromBase64url(text)).toEqual(bytes);
     expect(toBase64url(Uint8Array.of(0xfb, 0xff))).toBe('-_8');
+  });
+
+  it('unpacks up to 1 MB, and no more (FR-105)', async () => {
+    const most = ' '.repeat(maxLinkData);
+    expect((await decodePayload(await encodePayload(most))).length).toBe(maxLinkData);
+    await expect(decodePayload(await encodePayload(`${most} `))).rejects.toThrow('more than 1000000 bytes');
   });
 
   it('a cut or foreign link fails to decode', async () => {

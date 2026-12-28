@@ -6000,6 +6000,10 @@
     "text": "This browser cannot unpack the rules engine. Please update it or use another browser.",
     "note": "Rules website: the browser is too old (no DecompressionStream), so no situation can be checked."
   },
+  "site.load.retry": {
+    "text": "Retry",
+    "note": "Rules website: button beside \"The rules engine did not load\"; it downloads the engine again."
+  },
   "site.nav.build": {
     "text": "Build a situation",
     "note": "Rules website header: link to the situation constructor, a step-by-step wizard."

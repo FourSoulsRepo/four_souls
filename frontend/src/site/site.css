@@ -7,6 +7,8 @@
   --line: #ddd8cf;
   --panel: #ffffff;
   --accent: #9b2c2c;
+  /* accent-fill lies under white text: at least 4.5:1 (37.8). */
+  --accent-fill: #9b2c2c;
   --link: #1d4f91;
   --ok-bg: #e7f4ea;
   --ok-fg: #1b5e2b;
@@ -26,6 +28,7 @@
     --line: #3a373f;
     --panel: #211f25;
     --accent: #e0736b;
+    --accent-fill: #b5443d;
     --link: #8cb8ff;
     --ok-bg: #173323;
     --ok-fg: #9be0b0;
@@ -141,6 +144,13 @@ h2 {
   border-color: transparent;
 }
 
+.load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 .loading {
   display: flex;
   flex-wrap: wrap;
@@ -211,8 +221,8 @@ button:disabled {
 
 button.primary {
   color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
 }
 
 button.example {
@@ -348,8 +358,8 @@ button.example {
 
 .crumbs [aria-current='step'] {
   color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   font-weight: 600;
 }
 

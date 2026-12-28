@@ -18,6 +18,7 @@
    2. The address now holds the draft.
 4. The player presses Next.
    1. The next step opens at its own address.
+   2. The page scrolls to the step's heading.
 5. The player presses Back, or the browser's back button.
    1. The step before opens with its answers.
 6. The player changes an earlier answer.
@@ -144,6 +145,9 @@
   * Its breadcrumb says it needs an answer; the payload has no action.
 * **27a. The engine can't run the payload:** Review shows the error.
   * A link opens the step the error's field belongs to.
+* **2d. The first answer after a broken link:** the note about it goes.
+* **7d. The engine does not load:** the page shows why, with Retry.
+  * The answers stay; no step says that the cards still load.
 
 ## Postconditions
 

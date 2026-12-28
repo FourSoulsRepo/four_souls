@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
-import { compact, encodePayload } from '../../frontend/src/site/link';
+import { compact, encodePayload, maxLinkData } from '../../frontend/src/site/link';
 import { decodeStackData, encodeStackData, type StackData } from '../../frontend/src/site/stackLink';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
@@ -1376,4 +1376,214 @@ test('a move the engine cannot make stays out of the link; the stack view fits a
   await expect(page.getByRole('alert')).toContainText('left: no question is open');
   expect((await stackDataOfPage(page)).moves).toEqual([]);
   await expect(s.items).toHaveCount(3);
+
+  // Back to the example with its one move: the error was not about it.
+  await page.goBack();
+  await expect(s.act.getByRole('button', { name: '2', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+// Website behavior (37.8): one test per finding of the review.
+
+const penny = 'Can a non-active player play loot';
+const box = (page: Page) => page.getByRole('textbox', { name: en('site.check.payload') });
+const menu = (page: Page, key: string) => page.locator('.site-header nav').getByRole('link', { name: en(key), exact: true });
+
+test('text typed while the engine loads stays (FR-100)', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/site.wasm.gz', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`${site}#/en/check`);
+  await page.getByRole('button', { name: penny }).click();
+  await expect(page).toHaveURL(/#\/en\/check\/[A-Za-z0-9_-]+$/);
+  await box(page).fill('MY OWN TEXT');
+  release();
+  // The answer of the example: the engine is ready and has drawn.
+  await expectRefusal(page);
+  await expect(box(page)).toHaveValue('MY OWN TEXT');
+});
+
+test('the menu empties a wizard whose draft the page itself put into the address (FR-100)', async ({ page }) => {
+  await page.goto(`${site}#/en/build/players`);
+  await expect(page.locator('.version')).toBeVisible({ timeout: 30_000 });
+  const four = page.getByRole('radio', { name: en('site.build.players.option', { n: 4 }) });
+  await four.check();
+  await expect.poll(async () => (await draftOf(page)).players).toBe(4);
+  await menu(page, 'site.nav.build').click();
+  await expect(page).toHaveURL(/#\/en\/build\/players$/);
+  await expect(four).not.toBeChecked();
+});
+
+test('a failed load offers Retry, with no waiting note beside the error (FR-101)', async ({ page }) => {
+  let broken = true;
+  await page.route('**/site.wasm.gz', (route) => (broken ? route.abort() : route.continue()));
+  const alert = page.getByRole('alert');
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }];
+  const draft = await encodeDraft({ players: 2, seats });
+  // Every view that waits for the engine, and its note.
+  const views: [string, string][] = [
+    [await stackLink(stackExample), 'site.stack.waiting'],
+    ...['characters', 'cards', 'table', 'stack', 'goal', 'review'].map((step): [string, string] => [`${site}#/en/build/${step}/${draft}`, 'site.build.loading']),
+    [await checkLink('loot-needs-a-loot-play.json'), 'site.check.waiting'],
+  ];
+  for (const [url, note] of views) {
+    await page.goto(url);
+    await expect(alert).toBeVisible();
+    // The view has read its link: it shows what the link holds.
+    if (url.includes('/check/')) {
+      await expect(box(page)).toHaveValue(/a_penny/);
+    } else if (url.includes('/build/')) {
+      await expect(page.locator('.crumbs').getByRole('link')).toHaveCount(8);
+    }
+    await expect(page.getByText(en(note)), url).toHaveCount(0);
+  }
+  broken = false;
+  await alert.getByRole('button', { name: en('site.load.retry') }).click();
+  await expectRefusal(page);
+  await expect(alert).toHaveCount(0);
+});
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+test('a rule link always scrolls; Back returns to the reading place (FR-102)', async ({ page }) => {
+  await page.goto(`${site}#/en/rules`);
+  const topic = page.locator('.topics a').nth(6);
+  const rule = page.locator(`#rule-${(await topic.getAttribute('href'))?.split('/').pop() ?? ''}`);
+  await topic.click();
+  await expect(rule).toBeInViewport();
+
+  // The same link again, from the top.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await expect(rule).not.toBeInViewport();
+  await topic.click();
+  await expect(rule).toBeInViewport();
+
+  // Read on, then follow a rule link in the text and go back.
+  const ref = page.locator('.topic a.rule-ref').nth(20);
+  await ref.scrollIntoViewIfNeeded();
+  const reading = await scrollY(page);
+  await ref.click();
+  await expect.poll(() => scrollY(page)).not.toBe(reading);
+  await page.goBack();
+  await expect.poll(() => scrollY(page)).toBe(reading);
+
+  // Also from another view, whose page is much shorter. By address: the
+  // menu is at the top of the page, and going there moves the place.
+  await page.evaluate(() => {
+    window.location.hash = '#/en/check';
+  });
+  await expect(box(page)).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => scrollY(page)).toBe(reading);
+
+  // The menu's Rules link opens the page from the top.
+  await menu(page, 'site.nav.rules').click();
+  await expect.poll(() => scrollY(page)).toBe(0);
+});
+
+test('a wizard step starts at its heading (FR-103)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain' }, { character: 'judas' }];
+  await page.goto(`${site}#/en/build/characters/${await encodeDraft({ players: 4, seats })}`);
+  await expect(page.locator('.version')).toBeVisible({ timeout: 30_000 });
+  // The first step shown leaves the page at its top.
+  expect(await scrollY(page)).toBe(0);
+  const startsAt = async (key: string) => {
+    const heading = page.getByRole('heading', { name: en(key), level: 2 });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  };
+  await page.getByRole('button', { name: en('site.build.next') }).click();
+  await startsAt('site.build.step.stage');
+  await page.getByRole('button', { name: en('site.build.back') }).click();
+  await startsAt('site.build.step.characters');
+});
+
+test('notes about an earlier situation go (FR-104)', async ({ page }) => {
+  const bad = page.getByText(en('site.check.bad_link'));
+  await page.goto(`${site}#/en/check/abc`);
+  await expect(bad).toBeVisible();
+  await page.getByRole('button', { name: penny }).click();
+  await expectRefusal(page);
+  await expect(bad).toHaveCount(0);
+
+  // A copied link belongs to the text it was made from.
+  const link = page.getByRole('textbox', { name: en('site.check.link') });
+  await page.getByRole('button', { name: en('site.check.copy_link') }).click();
+  await expect(link).toBeVisible();
+  await box(page).fill('{}');
+  await expect(link).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveCount(0);
+
+  // A broken link has no answer; the answer of the one before goes.
+  await page.goto(`${site}#/en/check/abc`);
+  await expect(bad).toBeVisible();
+  await expect(page.locator('.answer')).toHaveCount(0);
+
+  // The menu's Check link opens an empty check page.
+  await page.getByRole('button', { name: penny }).click();
+  await expectRefusal(page);
+  await expect(page).not.toHaveURL(/abc$/);
+  await menu(page, 'site.nav.check').click();
+  await expect(box(page)).toHaveValue('');
+  await expect(page.locator('.answer')).toHaveCount(0);
+
+  // The wizard says its link was broken until the first answer.
+  await page.goto(`${site}#/en/build/players/abc`);
+  const badBuild = page.getByText(en('site.build.bad_link'));
+  await expect(badBuild).toBeVisible();
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 2 }) }).check();
+  await expect(badBuild).toHaveCount(0);
+});
+
+test('a link that unpacks to more than 1 MB counts as broken (FR-105)', async ({ page }) => {
+  await page.goto(`${site}#/en/check/${await encodePayload(' '.repeat(maxLinkData + 1))}`);
+  await expect(page.getByText(en('site.check.bad_link'))).toBeVisible();
+  await expect(box(page)).toHaveValue('');
+});
+
+// contrast is the WCAG 2 contrast of an element's text on its own
+// background; both are plain rgb() colors.
+async function contrast(page: Page, selector: string): Promise<number> {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const light = (color: string) => {
+        const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map((n) => {
+          const v = Number(n) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(el);
+      const [a, b] = [light(style.color), light(style.backgroundColor)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+}
+
+test('filled buttons are readable in both themes; the page names the language it shows (FR-108)', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(`${site}#/en/build/players/${await encodeDraft({ players: 2 })}`);
+    await expect(page.locator('.crumbs a[aria-current="step"]')).toBeVisible();
+    // WCAG 2.2, 1.4.3: 4.5 to 1 for normal text.
+    for (const filled of ['button.primary', '.crumbs a[aria-current="step"]']) {
+      expect(await contrast(page, filled), `${filled}, ${colorScheme}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  const lang = () => page.evaluate(() => document.documentElement.lang);
+  await page.goto(`${site}#/ru/rules`);
+  await expect.poll(lang).toBe('ru');
+  // No language file for xx: the page shows English (or the browser's).
+  await page.goto(`${site}#/xx/rules`);
+  await expect(page.getByRole('heading', { name: en('site.rules.title'), level: 1 })).toBeVisible();
+  await expect.poll(lang).toBe('en');
 });

@@ -1,20 +1,14 @@
 // The rules view (12.2): every rules file on one page, with a topic
-// index. A rule route scrolls to its rule and highlights it.
-import { useEffect } from 'react';
+// index. A rule route scrolls to its rule and highlights it; Back
+// returns to the place the reader left.
 import { t } from '../i18n';
+import { useReadingPlace } from './reading';
 import { RulesText } from './RulesText';
 import { rulesHash } from './route';
 import { hasRule, topics } from './rules';
 
 export function RulesView({ lang, rule }: { lang: string; rule: string }) {
-  useEffect(() => {
-    const el = rule === '' ? null : document.getElementById(`rule-${rule}`);
-    if (el) {
-      el.scrollIntoView({ block: 'start' });
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [rule]);
+  useReadingPlace(rule);
 
   const ruleHref = (id: string) => rulesHash(lang, id);
 

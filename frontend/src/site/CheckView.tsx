@@ -1,13 +1,14 @@
 // The check view (12.2): a situation payload, pasted or from a link,
 // and the engine's answer with its rule. The refusal is a message key
 // with values, shown through say() like the app's server messages.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { inLanguage } from '../cards';
 import { language, say, t } from '../i18n';
 import { plainNames, type MsgNames } from '../protocol';
 import { checkPayload, type Checked, type Loaded } from './engine';
 import { compact, decodePayload, encodePayload, linkWarnAt } from './link';
 import { thumbnailURL } from './images';
+import { useLinkData } from './linkData';
 import { checkHash, linkOf, rulesHash } from './route';
 
 // examples are the payloads internal/website's tests check, by title.
@@ -38,9 +39,11 @@ interface Props {
   // data is the link's <data>; '' for no link.
   data: string;
   loaded: Loaded | undefined;
+  // loading is false once the engine is ready or its load failed.
+  loading: boolean;
 }
 
-export function CheckView({ lang, data, loaded }: Props) {
+export function CheckView({ lang, data, loaded, loading }: Props) {
   const [text, setText] = useState('');
   // checked is the payload the answer is for.
   const [checked, setChecked] = useState<string>();
@@ -48,29 +51,27 @@ export function CheckView({ lang, data, loaded }: Props) {
   const [status, setStatus] = useState('');
   const [link, setLink] = useState('');
 
-  useEffect(() => {
-    if (data === '') {
-      return;
-    }
-    let live = true;
-    decodePayload(data).then(
-      (payload) => {
-        if (live) {
-          setBadLink(false);
-          setText(pretty(payload));
-          setChecked(payload);
-        }
-      },
-      () => {
-        if (live) {
-          setBadLink(true);
-        }
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [data]);
+  // forget takes away the notes about an earlier text or link (FR-104).
+  const forget = () => {
+    setBadLink(false);
+    setLink('');
+    setStatus('');
+  };
+
+  const writeLink = useLinkData({
+    data,
+    decode: async (d) => (d === '' ? undefined : decodePayload(d)),
+    show: (payload) => {
+      forget();
+      setText(payload === undefined ? '' : pretty(payload));
+      setChecked(payload);
+    },
+    broken: () => {
+      forget();
+      setBadLink(true);
+      setChecked(undefined);
+    },
+  });
 
   const result = useMemo(() => (loaded && checked !== undefined ? checkPayload(loaded.engine, checked) : undefined), [loaded, checked]);
 
@@ -90,12 +91,9 @@ export function CheckView({ lang, data, loaded }: Props) {
 
   const check = (payload: string) => {
     setChecked(payload);
-    setLink('');
-    setStatus('');
+    forget();
     // The address becomes the situation's link, so a reload keeps it.
-    void encodePayload(compact(payload)).then((d) => {
-      window.history.replaceState(null, '', checkHash(lang, d));
-    });
+    void writeLink(encodePayload(compact(payload)), (d) => checkHash(lang, d));
   };
 
   const copy = async (what: string, done: string) => {
@@ -127,6 +125,8 @@ export function CheckView({ lang, data, loaded }: Props) {
           rows={12}
           onChange={(e) => {
             setText(e.target.value);
+            setLink('');
+            setStatus('');
           }}
         />
       </label>
@@ -184,7 +184,7 @@ export function CheckView({ lang, data, loaded }: Props) {
           ))}
         </div>
       )}
-      {checked !== undefined && result === undefined && <p className="note">{t('site.check.waiting')}</p>}
+      {checked !== undefined && loading && <p className="note">{t('site.check.waiting')}</p>}
       {result && <Answered result={result} title={title} lang={lang} names={names} thumb={thumb} />}
     </div>
   );
