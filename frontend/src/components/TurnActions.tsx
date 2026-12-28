@@ -8,8 +8,8 @@ import { useKey } from '../keys';
 import type { Intent, Prompt } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp } from '../store';
+import { Ask } from './Overlay';
 import './Actions.css';
-import './Overlays.css';
 
 interface Props {
   allowed: Allowed;
@@ -266,50 +266,30 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
 // outside keeps playing.
 function EndTurnQuestion({ left, end, cancel }: { left: string[]; end: () => void; cancel: () => void }) {
   return (
-    <div
-      className="overlay end-turn-question"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('turn.ask_title')}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          cancel();
-        }
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          cancel();
-        } else if (e.key.toLowerCase() === 'e' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          end();
-        }
-      }}
+    <Ask
+      label={t('turn.ask_title')}
+      className="end-turn-question"
+      title={t('turn.ask_title')}
+      keys={{ escape: cancel, e: end }}
+      outside={cancel}
+      buttons={[
+        { text: t('turn.end'), look: 'primary', focus: true, act: end },
+        { text: t('turn.keep_playing'), act: cancel },
+      ]}
     >
-      <div className="overlay-box">
-        <h2>{t('turn.ask_title')}</h2>
-        {left.length > 0 ? (
-          <>
-            <p className="muted">{t('turn.ask_left')}</p>
-            <ul className="end-turn-left">
-              {left.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="muted">{t('turn.ask_play')}</p>
-        )}
-        <div className="overlay-buttons">
-          <button type="button" className="primary" autoFocus onClick={end}>
-            {t('turn.end')}
-          </button>
-          <button type="button" onClick={cancel}>
-            {t('turn.keep_playing')}
-          </button>
-        </div>
-      </div>
-    </div>
+      {left.length > 0 ? (
+        <>
+          <p className="muted">{t('turn.ask_left')}</p>
+          <ul className="end-turn-left">
+            {left.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="muted">{t('turn.ask_play')}</p>
+      )}
+    </Ask>
   );
 }
 

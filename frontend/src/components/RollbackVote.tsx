@@ -60,7 +60,7 @@ export function RollbackVotePanel({ game, you, name }: { game: Update; you: numb
     buttons.push({ text: t('rollback.cancel'), act: cancel });
   }
   return (
-    <AskBeside label={t('rollback.label')} className="rollback-vote" title={<BotText text={title} />} buttons={buttons}>
+    <AskBeside label={t('rollback.label')} layer="vote" className="rollback-vote" title={<BotText text={title} />} buttons={buttons}>
       <p>
         <BotText text={t('rollback.undoes', { move: moveText(moves, target, you, name), n: v.undo })} />
       </p>

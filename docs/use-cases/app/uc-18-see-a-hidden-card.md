@@ -70,6 +70,8 @@
   * The card looks at the cards, then asks about them, in one step.
   * Only the choice shows them; no "You look at" dialog opens.
   * The history keeps "You look at <card>" for each.
+* **7b. Esc (37.4):** the same as OK.
+  * Until it closes, the table's keys wait; the pointer still works beside it.
 
 ## Postconditions
 

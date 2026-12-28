@@ -58,7 +58,7 @@ export function ReconnectBadge() {
   );
 }
 
-// NoticeOverlay: a server notice, on any screen (N-20).
+// NoticeOverlay: a server notice, on any screen (N-20). Esc is its OK.
 export function NoticeOverlay() {
   const notice = useApp((s) => s.notice);
   const endNotice = useApp((s) => s.endNotice);
@@ -67,7 +67,7 @@ export function NoticeOverlay() {
   }
   const { title, text } = noticeText(notice);
   return (
-    <Ask label={title} title={title} buttons={[{ text: t('notice.ok'), look: 'primary', act: endNotice }]}>
+    <Ask label={title} title={title} keys={{ escape: endNotice }} buttons={[{ text: t('notice.ok'), look: 'primary', act: endNotice }]}>
       <p>{text}</p>
     </Ask>
   );
@@ -75,6 +75,7 @@ export function NoticeOverlay() {
 
 // CloseAskOverlay: the window was closed while friends play the game
 // this app hosts (35.15); closing anyway ends it for them. On any screen.
+// Esc keeps playing.
 export function CloseAskOverlay() {
   const asking = useApp((s) => s.closeAsk);
   const stayOpen = useApp((s) => s.stayOpen);
@@ -87,6 +88,7 @@ export function CloseAskOverlay() {
       label={t('app.close_ask.title')}
       layer="close-ask"
       title={t('app.close_ask.title')}
+      keys={{ escape: stayOpen }}
       buttons={[
         { text: t('app.close_ask.stay'), look: 'primary', act: stayOpen },
         {

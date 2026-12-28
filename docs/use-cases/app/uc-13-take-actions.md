@@ -242,6 +242,11 @@
   * Options: "remove a counter", "remove a gold counter"; Cancel for a cost.
   * It asks only while the choice matters; else the counters just go.
   * Cancel takes the ability back; nothing is paid.
+* **5u. A key while a window is open (37.4):** Space, A, B and E do nothing on the table.
+  * It holds for every dialog, menu and choice, wherever the player clicked last.
+  * In the End turn question, E confirms (V-46).
+  * Tab moves among the window's own buttons.
+  * Behind "View board" the keys work again.
 
 ## Postconditions
 

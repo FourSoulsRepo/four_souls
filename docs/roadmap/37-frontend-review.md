@@ -400,7 +400,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       4. `Presence`, `InfoPanels`, `aim.ts`: hover and moves only; no press.
    6. Tests: `hand.spec.ts`, eight marked 37.3; each failed on the old code.
 
-### [ ] 37.4 Windows and keys (FR-18, FR-21, FR-22, FR-25, FR-53, FR-99)
+### [x] 37.4 Windows and keys (FR-18, FR-21, FR-22, FR-25, FR-53, FR-99)
 
 1. Goal: an open window owns the keyboard; the dialog shell exists once.
 2. Tasks:
@@ -413,6 +413,18 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. e2e, both browsers: for every window, Space, A, B and E send nothing.
    2. `Layers.md` says for each window whether it blocks the table.
+4. Done (2026-12-28).
+   1. `modal.ts` lists the open windows; the top one gets the keys first.
+      1. Top: the highest layer in `layers.css`, then the later element.
+   2. `Overlay.tsx`: `Overlay`, `Ask`, and `AskBeside` for the vote.
+   3. All 10 places use them.
+   4. The choice windows, card dialogs, Give ¢, the look and the action menu keep their look.
+      1. They call `useWindow` for the same keyboard rules.
+   5. `useEscape` waits under a window too: Esc under a notice left the screen.
+   6. Esc now also answers a notice (OK), the close question (Keep playing) and the look (OK).
+   7. A choice, connection lost, paused and game over still ignore Esc.
+   8. The vote takes no focus; its table sends nothing, as the game waits.
+   9. Skip tutorial and Exit still have no key of their own.
 
 ### [ ] 37.5 The table fits at every scale (FR-20, FR-61)
 

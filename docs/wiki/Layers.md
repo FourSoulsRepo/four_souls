@@ -50,6 +50,29 @@ A choice shows its options over the dimmed board:
 | `under` | An item or curse with cards under it, and their bands above it (19.244). | A band rises above its row and may reach onto the board, which is drawn later. The holder stacks its own cards: the item on top of its bands. Every window, a raised hand card and the strip cover it. | `components/Table.css` |
 | `sky` | The drifting night sky behind the menu screens (15.42). | Nothing: it is under everything, even the screen's own plain blocks. It is not drawn on the game table. | `components/Sky.css` |
 
+## Windows and the keyboard
+
+An open window that blocks the table owns the keyboard (37.4): the table's hotkeys (Space, A, B, E, and Esc of an aim or a held card) wait under it, Tab stays inside, and it has `aria-modal`. It takes the focus when it opens; when it closes, the focus goes back where it was, or into the window under it. Only the top window gets keys: the one in the highest layer, then the later one in the document. This holds wherever the focus is, also after a click on plain text. How: `modal.ts` and `keys.ts` ([Client](Client)).
+
+| Window | Layer | The table under it | Esc |
+|---|---|---|---|
+| The close question | `close-ask` | waits | Keep playing |
+| The game menu | `game-menu` | waits | closes it |
+| Its settings, its end question | `game-menu` | waits | back to the menu |
+| Connection lost, paused, game over | `overlay` | waits | nothing |
+| A server notice | `overlay` | waits | OK |
+| The End turn question | `overlay` | waits; E confirms | Keep playing |
+| The rollback vote | `vote` | works: no focus is taken. The game itself waits, so no action is sent (ADR 020, 5.8) | not its key |
+| The tutorial guide | `tutorial` | works for the step's own keys; Enter is Next | as the step says |
+| The action menu, the ability dialog, Give ¢ | `menu` | waits | Cancel |
+| "You look at" | `look` | its hotkeys wait; the pointer still reaches the table around it | OK |
+| Choice, discard, order, mode | `choice` | waits | nothing: the game waits for the answer |
+| The same, hidden by "View board" | `choice` | works, as before the choice | not its key |
+
+`e2e/tests/windows.spec.ts` presses Space, A, B and E under each window that blocks the table.
+
+A window that is not here blocks nothing: the reconnecting badge, the history panel, the replay bar, the throw.
+
 ## Adding a layer
 
 1. Pick an id; decide which rows it must cover and which must cover it.
@@ -57,3 +80,4 @@ A choice shows its options over the dimmed board:
 3. Add its row to the table above, in the same place.
 4. Use `z-index: var(--z-<id>)` in the code.
 5. If it can overlap another window, add the pair to `layers.spec.ts`.
+6. A dialog is an `Ask` or an `Overlay` (`Overlay.tsx`); a window with its own look calls `useWindow`. Add its row to "Windows and the keyboard" and its case to `windows.spec.ts`.

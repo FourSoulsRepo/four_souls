@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Action } from '../actions';
 import { abilityWords, t } from '../i18n';
-import { useEscape } from '../keys';
+import { useWindow } from '../modal';
 import { useApp } from '../store';
 import { CardDialog, type CardLine } from './CardDialog';
 import './Actions.css';
@@ -27,7 +27,8 @@ export function ActionMenu({ actions }: { actions: Map<number, Action[]> }) {
 
 function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
-  useEscape(onClose);
+  const ref = useRef<HTMLDivElement>(null);
+  useWindow(ref, 'menu', { keys: { escape: onClose } });
   // Place the menu above the card, read once when it opens.
   const [at] = useState(() => {
     const r = document.querySelector(`[data-zone="obj-${String(id)}"]`)?.getBoundingClientRect();
@@ -36,8 +37,10 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
   return (
     <div className="action-backdrop" onClick={onClose}>
       <div
+        ref={ref}
         className="action-menu"
         role="menu"
+        tabIndex={-1}
         data-tour="action-menu"
         style={{ left: at.left, top: at.top }}
         onClick={(e) => {
@@ -69,7 +72,6 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
 // on the list, greyed, so the card reads in full.
 function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
-  useEscape(onClose);
   const card = useApp((s) =>
     s.game?.view.players.flatMap((p) => [p.character, ...(p.in_play ?? [])]).find((c) => c.id === id),
   );
@@ -95,7 +97,8 @@ function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onCl
       label={t('actions.use_card', { card: name })}
       lines={lines}
       onCancel={onClose}
-      backdrop="action-backdrop ability-backdrop"
+      layer="menu"
+      keys={{ escape: onClose }}
     />
   );
 }

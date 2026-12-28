@@ -22,8 +22,8 @@
   z-index: var(--z-close-ask);
 }
 
-/* It takes focus for its Esc (19.252); the box shows it is open. */
-.overlay.game-menu-overlay:focus {
+/* An open window takes the focus (37.4); its box shows it is open. */
+:is([role="dialog"], [role="menu"]):focus {
   outline: none;
 }
 

@@ -7,6 +7,7 @@ import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, pl
 import { feel } from '../feel';
 import { lookGroups, type Looked } from '../history';
 import { t } from '../i18n';
+import { useWindow } from '../modal';
 import type { CardView, ModeView } from '../protocol';
 import { playSound } from '../sounds';
 import { seatOf, useApp, viewScale } from '../store';
@@ -439,7 +440,10 @@ function ChoiceFrame({
   const [scale] = useState(() => (still() ? 0 : viewScale(useApp.getState())));
   const ref = useRef<HTMLDivElement>(null);
   const entry: Entry = scale === 0 || !cards ? 'none' : shows === 0 && look ? 'deal' : 'grow';
-  useEntry(ref, board || (flown && waiting), entry, look, scale, step, shows > 0);
+  const hidden = board || (flown && waiting);
+  // Hidden by "View board", it leaves the keys to the table.
+  useWindow(ref, 'choice', { on: !hidden });
+  useEntry(ref, hidden, entry, look, scale, step, shows > 0);
   const frame = useMemo<Frame>(() => ({
     deck: look,
     fly: (order, under) => {
@@ -516,7 +520,7 @@ function ChoiceFrame({
   return (
     <FrameContext value={frame}>
       <div className="choice-backdrop">
-        <div ref={ref} className={`choice${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-label={label}>
+        <div ref={ref} className={`choice${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
           {banner ?? <h2>{title ?? label}</h2>}
           {children}
           <button type="button" className="choice-view" onClick={hide}>
@@ -594,7 +598,7 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
           act(cancel);
         }
       }}
-      backdrop="choice-backdrop"
+      layer="choice"
       buttons={
         <button
           type="button"
@@ -613,8 +617,11 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
 // LookDialog shows the cards an effect let this player look at,
 // Hearthstone-style (V-07), until they close it. Hand cards come in
 // one labelled row per hand, so the player sees whose they are (19.71).
+// Esc is its OK.
 export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number; name: (seat: number) => string }) {
   const endLook = useApp((s) => s.endLook);
+  const ref = useRef<HTMLDivElement>(null);
+  useWindow(ref, 'look', { keys: { escape: endLook } });
   const row = (cs: Looked[], key?: string) => (
     <div key={key} className="choice-options">
       {cs.map((c) => (
@@ -623,7 +630,7 @@ export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number;
     </div>
   );
   return (
-    <div className="choice look" role="dialog" aria-label={t('look.title')}>
+    <div ref={ref} className="choice look" role="dialog" aria-modal="true" aria-label={t('look.title')} tabIndex={-1}>
       <h2>{t('look.title')}</h2>
       {lookGroups(cards).map((g) => {
         if (g.owner === undefined) {
