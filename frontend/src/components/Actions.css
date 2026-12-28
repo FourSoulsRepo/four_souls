@@ -1,5 +1,4 @@
-/* Player actions (7.7): the action bar, a card's action menu, and the
-   choice and discard dialogs. */
+/* The action bar (7.7): the prompt banner, its timer, Wait for my turn. */
 
 .action-bar {
   position: fixed;
@@ -82,6 +81,7 @@
   text-shadow: 0 1px 0.1875rem #000;
 }
 
+/* A card's action menu (7.7), over a backdrop that catches the click. */
 .action-backdrop {
   position: fixed;
   inset: 0;

@@ -406,10 +406,6 @@
 }
 
 /* A present that left: given to a player, or destroyed. */
-.present-gone {
-  font-size: calc(var(--u) * 0.4);
-}
-
 .present-destroyed .present-gone {
   color: rgb(255 110 95 / 70%);
 }
@@ -448,6 +444,7 @@
   gap: calc(var(--u) * 0.08);
 }
 
+/* A deck, a discard pile or a slot, with its count. */
 .pile {
   position: relative;
   flex: none;
@@ -488,6 +485,8 @@
   width: 3.75rem;
 }
 
+/* A player's place at the table: the viewer's own below, the others
+   around the board. */
 .player {
   display: flex;
   flex-direction: column;
@@ -716,6 +715,7 @@
   color: var(--muted);
 }
 
+/* Another player's hand: backs only, in a fan. */
 .hidden-hand {
   position: relative;
   display: flex;
