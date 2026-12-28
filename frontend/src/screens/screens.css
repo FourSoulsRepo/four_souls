@@ -256,12 +256,6 @@
   box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 45%);
 }
 
-/* LAN games on the join screen (N-13). */
-.lan-head {
-  align-items: center;
-  justify-content: space-between;
-}
-
 /* Recent servers: each joins by its name and has a remove button (N-18). */
 .recent {
   margin: 0;
@@ -517,10 +511,6 @@
 .records-buttons {
   flex-wrap: nowrap;
   align-items: center;
-}
-
-.records-line {
-  margin: 0;
 }
 
 /* Learn to play (ADR 043, Decision 6): each tutorial on its own line,
