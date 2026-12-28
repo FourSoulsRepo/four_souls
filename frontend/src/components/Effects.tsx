@@ -231,7 +231,7 @@ function Effect({ playing }: { playing: Playing }) {
           playing={playing}
           start={(done) => {
             playSound(effect.sound);
-            window.setTimeout(done, duration(feel.sound.time));
+            window.setTimeout(done, duration(feel.sound.time) * 1000);
           }}
         />
       );

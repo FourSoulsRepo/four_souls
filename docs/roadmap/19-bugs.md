@@ -37,7 +37,7 @@ This step never closes; new reports are appended.
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
-| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315 | 18 |
+| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315, 19.317 | 19 |
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
@@ -69,13 +69,13 @@ This step never closes; new reports are appended.
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
 | AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (291 items):
+Totals by system (292 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 63 |
+| Client    | D–G, O, P, S, V, Y, AC | 64 |
 | Server    | H, N, AD, AE, AG, AI, AJ | 12 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
@@ -10246,3 +10246,14 @@ Totals by system (291 items):
 4. Tasks:
    1. [x] A failed test keeps what every page shows (`fixtures.ts`, `pages/`).
    2. At the next such failure, read the stuck page's file.
+
+### [x] 19.317 The Lost Soul's sound does not hold the next effect
+
+1. Goal: the soul sound holds a beat, as 18.14 agreed.
+2. Report (the 37.16 subagent, 2026-12-28)
+   1. The `sound` effect ended after 0.6 ms, not 0.6 s.
+3. Cause: `Effects.tsx` gave `setTimeout` seconds, not milliseconds; so since 18.14.
+4. Fixed (2026-12-28): `* 1000`.
+5. Places checked: every `setTimeout` of an effect with a time from `feel.ts`; the others are right.
+6. Test: `motion.spec.ts` "every effect ends when its motion does", "a sound alone".
+   1. On the old code: 0.8 ms.

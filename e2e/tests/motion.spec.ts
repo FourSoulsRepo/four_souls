@@ -189,6 +189,8 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
     ['a thrown die', 1600, { kind: 'dice', value: 3, thrown: true, player: 0, label: '' }],
     ['a theft', 1500, { kind: 'steal', from: deck, to: slot, amount: 2 }],
     ['a gift', 1500, { kind: 'give', from: deck, to: slot, amount: 2 }],
+    // The Lost Soul's sound holds a beat (18.14, feel.sound); it held 0.6 ms.
+    ['a sound alone', 600, { kind: 'sound', sound: 'soulGain' }],
   ];
   const took = await page.evaluate(async (effects) => {
     const { getState, setState } = window.fourSouls.store;

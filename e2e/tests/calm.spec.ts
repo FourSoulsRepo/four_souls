@@ -19,19 +19,9 @@ interface Report {
   // took: how long the effect took, in ms; -1: it never ended.
   took: number;
 }
-interface W {
-  fourSouls: { store: { getState: () => State; setState: (s: object) => void } };
-  watchCalm: (all: string, look: string, places: number, over: () => boolean) => Promise<Omit<Report, 'took'>>;
-}
-interface State {
-  big: unknown;
-  playing: unknown;
-  // The view is patched freely; the server's types are not needed here.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  game: any;
-  lobby: { table: { you: number } | null };
-  receive: (env: unknown) => void;
-}
+type WatchCalm = (all: string, look: string, places: number, over: () => boolean) => Promise<Omit<Report, 'took'>>;
+// W is the page with the watch installWatch puts there.
+type W = Window & { watchCalm: WatchCalm };
 
 // installWatch gives the page watchCalm: on every frame until over(),
 // it notes where each element of all is, its size and its turn.
@@ -132,9 +122,7 @@ const kinds: Record<Effect['kind'], Case[]> = {
   ],
   deaths: [{ name: 'a skull', ms: 660, look: '.effect-skull', full: 450, effect: { at: [slot], player: true } }],
   leave: [{ name: 'a card that leaves the game', ms: 500, look: '', full: 0, effect: { at: [slot] } }],
-  // It should hold the next effect for 0.6 s (18.14) but holds it for
-  // 0.6 ms: found here, in normal play too (37.16, Done).
-  sound: [{ name: 'a sound', ms: 0, look: '', full: 0, effect: { sound: 'diceRoll' } }],
+  sound: [{ name: 'a sound', ms: 600, look: '', full: 0, effect: { sound: 'diceRoll' } }],
   tuck: [{ name: 'a tuck', ms: 1500, look: '.effect-tuck-tag', full: 800, effect: { deck: 'monster', cards: [{ bottom: true }, { bottom: false }], tag: 'Bottom' } }],
 };
 
@@ -156,7 +144,7 @@ test('with reduced motion every effect stays in place, can be read, and ends on 
             took = performance.now() - start;
             setState({ playing: null, placed: [] });
           };
-          setState({ playing: { key, scale: 1, effect: { kind, card, ...effect }, done } });
+          setState({ playing: { key, scale: 1, effect: { kind, card, ...effect } as Effect, done } });
           // Marks outlive their effect; the longest, a big play, 3.4 s.
           const over = () => performance.now() - start > 6000 || (took >= 0 && getState().big === null && !document.querySelector('.effects-trail > *'));
           const seen = await w.watchCalm('.effects *, .effects-trail *, main.game, main.game .card', look, 1, over);
@@ -182,12 +170,11 @@ test('with reduced motion the view changes in place: cards, stack rows, icons, a
     page.evaluate(
       async ({ patch, look }) => {
         const w = window as unknown as W;
-        const s = w.fourSouls.store.getState();
+        const s = w.fourSouls.atTable();
         const game = structuredClone(s.game);
-        const you = s.lobby.table?.you;
-        const me = game.view.players.find((p: { id: number }) => p.id === you);
-        const other = game.view.players.find((p: { id: number }) => p.id !== you);
-        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        const { you } = s.lobby.table;
+        const me = game.view.players.find((p) => p.id === you);
+        const other = game.view.players.find((p) => p.id !== you);
         new Function('view', 'me', 'other', patch)(game.view, me, other);
         s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
         const start = performance.now();
@@ -268,18 +255,17 @@ for (const calm of ['off', 'reduced motion', 'neither'] as const) {
     const moves = new Set<string>();
     for (const wait of waits) {
       await page.evaluate((wait) => {
-        const s = (window as unknown as W).fourSouls.store.getState();
+        const s = window.fourSouls.atTable();
         const game = structuredClone(s.game);
-        const you = s.lobby.table?.you;
-        const me = game.view.players.find((p: { id: number }) => p.id === you);
-        const other = game.view.players.find((p: { id: number }) => p.id !== you);
-        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        const { you } = s.lobby.table;
+        const me = game.view.players.find((p) => p.id === you);
+        const other = game.view.players.find((p) => p.id !== you);
         new Function('view', 'me', 'other', 'you', 'game', wait)(game.view, me, other, you, game);
         s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
       }, wait);
       // What came with the view has played by then: the longest, the
       // big card of another's play, leaves 3.4 s after it shows.
-      await expect.poll(() => page.evaluate(() => (window as unknown as W).fourSouls.store.getState().playing)).toBeNull();
+      await expect.poll(() => page.evaluate(() => window.fourSouls.store.getState().playing)).toBeNull();
       await page.waitForTimeout(1500);
       const now = await page.evaluate((loops) => {
         const style = (l: string) => {

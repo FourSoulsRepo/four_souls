@@ -826,10 +826,9 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       2. On the old code every row of FR-38 and every loop of FR-47 fails.
    8. Checked: what each motion starts, before and after, in 45 scenes.
       1. At normal, slow and "off" speed: the same, but the stopped loops at "off".
-   9. **Owner:** found, not changed, as it would change normal play.
+   9. Found on the way, fixed as 19.317.
       1. The Lost Soul's sound should hold the next effect for 0.6 s (18.14).
-      2. It holds it for 0.6 ms: seconds are passed as milliseconds.
-      3. So since 18.14; the fix is one factor in `Effects.tsx`.
+      2. It held it for 0.6 ms: seconds were passed as milliseconds.
 
 ### [x] 37.17 A layer list that cannot lie (FR-49, FR-50, FR-51, FR-57, FR-60)
 
