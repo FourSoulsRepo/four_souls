@@ -184,6 +184,9 @@ func resultFlags(s System, r *Result) []string {
 	if r.ReducedMotion {
 		flags = append(flags, "The system asks for reduced motion: the sky stands still, so the frame rate means less.")
 	}
+	if r.BoardTrap {
+		flags = append(flags, "The webview is old: cards may cover the history strip on the board. Update it (on Linux, WebKitGTK).")
+	}
 	return flags
 }
 

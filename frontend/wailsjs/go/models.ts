@@ -309,6 +309,7 @@ export namespace diag {
 	    sky: boolean;
 	    reducedMotion: boolean;
 	    sounds: string[];
+	    boardTrap: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Result(source);
@@ -329,6 +330,7 @@ export namespace diag {
 	        this.sky = source["sky"];
 	        this.reducedMotion = source["reducedMotion"];
 	        this.sounds = source["sounds"];
+	        this.boardTrap = source["boardTrap"];
 	    }
 	}
 

@@ -48,4 +48,5 @@ Since 0.6.3 the game on Linux always draws with the GPU. On one tested laptop th
 * **No sound output or no MP3 decoder.** The game stays silent. Same packages.
 * **No MP3 playback** (other systems). The webview can't play the game's sounds.
 * **Reduced motion.** The system asks apps not to animate, so the sky stands still and the frame rate says less.
+* **The webview is old.** Its board cell traps the history strip's layer, so a card may cover the strip ([Layers](Layers)). Update it (on Linux, WebKitGTK).
 * **Every variant is slow.** None reached 40 fps; send the report to the developers.

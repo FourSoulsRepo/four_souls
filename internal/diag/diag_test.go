@@ -152,6 +152,17 @@ func TestBestAndFlags(t *testing.T) {
 	}
 }
 
+// 37.17: the report names a webview that traps the board's layers.
+func TestBoardTrapFlag(t *testing.T) {
+	for _, trap := range []bool{false, true} {
+		r := &Result{Frames: 300, Seconds: 5, Sounds: []string{"mp3"}, BoardTrap: trap}
+		flags := strings.Join(Flags(System{OS: "darwin"}, []Outcome{{Variant: Variant{ID: "default"}, Result: r}}), "\n")
+		if strings.Contains(flags, "history strip") != trap {
+			t.Errorf("BoardTrap %v: flags %q", trap, flags)
+		}
+	}
+}
+
 func TestGPUs(t *testing.T) {
 	root := t.TempDir()
 	sys, dev := filepath.Join(root, "sys"), filepath.Join(root, "dev")

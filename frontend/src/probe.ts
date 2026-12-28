@@ -3,6 +3,7 @@
 // it saw to Go, which prints it for the report and quits.
 import { sendProbe, type ProbeResult } from './bridge';
 import { useApp } from './store';
+import { trapsLayers } from './traps';
 
 // settleMs lets the window, the images and the sky start; measureMs is
 // how long frames are counted (ADR 035, item 3.6).
@@ -106,6 +107,7 @@ export async function runProbe(loading: Promise<void>[]): Promise<void> {
     sky: useApp.getState().icons.sky.length === skyLayers && !reducedMotion,
     reducedMotion,
     sounds: playable((type) => new Audio().canPlayType(type)),
+    boardTrap: trapsLayers('container-type: size'),
   };
   await sendProbe(result);
 }

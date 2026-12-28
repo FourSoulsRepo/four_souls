@@ -73,6 +73,7 @@ Use options 1, 3, 5 and 6.
    4. Red flags: software rendering (`llvmpipe`), no render node, no group access.
       1. `llvmpipe` only where the renderer is not hidden (19.228).
       2. Also `LIBGL_ALWAYS_SOFTWARE=1` in the environment.
+      3. Also a webview that traps the board's layers (37.17, ADR 015).
 5. The binding `bindings/probe` is always bound (ADR 030).
    1. `Variant()`: `""` in a normal start.
    2. `Report(result)`: only in a probe; prints and quits.
