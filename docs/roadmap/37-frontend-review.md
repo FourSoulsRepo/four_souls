@@ -299,12 +299,16 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. **Owner:** a large scale in a small window? (37.5)
    1. Recommended: limit the applied scale to what fits, and say so in Settings.
    2. A scrolling table would break drag and aim.
+   3. Answer (2026-12-28): as recommended.
 4. **Owner:** what does the crash screen offer? (37.6)
    1. Recommended: "Back to the table", "Main menu", and where the log is; nothing is sent.
+   2. Answer (2026-12-28): as recommended.
 5. **Owner:** what shows when a card leaves the game, like The Clicker? (37.9)
    1. Recommended: a short fade in place; no flight.
+   2. Answer (2026-12-28): as recommended.
 6. **Owner:** history words for "becomes a soul"? (37.9)
    1. Recommended: "{card} becomes a soul"; the icon and sound stay.
+   2. Answer (2026-12-28): as recommended.
 7. **Owner:** may `e2e/` get `@types/node`? (37.11)
    1. Recommended: yes, in `e2e/` only.
 8. **Owner:** should CI run e2e? (37.11)
@@ -508,6 +512,10 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. "Becomes a soul" gets its own history line (Q-60).
    4. A card that leaves the game flies to no pile.
    5. Names for the room step and Curse of Fatigue's question.
+   6. The room deck in `topChoiceText`: Sack Head, XII. The Hanged Man (found in 37.12).
+      1. The line names the deck, and top or bottom.
+   7. `outcomeLines`: words for treasure, loot, a soul and a discard (found in 37.12).
+   8. Drop the matching `unused` entries of `contract.test.ts`.
 3. Done when:
    1. A test checks every type in all five data files against Go's table.
    2. Each code has a history and a playback test, with its rule named.
