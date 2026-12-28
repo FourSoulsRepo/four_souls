@@ -1,5 +1,5 @@
-// Where each player sits on screen (V-02), and what lies at a seat. Pure, so it is tested
-// without a browser.
+// Where each player sits on screen (V-02), and what lies at a seat.
+// Pure, so it is tested without a browser.
 
 import { Role, type CardView, type GameView, type PlayerView } from './protocol';
 import type { Shape } from './uiScale';

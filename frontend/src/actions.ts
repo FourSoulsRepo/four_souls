@@ -388,7 +388,8 @@ function optionDice(m?: Msg): number | undefined {
 }
 
 // optionPile is the deck or discard pile an option is, if it is one
-// (20.26): "ask.deck.<kind>", "ask.discard.<kind>". discards are the view's discard tops, in deck order.
+// (20.26): "ask.deck.<kind>", "ask.discard.<kind>". discards are the
+// view's discard tops, in deck order.
 function optionPile(m: Msg | undefined, discards: GameView['discards'] | undefined): Pile | undefined {
   const match = /^ask\.(deck|discard)\.([a-z]+)$/.exec(m?.key ?? '');
   const i = deckKinds.findIndex((k) => k === match?.[2]);
