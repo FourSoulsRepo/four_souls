@@ -79,11 +79,7 @@ async function spy(page: Page): Promise<void> {
     const w = window as unknown as { played: string[]; anims: { cls: string; ms: number; easing: string }[] };
     w.played = [];
     w.anims = [];
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      w.played.push(new URL(this.src).pathname);
-      return play.call(this);
-    };
+    window.fourSouls.sounds.hear((url) => w.played.push(url));
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (this: Element, keys: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
       const t = typeof o === 'number' ? { duration: o } : (o ?? {});

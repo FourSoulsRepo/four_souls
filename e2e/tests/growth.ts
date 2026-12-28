@@ -8,8 +8,8 @@
 //     ScriptDuration (CDP Performance.getMetrics), read every sampleEvery
 //     steps. Its change over a window, divided by the steps in it, is the
 //     page's script time per step there.
-//  3. sounds: the most Audio elements that held a media player at once
-//     (19.135), read at each sample.
+//  3. sounds: the most one-shot sounds that played at once (19.135),
+//     read at each sample.
 import type { CDPSession, Page } from '@playwright/test';
 import type { TestHooks } from '../../frontend/src/testHooks';
 
@@ -38,8 +38,8 @@ export const windowSteps = 300;
 //  - elements at the end: 580-869;
 //  - script ms a step, early or late: 5.6-12.9;
 //  - growth, late / early: 0.64-1.19; 19.138 was about 5;
-//  - live sounds: 0-1; the test build has no sound files, so each
-//    play fails and is released at once.
+//  - live sounds: 0; the test build has no sound files.
+//    sounds.spec.ts checks real plays.
 // growth is the main check: machine load slows both windows alike.
 // scriptMs is a backstop for a page slow from the start; it depends on
 // the machine.

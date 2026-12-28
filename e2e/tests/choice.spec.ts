@@ -68,11 +68,7 @@ async function listenSounds(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as { played: string[] };
     w.played = [];
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      w.played.push(new URL(this.src).pathname);
-      return play.call(this);
-    };
+    window.fourSouls.sounds.hear((url) => w.played.push(url));
   });
 }
 

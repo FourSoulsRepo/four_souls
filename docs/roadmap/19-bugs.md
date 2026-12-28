@@ -4260,6 +4260,12 @@ Totals by system (292 items):
    9. That test fails without the fix: chromium blocks past about 1000.
    10. Docs: ADR 027 "Sounds" 10.14–10.17, Client.md, Animations.md.
    11. `games.spec.ts` prints its problems on a timeout too.
+   12. 5.5 is revised in 37.20 (owner, 2026-12-28): one-shots use Web Audio.
+       1. Reason: each play asked Go for its file again and held a player.
+       2. Now a file is decoded once and plays from memory; no player is held.
+       3. 5.1 and 5.2 are gone with it; the limit of 16 stays (`feel.mix.atOnce`).
+       4. Autoplay: a click or key wakes the mixer; a late sound is dropped.
+       5. First play: 5 ms in Chromium, 9 ms in WebKit, as fast as before.
 6. Rerun with seed 83175 (2026-11-08)
    1. The server's deal is random: the games differ from the report's.
    2. 2 players: passed, 29 turns.

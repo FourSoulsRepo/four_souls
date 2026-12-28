@@ -692,14 +692,17 @@ Each sub-step of step 20 takes the part it needs.
     7. It ducks every other sound: to 20 %, 0.7 s in, 0.7 s out, linear.
     8. Ours ducks the effects too; the reference's voice does not.
     9. The step file asks for it; the owner may tune it at 20.16.
-    10. One-shots stay HTML audio; their volume is level × duck.
-    11. Loops reach the master through a `rest` gain node, ducked alike.
-    12. A cue counts as ended 5 s after its start at most.
+    10. One-shots play from decoded memory, as the loops (37.20).
+    11. Both reach the master through a `rest` gain node, ducked alike.
+    12. A cue goes to the master directly; its end is its file's end.
     13. Sound, not motion: the speed setting does not change it.
-    14. A one-shot's element gives its media player back as it ends (19.135).
-    15. Browsers cap media players per page; a long game hit the cap.
-    16. At most 16 one-shots play at once (`feel.mix.players`).
+    14. No sound holds a media player (19.135).
+    15. Browsers cap those per page; a long game hit the cap before 37.20.
+    16. At most 16 one-shots play at once (`feel.mix.atOnce`).
     17. A new one past that ends the oldest.
+    18. A file is read and decoded once, at its first play.
+    19. A sound over 0.5 s late is dropped (`feel.mix.late`).
+    20. A click or key press wakes the mixer; webviews ask for that.
 11. Size 1 hit since the owner's review (2026-11-08).
     1. `attack-hit-1` is `FX_Minion_AttackImpact`, power 0–5.
     2. It replaces WoW's `unarmedparrymetala` (15.50).

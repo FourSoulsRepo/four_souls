@@ -15,11 +15,7 @@ async function listenSounds(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as { played: string[] };
     w.played = [];
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      w.played.push(new URL(this.src).pathname);
-      return play.call(this);
-    };
+    window.fourSouls.sounds.hear((url) => w.played.push(url));
   });
 }
 
@@ -2210,13 +2206,11 @@ async function cueTimes(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as { cues: number[] };
     w.cues = [];
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      if (new URL(this.src).pathname.endsWith('/end-turn-cue.mp3')) {
+    window.fourSouls.sounds.hear((url) => {
+      if (url.endsWith('/end-turn-cue.mp3')) {
         w.cues.push(performance.now());
       }
-      return play.call(this);
-    };
+    });
   });
 }
 

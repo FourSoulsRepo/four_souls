@@ -120,14 +120,12 @@ async function feedDeadline(page: Page, left: number): Promise<number> {
     };
     if (!w.tickHook) {
       w.tickHook = true;
-      const play = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-        const file = new URL(this.src).pathname.split('/').pop() ?? '';
+      w.fourSouls.sounds.hear((url) => {
+        const file = url.split('/').pop() ?? '';
         if (file.startsWith('timer-')) {
           w.ticks?.push(file);
         }
-        return play.call(this);
-      };
+      });
     }
     const s = w.fourSouls.store.getState();
     const game = structuredClone(s.game);

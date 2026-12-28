@@ -387,21 +387,18 @@ export const feel = {
   // sound never starts twice within gap seconds; a start that comes
   // sooner is dropped. While a key cue plays, every other sound goes
   // down to duck of its level over duckIn, linear; once the cue ends,
-  // it comes back over duckOut, linear. A cue counts as ended cueMax
-  // seconds after it starts at most, so a lost end never keeps the
-  // rest quiet. The mixer moves its gain every tick seconds. These are
-  // sound, not motion: the animation speed neither scales nor stops
-  // them. At most players files play at once (19.135): each holds a
-  // media player, which browsers cap per page; a new one past that
-  // ends the oldest.
+  // it comes back over duckOut, linear. These are sound, not motion: the
+  // animation speed neither scales nor stops them. At most atOnce sounds
+  // play at once (19.135); a new one past that ends the oldest. A sound
+  // that could only start late seconds after its moment, as its file is
+  // slow or the webview blocks it, is dropped.
   mix: {
     gap: 0.08,
     duck: 0.2,
     duckIn: 0.7,
     duckOut: 0.7,
-    cueMax: 5,
-    tick: 0.02,
-    players: 16,
+    atOnce: 16,
+    late: 0.5,
   },
   // timer: the response timer (20.15, ADR 027 principle 9, timer.ts,
   // ActionBar.tsx). It shows only in its last show seconds: the seconds

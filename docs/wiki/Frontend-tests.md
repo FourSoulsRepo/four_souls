@@ -235,7 +235,7 @@ A page is read every 100 steps and at the game's end:
 
 * **Elements**: `document.getElementsByTagName('*').length` at the end, game-over dialog open.
 * **Script time per step**: Chromium's own `ScriptDuration` counter (DevTools `Performance.getMetrics`), through the DevTools session each page already opens. Its change over a window, divided by the steps in that window, is the page's script time per step. It counts the page's own tasks: updates, renders, animation frames. It does not count the test's `page.evaluate` reads, so the bot's own polling does not show in it. The early window is steps 200–500, after the deal; the late one is the game's last 300 steps. A game too short for two windows apart (under about 800 steps) gets only the early one.
-* **Live sounds**: the most Audio elements that held a media player at once (`fourSouls.sounds.live()`, 19.135). The test build has no sound files, so each play fails and is released at once; it reads 0 or 1. It catches a release that stops working.
+* **Live sounds**: the most one-shots that played at once (`fourSouls.sounds.live()`, 19.135). The test build has no sound files, so it reads 0; `sounds.spec.ts` checks real plays: one read per file, at most 16 at once, none left when they are over (37.20).
 
 Limits, about twice the values measured on 2026-11-17: 15 games over every set, 2–4 players and the challenges, up to 10547 steps; one Mac, Chromium, one game at a time, "fast":
 
@@ -244,7 +244,7 @@ Limits, about twice the values measured on 2026-11-17: 15 games over every set, 
 | Elements at the end | 580–869 | 1700 |
 | Script ms a step, early or late | 5.6–12.9 | 25 |
 | Growth: late / early | 0.64–1.19 | 2 |
-| Live sounds | 0–1 | 4 |
+| Live sounds | 0 | 4 |
 
 The growth ratio is the main check for "slows with its length": machine load moves both windows alike, so it holds on a slower or busier machine. The absolute limit is a backstop for a page slow from the start; it depends on the machine, so raise it there rather than chase a slow laptop. 19.138 was a growth of about 5 (12 ms a step early, 60 late) at 4700 elements.
 
