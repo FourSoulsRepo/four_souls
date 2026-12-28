@@ -9,19 +9,20 @@ interface SeatItemsProps {
   items: string[];
   eternal: string[];
   nameOf: (ref: string) => string;
-  remove: (ref: string) => void;
+  // remove takes out the item at a place in the list.
+  remove: (at: number) => void;
 }
 
 // SeatItems lists a seat's items, eternal ones marked, each with a
-// button that removes it.
+// button that removes it. Two copies of an item are two rows (FR-107).
 export function SeatItems({ seat, items, eternal, nameOf, remove }: SeatItemsProps) {
   if (items.length === 0) {
     return null;
   }
   return (
     <ul className="seat-items" aria-label={t('site.build.items.title', { n: seat + 1 })}>
-      {items.map((ref) => (
-        <li key={ref}>
+      {items.map((ref, at) => (
+        <li key={`${ref}-${String(at)}`}>
           <span>{nameOf(ref)}</span>
           {eternal.includes(ref) && <span className="tag">{t('site.build.items.eternal')}</span>}
           <button
@@ -29,7 +30,7 @@ export function SeatItems({ seat, items, eternal, nameOf, remove }: SeatItemsPro
             className="link-button"
             aria-label={t('site.build.items.remove', { card: nameOf(ref) })}
             onClick={() => {
-              remove(ref);
+              remove(at);
             }}
           >
             {t('site.build.items.remove_short')}

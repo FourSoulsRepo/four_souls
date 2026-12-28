@@ -77,11 +77,6 @@ export function setCharacter(d: Draft, i: number, character: string, startingIte
   return withSeat(d, i, seat);
 }
 
-// removeItem takes the item ref out of seat i, eternal or not.
-export function removeItem(d: Draft, i: number, ref: string): Draft {
-  return withSeat(d, i, withoutItem(seatOf(d, i), ref));
-}
-
 // tidyTable is the draft without the Table step's empty lists, so the
 // draft stays short.
 function tidyTable(d: Draft): Draft {

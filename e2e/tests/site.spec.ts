@@ -1589,3 +1589,35 @@ test('filled buttons are readable in both themes; the page names the language it
   await expect(page.getByRole('heading', { name: en('site.rules.title'), level: 1 })).toBeVisible();
   await expect.poll(lang).toBe('en');
 });
+
+// FR-107: two copies in one list are two rows, by their place. Remove
+// takes one card, as on the Players' cards step (26.7). No b2 item has
+// two copies, so only a link made by hand holds them.
+test('two copies of an item are two rows; Remove takes one (FR-107)', async ({ page }) => {
+  const twice: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6', 'the_d6', 'boomerang'], eternal: ['the_d6'] }, { character: 'maggy' }] };
+  await page.goto(`${site}#/en/build/characters/${await encodeDraft(twice)}`);
+  const items = page.getByRole('list', { name: en('site.build.items.title', { n: 1 }) });
+  const remove = items.getByRole('button', { name: en('site.build.items.remove', { card: 'The D6' }) });
+  await expect(items.getByRole('listitem')).toContainText(['The D6', 'The D6', 'Boomerang']);
+  await remove.first().click();
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'isaac', items: ['the_d6', 'boomerang'], eternal: ['the_d6'] });
+  await expect(items.getByRole('listitem')).toContainText(['The D6', 'Boomerang']);
+  await remove.click();
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'isaac', items: ['boomerang'] });
+  await expect(items.getByRole('listitem')).toContainText(['Boomerang']);
+});
+
+// The same mistake in the list of differences: a check written twice
+// gives the same line twice.
+test('no line of an earlier answer stays among the differences (FR-107)', async ({ page }) => {
+  const penny = JSON.parse(readFileSync(join(root, 'internal', 'website', 'testdata', 'penny-gives-a-cent.json'), 'utf8')) as object;
+  const expecting = (...cents: number[]) => JSON.stringify({ ...penny, expect: { allowed: true, after: cents.map((n) => ({ player: 0, cents: n })) } });
+  await page.goto(`${site}#/en/check/${await encodePayload(expecting(50, 50))}`);
+  const lines = page.locator('.expect').getByRole('listitem');
+  await expect(lines).toHaveCount(2);
+  await page.getByLabel(en('site.check.payload')).fill(expecting(60));
+  await page.getByRole('button', { name: en('site.check.run'), exact: true }).click();
+  // One check, so one difference.
+  await expect(lines.filter({ hasText: '60' })).toHaveCount(1);
+  await expect(lines).toHaveCount(1);
+});

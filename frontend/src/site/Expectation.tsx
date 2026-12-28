@@ -13,8 +13,9 @@ export function Expectation({ answer: { matches, mismatch = [] } }: { answer: An
       <p>{matches ? t('site.check.matches') : t('site.check.mismatch')}</p>
       {mismatch.length > 0 && (
         <ul>
-          {mismatch.map((m) => (
-            <li key={m}>{m}</li>
+          {mismatch.map((m, at) => (
+            // A check written twice gives the same line twice (FR-107).
+            <li key={`${m}-${String(at)}`}>{m}</li>
           ))}
         </ul>
       )}

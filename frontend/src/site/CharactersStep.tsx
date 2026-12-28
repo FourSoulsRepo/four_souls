@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { SeatItems } from './buildParts';
 import { cardLookup } from './buildUtil';
 import { CardPicker } from './CardPicker';
-import { removeItem, setCharacter } from './draft/edit';
+import { removeCard, setCharacter } from './draft/edit';
 import { seatOf, takenCharacters, twiceAt, type Draft } from './draft/model';
 import type { Loaded } from './engine';
 import { thumbnailURL } from './images';
@@ -64,8 +64,8 @@ export function CharactersStep({ draft, change, loaded }: { draft: Draft; change
                 items={seat.items ?? []}
                 eternal={seat.eternal ?? []}
                 nameOf={nameOf}
-                remove={(ref) => {
-                  change(removeItem(draft, i, ref));
+                remove={(at) => {
+                  change(removeCard(draft, i, 'items', at));
                 }}
               />
               {open === i && (

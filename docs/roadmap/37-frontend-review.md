@@ -706,7 +706,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. Mouse, touch and target cards work in both browsers.
 
-### [ ] 37.25 Website structure (FR-69, FR-106, FR-107)
+### [x] 37.25 Website structure (FR-69, FR-106, FR-107)
 
 1. Goal: `draft.ts` is five small files.
 2. Tasks:
@@ -715,6 +715,17 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. Items keyed by place.
 3. Done when:
    1. No behavior change, apart from FR-107.
+4. Done (2026-12-28).
+   1. `site/draft/`: model, edit, link, payload, steps; one test file each.
+      1. `testDrafts.ts` holds the drafts those tests share.
+      2. No barrel file: each view imports the file it needs.
+   2. `cardLookup` serves every step and the check view.
+   3. `CopyLink.tsx` and `Expectation.tsx` serve the check view and Review.
+   4. FR-107: Remove on Characters takes one copy, by its place.
+      1. It uses `removeCard`, as Players' cards does; `removeItem` is gone.
+      2. The list of differences had the same key mistake; fixed too.
+      3. Both tests failed on the site built from the old code.
+   5. Same pages before and after: DOM equal, screenshots within noise.
 
 ### [ ] 37.26 Card kind and owed attack from Go (FR-74, FR-78)
 

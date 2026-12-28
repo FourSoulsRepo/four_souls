@@ -14,7 +14,6 @@ import {
   removeCard,
   removeCounter,
   removeDeckCard,
-  removeItem,
   removeRoll,
   removeStackItem,
   removeTableCounter,
@@ -60,7 +59,7 @@ describe('characters and their starting items (26.5)', () => {
   });
 
   it('a removed starting item stays out of the payload', () => {
-    const d = removeItem(setCharacter({ players: 2 }, 0, 'isaac', startingItemOf), 0, 'the_d6');
+    const d = removeCard(setCharacter({ players: 2 }, 0, 'isaac', startingItemOf), 0, 'items', 0);
     expect(d.seats?.[0]).toEqual({ character: 'isaac' });
     expect(buildPayload(d).setup.players?.[0]).toEqual({ character: 'isaac' });
   });
