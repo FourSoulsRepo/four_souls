@@ -23,7 +23,7 @@ export const statMonsters = ['delirium', 'stoney'];
 // the host screen has no ban list (14.9), rollback control (17.4) or
 // seed. It wraps the page's own WebSocket send, so the socket is not
 // routed through the test runner: every message keeps its timing.
-async function createOptions(page: Page, options: Record<string, unknown>): Promise<void> {
+export async function createOptions(page: Page, options: Record<string, unknown>): Promise<void> {
   await page.addInitScript((options) => {
     const send = WebSocket.prototype.send;
     WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket['send']>[0]) {

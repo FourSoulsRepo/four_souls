@@ -249,6 +249,10 @@ The growth ratio is the main check for "slows with its length": machine load mov
 
 `e2e/tests/growth.spec.ts` checks the check (in `mise run e2e`, Chromium): a plain page whose list grows each step fails both the element and the growth limit; one that stays flat passes.
 
+### Leaving a game gives its memory back (37.20)
+
+The check above plays one game per page and never reads the heap, so it cannot see what a left game keeps. `e2e/tests/memory.spec.ts` (Chromium) plays ten short games in one page, each with a bot up to the end of the first roll, and leaves each through the game menu. After each it collects the garbage and reads the page through DevTools: the heap, the page's nodes, its event listeners, and how many of the left games' views are still alive (`WeakRef`). Game 10 may hold little more than game 3. Because everything unused is collected first, the machine's load changes nothing. A leaked view is only some kB, far less than the compiled code that still grows (0.96 MB from game 3 to 10), so the views are counted, not weighed. It takes about 7 seconds.
+
 ### Results so far (2026-10-15)
 
 Measured on one Mac, Chromium. Some runs played three games at once, which makes each game a little slower. Random play makes the spread wide.
