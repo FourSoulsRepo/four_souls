@@ -266,6 +266,7 @@ On your turn, the cards you can play glow, and the prompt names what to do:
 
 * A right click or Esc puts a held card back; the browser taking the pointer away puts a dragged one back.
 * The next hold is in place before its commands run: a command may change the store, which sends the next event at once.
+* Only one card is held (ADR 027, "Playing from the hand" 13.34): each card hears of another's pick-up through `store.held` and goes home. While another card aims, a press picks none up.
 * `halt` is the one command with an answer: how far from its place the card was drawn comes back as a `halted` event.
 * A new way to hold or play a card: first its cases in the test, then `holdStep`, then the hook.
 

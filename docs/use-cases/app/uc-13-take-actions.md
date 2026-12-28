@@ -185,6 +185,9 @@
 * **2l. Put back (20.20):** a release or click off the board, a right click, or Esc.
   * The card flies home into the fan in 0.5 s; nothing is sent.
   * Grabbed on its way home, it follows the pointer again (37.3).
+  * A right click works during a drag too, button still down (37.24).
+  * Picking up another card puts the held one back (37.24).
+  * While a card aims, no other card is picked up (37.24).
 * **2m. Played (20.20):** the card stays where it was let go until the server answers.
   * Then it shrinks into its stack row in 0.4 s; the hand closes the gap.
   * Refused: it flies home; the reason shows (2c) and a refusal sounds.

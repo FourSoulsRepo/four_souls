@@ -10252,6 +10252,10 @@ Totals by system (293 items):
 4. Tasks:
    1. [x] A failed test keeps what every page shows (`fixtures.ts`, `pages/`).
    2. At the next such failure, read the stuck page's file.
+5. Seen again (the 37.24 subagent, 2026-12-28), WebKit: 237 passed, 1 failed.
+   1. `controls.spec.ts:163` waited 150 s for "Start Controls", after the click on Learn.
+   2. It was still at the menu, before any table.
+   3. The page's file is lost: the next run started before it was copied (CLAUDE.md 5.19).
 
 ### [x] 19.317 The Lost Soul's sound does not hold the next effect
 

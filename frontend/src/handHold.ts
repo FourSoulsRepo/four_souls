@@ -41,7 +41,8 @@ export type Can = 'play' | 'aim' | 'no';
 export type HoldEvent =
   // The pointer on the card. main: the main button, or a finger. down:
   // that button is still down. board: the pointer is over the board.
-  | { on: 'press'; x: number; y: number; pointer: number; mouse: boolean; main: boolean; can: Can }
+  // aiming: another card aims.
+  | { on: 'press'; x: number; y: number; pointer: number; mouse: boolean; main: boolean; can: Can; aiming: boolean }
   | { on: 'move'; x: number; y: number; pointer: number; down: boolean; board: boolean; can: Can }
   | { on: 'release'; x: number; y: number; pointer: number; board: boolean; can: Can; step: number }
   // The browser took the pointer away.
@@ -57,8 +58,10 @@ export type HoldEvent =
   | { on: 'back' }
   // halt stopped the card's own motion, d away from its place.
   | { on: 'halted'; d: Point }
-  // The store (heard): the card's aim ended, with a play sent or not; it
-  // aims; or the server may have answered.
+  // The store (heard): another card was picked up; this card's aim
+  // ended, with a play sent or not; it aims; or the server may have
+  // answered.
+  | { on: 'other' }
   | { on: 'aimed'; sent: boolean; step: number }
   | { on: 'aims' }
   | { on: 'answer'; step: number; sent: number | null; more: boolean }
@@ -144,6 +147,7 @@ export function holdStep(h: Hold, e: HoldEvent): Step {
       }
       return release(e.board, e.button) === 'play' && e.can === 'play' ? wait(h, e.step, [{ do: 'play' }]) : home(h);
     case 'back':
+    case 'other':
       return isHeld(h) ? home(h) : stay(h);
     case 'halted':
       return halted(h, e.d);
@@ -165,9 +169,10 @@ export function holdStep(h: Hold, e: HoldEvent): Step {
 // press starts a hold of a card in the fan, or lifted there. The pointer
 // is captured from the press, so a fast flick, whose first move is off
 // the card already, drags it, and the release is not missed (37.3).
+// While another card aims, none is picked up (ADR 027, 2.9).
 function press(h: Hold, e: On<'press'>): Step {
   const next = { ...h, mouse: e.mouse, dragged: false };
-  if ((h.mode !== 'fan' && h.mode !== 'lift') || !e.main || e.can === 'no') {
+  if ((h.mode !== 'fan' && h.mode !== 'lift') || !e.main || e.can === 'no' || e.aiming) {
     return stay(next);
   }
   return { hold: { ...next, press: e.pointer, from: { x: e.x, y: e.y } }, run: [{ do: 'capture', pointer: e.pointer }] };
@@ -249,9 +254,6 @@ function halted(h: Hold, d: Point): Step {
     return stay(h);
   }
   const from = { x: h.from.x - d.x, y: h.from.y - d.y };
-  if (h.mode === 'stopped') {
-    return stay({ ...h, from });
-  }
   return stay({ ...h, from, offset: { x: (h.offset?.x ?? 0) + d.x, y: (h.offset?.y ?? 0) + d.y } });
 }
 
@@ -269,13 +271,16 @@ function answered(h: Hold, e: On<'answer'>): Step {
 }
 
 // Heard is what a held card reads of the store.
-type Heard = Pick<AppState, 'aiming' | 'aimed' | 'sent' | 'game'>;
+type Heard = Pick<AppState, 'aiming' | 'aimed' | 'sent' | 'game' | 'held'>;
 
 // heard is what a change of the store tells the hand card of that id. A
 // card that left the hand hears nothing: DropLayer has it.
 export function heard(id: number, s: Heard, prev: Heard): HoldEvent | null {
   if (!(s.game?.view.players ?? []).some((p) => (p.hand ?? []).some((c) => c.id === id))) {
     return null;
+  }
+  if (s.held !== prev.held && s.held !== null && s.held !== id) {
+    return { on: 'other' };
   }
   const step = s.game?.step ?? 0;
   if (s.aiming?.source === id) {

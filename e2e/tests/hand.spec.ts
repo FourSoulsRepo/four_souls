@@ -11,7 +11,7 @@ import { finger } from './finger';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
-import { saveAndContinue } from './saves';
+import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL, serverPort } from './server';
 import { activePage, click, playSpot, tap } from './turn';
 
@@ -749,4 +749,83 @@ test('touch: a card that needs a target is dragged to it (37.24)', async ({ brow
   await expect(active.locator('.hand-card.stopped')).toHaveCount(1);
   await touch.up();
   await expect.poll(() => stack(active)).toContain('bomb');
+});
+
+// aPennyAndABomb is aCardInHand with two cards: one to play, one to aim.
+async function aPennyAndABomb(browser: Browser, base: string[]): Promise<Page> {
+  const who = names(base);
+  const pages = await startGame(browser, who, { url: fast() });
+  await activePage(pages, click);
+  await saveEditContinue(pages, who.join(', '), (game) => {
+    editSave(game, (save) => {
+      const { state } = save as unknown as { state: { turn: { active: number }; players: { hand: number[] }[]; objects: { card: string }[] } };
+      const hand = state.players[state.turn.active]?.hand ?? [];
+      for (const [i, card] of ['a_penny', 'bomb', 'two_cents'].entries()) {
+        const object = state.objects[hand[i] ?? -1];
+        if (!object) {
+          throw new Error('the hand is too small');
+        }
+        object.card = card;
+      }
+    });
+  });
+  return activePage(pages, click);
+}
+
+// boxOf is the box of the first hand card of that name.
+function boxOf(page: Page, card: string): Locator {
+  return page.locator('.hand-card', { has: page.getByRole('button', { name: cardName(card) }) }).first();
+}
+
+test('a right click puts a dragged card back (37.24)', async ({ browser }) => {
+  const active = await aCardInHand(browser, ['Ira', 'Jon'], 'a_penny', { url: fast() });
+  const at = await topOf(handCard(active, 'a_penny'));
+  const m = await middle(playSpot(active));
+  const before = await sent(active);
+  await active.mouse.move(at.x, at.y);
+  await active.mouse.down();
+  await active.mouse.move(m.x, m.y, { steps: 4 });
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(1);
+  // The button is still down; its release then plays nothing (UC-13 2l).
+  await active.mouse.click(m.x, m.y, { button: 'right' });
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
+  await active.mouse.up();
+  expect(await heldCard(active)).toBeNull();
+  expect(await sent(active)).toEqual(before);
+});
+
+test('only one hand card is held: dragging another puts the first back (37.24)', async ({ browser }) => {
+  const active = await aPennyAndABomb(browser, ['Kim', 'Leo']);
+  const penny = await topOf(handCard(active, 'a_penny'));
+  const two = await topOf(handCard(active, 'two_cents'));
+  const m = await middle(playSpot(active));
+  // A click holds the penny; then the other card is dragged.
+  await active.mouse.click(penny.x, penny.y);
+  await expect(boxOf(active, 'a_penny')).toHaveClass(/\bheld\b/);
+  await active.mouse.move(two.x, two.y, { steps: 3 });
+  await active.mouse.down();
+  await active.mouse.move(m.x, m.y, { steps: 4 });
+  await expect(boxOf(active, 'two_cents')).toHaveClass(/\bdragging\b/);
+  await expect(boxOf(active, 'a_penny')).not.toHaveClass(/\b(held|dragging)\b/);
+  // The release plays the dragged one alone (ADR 027, 13.2).
+  await active.mouse.up();
+  await expect.poll(() => stack(active)).toEqual(['two_cents']);
+  await expect(handCard(active, 'a_penny')).toBeVisible();
+});
+
+test('no hand card is picked up while another one aims (37.24)', async ({ browser }) => {
+  const active = await aPennyAndABomb(browser, ['Mia', 'Nat']);
+  const penny = await topOf(handCard(active, 'a_penny'));
+  const bomb = await topOf(handCard(active, 'bomb'));
+  const m = await middle(playSpot(active));
+  const before = await sent(active);
+  await active.mouse.click(bomb.x, bomb.y);
+  await expect(active.locator('.hand-card.aiming')).toHaveCount(1);
+  // ADR 027, 2.9: the penny stays in the hand, and nothing is sent.
+  await active.mouse.move(penny.x, penny.y, { steps: 3 });
+  await active.mouse.down();
+  await active.mouse.move(m.x, m.y, { steps: 4 });
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
+  await active.mouse.up();
+  expect(await sent(active)).toEqual(before);
 });

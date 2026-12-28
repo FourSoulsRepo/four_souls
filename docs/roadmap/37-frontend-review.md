@@ -1091,7 +1091,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. The hover, aim, arrow and choice specs pass in both browsers.
 
-### [ ] 37.24 The hand card's hold (FR-64)
+### [x] 37.24 The hand card's hold (FR-64)
 
 1. Goal: a pure `handHold.ts`: state and event in, state and commands out.
 2. Tasks:
@@ -1100,6 +1100,25 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. The component only maps events and runs commands.
 3. Done when:
    1. Mouse, touch and target cards work in both browsers.
+4. Done (2026-12-28).
+   1. `handHold.ts`: six modes, 15 events, 17 commands; pure.
+      1. `components/useHandHold.ts` makes the events and runs the commands.
+      2. `HandCard.tsx`: 623 lines, now 206; it draws.
+   2. A test case per transition, each with its source in UC-13, ADR 027 or 37.3.
+      1. Random runs: 3,000 seeds each for a play card, a target card and a hand of three.
+      2. 72 planted faults: each fails a test.
+   3. The first commit changes no behavior.
+      1. Compared: 12,000 random actions of mouse, touch and keys, both browsers.
+      2. The same classes, places, store and motions after each action.
+      3. The one real difference: a card clears `store.held` only when it is its own.
+   4. The second commit fixes what the code did against ADR 027 and UC-13.
+      1. A right click during a drag: WebKit played the card, Chromium left it stuck.
+      2. Two cards could be held at once, one by a click and one dragged.
+      3. A card could be dragged while another one aimed.
+      4. A target card flicked onto the board on its way home jumped to the fan.
+   5. e2e: a hand card dragged by touch, to the board and to a target.
+      1. Chromium gets real touches; Playwright's WebKit can only tap.
+      2. There the test sends the pointer events a finger makes (`finger.ts`).
 
 ### [x] 37.25 Website structure (FR-69, FR-106, FR-107)
 

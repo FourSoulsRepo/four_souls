@@ -19,7 +19,7 @@ const follow: Hold = { ...inFan, mode: 'follow', from: at(10, 10), offset: at(50
 const lift: Hold = { ...inFan, mode: 'lift', mouse: false };
 const wait: Hold = { ...inFan, mode: 'wait', offset: at(290, -210), step: 7 };
 
-const press = (o: object = {}): HoldEvent => ({ on: 'press', ...at(10, 10), pointer: 1, mouse: true, main: true, can: 'play', ...o });
+const press = (o: object = {}): HoldEvent => ({ on: 'press', ...at(10, 10), pointer: 1, mouse: true, main: true, can: 'play', aiming: false, ...o });
 const move = (o: object = {}): HoldEvent => ({ on: 'move', ...off, pointer: 1, down: true, can: 'play', ...o });
 const release = (o: object = {}): HoldEvent => ({ on: 'release', ...off, pointer: 1, can: 'play', step: 7, ...o });
 const click = (o: object = {}): HoldEvent => ({ on: 'click', ...at(10, 10), can: 'play', ...o });
@@ -42,9 +42,12 @@ const cases: Record<string, Case[]> = {
     ['37.3: the pointer is captured from the press', inFan, press(), { mode: 'fan', press: 1, from: at(10, 10) }, ['capture']],
     ['UC-13 2n: a target card may be dragged too', inFan, press({ can: 'aim' }), { press: 1 }, ['capture']],
     ['ADR 12.11: an unplayable card is not dragged', inFan, press({ can: 'no' }), { press: null }, []],
+    ['UC-13 2o: a finger\'s press makes the click a tap', inFan, press({ mouse: false }), { mouse: false }, ['capture']],
+    ['UC-13 2j: and the mouse\'s a click again', { ...inFan, mouse: false }, press(), { mouse: true }, ['capture']],
     ['UC-13 2l: a right press is no drag', inFan, press({ main: false }), { press: null }, []],
     ['UC-13 2o: a lifted card can still be dragged', lift, press({ mouse: false }), { mode: 'lift', press: 1 }, ['capture']],
     ['37.3: the next press ends the wait for a drag\'s click, playable or not', { ...inFan, dragged: true }, press({ can: 'no' }), { dragged: false }, []],
+    ['ADR 2.9: none is picked up while another card aims', inFan, press({ aiming: true }), { press: null }, []],
     ['UC-13 2m: a waiting card stays where it was let go', wait, press(), { mode: 'wait', press: null, offset: at(290, -210) }, []],
     ['UC-13 2n: a stopped card stays while it aims', { ...stopped, press: null }, press({ can: 'aim' }), { mode: 'stopped', press: null }, []],
   ],
@@ -118,6 +121,13 @@ const cases: Record<string, Case[]> = {
     ['ADR 13.15: a stopped card is the aim\'s', stopped, back, stopped, []],
     ['a card in the fan stays', pressed, back, pressed, []],
   ],
+  // ADR 13.2: anything but the board puts a held card back.
+  'another card picked up': [
+    ['a card held by a click goes home', { ...follow, over: true }, { on: 'other' }, home, homeRun],
+    ['a lifted one too', lift, { on: 'other' }, home, homeRun],
+    ['and one dragged by another finger', dragged, { on: 'other' }, home, homeRun],
+    ['UC-13 2m: a played card waits on', wait, { on: 'other' }, wait, []],
+  ],
   'the store': [
     ['ADR 13.13: the aim ended with a play: a stopped card waits there', stopped, { on: 'aimed', sent: true, step: 7 }, { ...waits, offset: at(50, 0) }, ['flat', 'free', 'drop']],
     ['UC-13 2e: a card aimed from the fan waits there', inFan, { on: 'aimed', sent: true, step: 7 }, { ...waits, offset: null }, ['flat', 'free', 'drop']],
@@ -140,6 +150,7 @@ const cases: Record<string, Case[]> = {
   'a grab on the way home': [
     ['a dragged card', dragged, { on: 'halted', d: at(5, -100) }, { offset: at(55, -100), from: at(5, 110) }, []],
     ['one picked up by a click', { ...follow, offset: null }, { on: 'halted', d: at(5, -100) }, { offset: at(5, -100), from: at(5, 110) }, []],
+    ['ADR 13.10: one that stopped at once stays at its last place off the board', { ...stopped, offset: at(0, 0) }, { on: 'halted', d: at(5, -100) }, { mode: 'stopped', offset: at(5, -100), from: at(5, 110) }, []],
     ['ADR 13.28: a lifted card lies in the fan at once', lift, { on: 'halted', d: at(5, -100) }, lift, []],
   ],
 };
@@ -172,10 +183,11 @@ describe('the commands\' points', () => {
 });
 
 // store is the part of the store a hand card hears: seat 0 holds card 5.
-type Heard = Pick<AppState, 'aiming' | 'aimed' | 'sent' | 'game'>;
-function store({ step = 7, sent = null, aiming = null, aimed = null, hand = [5], activating }: { step?: number; sent?: number | null; aiming?: number | null; aimed?: number | null; hand?: number[]; activating?: number } = {}): Heard {
+type Heard = Pick<AppState, 'aiming' | 'aimed' | 'sent' | 'game' | 'held'>;
+function store({ step = 7, sent = null, aiming = null, aimed = null, held = null, hand = [5], activating }: { step?: number; sent?: number | null; aiming?: number | null; aimed?: number | null; held?: number | null; hand?: number[]; activating?: number } = {}): Heard {
   return {
     sent,
+    held,
     aiming: aiming === null ? null : { source: aiming, targets: [] },
     aimed: aimed === null ? null : { step: aimed, target: { player: 0 } },
     game: { step, view: { players: [{ hand: hand.map((id) => ({ id })) }], ...(activating === undefined ? {} : { activating }) } },
@@ -194,6 +206,9 @@ describe('what a hand card hears of the store', () => {
     ['ADR 13.25: and is picked by now', store({ step: 8, activating: 5, sent: 8 }), store({ step: 8, activating: 5, aimed: 7 }), { on: 'answer', step: 8, sent: 8, more: true }],
     ['ADR 13.24: another card asks', store({ step: 8, activating: 6, aimed: 7 }), store({ sent: 7, aimed: 7 }), { on: 'answer', step: 8, sent: null, more: false }],
     ['ADR 13.21: a card that left the hand is DropLayer\'s', store({ step: 8, hand: [6] }), store({ sent: 7 }), null],
+    ['ADR 13.2: another card was picked up', store({ held: 6 }), store({ held: 5 }), { on: 'other' }],
+    ['its own pick-up is not another\'s', store({ held: 5 }), store(), null],
+    ['nor is another card put back', store(), store({ held: 6 }), null],
     ['nothing of the play changed', store(), store(), null],
   ])('%s', (_, s, prev, event) => {
     expect(heard(5, s, prev)).toEqual(event);
@@ -218,7 +233,6 @@ class Table {
   readonly holds = new Map<number, Hold>();
   readonly sends = new Map<number, number>();
   readonly loops = new Map<number, boolean>();
-  held: number | null = null;
   s = store();
 
   constructor(readonly ids: number[]) {
@@ -236,7 +250,7 @@ class Table {
 
   set(o: Parameters<typeof store>[0] & object): void {
     const prev = this.s;
-    const now = { step: prev.game?.step ?? 0, sent: prev.sent, aiming: prev.aiming?.source ?? null, aimed: prev.aimed?.step ?? null, hand: this.ids };
+    const now = { step: prev.game?.step ?? 0, sent: prev.sent, aiming: prev.aiming?.source ?? null, aimed: prev.aimed?.step ?? null, held: prev.held, hand: this.ids };
     this.s = store({ ...now, ...o });
     for (const id of this.ids) {
       const e = heard(id, this.s, prev);
@@ -273,10 +287,10 @@ class Table {
           this.set({ aiming: null });
           break;
         case 'hold':
-          this.held = id;
+          this.set({ held: id });
           break;
         case 'free':
-          this.held = this.held === id ? null : this.held;
+          this.set({ held: this.s.held === id ? null : this.s.held });
           break;
         case 'halt':
           this.send(id, { on: 'halted', d: at(30, -40) });
@@ -296,10 +310,10 @@ class Table {
 const inHand = (h: Hold) => h.mode === 'drag' || h.mode === 'follow' || h.mode === 'lift';
 
 // randomEvent is any event with any values: also ones no pointer makes.
-function randomEvent(d: (n: number) => number, can: Can, step: number): HoldEvent {
+function randomEvent(d: (n: number) => number, can: Can, aiming: boolean, step: number): HoldEvent {
   const p = { x: d(4) * 40, y: d(4) * 40, pointer: d(4) === 0 ? 2 : 1, board: d(2) === 0, can, step };
   const list: HoldEvent[] = [
-    { on: 'press', ...p, mouse: d(2) === 0, main: d(5) > 0 },
+    { on: 'press', ...p, mouse: d(2) === 0, main: d(5) > 0, aiming },
     { on: 'move', ...p, down: d(8) > 0 },
     { on: 'move', ...p, down: true },
     { on: 'move', ...p, down: true },
@@ -323,7 +337,7 @@ function faults(t: Table, id: number, e: HoldEvent, before: Hold): string[] {
   if (held.length > 1) {
     out.push('two cards are held');
   }
-  if (t.held !== (held[0] ?? null)) {
+  if (t.s.held !== (held[0] ?? null)) {
     out.push('the store names another held card');
   }
   for (const i of t.ids) {
@@ -361,7 +375,7 @@ function randomRun(seed: number, ids: number[]): string | null {
     const step = t.s.game?.step ?? 0;
     // Nothing can be done while an answer is waited for (GameScreen).
     const can = t.s.sent !== null || d(20) === 0 ? 'no' : id % 2 === 0 ? 'play' : 'aim';
-    let e = randomEvent(d, can, step);
+    let e = randomEvent(d, can, t.s.aiming !== null && t.s.aiming.source !== id, step);
     const r = d(12);
     if (r === 0) {
       e = { on: 'answer', step, sent: null, more: false };
@@ -386,7 +400,7 @@ function randomRun(seed: number, ids: number[]): string | null {
   t.set({ aiming: null });
   t.set({ step: (t.s.game?.step ?? 0) + 1, sent: null, aimed: null });
   const left = ids.filter((id) => t.hold(id).mode !== 'fan');
-  return left.length > 0 || t.held !== null ? `seed ${String(seed)}: still held after\n${log.join('\n')}` : null;
+  return left.length > 0 || t.s.held !== null ? `seed ${String(seed)}: still held after\n${log.join('\n')}` : null;
 }
 
 const seeds = Array.from({ length: 3000 }, (_, i) => i + 1);
@@ -395,5 +409,9 @@ describe('random events', () => {
   it('one card: never stuck, never sent twice, let go with its pointer', () => {
     expect(seeds.map((s) => randomRun(s, [4])).find((x) => x !== null)).toBeUndefined();
     expect(seeds.map((s) => randomRun(s, [5])).find((x) => x !== null)).toBeUndefined();
+  });
+
+  it('a hand: never two cards held', () => {
+    expect(seeds.map((s) => randomRun(s, [4, 5, 6])).find((x) => x !== null)).toBeUndefined();
   });
 });

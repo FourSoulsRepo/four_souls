@@ -246,7 +246,7 @@ export function useHandHold(now: HeldCard): HandHold {
 
   // A card held by a click follows the pointer (a tapped one stays
   // lifted). The next click is the hold's, wherever it is, and reaches
-  // nothing else; so is a right click.
+  // nothing else.
   useEffect(() => {
     if (hold.mode !== 'follow' && hold.mode !== 'lift') {
       return;
@@ -262,20 +262,31 @@ export function useHandHold(now: HeldCard): HandHold {
       const button = e.target instanceof Element && e.target.closest('button') !== null;
       send({ on: 'place', board: onPlayArea(e.clientX, e.clientY), button, can: canOf(nowRef.current), step: stepNow() });
     };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('click', click, true);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('click', click, true);
+    };
+  }, [hold.mode, send]);
+
+  // A right click puts any held card back, a dragged one too: else, in
+  // the tests, WebKit played it and Chromium left it stuck on the board.
+  const held = hold.mode === 'drag' || hold.mode === 'follow' || hold.mode === 'lift';
+  useEffect(() => {
+    if (!held) {
+      return;
+    }
     const menu = (e: MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
       send({ on: 'back' });
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('click', click, true);
     window.addEventListener('contextmenu', menu, true);
     return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('click', click, true);
       window.removeEventListener('contextmenu', menu, true);
     };
-  }, [hold.mode, send]);
+  }, [held, send]);
 
   useKey('escape', () => {
     send({ on: 'back' });
@@ -302,7 +313,20 @@ export function useHandHold(now: HeldCard): HandHold {
         // The pressed element takes the pointer, as a touch does by
         // itself: a click still goes to it (37.3).
         const el = e.target instanceof Element ? e.target : e.currentTarget;
-        send({ on: 'press', x: e.clientX, y: e.clientY, pointer: e.pointerId, mouse: e.pointerType === 'mouse', main: e.button === 0, can: canOf(now) }, el);
+        const aiming = app().aiming;
+        send(
+          {
+            on: 'press',
+            x: e.clientX,
+            y: e.clientY,
+            pointer: e.pointerId,
+            mouse: e.pointerType === 'mouse',
+            main: e.button === 0,
+            can: canOf(now),
+            aiming: aiming !== null && aiming.source !== now.card.id,
+          },
+          el,
+        );
       },
       onPointerMove: (e) => {
         // A hover is no move of the hold.

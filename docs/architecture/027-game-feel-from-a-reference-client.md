@@ -1080,6 +1080,9 @@ Each sub-step of step 20 takes the part it needs.
     31. The wait at the drop point stays: it is no motion.
     32. Times: `feel.play`; none is scaled by the animation speed.
     33. Keys (12.16): dropped by the owner; no key picks up or plays a card.
+    34. One card is held at a time (37.24): picking up another puts it back.
+    35. While a card aims, no other is picked up (2.9; 37.24).
+    36. A right click puts a dragged card back too, button still down (37.24).
 
 ### Start of game
 
