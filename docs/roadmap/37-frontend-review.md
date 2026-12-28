@@ -667,7 +667,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. The planted bugs of the review fail a unit test.
 
-### [ ] 37.14 Shared motion helpers (FR-41, FR-48, FR-66)
+### [x] 37.14 Shared motion helpers (FR-41, FR-48, FR-66)
 
 1. Goal: one zone lookup, one "calm" test, all times in `feel.ts`.
 2. Tasks:
@@ -678,6 +678,22 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
 3. Done when:
    1. Every helper has full unit tests; no visible change.
 
+4. Done (2026-12-28).
+   1. `zones.ts` builds, reads back and finds every zone name.
+   2. `motionPref.ts` holds the scale, reduced motion and "calm".
+      1. `viewScale` moved there from the store, `speedScale` from playback.
+   3. `pose.ts` holds the maths of `draw.ts`, `choice.ts` and `tuck.ts`.
+   4. Every time and curve is in `feel.ts`, unchanged.
+      1. CSS reads them as `--feel-…` variables, set once in `main.tsx`.
+      2. A test fails on a time or curve written in a CSS `animation:`.
+      3. Hover and press transitions keep theirs; they are no animations.
+   5. FR-48: `feel.tuck.gap` and the stale comment are gone.
+      1. The weights of `give` and `steal` still differ: a change would show (37.15).
+   6. Checked: what each motion starts, before and after, in 45 scenes.
+      1. At normal, slow and "off" speed, and with reduced motion.
+      2. Keyframes, times, curves, timers and computed CSS are the same.
+   7. The calm rules that differ are listed in `Animations.md` (Calm today).
+
 ### [ ] 37.15 One animation per idea (FR-43, FR-44, FR-45)
 
 1. Goal: the double implementations are gone.
@@ -686,6 +702,10 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    2. `hand-play` claims the card when it lands on the card itself.
    3. `tuck` restores what it hid.
    4. Merged rows and tags follow (CLAUDE.md 5.18).
+   5. Decide one weight for `give` and `steal` on a lagging client (FR-48).
+      1. Today a gift is "normal", a theft "minor" (ADR 027).
+   6. A `hit-shot` from the big played card starts at the middle of card and caption.
+      1. `zoneBox` would give the card alone, as `fly` does.
 3. Done when:
    1. Frames at fixed times look the same before and after.
 
@@ -696,6 +716,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. **Owner:** questions 10 and 11.
    2. One calm rule per effect, through `motionPref.ts`.
    3. `Animations.md` gets a column: what each row does when calm.
+   4. The differences to settle are in `Animations.md` (Calm today).
 3. Done when:
    1. e2e with reduced motion plays every effect kind.
 

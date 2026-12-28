@@ -55,7 +55,7 @@ import { Cancelled, connectFirst, disconnect, drop, send } from './net';
 import { claimEffect, forgetClaims, nextBeat } from './animations';
 import { stopMarks } from './components/lunge';
 import { lastRollAfter, type LastRoll } from './dice';
-import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, scaleFor, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
+import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
 import { empty } from './presence';
 import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards, type Replaying, type ReplaySpeed } from './replay';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
@@ -559,13 +559,6 @@ export function goMsgs(text: string): Msg[] | null {
 // ms; presenceRenew is how often a sender renews a still one.
 export const presenceLife = 5000;
 export const presenceRenew = 2000;
-
-// viewScale is how long the table's own animations take as the view
-// changes (a card's pop-in, its effect icons, the moving rows): 0 when
-// animations are off, or while a rollback's table shows (ADR 020).
-export function viewScale(s: { jumped: boolean; settings: Pick<Settings, 'animation'> }): number {
-  return s.jumped ? 0 : scaleFor(s.settings.animation, 0, 0);
-}
 
 // dropConnection is for tests: it fails the connection as the network
 // would, so reconnecting can be checked.

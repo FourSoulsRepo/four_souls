@@ -3,8 +3,10 @@
 // pointer, which read the page.
 import { Purpose, type Choice } from './actions';
 import { feel } from './feel';
+import type { Point } from './pose';
 import type { Intent, OptionView } from './protocol';
 import { px } from './uiScale';
+import { deckZone, findCharacter, findStackRow, findZone, objectZone, parseZone, playerZone, stackPanelZone, stackZone } from './zones';
 
 // zonesAt lists the zones under a point, topmost first: data-zone of
 // cards ("obj-N") and piles, data-stack of stack rows. A player is aimed
@@ -12,7 +14,10 @@ import { px } from './uiScale';
 // around it (15.33), so the areas' own zones are left out. The stack
 // panel and the large played card are zones only for effects (15.74):
 // a click there is a click on empty space.
-const effectOnly = /^(player-|played-|stack$)/;
+function effectOnly(zone: string): boolean {
+  const kind = parseZone(zone)?.kind;
+  return kind === 'player' || kind === 'played' || zone === stackPanelZone;
+}
 
 export function zonesAt(x: number, y: number): string[] {
   const out: string[] = [];
@@ -21,13 +26,13 @@ export function zonesAt(x: number, y: number): string[] {
     const stack = el.getAttribute('data-stack');
     const player = el.getAttribute('data-player');
     if (stack) {
-      out.push(`stack-${stack}`);
+      out.push(stackZone(Number(stack)));
     }
-    if (zone && !effectOnly.test(zone)) {
+    if (zone && !effectOnly(zone)) {
       out.push(zone);
     }
     if (player) {
-      out.push(`player-${player}`);
+      out.push(playerZone(Number(player)));
     }
   }
   return out;
@@ -38,23 +43,21 @@ export function zonesAt(x: number, y: number): string[] {
 export function targetAt(zones: string[], targets: OptionView[]): OptionView | undefined {
   for (const zone of zones) {
     // The monster deck is an attack's target (20.23).
-    const deck = zone === 'deck-monster' && targets.find((o) => o.deck);
+    const deck = zone === deckZone('monster') && targets.find((o) => o.deck);
     if (deck) {
       return deck;
     }
-    const m = /^(obj|player|stack)-(\d+)$/.exec(zone);
-    if (!m) {
-      continue;
-    }
-    const n = Number(m[2]);
+    const z = parseZone(zone);
     const t = targets.find((o) => {
-      switch (m[1]) {
-        case 'obj':
-          return !o.is_player && o.object === n;
+      switch (z?.kind) {
+        case 'object':
+          return !o.is_player && o.object === z.id;
         case 'player':
-          return !!o.is_player && o.player === n;
+          return !!o.is_player && o.player === z.id;
+        case 'stack':
+          return o.stack_id === z.id;
         default:
-          return o.stack_id === n;
+          return false;
       }
     });
     if (t) {
@@ -73,8 +76,8 @@ export type AimClick = { kind: 'pick'; target: OptionView } | { kind: 'cancel' }
 // source does nothing, unless it is a target itself (an item that may
 // pick any item, as The D20): then it picks itself. Owner, 2026-10-14.
 export function aimClick(zones: string[], source: number, targets: OptionView[]): AimClick {
-  const src = `obj-${String(source)}`;
-  if (zones.find((z) => z.startsWith('obj-')) === src) {
+  const src = objectZone(source);
+  if (zones.find((z) => parseZone(z)?.kind === 'object') === src) {
     const self = targetAt([src], targets);
     return self ? { kind: 'pick', target: self } : { kind: 'none' };
   }
@@ -109,27 +112,10 @@ export function cancelOption(choice: Choice): Intent | undefined {
   return choice.options.find((o) => !o.target)?.intent;
 }
 
-// zoneOf is the page selector of a target, as zonesAt reads it.
-function zoneOf(t: OptionView): string {
-  if (t.deck) {
-    return '[data-zone="deck-monster"]';
-  }
-  if (t.is_player) {
-    return `[data-player="${String(t.player)}"]`;
-  }
-  if (t.stack_id) {
-    return `[data-stack="${String(t.stack_id)}"]`;
-  }
-  return `[data-zone="obj-${String(t.object ?? 0)}"]`;
-}
-
 // onScreen: every target and the source can be clicked on the table;
 // otherwise the dialog lists the options instead (15.34).
 export function onScreen(a: PromptAim): boolean {
-  return (
-    document.querySelector(`[data-zone="obj-${String(a.source)}"]`) !== null &&
-    a.targets.every((t) => document.querySelector(zoneOf(t)) !== null)
-  );
+  return findZone(objectZone(a.source)) !== null && a.targets.every((t) => targetElement(t) !== null);
 }
 
 // aimed: the target is one of the targets.
@@ -137,10 +123,6 @@ export function aimed(targets: OptionView[] | null, test: (o: OptionView) => boo
   return targets?.some(test) ?? false;
 }
 
-export interface Point {
-  x: number;
-  y: number;
-}
 
 // Pose is a place on an aiming arrow: where, and which way it runs
 // there, in degrees from the x axis.
@@ -318,7 +300,17 @@ export function setArrowShows(on: boolean): void {
   shows = on;
 }
 
-// targetElement is a target's element on the page, if drawn.
+// targetElement is a target's element on the page, if drawn: where
+// zonesAt reads it.
 export function targetElement(t: OptionView): Element | null {
-  return document.querySelector(zoneOf(t));
+  if (t.deck) {
+    return findZone(deckZone('monster'));
+  }
+  if (t.is_player) {
+    return findCharacter(t.player);
+  }
+  if (t.stack_id) {
+    return findStackRow(t.stack_id);
+  }
+  return findZone(objectZone(t.object ?? 0));
 }

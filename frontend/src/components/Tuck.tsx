@@ -2,12 +2,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Kind } from '../cards';
 import { dealDelays } from '../choice';
 import { feel } from '../feel';
+import { reducedMotion } from '../motionPref';
+import { centerOf, sample } from '../pose';
 import type { Playing } from '../store';
-import { raised, tuckClip, tuckPose, tuckSide, tuckTime, type Spot } from '../tuck';
+import { raised, tuckClip, tuckFrames, tuckPose, tuckSide, tuckTime, type Spot } from '../tuck';
 import { Card } from './Card';
 import { deckBox } from './ChoiceBack';
-import { still } from './lunge';
 import { px } from '../uiScale';
+import { deckZone, zoneSelector } from '../zones';
 
 // The size of a table card, which the moving cards are drawn at, in
 // screen px (ST-10).
@@ -20,7 +22,7 @@ const ms = (s: number) => s * 1000;
 // lookBacks are the backs another player's look holds over the deck
 // (Pile.tsx, 20.18): the last n of them, which this effect takes over.
 function lookBacks(deck: Kind, n: number): HTMLElement[] {
-  const all = [...document.querySelectorAll<HTMLElement>(`[data-zone="deck-${deck}"] .deck-look-back`)];
+  const all = [...document.querySelectorAll<HTMLElement>(`${zoneSelector(deckZone(deck))} .deck-look-back`)];
   return n > 0 ? all.slice(-n) : [];
 }
 
@@ -29,7 +31,7 @@ function lookBacks(deck: Kind, n: number): HTMLElement[] {
 function spotOf(el: HTMLElement): Spot {
   const r = el.getBoundingClientRect();
   const rotate = Number(/rotate\((-?[\d.]+)deg\)/.exec(el.style.transform)?.[1] ?? 0);
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth || r.width, rotate };
+  return { ...centerOf(r), w: el.offsetWidth || r.width, rotate };
 }
 
 // frame is a pose as a keyframe of a card drawn at table size.
@@ -47,10 +49,10 @@ export function Tuck({ deck, cards, tag, playing }: { deck: Kind; cards: { card?
   const ref = useRef<HTMLDivElement>(null);
   const [pile] = useState(() => {
     const r = deckBox(deck);
-    return r && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, rotate: 0 };
+    return r && { ...centerOf(r), w: r.width, rotate: 0 };
   });
   // Read once, when the effect starts, as the pile.
-  const [shown] = useState(() => (still() ? [] : cards.slice(0, most)));
+  const [shown] = useState(() => (reducedMotion() ? [] : cards.slice(0, most)));
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || !pile) {
@@ -74,8 +76,7 @@ export function Tuck({ deck, cards, tag, playing }: { deck: Kind; cards: { card?
         return;
       }
       const time = tuckTime(c.bottom);
-      const n = Math.max(2, Math.ceil(time * 60));
-      const frames = Array.from({ length: n + 1 }, (_, j) => frame((time * j) / n, from, pile, c.bottom, side));
+      const frames = sample(time, tuckFrames, (t) => frame(t, from, pile, c.bottom, side));
       // anim: tuck
       parts.push(el.animate(frames, { duration: ms(time * scale), delay: ms((delays.at(i) ?? 0) * scale), fill: 'both' }));
     });

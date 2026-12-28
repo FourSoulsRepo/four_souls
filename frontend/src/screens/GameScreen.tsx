@@ -34,6 +34,7 @@ import { beforeStart, helpLine, seatNames, waitTurn, type Names } from '../stack
 import { seatPositions, shapeOf } from '../table';
 import { teamOf } from '../teams';
 import { menuShape, setTable } from '../uiScale';
+import { objectZone, zoneSelector } from '../zones';
 import '../components/Table.css';
 import './screens.css';
 
@@ -155,7 +156,7 @@ function Table({ game, you, replaying }: { game: Update; you: number; replaying:
     shownRef.current = explained;
     const id = explained[0]?.object ?? 0;
     const text = actions.blocked.get(id);
-    const el = document.querySelector(`.card[data-zone="obj-${String(id)}"]`);
+    const el = document.querySelector(`.card${zoneSelector(objectZone(id))}`);
     if (text && el) {
       const box = el.getBoundingClientRect();
       showWhy(text, box.left + box.width / 2, box.top);

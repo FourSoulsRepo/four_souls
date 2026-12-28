@@ -3,6 +3,7 @@ import type { Action } from '../actions';
 import { abilityWords, t } from '../i18n';
 import { useWindow } from '../modal';
 import { useApp } from '../store';
+import { findZone, objectZone } from '../zones';
 import { CardDialog, type CardLine } from './CardDialog';
 import './Actions.css';
 
@@ -31,7 +32,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
   useWindow(ref, 'menu', { keys: { escape: onClose } });
   // Place the menu above the card, read once when it opens.
   const [at] = useState(() => {
-    const r = document.querySelector(`[data-zone="obj-${String(id)}"]`)?.getBoundingClientRect();
+    const r = findZone(objectZone(id))?.getBoundingClientRect();
     return r ? { left: r.left + r.width / 2, top: r.top } : { left: window.innerWidth / 2, top: window.innerHeight / 2 };
   });
   return (

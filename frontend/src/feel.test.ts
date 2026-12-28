@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bezier, countTimes, curves, elastic, elasticOut, fanPose, feel, followStep, hitSize } from './feel';
+import { bezier, countTimes, curves, elastic, elasticOut, fanPose, feel, feelVars, followStep, hitSize, setFeelVars } from './feel';
 
 describe('curves', () => {
   it('parses every curve string', () => {
@@ -11,9 +11,11 @@ describe('curves', () => {
   });
 
   it('parses every easing in the times', () => {
-    const { windupCurve, strikeCurve, settleCurve } = feel.lunge;
-    for (const css of [windupCurve, strikeCurve, settleCurve, feel.fly.curve, ...elasticOut.map((s) => s.easing)]) {
-      expect(() => bezier(css)).not.toThrow();
+    // Every key named curve, or ending in Curve, of every motion.
+    const easings = Object.values(feel).flatMap((motion) => Object.entries(motion).filter(([key]) => /curve$/i.test(key)).map(([, css]) => String(css)));
+    expect(easings.length).toBeGreaterThan(30);
+    for (const css of [...easings, ...elasticOut.map((s) => s.easing)]) {
+      expect(() => bezier(css), css).not.toThrow();
     }
   });
 
@@ -46,7 +48,7 @@ describe('elastic-out', () => {
 
 describe('feel', () => {
   it('keeps each part of a motion inside its time', () => {
-    const parts = [feel.lunge.pull, feel.lunge.short, ...feel.banner.times, ...feel.banner.longTimes];
+    const parts = [feel.lunge.pull, feel.lunge.short, ...feel.banner.times, ...feel.banner.longTimes, ...feel.reveal.times, ...feel.throw.lands];
     for (const p of parts) {
       expect(p).toBeGreaterThanOrEqual(0);
       expect(p).toBeLessThanOrEqual(1);
@@ -68,6 +70,52 @@ describe('feel', () => {
     expect(settleCurve).toBe(curves.expoOut);
     expect(windup).toBeGreaterThan(strike);
     expect(settle).toBeGreaterThan(windup);
+  });
+});
+
+describe('the parts of an effect come in order', () => {
+  const rising = (...parts: number[]) => {
+    expect(parts).toEqual([...parts].sort((a, b) => a - b));
+    expect(new Set(parts).size).toBe(parts.length);
+  };
+
+  it('a changed die is in, hit, turned, still, then fades (15.76)', () => {
+    const { in: shown, shot, face, still, fade } = feel.die;
+    rising(0, shown, shot, face, still, fade, 1);
+  });
+
+  it('a thrown die lands twice, lies still, then fades (15.62)', () => {
+    const { lands, still, fade, label } = feel.throw;
+    rising(0, ...lands, still, fade, 1);
+    expect(label).toBeGreaterThan(lands[0]);
+  });
+
+  it("the coin lands before the taker's text shows and fades (15.75)", () => {
+    const { fly, textIn, textFade } = feel.steal;
+    rising(0, fly, fly + textIn, textFade, 1);
+  });
+});
+
+describe('CSS reads its times from here', () => {
+  const css = Object.values(import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true })).join('\n');
+
+  it('defines every --feel variable the CSS reads, and no other', () => {
+    const read = new Set([...css.matchAll(/var\((--feel-[a-z-]+)\)/g)].map(([, name]) => name));
+    expect([...read].sort()).toEqual(Object.keys(feelVars).sort());
+  });
+
+  it('keeps no time or curve of its own in a CSS animation', () => {
+    const own = [...css.matchAll(/\banimation:\s*([^;]+);/g)].map(([, value = '']) => value).filter((value) => /\d(ms|s)\b|\bease|cubic-bezier/.test(value));
+    expect(own).toEqual([]);
+  });
+
+  it('puts them on the page as CSS values', () => {
+    const page = new Map<string, string>();
+    setFeelVars({ style: { setProperty: (name: string, value: string | null) => void page.set(name, value ?? '') } });
+    expect(page.get('--feel-hand-glow')).toBe('2.4s');
+    expect(page.get('--feel-my-move-wait')).toBe('0.15s');
+    expect(page.get('--feel-flip-out-curve')).toBe('ease-in');
+    expect(page.size).toBe(Object.keys(feelVars).length);
   });
 });
 

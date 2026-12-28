@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Kind } from '../cards';
 import { backDelays } from '../choice';
-import { feel } from '../feel';
+import { curves, feel } from '../feel';
 import { useApp, type Flight, type Kept } from '../store';
-import { tuckClip, tuckPose, tuckSide, tuckTime } from '../tuck';
+import { centerOf, sample } from '../pose';
+import { tuckClip, tuckFrames, tuckPose, tuckSide, tuckTime } from '../tuck';
+import { deckZone, findZone } from '../zones';
 import { Card } from './Card';
 
 // A choice's cards fly back onto their deck after the pick (20.18, ADR
@@ -17,7 +19,7 @@ let next = 0;
 
 // deckBox is a deck's pile on the board, or null when it is not drawn.
 export function deckBox(kind: Kind): DOMRect | null {
-  const el = document.querySelector(`[data-zone="deck-${kind}"]`);
+  const el = findZone(deckZone(kind));
   return (el?.querySelector('.card') ?? el)?.getBoundingClientRect() ?? null;
 }
 
@@ -95,14 +97,12 @@ function Held({ kept }: { kept: Kept }) {
 // underFrames are a bottomed card's keyframes (19.147): from its box in
 // the window out beside the deck over choice.back, then under it.
 function underFrames(box: DOMRect, deck: DOMRect): Keyframe[] {
-  const from = { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, rotate: 0 };
-  const pile = { x: deck.left + deck.width / 2, y: deck.top + deck.height / 2, w: deck.width, rotate: 0 };
+  const from = { ...centerOf(box), w: box.width, rotate: 0 };
+  const pile = { ...centerOf(deck), w: deck.width, rotate: 0 };
   const side = tuckSide(pile, window.innerWidth);
   const out = feel.choice.back;
-  const time = tuckTime(true, out);
-  const n = Math.max(2, Math.ceil(time * 60));
-  return Array.from({ length: n + 1 }, (_, j) => {
-    const p = tuckPose((time * j) / n, from, pile, true, side, out);
+  return sample(tuckTime(true, out), tuckFrames, (t) => {
+    const p = tuckPose(t, from, pile, true, side, out);
     const move = `translate(${(p.x - from.x).toFixed(1)}px, ${(p.y - from.y).toFixed(1)}px) scale(${(p.w / Math.max(box.width, 1)).toFixed(4)})`;
     return { transform: move, clipPath: tuckClip(p.hide, side), opacity: p.opacity };
   });
@@ -129,14 +129,15 @@ function Flying({ flight }: { flight: Flight }) {
       if (!el) {
         return [];
       }
-      const dx = deck.left + deck.width / 2 - (box.left + box.width / 2);
-      const dy = deck.top + deck.height / 2 - (box.top + box.height / 2);
+      const [pile, place] = [centerOf(deck), centerOf(box)];
+      const dx = pile.x - place.x;
+      const dy = pile.y - place.y;
       const s = deck.width / Math.max(box.width, 1);
       const timing = { duration: c.back * flight.scale * 1000, delay: (delays.at(i) ?? 0) * flight.scale * 1000, easing: c.backCurve, fill: 'both' } as const;
       const move =
         i >= flight.under
           ? // anim: tuck
-            el.animate(underFrames(box, deck), { ...timing, duration: tuckTime(true, c.back) * flight.scale * 1000, easing: 'linear' })
+            el.animate(underFrames(box, deck), { ...timing, duration: tuckTime(true, c.back) * flight.scale * 1000, easing: curves.linear })
           : // anim: choice-back
             el.animate([{ transform: 'none' }, { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(${String(s)})` }], timing);
       return [

@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import './layers.css';
+import { setFeelVars } from './feel';
+
+// The CSS reads its motions' times and curves from feel.ts.
+setFeelVars(document.documentElement);
 
 // ?fake swaps in fake Wails bindings for mise run e2e and mise run screenshots.
 // Test hooks only (ADR 044): the release build drops the fixture entirely.

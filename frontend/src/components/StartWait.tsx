@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef } from 'react';
 import { startWaits } from '../choice';
 import { feel } from '../feel';
 import { t } from '../i18n';
+import { reducedMotion, viewScale } from '../motionPref';
 import type { GameView } from '../protocol';
-import { useApp, viewScale } from '../store';
+import { useApp } from '../store';
 import { BotText } from './BotIcon';
-import { still } from './lunge';
 import './Throw.css';
 
 // StartWait tells everyone else who makes a start-of-game choice now,
@@ -18,7 +18,7 @@ export function StartWait({ view, you, name }: { view: GameView; you: number; na
   const shown = lines.length > 0;
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!shown || !el || still()) {
+    if (!shown || !el || reducedMotion()) {
       return;
     }
     const s = feel.start;

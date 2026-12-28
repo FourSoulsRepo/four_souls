@@ -16,6 +16,7 @@ import { BotText, PlayerName } from './BotIcon';
 import { Part } from './StackPanel';
 import './Table.css';
 import { rem } from '../uiScale';
+import { handZone, objectZone, playerZone } from '../zones';
 
 interface Props {
   player: PlayerView;
@@ -80,7 +81,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
     <section
       className={`player player-${position} opponent${active ? ' active' : ''}${player.dead ? ' dead' : ''}${kicked ? ' kicked' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       aria-label={name}
-      data-zone={`player-${String(player.id)}`}
+      data-zone={playerZone(player.id)}
       data-tour="opponent"
     >
       {player.hand ? (
@@ -211,7 +212,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
     <section
       className={`player player-bottom own${active ? ' active' : ''}${player.dead ? ' dead' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       aria-label={label}
-      data-zone={`player-${String(player.id)}`}
+      data-zone={playerZone(player.id)}
     >
       <div className="own-left">
         <Curses player={player} label={t('table.your_curses')} size="table" ui={ui} />
@@ -270,7 +271,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
         className="hand"
         role="group"
         aria-label={t('table.your_hand')}
-        data-zone={`hand-${String(player.id)}`}
+        data-zone={handZone(player.id)}
         data-tour="hand"
         style={fan(hand.length + backs)}
       >
@@ -356,7 +357,7 @@ function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean;
     <span
       ref={ref}
       className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
-      data-zone={soul ? `obj-${String(soul.id)}` : undefined}
+      data-zone={soul ? objectZone(soul.id) : undefined}
       role={pick.onClick ? 'button' : card ? 'img' : undefined}
       aria-label={card ? t('table.soul', { card: name }) : undefined}
       // An empty title hides the row's tooltip: the zoom shows instead.

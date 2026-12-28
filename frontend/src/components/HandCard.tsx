@@ -17,7 +17,8 @@ import { arrivedBy } from '../animations';
 import { feel, type FanPose } from '../feel';
 import { answer, dragged, gapMoves, into, release } from '../hold';
 import { useKey } from '../keys';
-import { scaleFor } from '../playback';
+import { isCalm } from '../motionPref';
+import type { Point } from '../pose';
 import type { CardView } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp, type Dropped } from '../store';
@@ -25,19 +26,14 @@ import { swallowAimClick } from './Aim';
 import { Card } from './Card';
 import { holdCard, type Held } from './dragFeel';
 import type { Interact } from './Interact';
-import { still } from './lunge';
 import { px, rem } from '../uiScale';
+import { discardZone, findStackRow, firstZone, objectZone } from '../zones';
 
 // Mode is how a hand card is held: dragged with the button down;
 // following the pointer after a click; lifted in the fan after a tap;
 // stopped at the board's edge while it aims; or played and waiting for
 // the server's answer. null: in the fan.
 type Mode = 'drag' | 'follow' | 'lift' | 'stopped' | 'wait';
-
-interface Point {
-  x: number;
-  y: number;
-}
 
 // onPlayArea: the point is over the board, where hand cards are played.
 function onPlayArea(x: number, y: number): boolean {
@@ -59,7 +55,7 @@ function poseOf(el: HTMLElement): Pose {
 // calm: animation speed "off" or reduced motion, so no new motion. It
 // is read as each motion starts.
 function calm(): boolean {
-  return scaleFor(useApp.getState().settings.animation, 0, 0) === 0 || still();
+  return isCalm(useApp.getState());
 }
 
 // HandCard is a card in the viewer's hand, turned and dropped by its
@@ -541,14 +537,8 @@ export function DropLayer({ you }: { you: number }) {
 function rowOf(d: Dropped): DOMRect | null {
   const items = (useApp.getState().game?.view.stack ?? []).filter((it) => it.card === d.card);
   const top = items.reduce<number | undefined>((m, it) => (m === undefined || it.id > m ? it.id : m), undefined);
-  const sels = [top === undefined ? '' : `[data-stack="${String(top)}"]`, `[data-zone="obj-${String(d.id)}"]`, '[data-zone="discard-loot"]'];
-  for (const sel of sels.filter(Boolean)) {
-    const el = document.querySelector(sel);
-    if (el) {
-      return el.getBoundingClientRect();
-    }
-  }
-  return null;
+  const el = (top === undefined ? null : findStackRow(top)) ?? firstZone([objectZone(d.id), discardZone('loot')]);
+  return el?.getBoundingClientRect() ?? null;
 }
 
 function DropGhost({ dropped }: { dropped: Dropped }) {

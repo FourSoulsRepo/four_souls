@@ -14,17 +14,17 @@ import {
   targetAt,
   targetElement,
   zonesAt,
-  type Point,
 } from '../aim';
 import { feel } from '../feel';
 import { t } from '../i18n';
 import { useKey } from '../keys';
-import { scaleFor } from '../playback';
+import { calmAt, motionScale } from '../motionPref';
+import { centerOf, type Point } from '../pose';
 import type { Intent, OptionView } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp, type Aiming } from '../store';
-import { still } from './lunge';
 import { rem } from '../uiScale';
+import { findZone, objectZone } from '../zones';
 
 // AimLayer is the player's aim (15.25): a click on a card that needs a
 // target starts it, the next click picks the target. A click on empty
@@ -169,8 +169,8 @@ function useArrow(source: number, targets: OptionView[]): Line | null {
     // draw runs each frame: the card may move while the pointer rests.
     const draw = () => {
       frame = requestAnimationFrame(draw);
-      const r = document.querySelector(`[data-zone="obj-${String(source)}"]`)?.getBoundingClientRect();
-      const next = r && at ? { from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, to: at, on } : null;
+      const r = findZone(objectZone(source))?.getBoundingClientRect();
+      const next = r && at ? { from: centerOf(r), to: at, on } : null;
       if (!same(next, drawn)) {
         drawn = next;
         setLine(next);
@@ -226,8 +226,8 @@ function same(a: Line | null, b: Line | null): boolean {
 // Speed "off" and reduced motion: the dashes stand still. Another
 // player's arrow (others, 15.36) sits under the windows, with no ring.
 export function AimArrow({ from, to, on, others }: Line & { others?: boolean }) {
-  const scale = useApp((s) => scaleFor(s.settings.animation, 0, 0));
-  const moving = scale > 0 && !still();
+  const scale = useApp(motionScale);
+  const moving = !calmAt(scale);
   const way = arc(from, to);
   const n = dashCount(chainOf(way));
   const dashesRef = useRef(new Map<number, HTMLDivElement>());

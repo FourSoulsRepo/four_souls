@@ -8,6 +8,7 @@ import { iconCard, partsOf, playedCard, stackCard, stackIcon, stackParts, stackR
 import { useApp, type Zoom } from '../store';
 import { playerColor } from '../table';
 import { boxOf } from '../zoom';
+import { playedZone, stackPanelZone, stackSourceZone } from '../zones';
 import { BotText, PlayerName } from './BotIcon';
 import { Card } from './Card';
 import { Die } from './Die';
@@ -51,7 +52,7 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
   };
   useKey(' ', press);
   return (
-    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack" data-tour="stack">
+    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone={stackPanelZone} data-tour="stack">
       <header>
         <h2>{t('stack.title')}</h2>
         <LastRollDie names={names} />
@@ -148,7 +149,7 @@ export function PlayedCard({ view, you, names }: { view: GameView; you: number; 
     <figure
       className="played"
       aria-label={t('stack.played_label', { player: who, card: names.card(it.card) })}
-      data-zone={`played-${String(it.source)}`}
+      data-zone={playedZone(it.source)}
       data-tour="played"
       style={leaving ? { visibility: 'hidden' } : undefined}
     >
@@ -191,7 +192,7 @@ function StackRow({ it, view, names }: { it: StackItem; view: GameView; names: N
     <Row
       className={`stack-row stack-${stackIcon(it)}${aimed ? ' hl-aim' : ''}${hidden ? ' flown' : ''}`}
       // Damage from this item's source flies from here (15.37).
-      data-zone={it.source ? `stack-src-${String(it.source)}` : undefined}
+      data-zone={it.source ? stackSourceZone(it.source) : undefined}
       // A dragged card may aim at this item (15.25).
       data-stack={it.id}
       aria-label={parts.map((p) => p.text).join('')}

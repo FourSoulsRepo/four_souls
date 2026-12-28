@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { language, t } from '../i18n';
 import { useApp, type Zoom, type ZoomEffects } from '../store';
 import { feel } from '../feel';
+import { isCalm } from '../motionPref';
 import { keyword, placeZoom, type Place } from '../zoom';
 import { outcomeGrid, type Outcome } from '../history';
 import { shownEffects } from '../stats';
@@ -11,7 +12,7 @@ import type { CounterView } from '../protocol';
 import { BotText } from './BotIcon';
 import { Card, CardText } from './Card';
 import { Ghost } from './Ghost';
-import { starPolygon, still } from './lunge';
+import { starPolygon } from './lunge';
 import { skullPath, swordsPath } from './marks';
 import { Part } from './StackPanel';
 import './Card.css';
@@ -59,7 +60,7 @@ export function CardZoom() {
       return;
     }
     grownRef.current = zoom;
-    if (useApp.getState().settings.animation === 'off' || still()) {
+    if (isCalm(useApp.getState())) {
       return;
     }
     const { at } = zoom;

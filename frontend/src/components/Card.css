@@ -21,11 +21,11 @@
    edge-on (flip-out), then the new face turns back from it (flip-in).
    Card.tsx sets the duration of each half. */
 .card.flip-out {
-  animation: card-flip ease-in forwards;
+  animation: card-flip var(--feel-flip-out-curve) forwards;
 }
 
 .card.flip-in {
-  animation: card-flip ease-out reverse;
+  animation: card-flip var(--feel-flip-in-curve) reverse;
 }
 
 /* anim: card-flip */
@@ -697,7 +697,7 @@
 }
 
 .game :is(.board-slots, .board-decks, .bonus-souls, .board-challenge, .player) .card {
-  transition: filter 150ms ease;
+  transition: filter var(--feel-dim) var(--feel-dim-curve);
 }
 
 /* Badges (15.23): numbers on a card, drawn like the game's cut-out art

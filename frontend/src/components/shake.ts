@@ -4,30 +4,25 @@
 // own translate, apart from their transform (ADR 002). Animation speed
 // "off" (scale 0) and reduced motion shake nothing.
 import { feel, type HitSize } from '../feel';
+import { calmAt } from '../motionPref';
+import { centerOf } from '../pose';
 import { px } from '../uiScale';
-
-// calm is true when nothing may shake.
-function calm(scale: number): boolean {
-  return (
-    scale <= 0 ||
-    (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  );
-}
+import { anyObjectSelector } from '../zones';
 
 // shakeNear pushes the table cards near a hit at `at` away from it.
 export function shakeNear(at: DOMRect, size: HitSize, scale: number): void {
-  if (calm(scale)) {
+  if (calmAt(scale)) {
     return;
   }
   const { push, reach, near, shake, shakeCurve } = feel.hit;
-  const cx = at.left + at.width / 2;
-  const cy = at.top + at.height / 2;
+  const hit = centerOf(at);
   const radius = near * Math.max(at.width, at.height);
   const amp = (push[size - 1] ?? 0) * px(reach);
-  for (const el of document.querySelectorAll<HTMLElement>('.card[data-zone^="obj-"]')) {
+  for (const el of document.querySelectorAll<HTMLElement>(`.card${anyObjectSelector}`)) {
     const r = el.getBoundingClientRect();
-    const dx = r.left + r.width / 2 - cx;
-    const dy = r.top + r.height / 2 - cy;
+    const c = centerOf(r);
+    const dx = c.x - hit.x;
+    const dy = c.y - hit.y;
     const d = Math.hypot(dx, dy);
     if (d < 1 || d > radius || r.width === 0) {
       continue;
@@ -53,7 +48,7 @@ export function shakeNear(at: DOMRect, size: HitSize, scale: number): void {
 // offsets that fade to nothing.
 export function shakeTable(scale: number): void {
   const table = document.querySelector<HTMLElement>('main.game');
-  if (!table || calm(scale)) {
+  if (!table || calmAt(scale)) {
     return;
   }
   for (const a of table.getAnimations()) {

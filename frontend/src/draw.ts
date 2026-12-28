@@ -4,14 +4,9 @@
 // joins the hand. Another player's draw flies from the deck to their
 // hand, back only. Times are in seconds at normal speed (feel.draw);
 // a pose is sampled at a time, so one clock drives move, turn and size.
-import { cubicBezier } from 'motion/react';
-import { bezier, feel } from './feel';
+import { feel } from './feel';
+import { ease, liftArc, mix, part, type Point } from './pose';
 import { px } from './uiScale';
-
-export interface Point {
-  x: number;
-  y: number;
-}
 
 // DrawPath is where a drawn card goes: centres in px, and its scale at
 // each end, as a part of the size it is drawn at.
@@ -34,26 +29,6 @@ export interface DrawPose {
   turn: number;
 }
 
-const ease = (css: string) => cubicBezier(...bezier(css));
-
-// part is how far t is through a part that starts at `at` and lasts
-// `time`, from 0 to 1.
-function part(t: number, at: number, time: number): number {
-  return time <= 0 ? 1 : Math.min(1, Math.max(0, (t - at) / time));
-}
-
-function mix(a: number, b: number, u: number): number {
-  return a + (b - a) * u;
-}
-
-// arc is the point u of the way from a to b on a curve that first
-// rises toward a point lift px above a.
-function arc(a: Point, b: Point, u: number): Point {
-  const c = { x: a.x, y: a.y - px(feel.draw.lift) };
-  const v = 1 - u;
-  return { x: v * v * a.x + 2 * v * u * c.x + u * u * b.x, y: v * v * a.y + 2 * v * u * c.y + u * u * b.y };
-}
-
 // drawTime is a draw's time at normal speed, before its pace.
 export function drawTime(own: boolean): number {
   const d = feel.draw;
@@ -67,7 +42,7 @@ export function ownPose(t: number, p: DrawPath): DrawPose {
   const d = feel.draw;
   const show = p.show ?? p.hand;
   if (t <= d.show) {
-    const at = arc(p.deck, show, ease(d.showCurve)(part(t, 0, d.show)));
+    const at = liftArc(p.deck, show, ease(d.showCurve)(part(t, 0, d.show)), px(d.lift));
     const grow = ease(d.growCurve)(part(t, d.growAt, d.grow));
     const turn = ease(d.turnCurve)(part(t, d.turnAt, d.turn));
     return { ...at, scale: mix(p.deckScale, p.showScale, grow), turn: 180 * (1 - turn) };
@@ -81,5 +56,5 @@ export function ownPose(t: number, p: DrawPath): DrawPose {
 export function otherPose(t: number, p: DrawPath): DrawPose {
   const d = feel.draw;
   const u = ease(d.otherCurve)(part(t, 0, d.other));
-  return { ...arc(p.deck, p.hand, u), scale: mix(p.deckScale, p.handScale, u), turn: 180 };
+  return { ...liftArc(p.deck, p.hand, u, px(d.lift)), scale: mix(p.deckScale, p.handScale, u), turn: 180 };
 }

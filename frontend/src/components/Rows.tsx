@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useIsPresent, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
-import { scaleFor } from '../playback';
-import { useApp, viewScale } from '../store';
+import { feel } from '../feel';
+import { motionOff, viewScale } from '../motionPref';
+import { useApp } from '../store';
 
 // useRowScale is how long row moves take, as a factor of their normal
 // time; 0 when animations are off (ST-05), or for a rollback's table.
@@ -9,12 +10,12 @@ function useRowScale(): number {
   return useApp(viewScale);
 }
 
-// Rows holds the moving rows of the stack panel or the history strip
-// (15.51, V-39). A leaving row stays until it has faded out. With
-// animations off, rows come and go at once. A rollback keeps the list
-// as it is, so its rows only jump: they do not mount again.
+// Rows holds the moving rows of the stack panel (15.51, V-39). A
+// leaving row stays until it has faded out. With animations off, rows
+// come and go at once. A rollback keeps the list as it is, so its rows
+// only jump: they do not mount again.
 export function Rows({ children }: { children: ReactNode }) {
-  const on = useApp((s) => scaleFor(s.settings.animation, 0, 0) > 0);
+  const on = !useApp(motionOff);
   return on ? <AnimatePresence initial={false}>{children}</AnimatePresence> : children;
 }
 
@@ -35,7 +36,7 @@ export function Row(props: HTMLMotionProps<'li'>) {
       initial={scale > 0 ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 * scale, layout: { duration: 0.25 * scale } }}
+      transition={{ duration: feel.row.fade * scale, layout: { duration: feel.row.move * scale } }}
     />
   );
 }

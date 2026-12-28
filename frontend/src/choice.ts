@@ -5,10 +5,10 @@
 // their places. After the pick the cards fly back to the deck. Times
 // are in seconds at normal speed (feel.choice); a pose is sampled at a
 // time, so one clock drives move, turn and size.
-import { cubicBezier } from 'motion/react';
 import { PromptKind, Purpose } from './actions';
-import { bezier, feel } from './feel';
+import { feel } from './feel';
 import { t } from './i18n';
+import { ease, liftArc, mix, part, type Point } from './pose';
 import type { GameView, Prompt } from './protocol';
 import type { Sound } from './sounds';
 import { px } from './uiScale';
@@ -38,11 +38,6 @@ export function dealDelays(n: number): number[] {
   return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : first + gap * (i - 1)));
 }
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
 // DealPose is a dealt card at one moment: its offset from its place in
 // px, its scale, and its turn in degrees about its vertical axis: 180
 // shows its back, 0 its face.
@@ -53,12 +48,6 @@ export interface DealPose {
   turn: number;
 }
 
-const ease = (css: string) => cubicBezier(...bezier(css));
-
-function part(t: number, at: number, time: number): number {
-  return time <= 0 ? 1 : Math.min(1, Math.max(0, (t - at) / time));
-}
-
 // dealPose is a card dealt from a deck at offset `from` (the deck's
 // centre less the card's, in px) and scale `scale`, t seconds after it
 // leaves: on a curve that first rises toward feel.choice.lift px above
@@ -66,13 +55,10 @@ function part(t: number, at: number, time: number): number {
 export function dealPose(t: number, from: Point, scale: number): DealPose {
   const c = feel.choice;
   const u = ease(c.dealCurve)(part(t, 0, c.deal));
-  const v = 1 - u;
-  const lift = { x: from.x, y: from.y - px(c.lift) };
   const turn = ease(c.turnCurve)(part(t, c.turnAt, c.turn));
   return {
-    x: v * v * from.x + 2 * v * u * lift.x,
-    y: v * v * from.y + 2 * v * u * lift.y,
-    scale: scale + (1 - scale) * u,
+    ...liftArc(from, { x: 0, y: 0 }, u, px(c.lift)),
+    scale: mix(scale, 1, u),
     turn: 180 * (1 - turn),
   };
 }
@@ -138,10 +124,4 @@ export function startWaits(view: GameView, you: number, name: (p: number) => str
   }
   const who = choosers(w);
   return who.includes(you) ? [] : who.map((p) => t('start.choosing', { player: name(p) }));
-}
-
-// keptZone is where a chooser's picked card waits for its flight to
-// them after Confirm (20.22): playback flies it from there.
-export function keptZone(player: number): string {
-  return `choice-kept-${String(player)}`;
 }

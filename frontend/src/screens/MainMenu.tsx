@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { getVersions, quitApp, type Versions } from '../bridge';
+import { feel } from '../feel';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
-import { scaleFor } from '../playback';
+import { motionScale } from '../motionPref';
 import { useApp } from '../store';
 import './MainMenu.css';
 
@@ -15,7 +16,7 @@ export function MainMenu() {
   const openPath = useApp((s) => s.openPath);
   const open = useApp((s) => s.playOpen);
   const setOpen = useApp((s) => s.setPlayOpen);
-  const scale = useApp((s) => scaleFor(s.settings.animation, 0, 0));
+  const scale = useApp(motionScale);
 
   const rejoinable = useApp((s) => s.rejoinable);
   const rejoin = useApp((s) => s.rejoin);
@@ -70,7 +71,7 @@ export function MainMenu() {
               initial={scale > 0 ? { height: 0, opacity: 0 } : false}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.18 * scale }}
+              transition={{ duration: feel.menu.time * scale }}
             >
               <div className="menu-group-buttons">
               <button

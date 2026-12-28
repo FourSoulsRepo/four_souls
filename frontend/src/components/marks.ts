@@ -8,14 +8,10 @@
 import { feel } from '../feel';
 import type { Hit } from '../playback';
 import { playSound, type Sound } from '../sounds';
-import { burst, find, later, layer } from './lunge';
+import { centerOf } from '../pose';
+import { firstZone } from '../zones';
+import { burst, later, layer } from './lunge';
 import { shakeTable } from './shake';
-
-// The normal length of a shot and of a skull, in ms.
-const shotMs = 450;
-const skullMs = 1100;
-// The dying card leaves at this part of the skull.
-const leaveAt = 0.6;
 
 // skullPath is the stack's skull icon (24 × 24); the big skull reuses it.
 export const skullPath =
@@ -29,10 +25,6 @@ export const swordsPath = `${swordPath}M3.5 2.5 3 7l9.6 9.6-1.4 1.4 1.4 1.4 2.1-
 
 const svgNS = 'http://www.w3.org/2000/svg';
 
-function centre(r: DOMRect): { x: number; y: number } {
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
 // place puts a mark's centre on a point of the page.
 function place(el: HTMLElement, x: number, y: number): void {
   el.style.left = `${String(x)}px`;
@@ -44,20 +36,21 @@ function place(el: HTMLElement, x: number, y: number): void {
 export function hits(list: Hit[], scale: number, done: () => void): void {
   const landed: { at: DOMRect; amount: number; lethal: boolean }[] = [];
   let flying = false;
+  const ms = feel.shot.time * 1000 * scale;
   for (const h of list) {
-    const dst = find(h.to);
+    const dst = firstZone(h.to);
     if (!dst) {
       continue;
     }
     const at = dst.getBoundingClientRect();
     landed.push({ at, amount: h.amount, lethal: h.lethal ?? false });
-    const src = find(h.from);
+    const src = firstZone(h.from);
     if (!src) {
       continue;
     }
     flying = true;
-    const a = centre(src.getBoundingClientRect());
-    const b = centre(at);
+    const a = centerOf(src.getBoundingClientRect());
+    const b = centerOf(at);
     const shot = document.createElement('div');
     shot.className = 'effect-shot';
     shot.dataset.testid = 'shot';
@@ -69,10 +62,10 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
     const anim = shot.animate(
       [
         { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
-        { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: 0.15 },
+        { transform: `translate(${String(dx * 0.1)}px, ${String(dy * 0.1)}px) scale(1)`, opacity: 1, offset: feel.shot.grown },
         { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(1.2)`, opacity: 1 },
       ],
-      { duration: shotMs * scale, easing: 'ease-in' },
+      { duration: ms, easing: feel.shot.curve },
     );
     const end = () => {
       shot.remove();
@@ -93,7 +86,7 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
     done();
   };
   if (flying) {
-    later(land, shotMs * scale);
+    later(land, ms);
   } else {
     land();
   }
@@ -104,7 +97,7 @@ export function hits(list: Hit[], scale: number, done: () => void): void {
 // them again: the next view has them gone.
 export function fade(at: string[][], scale: number, done: () => void): () => void {
   const ms = feel.leave.time * 1000 * scale;
-  const cards = at.flatMap((zones) => find(zones) ?? []);
+  const cards = at.flatMap((zones) => firstZone(zones) ?? []);
   // anim: card-leave
   const fades = cards.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }));
   if (fades.length > 0) {
@@ -133,14 +126,16 @@ function skull(): SVGSVGElement {
 // A player's death shakes the table (20.3), with or without its sound.
 export function skulls(at: string[][], scale: number, done: () => void, sound?: Sound, player = false): void {
   let shown = false;
+  const { time, leave } = feel.skull;
+  const ms = time * 1000 * scale;
   for (const zones of at) {
-    const el = find(zones);
+    const el = firstZone(zones);
     if (!el) {
       continue;
     }
     shown = true;
     const r = el.getBoundingClientRect();
-    const p = centre(r);
+    const p = centerOf(r);
     const s = document.createElement('div');
     s.className = 'effect-skull';
     s.dataset.testid = 'skull';
@@ -153,10 +148,10 @@ export function skulls(at: string[][], scale: number, done: () => void, sound?: 
       [
         { transform: 'scale(0.3) rotate(-12deg)', opacity: 0 },
         { transform: 'scale(1.15) rotate(4deg)', opacity: 1, offset: 0.2 },
-        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: leaveAt },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: leave },
         { transform: 'scale(1.1) rotate(0deg)', opacity: 0 },
       ],
-      { duration: skullMs * scale },
+      { duration: ms },
     );
     const end = () => {
       s.remove();
@@ -173,7 +168,7 @@ export function skulls(at: string[][], scale: number, done: () => void, sound?: 
     shakeTable(scale);
   }
   if (shown) {
-    later(done, skullMs * scale * leaveAt);
+    later(done, ms * leave);
   } else {
     done();
   }

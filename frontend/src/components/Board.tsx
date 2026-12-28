@@ -7,6 +7,7 @@ import { Deck as DeckKind, type CardView, type GameView, type SlotView } from '.
 import { useApp } from '../store';
 import { Card } from './Card';
 import { copiesOf } from '../table';
+import { challengeTimerZone, minionsZone, presentZone, rowSlotZone } from '../zones';
 import { Count } from './Count';
 import type { Interact } from './Interact';
 import { Deck, Discard } from './Pile';
@@ -52,7 +53,7 @@ export function Board({
   const challenge = view.challenge;
   const minions = view.minions ?? [];
   const monsters = (view.monsters ?? []).map((slot, i) => (
-    <Slot key={slotKey(slot, i)} slot={slot} zone={`monster-slot-${String(i)}`} ui={ui} />
+    <Slot key={slotKey(slot, i)} slot={slot} zone={rowSlotZone('monster', i)} ui={ui} />
   ));
   return (
     <div className="board-cell">
@@ -70,7 +71,7 @@ export function Board({
           <div className="board-top">
             <div className="board-slots board-bosses" role="group" aria-label={t('board.final_boss')}>
               {(view.bosses ?? []).map((slot, i) => (
-                <Slot key={slotKey(slot, i)} slot={slot} zone={`boss-slot-${String(i)}`} ui={ui} />
+                <Slot key={slotKey(slot, i)} slot={slot} zone={rowSlotZone('boss', i)} ui={ui} />
               ))}
             </div>
             <div className="board-slots board-monsters" role="group" aria-label={t('board.monsters')} data-tour="monsters">
@@ -85,11 +86,11 @@ export function Board({
         {challenge && (
           // The row keeps its place while empty: a minion flies to it
           // before the view draws its slot (minion_arrived).
-          <div className="board-slots board-minions" data-zone="minions">
+          <div className="board-slots board-minions" data-zone={minionsZone}>
             {minions.length > 0 && (
               <div className="board-minion-row" role="group" aria-label={t('board.minions')}>
                 {minions.map((slot, i) => (
-                  <Slot key={slotKey(slot, i)} slot={slot} zone={`minion-slot-${String(i)}`} ui={ui} size="small" />
+                  <Slot key={slotKey(slot, i)} slot={slot} zone={rowSlotZone('minion', i)} ui={ui} size="small" />
                 ))}
               </div>
             )}
@@ -97,13 +98,13 @@ export function Board({
         )}
         <div className="board-slots board-shop" role="group" aria-label={t('board.shop')} data-tour="shop">
           {(view.shop ?? []).map((slot, i) => (
-            <Slot key={slotKey(slot, i)} slot={slot} zone={`shop-slot-${String(i)}`} ui={ui} />
+            <Slot key={slotKey(slot, i)} slot={slot} zone={rowSlotZone('shop', i)} ui={ui} />
           ))}
         </div>
         {rooms.length > 0 && (
           <div className="board-rooms" role="group" aria-label={t('board.rooms')}>
             {rooms.map((slot, i) => (
-              <Slot key={slotKey(slot, i)} slot={slot} zone={`room-slot-${String(i)}`} ui={ui} />
+              <Slot key={slotKey(slot, i)} slot={slot} zone={rowSlotZone('room', i)} ui={ui} />
             ))}
             <Deck kind="room" count={view.deck_sizes[DeckKind.room] ?? 0} size="small" handle={ui.deck('room')} />
             <Discard kind="room" top={view.discards[DeckKind.room] ?? null} count={view.discard_sizes[DeckKind.room] ?? 0} size="small" />
@@ -237,7 +238,7 @@ function Slot({ slot, zone, ui, size = 'table' }: { slot: SlotView; zone: string
 function Timer({ rounds }: { rounds: number }) {
   const text = timerText(rounds);
   return (
-    <div className="challenge-timer" role="img" aria-label={text} title={text} data-zone="challenge-timer">
+    <div className="challenge-timer" role="img" aria-label={text} title={text} data-zone={challengeTimerZone}>
       <svg className="challenge-d8" viewBox="0 0 100 100" aria-hidden="true">
         <path className="challenge-d8-face" d="M50 4L94 50L50 96L6 50Z" />
         <path className="challenge-d8-edge" d="M6 50L94 50" />
@@ -255,7 +256,7 @@ function Timer({ rounds }: { rounds: number }) {
 // marked given or destroyed. Its kind is written under it. zone lets a
 // counter popup or the card's flight start at it.
 function PresentCard({ present: p }: { present: Present }) {
-  const zone = `present-${p.kind}`;
+  const zone = presentZone(p.kind);
   let card: ReactNode;
   if (p.state === 'down') {
     card = <Card size="small" back="treasure" label={p.label} counters={[{ count: p.counters }]} />;

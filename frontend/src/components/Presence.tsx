@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { zonesAt, type Point } from '../aim';
+import { zonesAt } from '../aim';
 import { feel, followStep } from '../feel';
+import { isCalm } from '../motionPref';
+import { centerOf, type Point } from '../pose';
 import { playerColor } from '../table';
-import { scaleFor } from '../playback';
 import { boardBox, fromFrame, marksOf, onFrame, presenceFor, PresencePacer, spotElement, type Pointing } from '../presence';
 import type { Presence } from '../protocol';
 import { presenceRenew, useApp } from '../store';
 import { AimArrow } from './Aim';
-import { still } from './lunge';
 
 // PresenceSender shares what this player points at (15.36, N-15): the
 // aim and its arrow's head while aiming; on the player's own turn, the
@@ -88,12 +88,6 @@ interface OtherArrow {
   on: boolean;
 }
 
-// middle is an element's centre on screen.
-function middle(el: Element): Point {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
 // near: two points within half a pixel.
 function near(a: Point, b: Point): boolean {
   return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
@@ -115,7 +109,7 @@ function near(a: Point, b: Point): boolean {
 export function PresenceLayer({ you }: { you: number }) {
   const presence = useApp((s) => s.presence);
   const game = useApp((s) => s.game);
-  const calm = useApp((s) => scaleFor(s.settings.animation, 0, 0) === 0) || still();
+  const calm = useApp(isCalm);
   const [arrows, setArrows] = useState<OtherArrow[]>([]);
   // gone are arrows that stopped, kept until a while after (feel.aim.linger).
   const [gone, setGone] = useState<(OtherArrow & { until: number })[]>([]);
@@ -195,9 +189,9 @@ export function PresenceLayer({ you }: { you: number }) {
         }
         const from = spotElement(p.from, p.seat);
         const at = spotElement(p.at, p.seat);
-        const to = at ? middle(at) : p.point && box ? fromFrame(p.point, box) : undefined;
+        const to = at ? centerOf(at.getBoundingClientRect()) : p.point && box ? fromFrame(p.point, box) : undefined;
         if (from && to) {
-          out.push({ seat: p.seat, from: middle(from), to, on: !!at });
+          out.push({ seat: p.seat, from: centerOf(from.getBoundingClientRect()), to, on: !!at });
         }
         for (const [spot, what] of marksOf(p)) {
           const el = spotElement(spot, p.seat);

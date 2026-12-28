@@ -3,8 +3,8 @@
 // slides out beside the pile, then back under it, hidden where the
 // pile covers it. Times are in seconds at normal speed (feel.tuck); a
 // pose is sampled at a time, so one clock drives the move and the clip.
-import { cubicBezier } from 'motion/react';
-import { bezier, feel } from './feel';
+import { feel } from './feel';
+import { ease, mix, part } from './pose';
 
 // Spot is a card's centre and width on the screen, in px, and its tilt
 // in degrees.
@@ -25,14 +25,6 @@ export interface TuckPose extends Spot {
 // Side is where a bottomed card slides out: 1 right of the pile, -1 left.
 export type Side = 1 | -1;
 
-const ease = (css: string) => cubicBezier(...bezier(css));
-
-function part(t: number, at: number, time: number): number {
-  return time <= 0 ? 1 : Math.min(1, Math.max(0, (t - at) / time));
-}
-
-const mix = (a: number, b: number, u: number) => a + (b - a) * u;
-
 // tuckSide slides a card out toward the middle of the screen, so it
 // stays on screen beside a pile at either edge.
 export function tuckSide(pile: Spot, width: number): Side {
@@ -46,6 +38,9 @@ export function raised(pile: Spot, i: number, n: number): Spot {
   const spread = i - (n - 1) / 2;
   return { x: pile.x + spread * pile.w * 0.12, y: pile.y - pile.w * 0.35, w: pile.w * 0.6, rotate: spread * 7 };
 }
+
+// tuckFrames is how many poses a tucked card's keyframes take per second.
+export const tuckFrames = 60;
 
 // tuckTime is how long a card's move lasts; out is the slide out, by
 // default feel.tuck.out (a chooser's card flies out over choice.back).

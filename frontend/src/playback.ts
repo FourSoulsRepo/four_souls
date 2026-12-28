@@ -3,12 +3,13 @@
 // Playback only changes what is drawn; the game state is the server's.
 import { kindOf, type CardInfo, type Kind } from './cards';
 import { monsterRows } from './challenge';
-import { keptZone } from './choice';
 import { firstPlayerText, tieText } from './dice';
 import { drawPace, feel } from './feel';
 import { say, t } from './i18n';
+import { speedScale } from './motionPref';
 import { Role, type GameEvent, type GameView, type Update } from './protocol';
 import type { Sound } from './sounds';
+import { deckZone, discardZone, handZone, keptZone, minionsZone, objectZone, playedZone, playerZone, presentZone, rowSlotZone, stackPanelZone, stackSourceZone } from './zones';
 
 export type Speed = 'normal' | 'fast' | 'slow' | 'off';
 
@@ -156,25 +157,25 @@ interface Context {
 }
 
 function playerZones(p: number): string[] {
-  return [`player-${String(p)}`];
+  return [playerZone(p)];
 }
 
 function handZones(p: number): string[] {
-  return [`hand-${String(p)}`, `player-${String(p)}`];
+  return [handZone(p), playerZone(p)];
 }
 
 // targetZones: an object, else a player.
 function targetZones(e: GameEvent): string[] {
-  return e.object ? [`obj-${String(e.object)}`, ...playerZones(e.player)] : playerZones(e.player);
+  return e.object ? [objectZone(e.object), ...playerZones(e.player)] : playerZones(e.player);
 }
 
 // hitZones: the damaged object, else the player's character card.
 function hitZones(e: GameEvent, ctx: Context): string[] {
   if (e.object) {
-    return [`obj-${String(e.object)}`];
+    return [objectZone(e.object)];
   }
   const c = ctx.character(e.player);
-  return c === undefined ? playerZones(e.player) : [`obj-${String(c)}`, ...playerZones(e.player)];
+  return c === undefined ? playerZones(e.player) : [objectZone(c), ...playerZones(e.player)];
 }
 
 // damageFrom is where damage outside a fight flies from (15.37, 15.77):
@@ -183,14 +184,13 @@ function hitZones(e: GameEvent, ctx: Context): string[] {
 function damageFrom(e: GameEvent, ctx: Context): string[] {
   const out: string[] = [];
   if (e.source) {
-    const s = String(e.source);
-    out.push(`obj-${s}`, `played-${s}`, `stack-src-${s}`);
+    out.push(objectZone(e.source), playedZone(e.source), stackSourceZone(e.source));
   }
   if (e.by) {
     const p = e.by - 1;
     const c = ctx.character(p);
     if (c !== undefined) {
-      out.push(`obj-${String(c)}`);
+      out.push(objectZone(c));
     }
     out.push(...playerZones(p));
   }
@@ -234,13 +234,13 @@ export function chargedIn(view: GameView, player: number): number[] {
 export function shopSlot(view: GameView, card: string): Death | undefined {
   const i = (view.shop ?? []).findIndex((s) => s.top?.card === card);
   const top = view.shop?.at(i)?.top;
-  return i >= 0 && top ? { zone: `shop-slot-${String(i)}`, object: top.id } : undefined;
+  return i >= 0 && top ? { zone: rowSlotZone('shop', i), object: top.id } : undefined;
 }
 
 // bonusSlot is the bonus soul card on the board for card, and its object.
 export function bonusSlot(view: GameView, card: string): Death | undefined {
   const b = (view.bonus_souls ?? []).find((c) => c.card === card);
-  return b ? { zone: `obj-${String(b.id)}`, object: b.id } : undefined;
+  return b ? { zone: objectZone(b.id), object: b.id } : undefined;
 }
 
 // slotZone is the zone of the monster, shop, room, final boss or minion
@@ -255,7 +255,7 @@ export function slotZone(view: GameView, object: number): string | undefined {
   ] as const) {
     const i = (slots ?? []).findIndex((s) => s.top?.id === object);
     if (i >= 0) {
-      return `${name}-slot-${String(i)}`;
+      return rowSlotZone(name, i);
     }
   }
   return undefined;
@@ -284,7 +284,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         const discard = e.text === 'from the discard';
         out.push({
           kind: 'draw',
-          from: [discard ? 'discard-loot' : 'deck-loot'],
+          from: [discard ? discardZone('loot') : deckZone('loot')],
           to: handZones(e.player),
           ...((own || discard) && e.card ? { card: e.card } : {}),
           own,
@@ -297,8 +297,8 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A loot card leaves the stack from its large card under the
         // stack, else its stack row (15.74).
         if (e.text === 'stack' && e.prev) {
-          const from = [`played-${String(e.prev)}`, `stack-src-${String(e.prev)}`, `obj-${String(e.prev)}`, 'deck-loot'];
-          out.push({ kind: 'fly', from, to: ['discard-loot'], card: e.card, back: 'loot', leaves: e.prev, ...objectOf(e.object) });
+          const from = [playedZone(e.prev), stackSourceZone(e.prev), objectZone(e.prev), deckZone('loot')];
+          out.push({ kind: 'fly', from, to: [discardZone('loot')], card: e.card, back: 'loot', leaves: e.prev, ...objectOf(e.object) });
           break;
         }
         if (e.text === 'outside the game') {
@@ -313,15 +313,15 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         const death = e.prev ? ctx.diedAt.get(e.prev) : undefined;
         if (death && e.prev) {
           ctx.diedAt.delete(e.prev);
-          out.push(flyFrom(death, [`discard-${kind}`], e.card, kind, e.object));
+          out.push(flyFrom(death, [discardZone(kind)], e.card, kind, e.object));
           break;
         }
-        const from = [`obj-${String(e.prev ?? e.object ?? 0)}`];
+        const from = [objectZone(e.prev ?? e.object ?? 0)];
         if (e.player !== noPlayer) {
           from.push(...handZones(e.player));
         }
-        from.push(`deck-${kind}`);
-        out.push({ kind: 'fly', from, to: [`discard-${kind}`], card: e.card, back: kind, ...objectOf(e.object) });
+        from.push(deckZone(kind));
+        out.push({ kind: 'fly', from, to: [discardZone(kind)], card: e.card, back: kind, ...objectOf(e.object) });
         break;
       }
       case 'character_dealt':
@@ -350,7 +350,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           old === undefined
             ? t('effect.roll', { player: ctx.name(e.player), n: amount })
             : t('effect.roll_changed', { player: ctx.name(e.player), old, n: amount });
-        const source = e.source ? [`obj-${String(e.source)}`, `stack-src-${String(e.source)}`] : undefined;
+        const source = e.source ? [objectZone(e.source), stackSourceZone(e.source)] : undefined;
         if (e.stack_id) {
           rolls.set(e.stack_id, amount);
         }
@@ -376,7 +376,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A lethal hit shakes the table (20.3).
         const lethal = kills(e, events, ctx) ? { lethal: true } : {};
         if (e.text === 'combat' && e.source) {
-          out.push({ kind: 'lunge', from: [`obj-${String(e.source)}`], to: hitZones(e, ctx), amount, ...lethal });
+          out.push({ kind: 'lunge', from: [objectZone(e.source)], to: hitZones(e, ctx), amount, ...lethal });
           break;
         }
         const hit = { from: damageFrom(e, ctx), to: hitZones(e, ctx), amount, ...lethal };
@@ -395,7 +395,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         if (zone && e.prev && e.object) {
           ctx.diedAt.set(e.object, { zone, object: e.prev });
         }
-        const at = e.prev ? [`obj-${String(e.prev)}`] : hitZones(e, ctx);
+        const at = e.prev ? [objectZone(e.prev)] : hitZones(e, ctx);
         let last = out.at(-1);
         if (last?.kind === 'deaths') {
           last.at.push(at);
@@ -416,7 +416,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // from its place, if drawn. Each makes the soul sound (19.73).
         if (e.prev) {
           const kind = kindOf(ctx.card(e.card ?? '')?.type ?? 'Monster Card') ?? 'monster';
-          const death = ctx.diedAt.get(e.prev) ?? { zone: `obj-${String(e.prev)}`, object: e.prev };
+          const death = ctx.diedAt.get(e.prev) ?? { zone: objectZone(e.prev), object: e.prev };
           ctx.diedAt.delete(e.prev);
           out.push({ ...flyFrom(death, playerZones(e.player), e.card, kind, e.object), sound: 'soulGain' });
           break;
@@ -442,13 +442,13 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // A starting item flies to its player from the chooser's picked
         // card, else from the treasure deck, silent (20.22).
         if (e.text === 'starting item') {
-          out.push({ kind: 'fly', from: [keptZone(e.player), 'deck-treasure'], to: playerZones(e.player), card: e.card, back: 'treasure', start: true, ...objectOf(e.object) });
+          out.push({ kind: 'fly', from: [keptZone(e.player), deckZone('treasure')], to: playerZones(e.player), card: e.card, back: 'treasure', start: true, ...objectOf(e.object) });
           break;
         }
         // A treasure drawn from its deck flies to the player with its
         // sound, one per item; a stolen item does not (18.9).
         if (e.text !== 'stolen') {
-          out.push({ kind: 'fly', from: ['deck-treasure'], to: playerZones(e.player), card: e.card, back: 'treasure', sound: 'treasureGain', ...objectOf(e.object) });
+          out.push({ kind: 'fly', from: [deckZone('treasure')], to: playerZones(e.player), card: e.card, back: 'treasure', sound: 'treasureGain', ...objectOf(e.object) });
         }
         break;
       case 'purchased': {
@@ -498,7 +498,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
           break; // in no deck, so it comes from none
         }
         if (!ctx.seen(e.card, e.object)) {
-          out.push({ kind: 'reveal', card: e.card, deck: [`deck-${kind}`], ...objectOf(e.object) });
+          out.push({ kind: 'reveal', card: e.card, deck: [deckZone(kind)], ...objectOf(e.object) });
         }
         // A card put into a slot, e.g. a deck attack's monster, is there
         // before the attack roll that follows it.
@@ -506,7 +506,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
         // row's place takes it (14.25).
         const slot = e.object ? ctx.slot(e.object) : undefined;
         if (slot) {
-          out.push({ kind: 'place', from: [`deck-${kind}`], to: slot.startsWith('minion-') ? [slot, 'minions'] : [slot], card: e.card, back: kind, ...objectOf(e.object) });
+          out.push({ kind: 'place', from: [deckZone(kind)], to: slot.startsWith('minion-') ? [slot, minionsZone] : [slot], card: e.card, back: kind, ...objectOf(e.object) });
         }
         break;
       }
@@ -514,7 +514,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
       case 'present_counters':
         out.push({
           kind: 'popup',
-          at: [`present-${e.text ?? ''}`],
+          at: [presentZone(e.text ?? '')],
           text: amount < 0 ? t('effect.counters_lost', { n: -amount }) : t('effect.counters_gained', { n: amount }),
           tone: amount < 0 ? 'bad' : 'good',
         });
@@ -522,10 +522,10 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
       // A destroyed present goes to the treasure discard face up
       // (R-KRAMPUS-08); a given one to its player (R-KRAMPUS-10).
       case 'present_destroyed':
-        out.push({ kind: 'fly', from: [`present-${e.text ?? ''}`], to: ['discard-treasure'], ...(e.card ? { card: e.card } : {}), back: 'treasure', ...objectOf(e.object) });
+        out.push({ kind: 'fly', from: [presentZone(e.text ?? '')], to: [discardZone('treasure')], ...(e.card ? { card: e.card } : {}), back: 'treasure', ...objectOf(e.object) });
         break;
       case 'present_given':
-        out.push({ kind: 'fly', from: [`present-${e.text ?? ''}`], to: playerZones(e.player), ...(e.card ? { card: e.card } : {}), back: 'treasure', sound: 'treasureGain', ...objectOf(e.object) });
+        out.push({ kind: 'fly', from: [presentZone(e.text ?? '')], to: playerZones(e.player), ...(e.card ? { card: e.card } : {}), back: 'treasure', sound: 'treasureGain', ...objectOf(e.object) });
         break;
       case 'challenge_won':
         out.push({ kind: 'banner', text: t('effect.challenge_won'), won: true });
@@ -543,7 +543,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
             card: e.card,
             who: ctx.name(e.player),
             from: handZones(e.player),
-            to: ['stack'],
+            to: [stackPanelZone],
             ...objectOf(e.object),
           });
         }
@@ -599,7 +599,7 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
 // leaves fades the card an event took out of the game (R-ZONE-13), with
 // the ones right before it. An event names no object 0, so none is 0.
 function leaves(effects: Effect[], e: GameEvent): void {
-  const at = [`obj-${String(e.prev ?? 0)}`];
+  const at = [objectZone(e.prev ?? 0)];
   const last = effects.at(-1);
   if (last?.kind === 'leave') {
     last.at.push(at);
@@ -663,7 +663,7 @@ function marksFirst(effects: Effect[]): void {
     if (e?.kind !== 'fly' || e.leaves === undefined) {
       continue;
     }
-    const from = `played-${String(e.leaves)}`;
+    const from = playedZone(e.leaves);
     let last = effects.findLastIndex((x, j) => j > i && x.kind === 'hits' && x.hits.some((h) => h.from.includes(from)));
     if (last < 0) {
       continue;
@@ -686,19 +686,6 @@ function holdReveals(effects: Effect[]): void {
       next.middle = true;
     }
   });
-}
-
-function speedScale(speed: Speed): number {
-  switch (speed) {
-    case 'slow':
-      return 1.6;
-    case 'fast':
-      return 0.5;
-    case 'off':
-      return 0;
-    default:
-      return 1;
-  }
 }
 
 // scaleFor is how long effects take, as a factor of their normal time;

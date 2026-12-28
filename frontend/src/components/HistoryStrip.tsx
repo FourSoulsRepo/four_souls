@@ -5,11 +5,11 @@ import { t } from '../i18n';
 import type { GameView } from '../protocol';
 import { playSound } from '../sounds';
 import { stackBadge, stackCard, stackIcon, stackLine, type Names } from '../stack';
-import { useApp, viewScale, type Zoom } from '../store';
+import { calmAt, viewScale } from '../motionPref';
+import { useApp, type Zoom } from '../store';
 import { playerColor } from '../table';
 import { boxOf } from '../zoom';
 import { Card } from './Card';
-import { still } from './lunge';
 import { swordPath } from './marks';
 import { ItemIcon, itemZoom, SkullIcon } from './StackPanel';
 import './InfoPanels.css';
@@ -261,7 +261,7 @@ function useSlide(listRef: RefObject<HTMLOListElement | null>, tiles: Entry[], s
       return;
     }
     const running = movingRef.current;
-    if (scale <= 0 || still()) {
+    if (calmAt(scale)) {
       for (const a of running.values()) {
         a.cancel();
       }

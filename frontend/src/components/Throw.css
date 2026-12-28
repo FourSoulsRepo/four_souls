@@ -52,7 +52,7 @@
   z-index: -1; /* layer: local */
   border-radius: 2.5rem;
   background: radial-gradient(rgb(255 214 90 / 90%), rgb(255 190 40 / 0%) 70%);
-  animation: throw-glow 1.1s ease-in-out infinite alternate;
+  animation: throw-glow var(--feel-throw-glow) var(--feel-glow-curve) infinite alternate;
 }
 
 /* anim: throw-glow */
@@ -89,7 +89,7 @@
 
 /* Everyone else: the roller's die shakes in their hand. */
 .throw-shake {
-  animation: throw-shake 0.5s ease-in-out infinite;
+  animation: throw-shake var(--feel-throw-shake) var(--feel-throw-shake-curve) infinite;
 }
 
 /* anim: throw-shake */

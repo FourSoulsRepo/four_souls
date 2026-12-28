@@ -6,14 +6,15 @@ import { diceImage } from '../dice';
 import { feel } from '../feel';
 import { seatNameOf } from '../lobby';
 import { t } from '../i18n';
-import { scaleFor } from '../playback';
+import { motionOff, viewScale } from '../motionPref';
 import { fighters, mustTargets } from '../prompt';
 import { counterColor, ghostPath } from '../counters';
 import type { CounterView, MonsterStats, StatSource } from '../protocol';
 import { chipText, damageTaken, effectIcons, effectList, rewardsLine, rewardsText, shownIcons, statLines, sumOf, trend, type EffectIcon, type Name, type Trend } from '../stats';
-import { useApp, viewScale, type ZoomEffects } from '../store';
+import { useApp, type ZoomEffects } from '../store';
 import { arrowShows } from '../aim';
 import { boxOf, restWatch, type RestWatch } from '../zoom';
+import { objectZone } from '../zones';
 import { Count } from './Count';
 import { Die } from './Die';
 import './Card.css';
@@ -21,8 +22,10 @@ import './Card.css';
 // How long a touch must rest on a card to zoom it (B-06).
 const LONG_PRESS_MS = 450;
 
-// How long a card takes to turn to its other side (ADR 023).
-const FLIP_MS = 500;
+// halfFlip is half of a card's turn to its other side (ADR 023), in ms.
+function halfFlip(scale: number): number {
+  return (feel.flip.time * 1000 * scale) / 2;
+}
 
 // NO_COUNTERS is a card with none; a shared value, so it is not new each render.
 const NO_COUNTERS: CounterView[] = [];
@@ -225,12 +228,12 @@ export function Card({
       ref={cardElRef}
       initial={pop ? { scale: 0.6, opacity: 0 } : false}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.25 * scale }}
-      data-zone={objectId === undefined ? undefined : `obj-${String(objectId)}`}
+      transition={{ duration: feel.pop.time * scale }}
+      data-zone={objectId === undefined ? undefined : objectZone(objectId)}
       data-tour={tour ?? (objectId === undefined ? undefined : `card-${cardRef}`)}
       data-player={player}
       className={`card size-${size} kind-${kindOf(card.type) ?? 'none'}${landscape(card.type) ? ' landscape' : ''}${image ? '' : ' blank'}${counted > 0 ? ' has-counters' : ''}${badges && copies.length > 0 ? ' has-copy' : ''}${spent ? ' spent' : ''}${fight ? ' fight' : ''}${must ? ' must-attack' : ''}${highlight ? ` hl-${highlight}` : ''}${flip.turn ? ` flip-${flip.turn}` : ''}`}
-      style={flip.turn ? { animationDuration: `${String((FLIP_MS * scale) / 2)}ms` } : undefined}
+      style={flip.turn ? { animationDuration: `${String(halfFlip(scale))}ms` } : undefined}
       role={onClick ? 'button' : 'img'}
       aria-label={card.name}
       title={hint}
@@ -309,7 +312,7 @@ function useFlip(cardRef: string | undefined, objectId: number | undefined, scal
       () => {
         setFlip(flip.half ? null : { ...flip, half: true });
       },
-      (FLIP_MS * scale) / 2,
+      halfFlip(scale),
     );
     return () => {
       window.clearTimeout(id);
@@ -597,7 +600,7 @@ function liveOf(stats: Props['stats'], monster: MonsterStats | undefined) {
 function SourceIcons({ list, name, onLeave }: { list: EffectIcon[]; name: Name; onLeave: (e: PointerEvent<HTMLElement>) => void }) {
   const scale = useApp(viewScale);
   // A rollback's table keeps the icons mounted; they only jump.
-  const on = useApp((s) => scaleFor(s.settings.animation, 0, 0) > 0);
+  const on = !useApp(motionOff);
   const { shown, more } = shownIcons(list);
   const icons = shown.map((t) => <SourceIcon key={t.key} source={t} name={name(t.card)} onLeave={onLeave} scale={scale} />);
   const chip = more > 0 && <MoreIcons n={more} />;
@@ -654,7 +657,7 @@ function SourceIcon({ source, name, onLeave, scale }: { source: EffectIcon; name
       initial={scale > 0 ? { opacity: 0, scale: 0.4 } : false}
       animate={{ opacity: 1, scale: 1 }}
       exit={source.nextRoll ? { opacity: 0, scale: 1.8 } : { opacity: 0, scale: 0.5 }}
-      transition={{ duration: (source.nextRoll ? 0.35 : 0.6) * scale }}
+      transition={{ duration: (source.nextRoll ? feel.icon.nextRoll : feel.icon.time) * scale }}
       {...zoom}
       onPointerLeave={(e) => {
         zoom.onPointerLeave(e);

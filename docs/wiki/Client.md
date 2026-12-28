@@ -19,6 +19,10 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/playback.ts` | Pure: event → effect mapping, speed, and the update queue. |
 | `src/replay.ts` | Pure: the replay player's parts: a record's step as an update, moves, turns, the autoplay's pause ([Replay](#replay)). |
 | `src/animations.ts` | Animation claims: which effect brought or showed a card, and clashes ([Animations](Animations)). |
+| `src/zones.ts` | The names of the places cards and effects are at (`data-zone`): built, read back, and found on the page. |
+| `src/feel.ts` | Pure: every time and easing curve of the table's motion ([Animations](Animations#times-and-curves)). |
+| `src/motionPref.ts` | Pure: how much motion the player wants: the speed setting's scale, reduced motion, "calm" ([Animations](Animations#calm-today)). |
+| `src/pose.ts` | Pure: the maths of the sampled motions (`draw.ts`, `choice.ts`, `tuck.ts`). |
 | `src/table.ts` | Pure: where each player sits. |
 | `src/cards.ts` | Pure: card kinds (`kindOf`, the same as Go's table in `cmd/cardgen/gen.go`), text icons. |
 | `src/challenge.ts` | Pure: a challenge's table: monster rows, presents, timer, game-over text (14.25). |
@@ -90,7 +94,7 @@ Closing the window while friends play the hosted game asks first (owner answer 1
 
 ## Effects
 
-`playback.effectsFor` maps engine events to effects: a flying card (looted, discarded), a dice, a popup (cents, healing), a banner (turn, winner), a revealed card. Effects find their places on screen by `data-zone` attributes: `deck-loot`, `discard-monster`, `player-1`, `hand-0`, `obj-42` and so on, falling back to the next zone when one is not drawn.
+`playback.effectsFor` maps engine events to effects: a flying card (looted, discarded), a dice, a popup (cents, healing), a banner (turn, winner), a revealed card. Effects find their places on screen by `data-zone` attributes (`zones.ts` builds each name and finds it): `deck-loot`, `discard-monster`, `player-1`, `hand-0`, `obj-42` and so on, falling back to the next zone when one is not drawn.
 
 An attack hit (a `damaged` event with `text: "combat"` and a `source`) is a lunge (15.3, `components/lunge.ts`). A copy of the source card goes into a layer of its own, `.effects-trail`, so the table never clips it; the card itself is hidden until its copy is back. Since 20.2 it follows ADR 027 "Attack": the attacker's copy lifts and grows (windup, 0.25 s), then flies into the target in 0.12 s, linear (strike). Since 20.19 only the attacker moves, as the reference's: the target stays home and seen. The copy's centre stops short of a target card's by 0.75 of the attacker's own length along the way (`stopShort`, `feel.lunge.short`), so cards of one size overlap by a quarter; into a player's panel it goes further, 0.35 of the panel's short side short of its centre. The hit lands on contact, from the strike animation's own end, not a timer: the attack sound, a starburst "−N" on the target's place, and the end of the effect. The copy then settles home in 0.5 s, expo-out. Playback shows the update at once, and the target's new HP counts from the hit. A next lunge on a card whose copy still settles ends that one first, so a card has one copy at a time (the monster hits back). With reduced motion (`prefers-reduced-motion`) nothing strikes: the sound and the burst play on the target at once. The copies lose their `data-zone` and test ids (it is `lunge`), and the layer is `aria-hidden`, so nothing finds a copy in place of its card. Pending damage (`damage_pending`) has no popup: damage shows when it lands. The lunge's, the burst's, the flying card's and the banner's times and curves live in `feel.ts` ([Animations](Animations#times-and-curves)).
 

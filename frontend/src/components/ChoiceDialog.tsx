@@ -3,22 +3,24 @@ import { discardIntent, modeLines, orderIntent, outcomeLines, type Actions, type
 import { claimDeal, dealKey } from '../animations';
 import { deckKinds, type Kind } from '../cards';
 import { diceImage, optionDiceSeat } from '../dice';
-import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer } from '../choice';
+import { choiceRow, confirmFirst, dealDelays, dealPose, pickToggle, plainAnswer } from '../choice';
 import { feel } from '../feel';
 import { lookGroups, type Looked } from '../history';
 import { t } from '../i18n';
 import { useWindow } from '../modal';
+import { reducedMotion, viewScale } from '../motionPref';
+import { centerOf, sample } from '../pose';
 import type { CardView, ModeView } from '../protocol';
 import { playSound } from '../sounds';
-import { seatOf, useApp, viewScale } from '../store';
+import { seatOf, useApp } from '../store';
 import { BotText } from './BotIcon';
 import { Card } from './Card';
 import { CardDialog } from './CardDialog';
 import { Die } from './Die';
 import { deckBox, flyBack, keepCard } from './ChoiceBack';
-import { still } from './lunge';
 import './Actions.css';
 import { rem } from '../uiScale';
+import { keptZone } from '../zones';
 
 // Entry is how a choice's cards come in (20.18, ADR 027 "Choosing
 // cards"): dealt from the deck they are looked at in, grown at their
@@ -50,11 +52,8 @@ function useLook(): Kind | undefined {
 
 const ms = (s: number) => s * 1000;
 
-// sample is a motion as WAAPI keyframes, one per frame of 1/30 s.
-function sample<T>(time: number, at: (t: number) => T): T[] {
-  const n = Math.max(2, Math.ceil(time * 30));
-  return Array.from({ length: n + 1 }, (_, i) => at((time * i) / n));
-}
+// dealFrames is how many poses a dealt card's keyframes take per second.
+const dealFrames = 30;
 
 // enter plays the cards' entry: each element marked data-deal, in
 // order. It returns a stop for the effect's cleanup.
@@ -86,8 +85,9 @@ function enter(root: HTMLElement, entry: Entry, deck: Kind | undefined, scale: n
         return;
       }
       const r = el.getBoundingClientRect();
-      const from = { x: box.left + box.width / 2 - (r.left + r.width / 2), y: box.top + box.height / 2 - (r.top + r.height / 2) };
-      const poses = sample(c.deal, (tt) => dealPose(tt, from, box.width / Math.max(r.width, 1)));
+      const [pile, place] = [centerOf(box), centerOf(r)];
+      const from = { x: pile.x - place.x, y: pile.y - place.y };
+      const poses = sample(c.deal, dealFrames, (tt) => dealPose(tt, from, box.width / Math.max(r.width, 1)));
       const timing = { duration: ms(c.deal * scale), delay: ms((delays.at(i) ?? 0) * scale), fill: 'backwards' } as const;
       // anim: choice-deal
       parts.push(el.animate(poses.map((p) => ({ transform: `translate(${String(p.x)}px, ${String(p.y)}px) scale(${String(p.scale)})` })), timing));
@@ -266,7 +266,7 @@ function StartBanner({ caption }: { caption: string }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || still()) {
+    if (!el || reducedMotion()) {
       return;
     }
     const s = feel.start;
@@ -437,7 +437,7 @@ function ChoiceFrame({
   const waiting = useApp((s) => s.sent !== null);
   const step = useApp((s) => s.game?.step ?? 0);
   const you = useApp(seatOf);
-  const [scale] = useState(() => (still() ? 0 : viewScale(useApp.getState())));
+  const [scale] = useState(() => (reducedMotion() ? 0 : viewScale(useApp.getState())));
   const ref = useRef<HTMLDivElement>(null);
   const entry: Entry = scale === 0 || !cards ? 'none' : shows === 0 && look ? 'deal' : 'grow';
   const hidden = board || (flown && waiting);

@@ -8,7 +8,7 @@ import { useApp } from '../store';
 import { playerColor } from '../table';
 import { nextChange, tickSound, timerShows } from '../timer';
 import { BotText } from './BotIcon';
-import { still } from './lunge';
+import { isCalm } from '../motionPref';
 import './Actions.css';
 
 interface Props {
@@ -148,7 +148,7 @@ export function Timer({ deadline }: { deadline: number }) {
 // is a new timer (its key). Speed "off" and reduced motion: the fuse
 // steps once a second.
 function ResponseTimer({ deadline, ticks }: { deadline: number; ticks: boolean }) {
-  const off = useApp((s) => s.settings.animation === 'off');
+  const step = useApp(isCalm);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const wait = nextChange(deadline, now);
@@ -178,7 +178,6 @@ function ResponseTimer({ deadline, ticks }: { deadline: number; ticks: boolean }
   if (!shows) {
     return null;
   }
-  const step = off || still();
   return (
     <>
       <span className="action-timer" aria-label={t('actions.time_left')}>

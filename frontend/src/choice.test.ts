@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PromptKind, Purpose } from './actions';
-import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer, startChoice, startWaits } from './choice';
+import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, pickToggle, plainAnswer, startChoice, startWaits } from './choice';
 import { feel } from './feel';
 import { t } from './i18n';
 import type { GameView } from './protocol';
@@ -91,9 +91,5 @@ describe('start-of-game choices (20.22)', () => {
     expect(startWaits(view, 2, name)).toEqual([]);
     expect(startWaits({ ...view, over: true }, 1, name)).toEqual([]);
     expect(startWaits({ waiting: { kind: PromptKind.choose, player: 0, purpose: Purpose.target } } as unknown as GameView, 1, name)).toEqual([]);
-  });
-
-  it('keeps the picked card under its player zone', () => {
-    expect(keptZone(2)).toBe('choice-kept-2');
   });
 });

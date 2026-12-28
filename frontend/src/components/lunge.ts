@@ -10,20 +10,13 @@
 import { elasticOut, feel, hitSize, type HitSize } from '../feel';
 import { playSound, type Sound } from '../sounds';
 import { shakeNear, shakeTable } from './shake';
+import { reducedMotion } from '../motionPref';
+import { centerOf } from '../pose';
 import { px } from '../uiScale';
+import { firstZone } from '../zones';
 
 // How many points the burst's star has.
 const starPoints = 14;
-
-export function find(zones: string[]): HTMLElement | null {
-  for (const z of zones) {
-    const el = document.querySelector<HTMLElement>(`[data-zone="${CSS.escape(z)}"]`);
-    if (el) {
-      return el;
-    }
-  }
-  return null;
-}
 
 // layer is the page's effect layer, made on first use.
 export function layer(): HTMLElement {
@@ -165,8 +158,7 @@ function burstFrames(calm: boolean): Keyframe[] {
 export function burst(at: DOMRect, amount: number, scale: number, lethal = false): void {
   const size = hitSize(amount);
   const grows = feel.hit.burst[size - 1] ?? 1;
-  const x = at.left + at.width / 2;
-  const y = at.top + at.height / 2;
+  const { x, y } = centerOf(at);
   const taken = [...live].filter((l) => Math.abs(l.x - x) < at.width / 2 && Math.abs(l.y - y) < at.height / 2).map((l) => l.spot);
   const spot = { x, y, spot: stackSpot(taken) };
   live.add(spot);
@@ -183,7 +175,7 @@ export function burst(at: DOMRect, amount: number, scale: number, lethal = false
   layer().append(b);
   const { hold, fade } = feel.burst;
   // anim: burst
-  const a = b.animate(burstFrames(still()), { duration: (hold + fade) * 1000 * scale, id: 'burst' });
+  const a = b.animate(burstFrames(reducedMotion()), { duration: (hold + fade) * 1000 * scale, id: 'burst' });
   const end = () => {
     live.delete(spot);
     b.remove();
@@ -200,12 +192,6 @@ export function burst(at: DOMRect, amount: number, scale: number, lethal = false
 // and ends that lunge at once. A next lunge from or at the card (the
 // monster hits back) ends it first: one copy of a card at a time.
 const held = new Map<HTMLElement, () => void>();
-
-// still is true when the player asks for less motion: the hit lands
-// in place, with no strike.
-export function still(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 // stopShort is how far short of a card target's centre the attacker's
 // centre stops (20.19, ADR 027 "Attack"): feel.lunge.short of the
@@ -231,26 +217,27 @@ export function stopShort(w: number, h: number, dx: number, dy: number): number 
 // player's panel): the attacker goes into it, short of its centre.
 // lethal: the hit kills.
 export function lunge(from: string[], to: string[], amount: number, scale: number, hit: () => void, lethal = false): void {
-  const dst = find(to);
+  const dst = firstZone(to);
   if (!dst) {
     hit();
     return;
   }
   held.get(dst)?.();
-  const src = find(from);
+  const src = firstZone(from);
   if (src) {
     held.get(src)?.();
   }
   const b = dst.getBoundingClientRect();
-  if (!src || src === dst || still()) {
+  if (!src || src === dst || reducedMotion()) {
     playSound(hitSound(amount));
     burst(b, amount, scale, lethal);
     hit();
     return;
   }
   const a = src.getBoundingClientRect();
-  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const [start, goal] = [centerOf(a), centerOf(b)];
+  const dx = goal.x - start.x;
+  const dy = goal.y - start.y;
   const len = Math.hypot(dx, dy);
   // Only the attacker moves (20.19). It stops short of a card target's
   // centre, so the cards overlap at the hit, not cover each other; a
