@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deckRatiosBlocked, getCardSets, getChallenges } from '../bridge';
 import { challengeSeats, createOptions, hostMode, pickChallenge, savedMode, teamSeats, teamsOf, type ChallengeChoice, type HostMode } from '../hostSetup';
+import { useHere } from '../here';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { challengeName, difficultyName } from '../lobby';
@@ -57,6 +58,7 @@ export function HostScreen() {
   });
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const here = useHere();
   // available are the sets this app has; chosen always holds the Base Game.
   const [available, setAvailable] = useState<string[]>([baseGame]);
   const [chosen, setChosen] = useState<string[]>([baseGame]);
@@ -145,6 +147,9 @@ export function HostScreen() {
                 },
               });
               const game = { seats: playing, sets: chosen, options: createOptions(detailed, options, rooms, pick, teams), password: password || undefined };
+              if (!here()) {
+                return;
+              }
               if (remote) {
                 createGame(game);
               } else {

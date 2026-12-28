@@ -236,7 +236,8 @@ export interface Saved {
 
 // Notice tells the player something the game screen does not show
 // (N-20): engine_updated, game_lost, game_idle; game_ended (19.84);
-// game_broken (ADR 048, Decision 4).
+// game_broken (ADR 048, Decision 4). The app makes 'game_gone' and
+// 'kicked' itself from the server's answer to hello (reconnect.ts).
 export interface Notice {
   kind: string;
   game?: string;

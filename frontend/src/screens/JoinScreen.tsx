@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useHere } from '../here';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { canCreate, challengeText, lanRows, rollbackText, serverLabel, teamsText, upText } from '../lobby';
@@ -45,6 +46,7 @@ function LanConnect() {
   const [address, setAddress] = useState(settings.lan_address);
   const [passwords, setPasswords] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const here = useHere();
   const wait = busy || joining;
   const lan = useApp((s) => s.lan);
   const rows = lanRows(lan.found, protocolVersion, settings.rejoin);
@@ -69,7 +71,9 @@ function LanConnect() {
         if (opts.typed && s.lan_address !== to.trim()) {
           await saveSettings({ ...s, lan_address: to });
         }
-        await joinServer(to, { recent: false, token: opts.rejoin ? s.rejoin.token : undefined, join: opts.join });
+        if (here()) {
+          await joinServer(to, { recent: false, token: opts.rejoin ? s.rejoin.token : undefined, join: opts.join });
+        }
       }
       setBusy(false);
     })();
@@ -95,7 +99,7 @@ function LanConnect() {
           onClick={() => {
             setBusy(true);
             void (async () => {
-              if (await saveNickname(nickname)) {
+              if ((await saveNickname(nickname)) && here()) {
                 await hostSaved();
               }
               setBusy(false);
@@ -217,6 +221,7 @@ function OnlineConnect() {
   const [nickname, setNickname] = useState(settings.nickname);
   const [address, setAddress] = useState(settings.recent[0]?.address ?? '');
   const [busy, setBusy] = useState(false);
+  const here = useHere();
   useEscape(() => {
     show('menu');
   });
@@ -227,7 +232,7 @@ function OnlineConnect() {
   const go = (to: string) => {
     setBusy(true);
     void (async () => {
-      if (await saveNickname(nickname)) {
+      if ((await saveNickname(nickname)) && here()) {
         await joinServer(to);
       }
       setBusy(false);

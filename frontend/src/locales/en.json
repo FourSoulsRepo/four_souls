@@ -3945,6 +3945,10 @@
     "text": "The host ended the game.",
     "note": "Server notice dialog text under 'The game ended': the host pressed End game."
   },
+  "notice.game_gone.text": {
+    "text": "The server no longer has this game.",
+    "note": "Server notice dialog text under 'The game ended': the app came back after a lost connection and the server has no seat for it."
+  },
   "notice.game_idle.idle": {
     "text": "Nobody played it for too long.",
     "note": "Server notice dialog text: the game sat idle."
@@ -3968,6 +3972,14 @@
   "notice.game_lost.title": {
     "text": "Sorry, the game ended",
     "note": "Server notice dialog title: an update ended the game."
+  },
+  "notice.kicked.text": {
+    "text": "You were away, and the others went on without you.",
+    "note": "Server notice dialog text under 'You were voted out of this game'."
+  },
+  "notice.kicked.title": {
+    "text": "You were voted out of this game",
+    "note": "Server notice dialog title: the player lost the connection, and the others voted to go on without them."
   },
   "notice.ok": {
     "text": "OK",

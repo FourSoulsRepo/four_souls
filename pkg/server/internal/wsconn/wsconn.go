@@ -49,8 +49,12 @@ type Conn interface {
 	// Send queues a message; false: the connection is closed, or its
 	// queue is full and the client too slow.
 	Send(msg []byte) bool
-	// Close ends the connection; more calls do nothing.
+	// Close ends the connection; more calls do nothing. Messages still
+	// in the queue are lost.
 	Close()
+	// Finish sends what is queued, then closes; it does not wait. A
+	// refusal goes this way, or the client never reads why (FR-01).
+	Finish()
 	// Local reports whether the peer is on this computer.
 	Local() bool
 	// IP is Options.IP.
@@ -73,17 +77,20 @@ type conn struct {
 	out   chan []byte
 	once  sync.Once
 	close chan struct{}
-	local bool       // the peer is on this computer
-	ip    netip.Addr // the client's address (Options.IP)
-	wmu   sync.Mutex
-	ping  time.Duration
+	// finish asks the writer to close once the queue is sent.
+	finishOnce sync.Once
+	finish     chan struct{}
+	local      bool       // the peer is on this computer
+	ip         netip.Addr // the client's address (Options.IP)
+	wmu        sync.Mutex
+	ping       time.Duration
 }
 
 // Serve runs the connection until it ends: connect gets its Conn once,
 // and the Peer it returns gets the client's messages. Serve returns
 // after the Peer's Leave.
 func Serve(ws *websocket.Conn, o Options, connect func(Conn) Peer) {
-	c := &conn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, o.Queue), close: make(chan struct{}), local: loopback(ws.RemoteAddr()), ip: o.IP, ping: o.Ping}
+	c := &conn{ws: ws, conn: ws.UnderlyingConn(), out: make(chan []byte, o.Queue), close: make(chan struct{}), finish: make(chan struct{}), local: loopback(ws.RemoteAddr()), ip: o.IP, ping: o.Ping}
 	// A silent socket is closed after HelloWait; once it speaks, each
 	// message and pong gives it ReadWait more (GR-04). Errors of
 	// SetReadDeadline show in the next read. The handlers run on this
@@ -164,6 +171,8 @@ func (c *conn) Send(msg []byte) bool {
 	select {
 	case <-c.close:
 		return false
+	case <-c.finish:
+		return false
 	default:
 	}
 	select {
@@ -195,6 +204,11 @@ func (c *conn) Close() {
 	})
 }
 
+// Finish lets the writer send what is queued and then close.
+func (c *conn) Finish() {
+	c.finishOnce.Do(func() { close(c.finish) })
+}
+
 // pong answers a ping. It takes the writer's lock, since both write to
 // the socket.
 func (c *conn) pong(data string) error {
@@ -220,6 +234,14 @@ func (c *conn) write() {
 	for {
 		select {
 		case <-c.close:
+			return
+		case <-c.finish:
+			for batch = c.takeQueued(batch[:0]); len(batch) > 0; batch = c.takeQueued(batch[:0]) {
+				if err := c.flush(batch); err != nil {
+					break
+				}
+			}
+			c.Close()
 			return
 		case <-ping.C:
 			if err := c.sendPing(); err != nil {

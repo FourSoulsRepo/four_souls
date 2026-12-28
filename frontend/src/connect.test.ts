@@ -1,0 +1,338 @@
+// The store and net.ts together, against a fake server on fake sockets:
+// every connection attempt ends, and only one counts (step 37.2).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getCardSets, getVersions, saveSettings, startHosting, startTutorialServer, stopHosting, stopTutorialServer, type HostInfo } from './bridge';
+import type { GameView, Update } from './protocol';
+import { useApp } from './store';
+
+vi.mock('./bridge', () => ({
+  getCardSets: vi.fn(),
+  getVersions: vi.fn(),
+  saveSettings: vi.fn(),
+  setFullscreen: vi.fn(),
+  startHosting: vi.fn(),
+  startTutorialServer: vi.fn(),
+  stopHosting: vi.fn(),
+  stopTutorialServer: vi.fn(),
+}));
+
+interface Message {
+  type: string;
+  id: number;
+  data: { token?: string };
+}
+// onHello is the server; null never opens a connection.
+type Server = (s: FakeSocket, hello: Message) => void;
+let onHello: Server | null = null;
+const sockets: FakeSocket[] = [];
+
+class FakeSocket {
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  readonly OPEN = 1;
+  readyState = 0;
+  sent: Message[] = [];
+  constructor(readonly url: string) {
+    sockets.push(this);
+    if (onHello) {
+      setTimeout(() => {
+        if (this.readyState === 0) {
+          this.readyState = 1;
+          this.onopen?.();
+        }
+      }, 5);
+    }
+  }
+  send(data: string) {
+    const m = JSON.parse(data) as Message;
+    this.sent.push(m);
+    if (m.type === 'hello') {
+      setTimeout(() => onHello?.(this, m), 5);
+    }
+  }
+  say(type: string, data: unknown, id?: number) {
+    this.onmessage?.({ data: JSON.stringify({ type, id, data }) });
+  }
+  close() {
+    if (this.readyState !== 3) {
+      this.readyState = 3;
+      setTimeout(() => this.onclose?.(), 1);
+    }
+  }
+}
+
+const app = () => useApp.getState();
+const last = () => {
+  const s = sockets.at(-1);
+  if (!s) {
+    throw new Error('no socket');
+  }
+  return s;
+};
+const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+const view = { players: [], shop: null, monsters: null, deck_sizes: [1, 1, 1, 0], discards: [null, null, null, null], discard_sizes: [0, 0, 0, 0], stack: null, turn: { active: 0, number: 1, step: 4, loot_plays: 0, attacks: 0, purchases: 0 }, waiting: { kind: 1, player: 0 } } as unknown as GameView;
+const update = { step: 1, events: null, view, allowed: null, seats: [{ seat: 0, name: 'Me', connected: true }], you: 0 } as unknown as Update;
+
+// The servers follow pkg/server: hub.go hello, room.go attach.
+const inGame: Server = (s, m) => {
+  s.say('welcome', { token: 'tok', seat: 0, name: 'Srv' }, m.id);
+  s.say('update', update);
+};
+const lobby: Server = (s, m) => {
+  s.say('welcome', { token: m.data.token ?? 'new', seat: -1, name: 'Srv' }, m.id);
+  s.say('games', { games: [] });
+};
+const refuse =
+  (code: string): Server =>
+  (s, m) => {
+    s.say('error', { code, message: code }, m.id);
+    s.close();
+  };
+// kicked refuses the voted-out seat after its welcome; without the
+// token the player is in the lobby.
+const kicked: Server = (s, m) => {
+  if (m.data.token === 'tok') {
+    s.say('welcome', { token: 'tok', seat: 0 }, m.id);
+    s.say('error', { code: 'not_seated', message: 'No seat for this token.' });
+    s.close();
+  } else {
+    lobby(s, m);
+  }
+};
+
+const initial = app();
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('WebSocket', FakeSocket);
+  vi.resetAllMocks();
+  vi.mocked(getVersions).mockResolvedValue({ app: '1', engine: '1' });
+  vi.mocked(getCardSets).mockResolvedValue(['b2']);
+  vi.mocked(saveSettings).mockImplementation((s) => Promise.resolve(s));
+  vi.mocked(stopHosting).mockResolvedValue();
+  vi.mocked(stopTutorialServer).mockResolvedValue();
+  useApp.setState(initial, true);
+  onHello = inGame;
+  sockets.length = 0;
+});
+
+afterEach(async () => {
+  await app().quit();
+  await tick(20000);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('reconnecting', () => {
+  // playThenDrop joins a game, then drops it; server answers from then on.
+  const playThenDrop = async (server: Server | null) => {
+    onHello = inGame;
+    app().openPath('online');
+    void app().joinServer('h:1', { recent: false });
+    await tick(100);
+    expect(app()).toMatchObject({ screen: 'game', connected: true });
+    onHello = server;
+    last().close();
+    sockets.length = 0;
+  };
+
+  it('takes the seat back at once', async () => {
+    await playThenDrop(inGame);
+    await tick(100);
+    expect(app()).toMatchObject({ screen: 'game', connected: true, reconnecting: false, error: '' });
+    expect(sockets).toHaveLength(1);
+    expect(last().sent[0]?.data.token).toBe('tok');
+  });
+
+  it('a kicked player sees why, then the game list, with no retries (FR-01)', async () => {
+    await playThenDrop(kicked);
+    await tick(60000);
+    expect(app()).toMatchObject({ screen: 'join', connected: true, reconnecting: false, game: null, error: '', notice: { kind: 'kicked' } });
+    // One hello with the seat, one without it.
+    expect(sockets.map((s) => s.sent[0]?.data.token)).toEqual(['tok', undefined]);
+  });
+
+  // protocol.CheckVersion's code; trying again changes nothing.
+  it('an outdated app stops and shows the reason (FR-01)', async () => {
+    await playThenDrop(refuse('client_outdated'));
+    await tick(60000);
+    expect(sockets).toHaveLength(1);
+    expect(app()).toMatchObject({ screen: 'game', connected: false, reconnecting: false });
+    expect(app().error).not.toBe('');
+  });
+
+  // Waits of UC-07, 1c: 0, 1, 2, 4, 8, then every 10 s.
+  it('a full server keeps the waits between attempts (FR-01)', async () => {
+    await playThenDrop(refuse('server_full'));
+    await tick(31000);
+    expect(sockets.length).toBeLessThanOrEqual(7);
+    expect(sockets.length).toBeGreaterThanOrEqual(5);
+    expect(app()).toMatchObject({ reconnecting: true, lostLong: true, error: 'server_full' });
+    onHello = inGame;
+    await tick(10100);
+    expect(app()).toMatchObject({ connected: true, reconnecting: false });
+  });
+
+  it('a server that closes before it answers keeps the waits too', async () => {
+    await playThenDrop((s) => {
+      s.close();
+    });
+    await tick(31000);
+    expect(sockets.length).toBeLessThanOrEqual(7);
+    expect(app()).toMatchObject({ screen: 'game', reconnecting: true });
+  });
+
+  it('a server that never answers hello is given up on', async () => {
+    await playThenDrop(() => undefined);
+    await tick(5100);
+    expect(sockets[0]?.readyState).toBe(3);
+    onHello = inGame;
+    await tick(2000);
+    expect(app()).toMatchObject({ connected: true, reconnecting: false });
+  });
+
+  it('a game that is gone says so and shows the game list (FR-06)', async () => {
+    await playThenDrop(lobby);
+    await tick(60000);
+    expect(app()).toMatchObject({ screen: 'join', connected: true, game: null, notice: { kind: 'game_gone' } });
+    expect(sockets).toHaveLength(1);
+  });
+
+  it('leaving during a stuck attempt: the next game reconnects (FR-02)', async () => {
+    await playThenDrop(null);
+    await tick(100);
+    expect(app().reconnecting).toBe(true);
+    await app().quit();
+    await tick(20000);
+    expect(app()).toMatchObject({ screen: 'menu', connected: false, reconnecting: false });
+    await playThenDrop(inGame);
+    await tick(100);
+    expect(app()).toMatchObject({ screen: 'game', connected: true, reconnecting: false });
+  });
+
+  it('Reconnect after a refusal tries again', async () => {
+    await playThenDrop(refuse('client_outdated'));
+    await tick(1000);
+    onHello = inGame;
+    void app().reconnect();
+    await tick(100);
+    expect(app()).toMatchObject({ connected: true, reconnecting: false, error: '' });
+  });
+
+  it('a click while the socket connects throws nothing (FR-08)', async () => {
+    await playThenDrop(null);
+    await tick(100);
+    expect(() => {
+      app().setReady(true);
+    }).not.toThrow();
+  });
+
+  it('an unreadable message in a game asks for the state again (FR-10)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onHello = inGame;
+    void app().joinServer('h:1', { recent: false });
+    await tick(100);
+    last().onmessage?.({ data: '{' });
+    expect(last().sent.at(-1)?.type).toBe('resync');
+    log.mockRestore();
+  });
+});
+
+describe('leaving what is on its way (FR-05)', () => {
+  it.each([3, 8])('Back %i ms into a join stays on the menu', async (ms) => {
+    app().openPath('online');
+    const done = app().joinServer('h:1', { token: 'tok' });
+    await tick(ms);
+    app().show('menu');
+    await tick(20000);
+    await done;
+    expect(app()).toMatchObject({ screen: 'menu', connected: false, game: null, error: '' });
+    expect(last().readyState).toBe(3);
+  });
+
+  it('only the newest join counts', async () => {
+    onHello = null;
+    const old = app().joinServer('old:1', { recent: false });
+    await tick(10);
+    onHello = lobby;
+    await Promise.all([app().joinServer('new:1', { recent: false }), tick(20000)]);
+    await old;
+    expect(app()).toMatchObject({ connected: true, address: 'new:1' });
+  });
+
+  it('leaving while the host server starts stops it again', async () => {
+    let ready: (i: HostInfo) => void = () => undefined;
+    vi.mocked(startHosting).mockReturnValue(new Promise((r) => (ready = r)));
+    const done = app().host({ seats: 2 });
+    app().show('join');
+    ready({ port: 9, addresses: [] });
+    await tick(100);
+    await done;
+    expect(stopHosting).toHaveBeenCalledTimes(1);
+    expect(app()).toMatchObject({ screen: 'join', hosting: null, connected: false });
+    expect(sockets).toHaveLength(0);
+  });
+
+  it('hosting goes on to the table it creates', async () => {
+    onHello = lobby;
+    vi.mocked(startHosting).mockResolvedValue({ port: 9, addresses: [] });
+    await Promise.all([app().host({ seats: 2 }), tick(100)]);
+    expect(last().sent.map((m) => m.type)).toEqual(['hello', 'create']);
+    expect(stopHosting).not.toHaveBeenCalled();
+    expect(app().hosting).not.toBeNull();
+  });
+});
+
+describe('joining', () => {
+  // A restarted app offers a seat that was voted out while it was closed.
+  it('a rejoin to a kicked seat shows why and the game list', async () => {
+    onHello = kicked;
+    const rejoin = { address: 'h:1', token: 'tok', game: 'g1', via: 'online' as const };
+    useApp.setState({ settings: { ...app().settings, rejoin } });
+    await Promise.all([app().rejoin(), tick(100)]);
+    expect(app()).toMatchObject({ screen: 'join', connected: true, notice: { kind: 'kicked' }, error: '' });
+    expect(app().settings.rejoin.token).toBe('');
+  });
+
+  it('a refused hello stays on the screen with its reason', async () => {
+    onHello = refuse('client_outdated');
+    app().openPath('online');
+    await Promise.all([app().joinServer('h:1'), tick(100)]);
+    expect(app()).toMatchObject({ screen: 'join', connected: false });
+    expect(app().error).not.toBe('');
+    expect(app().settings.recent).toEqual([]);
+  });
+
+  it('a joined server goes to Recent with its name (N-18)', async () => {
+    onHello = lobby;
+    await Promise.all([app().joinServer('h:1'), tick(100)]);
+    expect(app().settings.recent).toEqual([{ address: 'h:1', name: 'Srv' }]);
+  });
+});
+
+describe('the tutorial', () => {
+  it('a double click starts it once (FR-09)', async () => {
+    onHello = lobby;
+    vi.mocked(startTutorialServer).mockResolvedValue('127.0.0.1:9');
+    const both = [app().startTutorial('controls'), app().startTutorial('controls')];
+    await tick(100);
+    await Promise.all(both);
+    expect(startTutorialServer).toHaveBeenCalledTimes(1);
+    expect(sockets.flatMap((s) => s.sent.map((m) => m.type))).toEqual(['hello', 'create']);
+  });
+
+  it('Back while it starts stays on the menu and stops its server', async () => {
+    let ready: (address: string) => void = () => undefined;
+    vi.mocked(startTutorialServer).mockReturnValue(new Promise((r) => (ready = r)));
+    const done = app().startTutorial('controls');
+    app().show('menu');
+    ready('127.0.0.1:9');
+    await tick(100);
+    await done;
+    expect(app()).toMatchObject({ screen: 'menu', tutorial: '', guide: null });
+    expect(stopTutorialServer).toHaveBeenCalledTimes(1);
+    expect(sockets).toHaveLength(0);
+  });
+});

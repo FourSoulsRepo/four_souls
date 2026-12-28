@@ -295,6 +295,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. Recommended: 37.2 to 37.7 first; they fix what players can hit.
 2. **Owner:** what does a kicked player see on return? (37.2)
    1. Recommended: "You were voted out of this game", then the game list; no retries.
+   2. Answer (2026-12-28): as recommended.
 3. **Owner:** a large scale in a small window? (37.5)
    1. Recommended: limit the applied scale to what fits, and say so in Settings.
    2. A scrolling table would break drag and aim.
@@ -344,7 +345,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    1. Every finding has an ID, a place and its evidence.
 3. Done (2026-12-28).
 
-### [ ] 37.2 Connection attempts (FR-01, FR-02, FR-05, FR-06, FR-08, FR-09, FR-10)
+### [x] 37.2 Connection attempts (FR-01, FR-02, FR-05, FR-06, FR-08, FR-09, FR-10)
 
 1. Goal: every connection attempt ends, and only one counts at a time.
 2. Tasks:
@@ -362,6 +363,14 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    2. e2e: a kicked player sees why, and the connection count stays small.
    3. e2e: leave during a stuck reconnect; a drop in the next game reconnects.
    4. The use cases for reconnecting match.
+4. Done (2026-12-28).
+   1. Question 2 answered: the recommended notice, then the game list.
+   2. The refusal was lost in the server too: it closed before it sent.
+      1. `wsconn` got `Finish`: send the queue, then close.
+      2. Used for a kicked seat and for another protocol version.
+      3. Checked every other `conn.Close()` in the server: none follows a reason.
+   3. The unread refusal of an older server still keeps the waits.
+   4. `RecordsScreen` and `HostScreen` also stop when the player left.
 
 ### [ ] 37.3 Hand card presses (FR-19, FR-23, FR-24)
 

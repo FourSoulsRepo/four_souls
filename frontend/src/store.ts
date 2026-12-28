@@ -34,6 +34,7 @@ import {
   type RecordSummary,
   type Rejoin,
   type Settings,
+  type RecentServer,
 } from './bridge';
 import { noHostSetup } from './hostSetup';
 import { deckKinds, inLanguage, type CardInfo, type Kind } from './cards';
@@ -48,14 +49,17 @@ import { advance, next as nextStep, skip as skipSteps, start as startSteps, type
 import { findTutorial } from './tutorial/tutorials';
 import type { Box } from './zoom';
 import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type AutoJoin, type Screen, type ServerUp, type Session } from './lobby';
-import { connectFirst, disconnect, drop, send } from './net';
+import { createAttempts, type Attempt } from './attempts';
+import { waitForAnswer, type HelloWait } from './hello';
+import { Cancelled, connectFirst, disconnect, drop, send } from './net';
 import { claimEffect, forgetDeals, nextBeat } from './animations';
 import { lastRollAfter, type LastRoll } from './dice';
 import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, scaleFor, seenBefore, shopSlot, slotZone, type Death, type Effect } from './playback';
 import { empty } from './presence';
 import { animates, autoplayPause, clampStep, hideHands, replayUpdate, withoutRecordCards, withRecordCards, type Replaying, type ReplaySpeed } from './replay';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
-import { endsGame, lostDialogAfter, retryDelay } from './reconnect';
+import { endsGame } from './reconnect';
+import { createRetry } from './retry';
 import {
   httpBases,
   plainNames,
@@ -710,22 +714,25 @@ export const useApp = create<AppState>()((set, get) => {
   // serverURL is the WebSocket URL that opened for address: wss:// or
   // ws:// (8.18). The record download follows its scheme.
   let serverURL = '';
-  // remembering is the save that put the joined address in Recent; the
-  // server's name waits for it, so neither save undoes the other.
+  // remembering is the last save of Recent; the next one waits for it,
+  // so neither undoes the other.
   let remembering: Promise<unknown> = Promise.resolve();
+  const saveRecent = (change: (recent: RecentServer[]) => RecentServer[]) => {
+    remembering = remembering.then(async () => {
+      const s = get().settings;
+      const recent = change(s.recent);
+      if (recent !== s.recent) {
+        await get().saveSettings({ ...s, recent });
+      }
+    });
+  };
   // statusRound counts the Recent checks; a late answer of an older one
   // is dropped.
   let statusRound = 0;
   // nameServer keeps the name from the server's welcome on its Recent
   // entry (N-18).
   const nameServer = (address: string, name: string) => {
-    void remembering.then(() => {
-      const s = get().settings;
-      const recent = renamed(s.recent, address, name);
-      if (recent !== s.recent) {
-        void get().saveSettings({ ...s, recent });
-      }
-    });
+    saveRecent((recent) => renamed(recent, address, name));
   };
 
   // A seat's presence goes when it is not renewed in time: a lost
@@ -853,85 +860,146 @@ export const useApp = create<AppState>()((set, get) => {
 
   // open connects to address and says hello; the server answers with
   // welcome and its game list.
-  // startHost runs the server in this app; null when it cannot.
-  async function startHost(): Promise<HostInfo | null> {
+  // attempts knows which connection attempt counts (FR-05).
+  const attempts = createAttempts();
+  // leaveAttempt cancels the attempt on its way, as its screen closes:
+  // no late answer pulls the player to a table.
+  const leaveAttempt = () => {
+    if (attempts.leave()) {
+      disconnect();
+      set({ connected: false, autoJoin: null, tutorial: '', lobby: emptyLobby });
+    }
+  };
+
+  // startHost runs the server in this app; null when it cannot, or when
+  // the player left meanwhile.
+  async function startHost(me: Attempt): Promise<HostInfo | null> {
     try {
       const info = await startHosting();
+      if (!me.live()) {
+        // A newer attempt to host, or its game, uses the same server.
+        if (attempts.kind() !== 'host' && !get().hosting) {
+          await stopHosting().catch(() => undefined);
+        }
+        return null;
+      }
       set({ hosting: info });
       return info;
     } catch (e) {
-      set({ error: messageOf(e) });
+      if (me.live()) {
+        set({ error: messageOf(e) });
+      }
       return null;
     }
   }
-
-  // retry reconnects by itself to a game whose connection dropped: at
-  // once, then ever less often; the badge turns into the "Connection
-  // lost" dialog after a while (N-20, 8.24).
-  const retry = { timer: 0, dialog: 0, attempt: 0, busy: false };
-  const retryLater = () => {
-    if (!get().reconnecting) {
-      retry.attempt = 0;
-      window.clearTimeout(retry.dialog);
-      retry.dialog = window.setTimeout(() => {
-        set({ lostLong: true });
-      }, lostDialogAfter());
-      set({ reconnecting: true, lostLong: false });
+  // hostHere runs the server in this app and connects to it; false when
+  // it did not work out, and then no server is left running.
+  async function hostHere(): Promise<boolean> {
+    const me = attempts.begin('host');
+    const info = await startHost(me);
+    const ok = info !== null && (await open(`127.0.0.1:${String(info.port)}`, me)) === 'ok';
+    me.end();
+    if (info && !ok && attempts.kind() !== 'host' && get().hosting) {
+      set({ hosting: null });
+      await stopHosting().catch(() => undefined);
     }
-    window.clearTimeout(retry.timer);
-    retry.timer = window.setTimeout(() => void retryNow(), retryDelay(retry.attempt++));
-  };
-  const retryNow = async () => {
-    const token = get().lobby.welcome?.token;
-    if (!get().reconnecting || retry.busy || !token) {
+    return ok;
+  }
+
+  // retry reconnects by itself to a game whose connection dropped.
+  const retry = createRetry({
+    attempt: async () => {
+      const token = get().lobby.welcome?.token;
+      if (!token) {
+        return true;
+      }
+      const me = attempts.begin('reconnect');
+      const outcome = await open(get().address, me, token);
+      me.end();
+      return outcome !== 'again';
+    },
+    on: (state) => {
+      set(state.reconnecting ? state : { ...state, restarting: false });
+    },
+  });
+
+  // gameOver leaves a game the server ended, or no longer has a seat
+  // in, for the game list; n says why.
+  const gameOver = (n: Notice) => {
+    set({ notice: n });
+    if (get().tutorial) {
+      void get().quit(); // nothing to go back to: the menu (30.4)
       return;
     }
-    window.clearTimeout(retry.timer);
-    retry.busy = true;
-    const ok = await open(get().address, token);
-    retry.busy = false;
-    if (!get().reconnecting) {
-      return; // the player left meanwhile
-    }
-    if (ok) {
-      endRetry();
-    } else {
-      retryLater();
-    }
-  };
-  const endRetry = () => {
-    if (get().reconnecting) {
-      window.clearTimeout(retry.timer);
-      window.clearTimeout(retry.dialog);
-    }
-    set({ reconnecting: false, lostLong: false, restarting: false });
+    forgetSeat();
+    retry.stop();
+    stopPlayback();
+    set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null }));
   };
 
-  async function open(address: string, reconnect?: string): Promise<boolean> {
-    // A restarted app still holds the seat of its last game there.
-    const rejoin = get().settings.rejoin;
-    const token = reconnect ?? (rejoin.address === address && rejoin.token ? rejoin.token : undefined);
+  // dropped: the server or the network closed the connection.
+  const dropped = () => {
+    // A game keeps its table and history, to reconnect to.
+    if (get().screen !== 'game') {
+      stopPlayback();
+    }
+    clearPresence();
+    set((s) => ({ ...lost(s), connected: false, autoJoin: null }));
+    const s = get();
+    if (s.screen === 'game' && !s.game?.view.over && s.lobby.welcome?.token) {
+      retry.start();
+    }
+  };
+
+  // open connects to address, says hello and waits for the answer
+  // (hello.ts). A token takes its seat back; without one, a restarted
+  // app still holds the seat of its last game there. The outcomes: ok,
+  // connected; again, a later try may work; refused, it will not;
+  // stopped, the player left or a newer attempt began.
+  async function open(address: string, me: Attempt, token = seatAt(address)): Promise<'ok' | 'again' | 'refused' | 'stopped'> {
     const urls = wsURLs(address);
     if (!urls) {
       set({ error: t('error.bad_address') });
-      return false;
+      return 'refused';
     }
+    // failed leaves the server and shows why; a game keeps its table.
+    const failed = (error: string) => {
+      disconnect();
+      set((s) => ({ connected: false, error, lobby: s.screen === 'game' ? s.lobby : emptyLobby }));
+    };
+    let wait: HelloWait | null = null;
     try {
       const [versions, sets] = await Promise.all([getVersions(), getCardSets()]);
-      serverURL = await connectFirst(urls, get().receive, () => {
-        // A game keeps its table and history, to reconnect to.
-        if (get().screen !== 'game') {
-          stopPlayback();
-        }
-        clearPresence();
-        set((s) => ({ ...lost(s), connected: false, autoJoin: null }));
-        const s = get();
-        if (s.screen === 'game' && !s.game?.view.over && s.lobby.welcome?.token) {
-          retryLater();
-        }
+      if (!me.live()) {
+        return 'stopped';
+      }
+      const url = await connectFirst(urls, {
+        message: (env) => {
+          // A kick shows as its own notice, not as an error.
+          if (wait?.read(env) !== 'kicked') {
+            get().receive(env);
+          }
+        },
+        close: () => {
+          if (wait?.waiting()) {
+            wait.close();
+          } else {
+            dropped();
+          }
+        },
+        // The lobby knows no resync; it sends its list on every change.
+        unreadable: () => {
+          if (get().screen === 'game') {
+            send('resync');
+          }
+        },
       });
+      if (!me.live()) {
+        return 'stopped';
+      }
+      serverURL = url;
       // A reconnect keeps the table it comes back to.
-      set(token ? { connected: true, address, error: '' } : { connected: true, address, cardSets: sets, lobby: emptyLobby, error: '' });
+      set(token ? { address, error: '' } : { address, cardSets: sets, lobby: emptyLobby, error: '' });
       const hello: Hello = {
         protocol: protocolVersion,
         app: versions.app,
@@ -941,12 +1009,56 @@ export const useApp = create<AppState>()((set, get) => {
         ...(token ? { token } : {}),
         dice: get().settings.dice,
       };
-      send('hello', hello);
-      return true;
+      wait = waitForAnswer(send('hello', hello));
+      const answer = await wait.result;
+      if (!me.live()) {
+        return 'stopped';
+      }
+      switch (answer) {
+        case 'lobby':
+          // The seat it came back for is gone (FR-06).
+          if (get().screen === 'game') {
+            gameOver({ kind: 'game_gone' });
+            if (!me.live()) {
+              return 'stopped'; // a tutorial goes to the menu
+            }
+          }
+          set({ connected: true });
+          return 'ok';
+        case 'seat':
+          set({ connected: true });
+          return 'ok';
+        case 'kicked':
+          // The server closed the connection; the game list needs a new
+          // one, without the seat.
+          disconnect();
+          gameOver({ kind: 'kicked' });
+          return me.live() ? await open(address, me, '') : 'stopped';
+        case 'refused':
+          failed(get().error);
+          return 'refused';
+        case 'full':
+          failed(get().error);
+          return 'again';
+        case 'closed':
+          failed(get().error || t('lobby.lost'));
+          return 'again';
+        case 'silent':
+          failed(t('error.no_connection'));
+          return 'again';
+      }
     } catch (e) {
+      if (!me.live() || e instanceof Cancelled) {
+        return 'stopped';
+      }
       set({ error: messageOf(e) });
-      return false;
+      return 'again';
     }
+  }
+  // seatAt is the saved seat's token at address; '' when it is elsewhere.
+  function seatAt(address: string): string {
+    const { rejoin } = get().settings;
+    return rejoin.address === address ? rejoin.token : '';
   }
 
   return {
@@ -1023,15 +1135,10 @@ export const useApp = create<AppState>()((set, get) => {
         const n = env.data as Notice;
         const mine = ending && n.kind === 'game_ended';
         ending = false;
-        set({ notice: mine ? null : n });
-        if (endsGame(n) && get().tutorial) {
-          void get().quit(); // nothing to go back to: the menu (30.4)
-        } else if (endsGame(n)) {
-          forgetSeat();
-          endRetry();
-          stopPlayback();
-          set((s) => ({ screen: 'join', lobby: { ...s.lobby, table: null, setup: null, seat: null }, game: null }));
+        if (endsGame(n)) {
+          gameOver(n);
         }
+        set({ notice: mine ? null : n });
       }
       if (env.type === 'presence') {
         const p = env.data as Presence;
@@ -1119,11 +1226,11 @@ export const useApp = create<AppState>()((set, get) => {
       if (!token) {
         return;
       }
-      if (get().reconnecting) {
-        await retryNow();
-        return;
+      if (retry.active()) {
+        await retry.now();
+      } else {
+        retry.start();
       }
-      await open(get().address, token);
     },
     reconnecting: false,
     lostLong: false,
@@ -1215,6 +1322,7 @@ export const useApp = create<AppState>()((set, get) => {
       set({ zoom });
     },
     show: (screen) => {
+      leaveAttempt();
       set({ screen, error: '', zoom: null });
     },
     playOpen: false,
@@ -1223,6 +1331,7 @@ export const useApp = create<AppState>()((set, get) => {
     },
     path: 'lan',
     openPath: (path) => {
+      leaveAttempt();
       set({ path, screen: 'join', error: '', zoom: null });
     },
     rejoinable: null,
@@ -1304,14 +1413,17 @@ export const useApp = create<AppState>()((set, get) => {
     autoJoin: null,
     joinServer: async (address, opts) => {
       const join = opts?.join;
+      const me = attempts.begin('join');
       set({ autoJoin: join ? { game: join.game, password: join.password ?? '', sent: false } : null });
-      const ok = await open(address, opts?.token);
-      if (!ok) {
+      const outcome = await open(address, me, opts?.token);
+      me.end();
+      if (outcome === 'ok' && opts?.recent !== false) {
+        // The welcome came before this save, so its name joins it here.
+        const name = get().lobby.welcome?.name ?? '';
+        saveRecent((recent) => renamed(remember(recent, address), address, name));
+        await remembering;
+      } else if (outcome === 'again' || outcome === 'refused') {
         set({ autoJoin: null });
-      }
-      if (ok && opts?.recent !== false) {
-        const s = get().settings;
-        remembering = get().saveSettings({ ...s, recent: remember(s.recent, address) });
       }
     },
     forgetServer: async (address) => {
@@ -1338,8 +1450,7 @@ export const useApp = create<AppState>()((set, get) => {
       );
     },
     host: async (game) => {
-      const info = await startHost();
-      if (info && (await open(`127.0.0.1:${String(info.port)}`))) {
+      if (await hostHere()) {
         send('create', { ...game, sets: game.sets ?? get().cardSets });
       }
     },
@@ -1347,8 +1458,7 @@ export const useApp = create<AppState>()((set, get) => {
       send('create', { ...game, sets: game.sets ?? get().cardSets });
     },
     hostSaved: async () => {
-      const info = await startHost();
-      if (info && (await open(`127.0.0.1:${String(info.port)}`))) {
+      if (await hostHere()) {
         set({ screen: 'join' });
       }
     },
@@ -1485,7 +1595,8 @@ export const useApp = create<AppState>()((set, get) => {
       if (seated() && !get().tutorial) {
         forgetSeat();
       }
-      endRetry();
+      attempts.leave();
+      retry.stop();
       disconnect();
       stopPlayback();
       const { hosting, tutorial } = get();
@@ -1503,20 +1614,33 @@ export const useApp = create<AppState>()((set, get) => {
       if (!tut || get().tutorial) {
         return;
       }
-      let address: string;
-      try {
-        address = await startTutorialServer();
-      } catch (e) {
-        set({ error: messageOf(e) });
-        return;
-      }
+      const me = attempts.begin('tutorial');
+      // At once, so a second click starts nothing (FR-09).
       set({ tutorial: id });
-      // '': never a saved seat; a tutorial game is always a new one.
-      if (!(await open(address, ''))) {
-        set({ tutorial: '' });
-        await stopTutorialServer().catch(() => undefined);
+      let outcome: Awaited<ReturnType<typeof open>> = 'refused';
+      let started = false;
+      try {
+        const address = await startTutorialServer();
+        started = true;
+        // '': never a saved seat; a tutorial game is always a new one.
+        outcome = await open(address, me, '');
+      } catch (e) {
+        if (me.live()) {
+          set({ error: messageOf(e) });
+        }
+      }
+      if (outcome !== 'ok') {
+        if (me.live()) {
+          set({ tutorial: '' });
+        }
+        me.end();
+        // A tutorial started meanwhile uses the same server.
+        if (started && !get().tutorial) {
+          await stopTutorialServer().catch(() => undefined);
+        }
         return;
       }
+      me.end();
       // The server starts the game at once; the table opens with it.
       const create: Create = { seats: tut.seats, sets: get().cardSets, options: { tutorial: id } };
       send('create', create);

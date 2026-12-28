@@ -5830,7 +5830,7 @@ Totals by system (289 items):
    1. Find what blocked the WebKit pages for about 25 s.
    2. Check: `table.spec.ts`, webkit, 5 workers, 10 repeats.
 
-### [ ] 19.190 A presence message is sent on a socket still connecting
+### [x] 19.190 A presence message is sent on a socket still connecting
 
 1. Goal: the client never sends on a socket that is not open.
 2. Report (22.7 `make e2e`, 2026-11-17)
@@ -5850,6 +5850,11 @@ Totals by system (289 items):
    1. A test: `send` while connecting throws nothing.
    2. Decide: drop presence then, or queue lobby messages.
    3. Check every `send` caller for the same race.
+5. Fixed (2026-12-28, 37.2):
+   1. `send` writes only on an open socket; else it drops the message.
+   2. That covers every caller, so none was changed.
+   3. A lost move is freed by the next welcome (19.86).
+   4. Test: `net.test.ts`, "send writes only on an open socket".
 
 ### [x] 19.191 Animation clash: a card seen on the deck, then revealed into a slot
 

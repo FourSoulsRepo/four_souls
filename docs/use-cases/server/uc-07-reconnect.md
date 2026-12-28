@@ -68,6 +68,17 @@
   * Back after it passed: the server answers for them at once.
   * Dropping and coming back again and again cannot hold the game.
   * Another player's drop stops the waiting player's time; it goes on after the pause.
+* **3d. In the app, a kicked player comes back (37.2):** a dialog says "You were voted out of this game".
+  * The server's game list shows under it.
+  * The app does not try again by itself.
+  * The same after a restart, by Rejoin.
+* **3e. The server no longer has the game (37.2):** a dialog says so; the game list shows.
+* **3f. The server refuses the app's version (37.2):** the retries stop.
+  * The "Connection lost" dialog shows the reason.
+  * **Reconnect** there tries again.
+* **3g. The server is full (37.2):** the app keeps trying, with the waits of 1c.
+* **1f. The player leaves while the app reconnects (37.2):** the attempt stops.
+  * The next game reconnects by itself as always.
 
 ## Postconditions
 

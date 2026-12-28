@@ -14,6 +14,7 @@ type keepConn struct{ msgs [][]byte }
 
 func (c *keepConn) Send(m []byte) bool { c.msgs = append(c.msgs, m); return true }
 func (c *keepConn) Close()             {}
+func (c *keepConn) Finish()            {}
 
 // spectatedRoom is a started game of two with two spectators.
 func spectatedRoom(t *testing.T) (*Room, []*keepConn, []*keepConn) {

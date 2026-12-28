@@ -371,3 +371,32 @@ func TestServeReadLimit(t *testing.T) {
 		t.Errorf("the peer got %q", got)
 	}
 }
+
+// TestFinishSendsTheQueue: every message queued before Finish reaches
+// the client, then the connection closes. A refusal sent with Close was
+// lost most of the time, so the app never knew why (step 37, FR-01).
+func TestFinishSendsTheQueue(t *testing.T) {
+	for i := range 50 {
+		ws, p := serve(t, options())
+		for _, m := range []string{"welcome", "refusal"} {
+			if !p.conn.Send([]byte(m)) {
+				t.Fatalf("run %d: Send(%q) refused", i, m)
+			}
+		}
+		p.conn.Finish()
+		p.conn.Finish() // a second one does nothing
+		if p.conn.Send([]byte("late")) {
+			t.Errorf("run %d: Send after Finish was taken", i)
+		}
+		for _, want := range []string{"welcome", "refusal"} {
+			_, got, err := ws.ReadMessage()
+			if err != nil || string(got) != want {
+				t.Fatalf("run %d: read %q, %v; want %q", i, got, err, want)
+			}
+		}
+		if _, got, err := ws.ReadMessage(); err == nil {
+			t.Fatalf("run %d: read %q after the queue; want the close", i, got)
+		}
+		left(t, p, 5*time.Second)
+	}
+}
