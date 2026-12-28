@@ -936,7 +936,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
       1. The page's elements were the same after each, before and after the change.
    8. Details: `docs/wiki/Client.md` (Drawing).
 
-### [ ] 37.20 Load, sky and sounds (FR-31, FR-32, FR-33, FR-35, FR-37)
+### [x] 37.20 Load, sky and sounds (FR-31, FR-32, FR-33, FR-35, FR-37)
 
 1. Goal: a smaller bundle, and a menu that is smooth without a GPU.
 2. Tasks:
@@ -947,6 +947,31 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. One sound path through the mixer, if the owner agrees.
 3. Done when:
    1. Sky and sound are tried on the Linux laptop.
+4. Done (2026-12-28); 3.1 still waits for the owner's Linux laptop.
+   1. FR-32, FR-37: notes, server keys and gallery are out of the build.
+      1. The app's main script: 844 → 652 kB; gzip 218 → 183.
+      2. The website's: 830 → 639 kB; gzip 209 → 174.
+      3. The build fails when one comes back (`leftovers.ts`).
+   2. FR-35: `memory.spec.ts` plays and leaves ten games in one page.
+      1. No leak: from game 3 to 10 the heap grows 0.96 MB, mostly code.
+      2. It fails on a kept view, listener, node or big array.
+   3. FR-31: `skyPace.ts`: four slow seconds in a row stop the sky.
+      1. Slow: under 45 frames a second; the first second does not count.
+      2. For the session; never under `--diagnose`.
+      3. Drawn by software: 29 (26–42) → 60 frames a second.
+      4. Its CPU use: 101 % → 4 % of a core.
+      5. A screen of 30 frames a second stops it too.
+   4. FR-33: every sound plays from decoded memory, in a commit of its own.
+      1. 24 plays of 6 sounds asked Go 24 times; now 6.
+      2. Start in Chromium: 4.2 → 0.1 ms; the first play 5.7 → 4.8 ms.
+      3. Start in WebKit: 81 → under 1 ms; the first play 35 → 9 ms.
+      4. All 34 files decoded: 8.3 MB; only played ones are kept.
+   5. To try on the Linux laptop:
+      1. The menu with `FOURSOULS_GPU_POLICY=never`: the sky stops after 5 s.
+      2. The menu in a normal start: the sky keeps moving.
+      3. `--diagnose`: numbers as before.
+      4. Sounds: no delay, crackle or silence; the first one too.
+      5. To go back on sounds: revert the commit "every sound plays from memory".
 
 ### [ ] 37.21 One look in CSS (FR-52, FR-54, FR-55, FR-56, FR-58, FR-59)
 
