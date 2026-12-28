@@ -29,7 +29,6 @@ import {
   type Rejoin,
   type Settings,
 } from './bridge';
-import { landsOn } from './hold';
 import { noHostSetup } from './hostSetup';
 import { inLanguage, type CardInfo } from './cards';
 import { loadFonts } from './fonts';
@@ -44,19 +43,15 @@ import { createAttempts, type Attempt } from './store/attempts';
 import { waitForAnswer, type HelloWait } from './store/hello';
 import { createSettingsQueue } from './store/settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
-import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animations';
-import { stopMarks } from './components/lunge';
-import { createPlayback, playedEnds, type Death } from './playback';
 import { withoutRecordCards, withRecordCards } from './replay';
 import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
 import { endsGame } from './reconnect';
-import { report } from './report';
 import { createRetry } from './store/retry';
 import { atStart, createReplayPlayer } from './store/replayPlayer';
 import { createSeatPresence } from './store/seatPresence';
-import { freshScreen, freshTable, seatOf, type AppState, viewerOf } from './store/state';
-import { effectsOf, showJump, showUpdate } from './store/showUpdate';
+import { freshScreen, freshTable, seatOf, type AppState } from './store/state';
+import { createTablePlayback } from './store/tablePlayback';
 import {
   httpBases,
   protocolVersion,
@@ -64,7 +59,6 @@ import {
   wsURLs,
   type Hello,
   type Notice,
-  type Update,
 } from './protocol';
 import { setUiScale } from './uiScale';
 
@@ -85,73 +79,8 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
 }
 
 export const useApp = create<AppState>()((set, get) => {
-  let effectKey = 0;
-  // diedAt is where each dead card died, by its held object, until it
-  // flies to the discard or a soul (19.73).
-  const diedAt = new Map<number, Death>();
-  const failed = (e: unknown) => {
-    report('playback', e);
-  };
-  const playback = createPlayback({
-    begin: nextBeat,
-    failed,
-    show: (u) => {
-      if (u.rollback) {
-        stopMarks(); // no mark of an undone step lands (ADR 020, item 8.5)
-      }
-      // A played card's flight to its own place brings it there, unless
-      // an effect just did (FR-44).
-      const { dropped, game } = get();
-      const lands = dropped && game && !u.rollback ? landsOn(dropped, game.view, u.view, viewerOf(get())) : null;
-      if (dropped && lands && !claimed(dropped.card, 'arrive')) {
-        claim(dropped.card, 'arrive', 'hand-play', lands);
-      }
-      set(showUpdate(get(), u, playback.pending() > 0, failed));
-    },
-    run: (effect, scale) =>
-      new Promise((resolve) => {
-        // A card that leaves the stack is gone from it, even when its
-        // fly is skipped (19.41).
-        const leaves = effect.kind === 'fly' ? effect.leaves : undefined;
-        if (leaves !== undefined) {
-          set((s) => ({ left: [...s.left, leaves] }));
-        }
-        const lifts = effect.kind === 'fly' ? effect.lifts : undefined;
-        if (lifts !== undefined) {
-          set((s) => ({ lifted: [...s.lifted, lifts] }));
-        }
-        // A turn's recharge readies its cards as the banner shows (20.8).
-        const charges = effect.kind === 'turn' ? effect.charges : undefined;
-        if (charges) {
-          set((s) => ({ charged: [...s.charged, ...charges] }));
-        }
-        // A big played card goes when the middle is needed (20.9).
-        const big = get().big;
-        if (big && playedEnds(effect, big.card)) {
-          set({ big: null });
-        }
-        // A clashing effect is logged and skipped (19.6).
-        if (!claimEffect(effect)) {
-          resolve();
-          return;
-        }
-        const key = ++effectKey;
-        const done = () => {
-          window.clearTimeout(timer);
-          if (get().playing?.key === key) {
-            set({ playing: null });
-          }
-          resolve();
-        };
-        // An effect that never ends (its screen closed) must not block.
-        const timer = window.setTimeout(done, 3000 * scale + 1000);
-        set({ playing: { effect, scale, key, done } });
-      }),
-    effects: (u) => effectsOf(get(), u, diedAt),
-    speed: () => get().settings.animation,
-    rate: () => get().replay?.speed ?? 1,
-    shown: () => get().game,
-  });
+  // table plays the updates and shows them.
+  const table = createTablePlayback({ get, set });
   // keepSeat keeps the table's seat token in the settings, so the app
   // can take the seat back after a restart (N-08).
   const keepSeat = () => {
@@ -237,40 +166,25 @@ export const useApp = create<AppState>()((set, get) => {
     set({ presence });
   });
 
-  // stopEffects stops what plays, on the table and over it: the queue,
-  // the update playing now, its effect, and every mark.
-  const stopEffects = () => {
-    playback.cancel();
-    get().playing?.done();
-    stopMarks();
-    diedAt.clear();
-    forgetClaims();
-  };
-
   // leaveGame leaves nothing of a game, played or watched. Every way out
   // of one runs it. The next game counts its steps from 0 again, and a
   // step the old one acted at would hold its buttons (19.227).
   const leaveGame = () => {
-    stopEffects();
+    table.stop();
     seatPresence.clear();
     serverStep = -1;
     explainedStep = -1;
     set(freshTable());
   };
 
-  // showAt shows a replay's step at once, with no effects.
-  const showAt = (u: Update) => {
-    stopEffects();
-    set((s) => showJump(s, u));
-  };
   // player takes the replay from step to step (10.2).
   const player = createReplayPlayer({
     get,
     set,
     read: (index) => recordStep(index),
-    play: playback.push,
-    idle: playback.idle,
-    jump: showAt,
+    play: table.push,
+    idle: table.idle,
+    jump: table.jump,
   });
 
   // open connects to address and says hello; the server answers with
@@ -512,7 +426,7 @@ export const useApp = create<AppState>()((set, get) => {
         // Reasons hold until the step moves: other updates at the same
         // step change nothing they say.
         set(step === explainedStep ? { behind: true } : { behind: true, explained: [] });
-        playback.push(env.data);
+        table.push(env.data);
         if (env.data.view.over && !get().tutorial) {
           forgetSeat();
         }
@@ -914,7 +828,7 @@ export const useApp = create<AppState>()((set, get) => {
       set((s) => leftTable(s));
     },
     redraw: () => {
-      stopEffects();
+      table.stop();
       set(freshScreen());
       const { replay, screen, connected, reconnecting } = get();
       // same is for when nothing new will come: the update there is.
