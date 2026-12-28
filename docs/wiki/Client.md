@@ -35,6 +35,7 @@ The desktop client is React + TypeScript in `frontend/` (ADR 002), with three li
 | `src/store/state.ts` | What the store holds: `AppState`, whose seat it is seen from (`seatOf`), and the fresh table after an update, a jump or a game. |
 | `src/store/seatPresence.ts` | What the other seats point at, and when each presence ends (ADR 016). |
 | `src/store/replayPlayer.ts` | Which step of a record comes next: clicks, jumps, the autoplay ([Replay](#replay)). |
+| `src/store/showUpdate.ts` | Pure: the store with an update, a rollback or a replay's jump on the table; the effects an update plays. |
 | `src/ui.ts` | Types only: what the screens keep in the store while the player looks, aims and plays (`Zoom`, `Aiming`, `Playing`, …). |
 | `src/components/Boundary.tsx` | The error boundary; the app's and the website's ([Errors](#errors)). |
 | `src/messageOf.ts` | Pure: a failed Go call's words in the player's language (ADR 021), the deck ratios' too. |

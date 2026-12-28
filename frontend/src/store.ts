@@ -1,7 +1,6 @@
 // The app's one store (ADR 008). Screens read it; only bridge results
 // and server messages write it.
 import { create } from 'zustand';
-import { shownByChoices } from './actions';
 import {
   findGames,
   setFullscreen,
@@ -32,24 +31,22 @@ import {
 } from './bridge';
 import { landsOn } from './hold';
 import { noHostSetup } from './hostSetup';
-import { deckKinds, inLanguage, type CardInfo } from './cards';
+import { inLanguage, type CardInfo } from './cards';
 import { loadFonts } from './fonts';
 import { language, languages, setCardLanguages, setLanguage, t } from './i18n';
 import { setWordCards } from './words';
 import { cardLanguagesOf } from './locale';
-import { entriesFor, linkMarks, lookedAt, moveOf, restartCut, rolledBack, voteEnded } from './history';
 import { seenOf } from './tutorial/checks';
 import { advance, next as nextStep, skip as skipSteps, start as startSteps } from './tutorial/guide';
 import { findTutorial } from './tutorial/tutorials';
-import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, seatNameOf, type ServerUp } from './lobby';
+import { autoJoinStep, emptyLobby, forgotten, leftTable, lost, onMessage, remember, renamed, type ServerUp } from './lobby';
 import { createAttempts, type Attempt } from './store/attempts';
 import { waitForAnswer, type HelloWait } from './store/hello';
 import { createSettingsQueue } from './store/settingsQueue';
 import { Cancelled, connectFirst, disconnect, drop, send } from './net';
 import { claim, claimEffect, claimed, forgetClaims, nextBeat } from './animations';
 import { stopMarks } from './components/lunge';
-import { lastRollAfter } from './dice';
-import { bonusSlot, chargedIn, createPlayback, effectsFor, hpOf, playedEnds, seenBefore, shopSlot, slotZone, type Death } from './playback';
+import { createPlayback, playedEnds, type Death } from './playback';
 import { withoutRecordCards, withRecordCards } from './replay';
 import { messageOf } from './messageOf';
 import { loadSounds, playSound, setSoundVolume } from './sounds';
@@ -58,8 +55,8 @@ import { report } from './report';
 import { createRetry } from './store/retry';
 import { atStart, createReplayPlayer } from './store/replayPlayer';
 import { createSeatPresence } from './store/seatPresence';
-import { freshScreen, freshStep, freshTable, seatOf, viewerOf, type AppState } from './store/state';
-import { share } from './store/share';
+import { freshScreen, freshTable, seatOf, type AppState, viewerOf } from './store/state';
+import { effectsOf, showJump, showUpdate } from './store/showUpdate';
 import {
   httpBases,
   protocolVersion,
@@ -87,59 +84,11 @@ function cardsInLanguage(cards: Map<string, CardInfo>): Map<string, CardInfo> {
   return new Map([...cards].map(([ref, c]) => [ref, inLanguage(c, language())]));
 }
 
-// onTable is an update for the table: the parts of its view and seats
-// that prev, the update there now, has too are prev's objects, so only
-// what changed is drawn (37.19). The update itself is always another
-// object: it is news, even when its view is the same.
-function onTable(prev: Update | null, u: Update): Update {
-  return { ...u, view: share(prev?.view, u.view), seats: share(prev?.seats, u.seats) };
-}
-
 export const useApp = create<AppState>()((set, get) => {
   let effectKey = 0;
-  // names reads players from an update and cards from the card data.
-  const names = (u: Update) => ({
-    player: (p: number) => seatNameOf(u.seats, p),
-    card: (ref: string) => get().cards.get(ref)?.name ?? ref,
-  });
   // diedAt is where each dead card died, by its held object, until it
   // flies to the discard or a soul (19.73).
   const diedAt = new Map<number, Death>();
-  // toldBy is what an update adds to the match's words: the history, the
-  // moves, the last roll and the cards looked at.
-  const toldBy = (s: AppState, u: Update): Partial<AppState> => {
-    // A rollback greys the undone entries and adds its row (ADR 020).
-    // A vote that ended with no rollback gets a row too (item 5).
-    // A server restart that cut the history gets a row (item 10.6).
-    const kept = u.rollback_cut ? restartCut(s.history, u.rollback_cut, u.view.turn.number) : s.history;
-    const history = u.rollback
-      ? rolledBack(kept, u.rollback, u.step, u.view.turn.number, viewerOf(s), names(u))
-      : u.rollback_end
-        ? voteEnded(kept, u.rollback_end, u.view.turn.number, viewerOf(s), names(u))
-        : kept;
-    const entries = entriesFor(
-      u.events ?? [],
-      s.game?.view.turn.number ?? u.view.turn.number,
-      viewerOf(s),
-      names(u),
-      (history.at(-1)?.key ?? 0) + 1,
-      u.view,
-    );
-    // Each entry keeps the first step of its update: a rollback's target.
-    const first = s.game ? s.game.step + 1 : u.step;
-    // The moves, for the Undo button: a rollback forgets those it
-    // undid (17.7).
-    const r = u.rollback;
-    const moves = u.rollback_mode
-      ? [...s.moves.filter((m) => !r || m.from < r.to), moveOf(u.events ?? [], entries, first, u.step, viewerOf(s), names(u))]
-      : [];
-    const looked = lookedAt(u.events ?? [], viewerOf(s), shownByChoices(s.game, u, viewerOf(s)));
-    return {
-      history: linkMarks(history, entries.map((e) => ({ ...e, step: first }))),
-      moves,
-      ...(u.rollback ? {} : { lastRoll: lastRollAfter(s.lastRoll, u.events ?? []), ...(looked.length > 0 ? { looking: looked } : {}) }),
-    };
-  };
   const failed = (e: unknown) => {
     report('playback', e);
   };
@@ -147,17 +96,8 @@ export const useApp = create<AppState>()((set, get) => {
     begin: nextBeat,
     failed,
     show: (u) => {
-      // An error in the words costs only them: the view shows (FR-12).
-      let told: Partial<AppState> = {};
-      try {
-        told = toldBy(get(), u);
-      } catch (e) {
-        failed(e);
-      }
-      // A rollback jumps to the restored table: no animation, and what
-      // the undone steps left on screen goes (ADR 020, item 8.5).
       if (u.rollback) {
-        stopMarks();
+        stopMarks(); // no mark of an undone step lands (ADR 020, item 8.5)
       }
       // A played card's flight to its own place brings it there, unless
       // an effect just did (FR-44).
@@ -166,13 +106,7 @@ export const useApp = create<AppState>()((set, get) => {
       if (dropped && lands && !claimed(dropped.card, 'arrive')) {
         claim(dropped.card, 'arrive', 'hand-play', lands);
       }
-      set({
-        ...(u.rollback ? freshScreen() : freshStep()),
-        ...told,
-        game: onTable(get().game, u),
-        behind: playback.pending() > 0,
-        jumped: u.rollback !== undefined,
-      });
+      set(showUpdate(get(), u, playback.pending() > 0, failed));
     },
     run: (effect, scale) =>
       new Promise((resolve) => {
@@ -213,42 +147,7 @@ export const useApp = create<AppState>()((set, get) => {
         const timer = window.setTimeout(done, 3000 * scale + 1000);
         set({ playing: { effect, scale, key, done } });
       }),
-    // A rollback plays no effects (ADR 020, item 8.5); the dead cards
-    // it undid are forgotten.
-    effects: (u) => {
-      if (u.rollback) {
-        diedAt.clear();
-        return [];
-      }
-      return effectsFor(u.events ?? [], {
-        card: (ref) => get().cards.get(ref),
-        name: names(u).player,
-        character: (p) => u.view.players.find((x) => x.id === p)?.character.id,
-        slot: (id) => slotZone(u.view, id),
-        before: (id) => {
-          const view = get().game?.view;
-          return view ? slotZone(view, id) : undefined;
-        },
-        shopBefore: (ref) => {
-          const view = get().game?.view;
-          return view ? shopSlot(view, ref) : undefined;
-        },
-        bonusBefore: (ref) => {
-          const view = get().game?.view;
-          return view ? bonusSlot(view, ref) : undefined;
-        },
-        diedAt,
-        seen: (ref, object) => seenBefore(get().game, ref, object),
-        roll: (stack) => get().game?.view.stack?.find((it) => it.id === stack)?.roll,
-        hpAfter: (e) => hpOf(u.view, e),
-        charged: (p) => chargedIn(u.view, p),
-        you: viewerOf(get()),
-        looking: (deck) => {
-          const w = get().game?.view.waiting;
-          return w?.look !== undefined && deckKinds[w.look.deck ?? 0] === deck && w.player === viewerOf(get());
-        },
-      });
-    },
+    effects: (u) => effectsOf(get(), u, diedAt),
     speed: () => get().settings.animation,
     rate: () => get().replay?.speed ?? 1,
     shown: () => get().game,
@@ -359,19 +258,10 @@ export const useApp = create<AppState>()((set, get) => {
     set(freshTable());
   };
 
-  // showAt shows a step's view at once, with no effects (ADR 031, 4.3):
-  // what earlier steps left on screen goes, and the history keeps only
-  // the rows up to it.
+  // showAt shows a replay's step at once, with no effects.
   const showAt = (u: Update) => {
     stopEffects();
-    set((s) => ({
-      ...freshScreen(),
-      game: onTable(s.game, u),
-      jumped: true,
-      behind: false,
-      history: s.history.filter((e) => (e.step ?? 0) <= u.step),
-      error: '',
-    }));
+    set((s) => showJump(s, u));
   };
   // player takes the replay from step to step (10.2).
   const player = createReplayPlayer({
