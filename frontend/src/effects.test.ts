@@ -204,6 +204,14 @@ describe('effectsFor', () => {
     ]);
   });
 
+  // R-MECH-42: a player who loses more than they have loses what they
+  // have, and Go sends that number; 0 is no loss to show.
+  it('pops up lost cents on the player, and nothing for a loss of 0 (FR-42)', () => {
+    const lost: GameEvent = { kind: 'lost_cents', player: 1, amount: 3 };
+    expect(effectsFor([lost], ctx)).toEqual([{ kind: 'popup', at: ['player-1'], text: '−3¢', tone: 'bad' }]);
+    expect(effectsFor([{ kind: 'lost_cents', player: 1, amount: 0 }, { kind: 'lost_cents', player: 1 }], ctx)).toEqual([]);
+  });
+
   it('flies given cents from the giver to the receiver; a decline pops up (ADR 041)', () => {
     const e: GameEvent = { kind: 'gave_cents', player: 0, amount: 3, by: 2 };
     expect(effectsFor([e], ctx)).toEqual([{ kind: 'give', from: ['player-0'], to: ['player-1'], amount: 3 }]);

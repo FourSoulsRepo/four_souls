@@ -1400,6 +1400,36 @@ test('stolen cents fly as a coin from the victim to the thief (15.75)', async ({
   expect(Math.abs(last.y - thief.y)).toBeLessThan(30);
 });
 
+// R-MECH-42: "Lose ¢: … if you have fewer, lose all you have". Go sends
+// what was really lost, so a player with no ¢ shows no loss.
+test('lost cents pop up in red on the player who lost them (37.22)', async ({ browser }) => {
+  const [yan] = await startGame(browser, ['Yan', 'Zed'], { animations: true });
+  if (!yan) {
+    throw new Error('no pages');
+  }
+  const other = await yan.evaluate(() => {
+    const s = window.fourSouls.inGame();
+    const game = structuredClone(s.game);
+    const other = s.lobby.table?.you === 0 ? 1 : 0;
+    const events = [
+      { kind: 'lost_cents', player: s.lobby.table?.you ?? 0, amount: 0 },
+      { kind: 'lost_cents', player: other, amount: 3 },
+    ];
+    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    return other;
+  });
+  const popup = yan.locator('.effects .effect-popup');
+  await expect(popup).toHaveText('−3¢');
+  await expect(popup).toHaveClass(/effect-bad/);
+  // It rises from the middle of the player who lost them (zoneCenter).
+  const at = await popup.evaluate((el) => ({ x: Number.parseFloat(el.style.left), y: Number.parseFloat(el.style.top) }));
+  const panel = await centre(yan, `[data-zone="player-${String(other)}"]`);
+  expect(Math.abs(at.x - panel.x)).toBeLessThan(2);
+  expect(Math.abs(at.y - panel.y)).toBeLessThan(2);
+  await shot(yan, 'lost-cents');
+  await expect(yan.locator('.effects')).toHaveCount(0);
+});
+
 test('a changed roll turns from its old value, hit by the card that changed it (15.76)', async ({ browser }) => {
   const [abe] = await startGame(browser, ['Abe', 'Bea'], { animations: true });
   if (!abe) {

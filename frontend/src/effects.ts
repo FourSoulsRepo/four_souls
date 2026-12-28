@@ -316,7 +316,7 @@ export const effectKinds: Record<string, string> = {
   loot_done: 'Each looted card was drawn.',
   loot_played: plays,
   looted: plays,
-  lost_cents: 'Not yet: question 15 of step 37.',
+  lost_cents: plays,
   minion_arrived: 'Its card_revealed brings the card.',
   moved_to_deck: 'Not yet: a card back into its deck (owner, step 37, question 15).',
   object_died: 'An item is destroyed next; a room is discarded.',
@@ -460,6 +460,12 @@ export function effectsFor(events: GameEvent[], ctx: Context): Effect[] {
       }
       case 'gained_cents':
         out.push({ kind: 'popup', at: playerZones(e.player), text: `+${String(amount)}¢`, tone: 'good' });
+        break;
+      case 'lost_cents':
+        // Go sends what they really lost: nothing if they had none (R-MECH-42).
+        if (amount > 0) {
+          out.push({ kind: 'popup', at: playerZones(e.player), text: `−${String(amount)}¢`, tone: 'bad' });
+        }
         break;
       case 'healed':
         out.push({ kind: 'popup', at: targetZones(e), text: t('effect.healed', { n: amount }), tone: 'good' });
