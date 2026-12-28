@@ -1258,7 +1258,12 @@ export const useApp = create<AppState>()((set, get) => {
       set({ sent: get().game?.step ?? null, selected: null, error: '' });
     },
     setAiming: (aiming) => {
-      set({ aiming, selected: null });
+      const s = get();
+      // Every new step ends the aim. With none, a set as the table is
+      // drawn would make React ask every changed part again (37.19).
+      if (s.aiming !== aiming || s.selected !== null) {
+        set({ aiming, selected: null });
+      }
     },
     setHeld: (held) => {
       set({ held });

@@ -840,21 +840,24 @@ export function createPlayback(deps: Deps): Playback {
     void drain();
   }
 
-  async function playEffects(u: Update, from: number): Promise<void> {
-    let plan: Planned[] = [];
-    let rate = 1;
+  // plan is what plays of an update, at the times it plays at.
+  function plan(u: Update): Planned[] {
     try {
-      rate = deps.rate?.() ?? 1;
-      plan = catchUp(deps.effects(u), deps.speed(), queue.length);
+      const rate = deps.rate?.() ?? 1;
+      return catchUp(deps.effects(u), deps.speed(), queue.length).map(({ effect, scale }) => ({ effect, scale: scale / rate }));
     } catch (e) {
       deps.failed(e);
+      return [];
     }
+  }
+
+  async function playEffects(plan: Planned[], from: number): Promise<void> {
     for (const { effect, scale } of plan) {
       if (from !== epoch) {
         return;
       }
       try {
-        await deps.run(effect, scale / rate);
+        await deps.run(effect, scale);
       } catch (e) {
         deps.failed(e);
       }
@@ -869,6 +872,9 @@ export function createPlayback(deps: Deps): Playback {
     }
   }
 
+  // play shows an update with no effects at once, in the task that
+  // pushed it: it waits only for effects. The table is then drawn once
+  // for it, not once more while it waits (37.19).
   async function play(): Promise<void> {
     for (let u = queue.shift(); u; u = queue.shift()) {
       const from = epoch;
@@ -878,10 +884,16 @@ export function createPlayback(deps: Deps): Playback {
       // events then: who goes first without a roll (Cain, 15.43).
       if (deps.shown() === null) {
         show(u);
-        await playEffects(u, from);
+        const effects = plan(u);
+        if (effects.length > 0) {
+          await playEffects(effects, from);
+        }
         continue;
       }
-      await playEffects(u, from);
+      const effects = plan(u);
+      if (effects.length > 0) {
+        await playEffects(effects, from);
+      }
       if (from === epoch) {
         show(u);
       }

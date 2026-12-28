@@ -804,6 +804,24 @@ describe('createPlayback', () => {
     expect(played).toEqual([{ kind: 'dice', value: 2, label: '', player: 0, thrown: true }]);
   });
 
+  // An update with nothing to play is on the table in the task that
+  // brought it, so the table is drawn once for it (37.19).
+  it('shows an update with no effects at once, and in its turn after one that plays', async () => {
+    const { playback, shown } = setup();
+    playback.push({ ...update(1), events: [] });
+    expect(shown).toEqual([1]);
+    await playback.idle();
+    playback.push({ ...update(2), events: [] });
+    expect(shown).toEqual([1, 2]);
+    await playback.idle();
+    playback.push(update(3));
+    playback.push({ ...update(4), events: [] });
+    expect(shown).toEqual([1, 2]);
+    expect(playback.pending()).toBe(1);
+    await playback.idle();
+    expect(shown).toEqual([1, 2, 3, 4]);
+  });
+
   it("plays the first update's effects once it is drawn: Cain goes first (15.43)", async () => {
     const shown: number[] = [];
     const order: string[] = [];

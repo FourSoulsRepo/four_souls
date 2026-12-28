@@ -47,11 +47,11 @@ function drawsOf(page: Page, change: 'nothing' | 'cents'): Promise<Draws> {
   }, change);
 }
 
-test('an update draws the table three times at most', async ({ browser }) => {
+test('an update draws the table once', async ({ browser }) => {
   const [page] = await startGame(browser, ['Ama', 'Ben']);
   if (!page) {
     throw new Error('no page');
   }
-  expect((await drawsOf(page, 'nothing')).table).toBeLessThanOrEqual(3);
-  expect((await drawsOf(page, 'cents')).table).toBeLessThanOrEqual(3);
+  expect((await drawsOf(page, 'nothing')).table).toBe(1);
+  expect((await drawsOf(page, 'cents')).table).toBe(1);
 });
