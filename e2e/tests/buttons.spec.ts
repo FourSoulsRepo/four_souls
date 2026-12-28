@@ -58,15 +58,23 @@ async function looksOf(page: Page, under = 'body'): Promise<{ looks: Map<string,
   const all = page.locator('button[data-probe]');
   for (const b of await all.all()) {
     const name = await b.evaluate((el) => `${el.className} "${(el.textContent || el.getAttribute('aria-label')) ?? ''}"`);
-    const moved = () => b.evaluate((el) => getComputedStyle(el).translate);
+    // WebKit marks an element as under the pointer, or pressed, a moment
+    // after the event: read it once it is.
+    const moved = (state: ':hover' | ':active') =>
+      b.evaluate(async (el, state) => {
+        for (let i = 0; i < 60 && !el.matches(state); i++) {
+          await new Promise(requestAnimationFrame);
+        }
+        return getComputedStyle(el).translate;
+      }, state);
     const box = await b.boundingBox();
     if (!box) {
       throw new Error(`no box: ${name}`);
     }
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    const hover = await moved();
+    const hover = await moved(':hover');
     await page.mouse.down();
-    const press = await moved();
+    const press = await moved(':active');
     await page.mouse.up();
     if (await b.evaluate((el) => getComputedStyle(el).outlineStyle !== 'none')) {
       faults.push(`${name}: a ring after a click`);

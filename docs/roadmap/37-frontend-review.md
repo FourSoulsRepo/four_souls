@@ -1228,6 +1228,10 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    6. The ring has ink under it, so it shows on the pale Christmas mat.
       1. The vote's picked answer hid its ring; it no longer does.
    7. Tests: `buttons.test.ts` and `e2e/tests/buttons.spec.ts`.
+   8. Found as it was merged: an icon button did not always sink in WebKit.
+      1. The button moves, another part of the icon comes under the pointer.
+      2. WebKit takes that for a move and drops the pressed state.
+      3. Icons in buttons take no pointer now: 0 of 40 runs, before 1 of 4.
 
 ## Parked
 

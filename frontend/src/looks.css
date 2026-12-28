@@ -73,6 +73,13 @@ button:enabled:not([aria-disabled="true"]):hover {
   box-shadow: 0 calc(var(--depth) - var(--lift)) 0 var(--edge), var(--soft), var(--glow), var(--ring);
 }
 
+/* An icon takes no pointer. As the button sinks, another part of its icon
+   comes under the pointer; WebKit takes that for a move and lets the
+   pressed look go (37.30). */
+button svg {
+  pointer-events: none;
+}
+
 /* .down: pressed, till the game answers (15.29). */
 button:is(:enabled:not([aria-disabled="true"]):active, .down) {
   translate: 0 var(--press);
