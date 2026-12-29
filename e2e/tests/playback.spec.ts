@@ -2521,7 +2521,7 @@ test('End turn skips its cue if a play became possible meanwhile (20.10)', async
 
 // feedCents plays the viewer's game again as the next update, with
 // their cents changed by n (20.11), and says what they were.
-async function feedCents(page: Page, n: number): Promise<number> {
+async function feedCents(page: Page, n: number): Promise<{ was: number; at: number }> {
   return page.evaluate((n) => {
     const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
@@ -2532,8 +2532,9 @@ async function feedCents(page: Page, n: number): Promise<number> {
     }
     const was = me.cents;
     me.cents += n;
+    const at = performance.now();
     s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
-    return was;
+    return { was, at };
   }, n);
 }
 
@@ -2572,15 +2573,18 @@ test('a +3¢ counts 1, 2, 3, a step at a time (20.11)', async ({ browser }) => {
   });
   await expect(coins).toHaveAttribute('data-count', String(cents));
   await countSteps(active);
-  const was = await feedCents(active, 3);
+  const { was, at } = await feedCents(active, 3);
   expect(was).toBe(cents);
   await expect(coins).toHaveAttribute('data-count', String(cents + 3));
   const steps = await counts(active);
   expect(steps.map((s) => s.n)).toEqual([cents + 1, cents + 2, cents + 3]);
-  // 0.2 s apart, give or take a frame.
-  const [a, b, c] = steps.map((s) => s.at);
-  expect((b ?? 0) - (a ?? 0)).toBeGreaterThan(feel.count.step * 1000 - 50);
-  expect((c ?? 0) - (b ?? 0)).toBeGreaterThan(feel.count.step * 1000 - 50);
+  // 0.2 s apart (ADR 027 "Counters"), so the second is 0.2 s after the
+  // change at least, and the third 0.4 s. Not from step to step: a step
+  // drawn late has the next one sooner after it (19.324). A timer may
+  // round a millisecond down.
+  const [, b = 0, c = 0] = steps.map((s) => s.at);
+  expect(b - at).toBeGreaterThan(feel.count.step * 1000 - 2);
+  expect(c - at).toBeGreaterThan(feel.count.step * 2000 - 3);
   await shot(active, 'cents-counted');
 
   // Down by 2: two steps, the other way.

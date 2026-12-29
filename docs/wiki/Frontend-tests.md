@@ -291,8 +291,8 @@ CI runs WebKit on Linux, which differs from the Mac's: other fonts, and a clicke
 docker run -d --rm --init --ipc=host --name pw-linux -p 127.0.0.1:5400:3000 \
   mcr.microsoft.com/playwright:v1.66.0-noble npx -y playwright@1.66.0 run-server --port 3000 --host 0.0.0.0
 cd e2e
-PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5400/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
+CI=1 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5400/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
   mise exec -- npx playwright test --project webkit --workers 1 scale.spec.ts
 ```
 
-Use one worker: with 2 GB for Docker, two crash the pages.
+Use one worker: with 2 GB for Docker, two crash the pages. `CI=1` gives CI's time limits, twice the usual, and a trace of each failure.

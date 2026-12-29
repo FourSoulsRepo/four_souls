@@ -41,8 +41,8 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320, 19.322 | 17 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323 | 58 |
-| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323, 19.324 | 59 |
+| J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310, 19.325 | 43 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
 | L  | Not a bug: the app follows a ruling      | None       | 19.63, 19.129, 19.309                                  | 3     |
@@ -10395,3 +10395,42 @@ Totals by system (293 items):
 4. Fix (2026-12-29): the page records the highest pitch and roll, each frame.
 5. Places checked: every `expect.poll` in `e2e/` followed by a second read; no other springs back.
 6. Checked with a wait of 0.3 s before the read: in WebKit the old test fails, the new one passes.
+
+### [x] 19.324 e2e: tests of short motions fail when a frame comes late
+
+1. Goal: these tests pass at any speed of the machine.
+2. Report (agent, 2026-12-29; the whole WebKit suite on Linux in Docker, 3 of 490 failed)
+   1. `calm.spec.ts` "with reduced motion every effect…": a tuck took 1447 ms, wanted over 1450.
+   2. `stack.spec.ts` "a resolved stack row fades out…" (15.51): no frame showed the row half faded.
+   3. The third failure is 19.325.
+3. Cause: the tests; the app was right.
+   1. An animation counts from its frame's time (`document.timeline`), not from `performance.now()`.
+      1. Measured: a frame 60 ms late makes it end 60 ms "early", 120 ms late 120 ms.
+   2. The row fades in 0.2 s; one frame later than that skips the whole fade.
+      1. Repeated: one planted 260 ms frame fails the same check.
+4. Tasks:
+   1. Measure an effect from its frame's time.
+   2. Play the stack row slowly, and measure again when a frame came late.
+   3. Check every other test that compares times or needs a frame mid-motion.
+5. Fix (2026-12-29), tests only.
+   1. `calm.spec.ts`, `motion.spec.ts`: the start is the frame's time.
+   2. `calm.spec.ts`: how long a text can be read counts up to the next frame.
+      1. Found on a page made to stutter: a gift read 248 ms, wanted over 300.
+   3. `stack.spec.ts`: speed "slow"; a look with a frame over 160 ms late is taken again.
+   4. `playback.spec.ts` "a +3¢ counts 1, 2, 3": each step is timed from the change.
+      1. From step to step, a first step drawn late left 131 ms, wanted over 150.
+6. Places checked: every lower time limit and every half-faded check in `e2e/tests/`.
+   1. The big card's popup and the End turn cue: a timer after the start, 100 ms of room.
+7. Checked on Linux WebKit with a late frame planted in each test.
+   1. All four old tests fail, the new ones pass.
+
+### [ ] 19.325 e2e: a fourth player's Games list came after 5 s, once, WebKit on Linux
+
+1. Goal: find what held the page.
+2. Report (agent, 2026-12-29; the same run as 19.324)
+   1. `table.spec.ts` "four players sit left, top and right…": no Join for the new game in 5 s.
+   2. The page snapshot, taken after, shows the game first in the list, Join on.
+   3. That page gave no screenshot; the other three did.
+3. Evidence: kept outside the repo (scratchpad `evidence-linux-full`).
+4. Cause: not found yet; seen once, near the end of a 1.1 h run on 2 CPUs and 2 GB.
+   1. The run had the Mac's limits (5 s); CI's are twice that.

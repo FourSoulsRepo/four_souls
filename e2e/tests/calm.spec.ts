@@ -12,7 +12,8 @@ interface Report {
   // moved: elements that took a place, size or turn on the way, not
   // only the old one and the new one.
   moved: string[];
-  // full: how long the asked element showed at full opacity, in ms.
+  // full: how long the asked element showed at full opacity, in ms, to
+  // the frame before and after: a late frame never makes it less (19.324).
   full: number;
   // faint: the asked element was seen partly faded.
   faint: boolean;
@@ -29,6 +30,7 @@ function installWatch(): void {
   (window as unknown as W).watchCalm = async (all, look, places, over) => {
     const seen = new Map<Element, Set<string>>();
     let full = 0;
+    let was = false;
     let faint = false;
     let last = performance.now();
     const opacity = (el: Element | null): number => (el ? Number(getComputedStyle(el).opacity) * opacity(el.parentElement) : 1);
@@ -45,11 +47,11 @@ function installWatch(): void {
       }
       const now = performance.now();
       const el = look === '' ? null : document.querySelector(look);
-      if (el) {
-        const o = opacity(el);
-        full += o > 0.99 ? now - last : 0;
-        faint ||= o > 0.01 && o < 0.99;
-      }
+      const o = opacity(el);
+      const is = el !== null && o > 0.99;
+      full += is || was ? now - last : 0;
+      was = is;
+      faint ||= el !== null && o > 0.01 && o < 0.99;
       last = now;
     } while (!over());
     const name = (el: Element) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`;
@@ -139,9 +141,12 @@ test('with reduced motion every effect stays in place, can be read, and ends on 
           const { getState, setState } = w.fourSouls.store;
           const card = getState().game?.view.players[0]?.hand?.[0]?.card ?? 'bomb';
           const start = performance.now();
+          // An effect counts from its frame's time, which is behind the
+          // clock by as much as that frame is late (19.324).
+          const framed = Number(document.timeline.currentTime);
           let took = -1;
           const done = () => {
-            took = performance.now() - start;
+            took = performance.now() - framed;
             setState({ playing: null, placed: [] });
           };
           setState({ playing: { key, scale: 1, effect: { kind, card, ...effect } as Effect, done } });

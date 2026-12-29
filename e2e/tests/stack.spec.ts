@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { setSpeed, startGame } from './game';
 import { saveAndContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
@@ -444,9 +444,10 @@ interface Frame {
 }
 
 // resolveTop takes the top item (3) off the stack and samples the
-// rows on every frame for a second, from the next one (15.51). top and next are where the two top rows
-// were before.
-async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[] }> {
+// rows on every frame for a second and a half, from the next one (15.51).
+// top and next are where the two top rows were before; late is the
+// longest time between two frames, in ms.
+async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[]; late: number }> {
   return page.evaluate(async () => {
     const { store } = window.fourSouls;
     const rows = [...document.querySelectorAll('.stack ol > li')];
@@ -460,11 +461,15 @@ async function resolveTop(page: Page): Promise<{ top: number; next: number; fram
     store.setState({ game: { ...game, view: { ...game.view, stack: (game.view.stack ?? []).filter((it) => it.id !== 3) } } });
     const frames: Frame[] = [];
     const start = performance.now();
-    while (performance.now() - start < 1000) {
+    let late = 0;
+    for (let last = start; last - start < 1500; ) {
       await new Promise((r) => requestAnimationFrame(r));
+      const now = performance.now();
+      late = Math.max(late, now - last);
+      last = now;
       frames.push({ there: gone.isConnected, opacity: Number(getComputedStyle(gone).opacity), next: below.getBoundingClientRect().top });
     }
-    return { top, next, frames };
+    return { top, next, frames, late };
   });
 }
 
@@ -485,18 +490,32 @@ test('a resolved stack row fades out, then the next slides up (15.51)', async ({
   const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true });
   const active = await activePage(pages, click);
   await quiet(active);
-  await fakeStack(active, [1, 2, 3]);
+  // "slow" takes 1.6 times as long: 0.32 s to fade, 0.4 s to slide.
+  await setSpeed(active, 'slow');
   const rows = active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row');
-  await expect(rows).toHaveCount(3);
-  // The new rows have faded in.
-  await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
-
-  await shot(active, 'stack-rows-before-resolve');
-  const sampled = resolveTop(active);
-  // Mid-fade, then mid-slide.
-  await shot(active, 'stack-row-fading', 100);
-  await shot(active, 'stack-rows-sliding', 200);
-  const { top, next, frames } = await sampled;
+  const resolve = async () => {
+    // From an empty stack: the rows then come where they stay.
+    await fakeStack(active, []);
+    await expect(rows).toHaveCount(0);
+    await fakeStack(active, [1, 2, 3]);
+    await expect(rows).toHaveCount(3);
+    // The new rows have faded in.
+    await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
+    await shot(active, 'stack-rows-before-resolve');
+    const sampled = resolveTop(active);
+    // Mid-fade, then mid-slide.
+    await shot(active, 'stack-row-fading', 160);
+    await shot(active, 'stack-rows-sliding', 320);
+    return sampled;
+  };
+  // A frame as late as half the fade can hide a motion that did play,
+  // so that look says nothing, and is taken again (19.324).
+  let seen = await resolve();
+  for (let i = 0; i < 5 && seen.late > 160; i++) {
+    seen = await resolve();
+  }
+  expect(seen.late, 'the machine drew often enough to see the fade').toBeLessThanOrEqual(160);
+  const { top, next, frames } = seen;
   await shot(active, 'stack-rows-after-resolve');
   // It fades out while it still holds its place.
   expect(frames.some((f) => f.there && f.opacity > 0 && f.opacity < 1 && f.next === next)).toBe(true);

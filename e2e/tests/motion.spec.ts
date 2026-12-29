@@ -199,7 +199,9 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
     for (const [i, [, , effect]] of effects.entries()) {
       out.push(
         await new Promise<number>((resolve) => {
-          const start = performance.now();
+          // The frame's time, which an effect counts from: it is behind
+          // the clock by as much as that frame is late (19.324).
+          const start = Number(document.timeline.currentTime);
           const end = () => {
             window.clearTimeout(limit);
             setState({ playing: null, placed: [] });
