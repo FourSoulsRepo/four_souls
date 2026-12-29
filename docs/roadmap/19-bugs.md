@@ -38,7 +38,7 @@ This step never closes; new reports are appended.
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315, 19.317 | 19 |
-| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320 | 16 |
+| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320, 19.322 | 17 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
 | I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321 | 57 |
@@ -10362,3 +10362,22 @@ Totals by system (293 items):
 4. Fix (2026-12-29): the test takes the focus away first.
 5. Places checked: every `focus()` in `e2e/`; no other follows a click on its element.
 6. Seen failing, then passing, in Linux WebKit in Docker.
+
+### [x] 19.322 A pressed button with several parts rises again in WebKit
+
+1. Goal: every button stays down while it is pressed.
+2. Report (main session, 2026-12-29), while looking for the second failed release run
+   1. `buttons.spec.ts` with Verdana as the system font, macOS WebKit.
+   2. The ability dialog's line "$ Remove 2 counters…": pressed, it is up, not down.
+   3. Whether CI failed on this is not known yet: its log is still to be read.
+3. Cause: as for the icons in 37.30.
+   1. The button sinks, and another part of its text comes under the pointer.
+   2. WebKit takes that for a move and drops the pressed state.
+   3. Pressed at 29 points along the line: 5 lose it; with no pointer on the parts, 0.
+   4. 37.30 took the pointer from icons only.
+4. Fix (2026-12-29): nothing inside a button takes the pointer (`looks.css`).
+   1. Card buttons keep it: their card opens the zoom.
+5. Places checked: every pointer handler in `components/` and `screens/`; only a card's sits inside a button.
+6. Test: `buttons.spec.ts` "a button of several parts stays down wherever it is pressed".
+   1. Seen failing without the fix in macOS WebKit.
+   2. Passes in both browsers, and in Linux WebKit in Docker.

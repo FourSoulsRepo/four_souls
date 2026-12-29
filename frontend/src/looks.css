@@ -73,9 +73,11 @@ button:enabled:not([aria-disabled="true"]):hover {
   box-shadow: 0 calc(var(--depth) - var(--lift)) 0 var(--edge), var(--soft), var(--glow), var(--ring);
 }
 
-/* An icon takes no pointer. As the button sinks, another part of its icon
-   comes under the pointer; WebKit takes that for a move and lets the
-   pressed look go (37.30). */
+/* What is in a button takes no pointer: its icon, its words. As the
+   button sinks, another part comes under the pointer; WebKit takes that
+   for a move and lets the pressed look go (37.30, 19.322). A card button
+   keeps it: its card opens the zoom. */
+button:not(.card-button) *,
 button svg {
   pointer-events: none;
 }

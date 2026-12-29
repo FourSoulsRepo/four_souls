@@ -190,6 +190,48 @@ test('every button moves, dims and shows the focus as those of the menu (37.30)'
   check('throw', await looksOf(page, '.throw'));
 });
 
+// Pressed at each part of a line of words, the button stays down: the
+// words under the pointer move with it, and WebKit then lets go (19.322).
+// A wide system font (scale.spec.ts), as on Linux: there it showed.
+test('a button of several parts stays down wherever it is pressed (19.322)', async ({ browser }) => {
+  const page = await host(browser, ['Bea', 'Bob']);
+  await still(page);
+  await page.addStyleTag({ content: ':root { --font-ui: Verdana, "DejaVu Sans"; }' });
+  await page.evaluate(() => {
+    document.documentElement.dataset.still = '';
+  });
+  const dialog = windows.find((w) => w.name === 'ability dialog');
+  if (!dialog) {
+    throw new Error('no ability dialog');
+  }
+  await show(page, dialog);
+  const line = page.locator('.ability-line').nth(1);
+  const box = await line.boundingBox();
+  if (!box) {
+    throw new Error('no box');
+  }
+  const up: number[] = [];
+  const points = 30;
+  for (let i = 1; i < points; i++) {
+    await page.mouse.move(0, 0);
+    await page.mouse.move(box.x + (box.width * i) / points, box.y + box.height / 2);
+    await expect.poll(() => line.evaluate((el) => getComputedStyle(el).translate)).toBe('0px -2px');
+    await page.mouse.down();
+    // Six frames: the browser finds what is under the pointer again.
+    const pressed = await line.evaluate(async (el) => {
+      for (let f = 0; f < 6; f++) {
+        await new Promise(requestAnimationFrame);
+      }
+      return getComputedStyle(el).translate;
+    });
+    await page.mouse.up();
+    if (pressed !== '0px 2px') {
+      up.push(i);
+    }
+  }
+  expect(up).toEqual([]);
+});
+
 test('a button that is off looks the same at once: Pass, End turn, Give ¢ and the turn icons (37.30)', async ({ browser }) => {
   const page = await host(browser, ['Bix', 'Boz']);
   await live(page, 'give');
