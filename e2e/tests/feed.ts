@@ -1,8 +1,8 @@
 // What a test puts into a page and keeps from it: a made-up update as
 // the server would send it, and a record of what a page showed.
 import type { Page } from '@playwright/test';
-import type { Update } from '../../frontend/src/protocol';
-import { untilIdle } from './turn';
+import type { GameEvent, Update } from '../../frontend/src/protocol';
+import { seen, untilIdle } from './turn';
 
 // feed gives each page a made-up update, once all of them are at rest,
 // so no real one comes after it (ET-04). change edits a copy of the
@@ -76,4 +76,19 @@ export async function record<T, A = undefined>(page: Page, look: (arg: A) => T |
     { look: String(look), arg },
   );
   return () => page.evaluate((id) => (window as unknown as { records: unknown[][] }).records[id] ?? [], id) as Promise<T[]>;
+}
+
+// recordEvents keeps the game events of every update that comes after the
+// one on screen now, and returns what reads them.
+export async function recordEvents(page: Page): Promise<() => Promise<GameEvent[]>> {
+  const { step } = await seen(page);
+  const updates = await record(
+    page,
+    (shown) => {
+      const { game } = window.fourSouls.store.getState();
+      return game && game.step > shown && game.events?.length ? { step: game.step, events: game.events } : undefined;
+    },
+    step,
+  );
+  return async () => (await updates()).flatMap((u) => u.events);
 }

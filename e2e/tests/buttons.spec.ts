@@ -4,6 +4,7 @@
 // each button is compared with one of the main menu. The exceptions, and
 // why: frontend/src/buttons.test.ts and Client.md, "Looks".
 import type { Page } from '@playwright/test';
+import { feed } from './feed';
 import { expect, test } from './fixtures';
 import { tr, trRe } from './locale';
 import { host, live, show, windows } from './windowCases';
@@ -177,13 +178,10 @@ test('every button moves, dims and shows the focus as those of the menu (37.30)'
   }
   // A roll of the player's own that waits for its throw.
   await live(page);
-  await page.evaluate(() => {
-    const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
-    const you = s.lobby.table.you;
+  await feed(page, (game) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
     game.view.waiting = { kind: 6, player: you, text: { key: 'ask.throw' } };
     game.allowed = [{ player: you, kind: 9 }];
-    window.fourSouls.store.setState({ game });
   });
   await expect(page.locator('.throw-button')).toBeVisible();
   check('throw', await looksOf(page, '.throw'));

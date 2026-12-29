@@ -8,6 +8,7 @@ import { tr } from './locale';
 import { fast } from './server';
 import { shot } from './shot';
 import { feed } from './feed';
+import { outlast } from './turn';
 
 interface W {
   marks: number;
@@ -71,7 +72,7 @@ test('leaving while a shot flies: nothing lands on the menu, and the game stays 
   });
   await expect(menuPlay(page)).toBeVisible();
   // The shot, the dice and the banner would have played by now.
-  await page.waitForTimeout(4000);
+  await outlast(page, 4000);
   expect(await page.evaluate(() => (window as unknown as Window & W).marks)).toBe(0);
   expect(await page.evaluate(() => window.fourSouls.store.getState().game)).toBeNull();
   await expect(page.locator('.effects, .effects-trail > *')).toHaveCount(0);
@@ -145,7 +146,7 @@ test('a crash that repeats does not loop, and Main menu leaves the game (FR-11)'
   await button(ben, 'crash.table').click();
   await expect.poll(() => lines).toBe(2);
   await expect(crash(ben)).toBeVisible();
-  await ben.waitForTimeout(1000);
+  await outlast(ben, 1000);
   expect(lines).toBe(2);
 
   await button(ben, 'crash.menu').click();

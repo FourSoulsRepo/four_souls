@@ -28,6 +28,13 @@ export async function openHost(page: Page): Promise<void> {
   await page.getByRole('button', { name: tr('host.title_host') }).click();
 }
 
+// leaveGames presses Back on a server's Games list. The click goes to the
+// button, not to a point: the lists above it come and grow, and move it
+// from under the pointer (19.327).
+export async function leaveGames(page: Page): Promise<void> {
+  await page.getByRole('button', { name: tr('lobby.back') }).dispatchEvent('click');
+}
+
 // backToMenu presses Back until the main menu shows. Settings' Back
 // is in the tests' language (16.2).
 export async function backToMenu(page: Page): Promise<void> {

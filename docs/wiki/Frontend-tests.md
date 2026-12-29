@@ -186,9 +186,12 @@ A changed helper takes every spec that imports it, which can be the whole suite.
 | `act(page, press)` | `turn.ts` | presses once, waits until an intent went out and the server's answer is drawn. Fails at once when nothing was sent or the server refused |
 | `sends(page, press)` | `turn.ts` | presses once, returns the intents the page sent, counted at its socket; `[]` proves that nothing was sent |
 | `watchSent(page)` | `turn.ts` | the same for several acts: call it before them, and call what it returns after |
+| `drawn(page)` | `turn.ts` | waits two frames: the page has drawn what the last input or update did |
+| `outlast(page, ms)` | `turn.ts` | waits `ms` on the page's own clock. A timer the page set before, for less time, has run by then, however slow the page is; so a record read after it proves that nothing came of that timer |
 | `follow(pages, what, look)` | `turn.ts` | under `settle` and `untilIdle`: gives `look` every page's state until it returns true; fails when nothing moves. For a loop with answers of its own |
 | `feed(pages, change, arg)` | `feed.ts` | `untilIdle`, then a made-up update for each page |
 | `record(page, look, arg)` | `feed.ts` | keeps each new value `look` gives, on every change of the store and the page. Returns what reads them |
+| `recordEvents(page)` | `feed.ts` | keeps the game events of every update from now on: proof that a card was played, an attack declared, or what a roll gave |
 
 `feed` hands `change` a copy of the update on screen, at the next step and with no events; `change` edits it, in the page. It can return a value, which `feed` returns for the first page. `send`, its third argument, lets the update go before `change` returns, so one feed sends several updates in one task, or watches what the update does:
 
@@ -211,7 +214,7 @@ expect(await dice()).toEqual([…]);
 
 A few specs still call `receive` themselves: messages that are no update (`presence`, `notice`, `games`), and the rollback in `crash.spec.ts`, which has to come while effects play.
 
-Small ones: `otherPage`, `nameOf` (`turn.ts`), `box`, `middle` (`boxes.ts`), `listenSounds`, `playedSounds`, `timesPlayed`, `spy`, `anims` (`spy.ts`), `fast` (`server.ts`), `gameId`, `repeatNames` (`game.ts`). Look here before you write one in a spec.
+Small ones: `leaveGames` (`menu.ts`: Back on a server's Games list, 19.327), `otherPage`, `nameOf` (`turn.ts`), `box`, `middle` (`boxes.ts`), `listenSounds`, `playedSounds`, `timesPlayed`, `spy`, `anims` (`spy.ts`), `fast` (`server.ts`), `gameId`, `repeatNames` (`game.ts`). Look here before you write one in a spec.
 
 ### Named waits (22.8)
 

@@ -168,8 +168,7 @@ test('the menus drift on the night sky, still with animations off (15.42)', asyn
   await page.getByRole('button', { name: tr('menu.settings') }).click();
   await page.getByLabel(tr('settings.animations')).selectOption('off');
   await page.getByRole('button', { name: tr('settings.save') }).click();
-  await expect(layers).toHaveCount(6);
-  expect(await layers.last().evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  await expect(layers.last()).toHaveCSS('animation-name', 'none');
 });
 
 // Play opens its group in place, under itself (M-06): the buttons above

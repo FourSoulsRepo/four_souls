@@ -382,11 +382,10 @@ test('the boss is guarded; a kill asks the trigger order and removes a trick cou
   // once; the active player orders them (R-ABIL-15).
   const order = tr('choice.title.trigger_order');
   const ordering = askedOf(Ask.choose, Purpose.triggerOrder);
-  await settle(pages, click, async () => (await holds(active, ordering)) || (await seenOf(active)).tricks < 12);
-  if (await holds(active, ordering)) {
-    await expect(active.locator('.choice').filter({ hasText: order })).toBeVisible();
-    await shot(active, 'trick-trigger-order');
-  }
+  await settle(pages, click, () => holds(active, ordering));
+  expect((await seenOf(active)).tricks, 'the counter goes after the order').toBe(12);
+  await expect(active.locator('.choice').filter({ hasText: order })).toBeVisible();
+  await shot(active, 'trick-trigger-order');
   await settle(pages, click, async () => (await seenOf(first(pages))).tricks === 11);
   for (const page of pages) {
     await expect(tricks(page, 11)).toBeVisible();

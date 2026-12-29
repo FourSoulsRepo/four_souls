@@ -5,7 +5,7 @@ import { expect, test } from './fixtures';
 import { tr } from './locale';
 import { play } from './menu';
 import { shot } from './shot';
-import { endTurnButton, endTurnQuestion, Intent } from './turn';
+import { drawn, endTurnButton, endTurnQuestion, Intent } from './turn';
 import { fast } from './server';
 import { acts, bone, host, inside, live, named, openMenu, show, windows } from './windowCases';
 
@@ -97,6 +97,7 @@ test('Esc belongs to the top window only, wherever the focus is', async ({ brows
   await notice.getByRole('heading').click();
   await page.keyboard.press('Escape');
   await expect(notice).toHaveCount(0);
+  await drawn(page);
   await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
@@ -110,6 +111,7 @@ test('Esc belongs to the top window only, wherever the focus is', async ({ brows
   await expect(named('app.close_ask.title')(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(named('app.close_ask.title')(page)).toHaveCount(0);
+  await drawn(page);
   await expect(named('game_menu.label')(page)).toBeVisible();
 });
 
@@ -124,6 +126,7 @@ test('Esc on a menu screen under a notice closes the notice, not the screen', as
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await drawn(page);
   await expect(heading).toBeVisible();
 });
 

@@ -12,10 +12,10 @@ import { repeatNames, startGame } from './game';
 import { cardName, lineRe, tr } from './locale';
 import { appURL, fast } from './server';
 import { shot, shotOf } from './shot';
-import { activePage, click } from './turn';
+import { activePage, click, drawn } from './turn';
 import { box } from './boxes';
 import { anims, spy, timesPlayed } from './spy';
-import { feed } from './feed';
+import { feed, record } from './feed';
 
 const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -87,9 +87,9 @@ async function attackKill(page: Page): Promise<Scene> {
 
 // addTiles puts n more plain tiles on top of the strip at once, as an
 // update's headlines would: buys of Bomb! by the viewer. outcome, if
-// set, is the popout's targets of the newest.
-async function addTiles(page: Page, n: number, outcome: string[] = []): Promise<void> {
-  await page.evaluate(
+// set, is the popout's targets of the newest, whose key it returns.
+async function addTiles(page: Page, n: number, outcome: string[] = []): Promise<string> {
+  return page.evaluate(
     ({ n, outcome }) => {
       const store = window.fourSouls.store;
       const s = store.getState();
@@ -108,6 +108,7 @@ async function addTiles(page: Page, n: number, outcome: string[] = []): Promise<
         ...(i === n - 1 && outcome.length > 0 ? { from: 'bomb', outcome: outcome.map((c) => ({ text: c, card: c })) } : {}),
       }));
       store.setState({ history: [...s.history, ...tiles] });
+      return String(key + n - 1);
     },
     { n, outcome },
   );
@@ -248,9 +249,9 @@ test('speed "fast" halves the slide and "off" places a tile at once (20.21)', as
   }
   await addTiles(other, 1);
   await spy(other);
-  await addTiles(other, 2);
-  await expect(strip(other).locator('.strip-item').first()).toHaveAttribute('aria-label', /tile/);
-  await other.waitForTimeout(300);
+  const newest = await addTiles(other, 2);
+  await expect(strip(other).locator('.strip-item').first()).toHaveAttribute('data-key', newest);
+  await drawn(other);
   expect(await anims(other, 'strip-item')).toEqual([]);
   expect(await anims(other, 'strip-list')).toEqual([]);
 });
@@ -268,14 +269,16 @@ test('nothing moves while the pointer is on the strip; new tiles come in when it
   const top = await tiles.first().getAttribute('data-key');
   await tiles.first().hover();
   await expect(page.getByTestId('card-zoom')).toBeVisible();
-  await addTiles(page, 2);
-  await page.waitForTimeout(300);
+  const looks = await record(page, () => [...document.querySelectorAll('.history-strip .strip-item')].map((el) => el.getAttribute('data-key')).join());
+  const newest = await addTiles(page, 2);
+  await drawn(page);
+  expect(await looks(), 'the strip never changed').toHaveLength(1);
   await expect(tiles).toHaveCount(count);
   await expect(tiles.first()).toHaveAttribute('data-key', top ?? '');
   await expect(tiles.first()).toHaveClass(/hovered/);
   await page.mouse.move(900, 700);
   await expect(tiles).toHaveCount(count + 2);
-  await expect(tiles.first()).not.toHaveAttribute('data-key', top ?? '');
+  await expect(tiles.first()).toHaveAttribute('data-key', newest);
 });
 
 test('the strip is one hit area: the nearest tile shows, sounds once, and the board dims (20.21)', async ({ browser }) => {
@@ -363,12 +366,14 @@ test("the strip's foot fades when more tiles are below (20.21)", async ({ browse
     throw new Error('no page');
   }
   const area = page.getByTestId('strip-tiles');
+  // One tile alone, whatever the deal's first turn left: it fits.
+  await page.evaluate(() => {
+    window.fourSouls.store.setState({ history: [] });
+  });
   await addTiles(page, 1);
-  await expect(strip(page).locator('.strip-item').first()).toHaveAttribute('aria-label', /tile/);
-  const few = await area.evaluate((el) => el.scrollHeight > el.clientHeight);
-  if (!few) {
-    await expect(area).not.toHaveClass(/strip-more/);
-  }
+  await expect(strip(page).locator('.strip-item')).toHaveCount(1);
+  await drawn(page);
+  await expect(area).not.toHaveClass(/strip-more/);
   await addTiles(page, 25);
   await expect(area).toHaveClass(/strip-more/);
   await shot(page, 'history-strip-fade');

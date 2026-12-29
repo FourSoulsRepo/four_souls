@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320, 19.322 | 17 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323, 19.324, 19.326 | 60 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323, 19.324, 19.326, 19.327 | 61 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310, 19.325 | 43 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -10493,3 +10493,24 @@ Totals by system (293 items):
 6. Places checked: every caller of `throwFirstRoll`: `startGame`, `lobby`, `teams`, `bots`, `memory`.
 7. Checked on the failed run's own deal, on a calm machine.
    1. Before: 29.8 s of the 30 s limit. After: 1.8 s, WebKit 2.2 s.
+
+### [x] 19.327 e2e: Back on the Games list is lost just after a save
+
+1. Goal: setup never presses Back while the list above it moves it.
+2. Report (the 40.5 subagent, 2026-12-29; `mise run e2e-stress`, WebKit, 1 of 1,740)
+   1. `actions.spec.ts` "a full turn with the mouse…": no "Continue a saved game" in 30 s.
+   2. The page still showed the Games list; Back had been clicked, with no error.
+   3. Evidence: `.cache/e2e-runs/2026-12-29T14-57-42-877Z/` (not in git).
+3. Cause: the lost click of 19.280, on another button.
+   1. The Games screen shows with the server's `saved` message.
+   2. The list with the save comes up to 0.25 s later (`lobbyGap`); it moves Back down by 130 px.
+   3. Measured: the saves came 0.08 to 0.23 s after the screen.
+   4. A press before it with the release after it did nothing, 5 of 5, both browsers.
+4. Tasks:
+   1. The click goes to the button, as for Continue and Join.
+5. Fix (2026-12-29), tests only: `leaveGames` in `menu.ts`.
+6. Places checked: every Back in `e2e/tests/`.
+   1. On a list that changes: `saves.ts`, `save`, `start`, `lobby` (four times).
+   2. `lobby` "the LAN screen keeps the typed address…" keeps the real click: its list never changes (`onlyGames`).
+7. A player can lose the same click in that quarter of a second, or while games open.
+   1. Not changed: a second click works. For the owner, with 40.3's question 3.

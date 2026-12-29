@@ -13,10 +13,10 @@ import { repeatNames, startGame } from './game';
 import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { fast, serverPort } from './server';
-import { activePage, click, playSpot, tap, watchSent } from './turn';
+import { activePage, click, outlast, playSpot, tap, watchSent } from './turn';
 import { middle } from './boxes';
 import { anims, spy, timesPlayed } from './spy';
-import { feed } from './feed';
+import { feed, record } from './feed';
 
 // handCard is the first hand card of that name.
 function handCard(page: Page, card: string): Locator {
@@ -117,9 +117,8 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   // closes up in 0.5 s.
   await expect.poll(() => times(active, 'hand-drop')).toContain(400);
   await expect(active.locator('.hand-drop')).toHaveCount(0);
-  if ((await active.locator('.own .hand-card').count()) > 0) {
-    expect(await times(active, 'hand-card')).toContain(500);
-  }
+  expect(await active.locator('.own .hand-card').count(), 'cards are left to close up').toBeGreaterThan(0);
+  expect(await times(active, 'hand-card')).toContain(500);
   // Every motion of the hand eases out, expo.
   const easings = await active.evaluate(() =>
     (window as unknown as { anims: { cls: string; easing: string }[] }).anims.filter((a) => /\bhand-(card|drop)\b/.test(a.cls)).map((a) => a.easing),
@@ -238,8 +237,9 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
 
 // wire keeps the server's messages from the page while hold()
 // says so, then lets them through in order; spoil() makes the page's
-// next intents point at no card, so the server refuses them.
-function wire(hold: () => boolean, spoil: () => boolean) {
+// next intents point at no card, so the server refuses them. keep hears
+// of each message kept from the page.
+function wire(hold: () => boolean, spoil: () => boolean, keep: (type: string) => void = () => undefined) {
   return (page: Page) =>
     page.routeWebSocket(`ws://127.0.0.1:${String(serverPort())}/ws`, (ws) => {
       const server = ws.connectToServer();
@@ -268,6 +268,7 @@ function wire(hold: () => boolean, spoil: () => boolean) {
       server.onMessage((msg) => {
         if (hold() || kept.length > 0) {
           kept.push(msg);
+          keep((JSON.parse(String(msg)) as { type: string }).type);
           return;
         }
         ws.send(msg);
@@ -277,13 +278,16 @@ function wire(hold: () => boolean, spoil: () => boolean) {
 
 test('a played card waits where it was let go until the server answers (20.20)', async ({ browser }) => {
   let holding = false;
-  let spoiling = false;
+  let answers = 0;
   const who = repeatNames(['Gil', 'Hu']);
   const pages = await startGame(browser, who, {
     animations: true,
     open: wire(
       () => holding,
-      () => spoiling,
+      () => false,
+      (type) => {
+        answers += type === 'update' ? 1 : 0;
+      },
     ),
   });
   await activePage(pages, click);
@@ -304,7 +308,16 @@ test('a played card waits where it was let go until the server answers (20.20)',
   await active.mouse.up();
   await expect(waiting).toHaveCount(1);
   const dropped = await waiting.boundingBox();
-  await active.waitForTimeout(1500);
+  const states = await record(active, () => {
+    const card = document.querySelector('.own .hand-card.waiting');
+    const { stack } = window.fourSouls.inGame().game.view;
+    return { waits: card !== null, onStack: (stack ?? []).some((it) => it.card === 'a_penny') };
+  });
+  // The server has answered, and the page does not know. A flight home
+  // (0.5 s) would be over.
+  await expect.poll(() => answers).toBeGreaterThan(0);
+  await outlast(active, 600);
+  expect(await states()).toEqual([{ waits: true, onStack: false }]);
   const still = await waiting.boundingBox();
   // Its middle stays put; its size may still have been growing at the drop.
   const mid = (b: { x: number; y: number; width: number; height: number } | null) => (b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : { x: NaN, y: NaN });
@@ -643,6 +656,12 @@ test('touch: a pressed card that leaves the table opens no zoom (37.3)', async (
   const zoom = cal.getByTestId('card-zoom');
   // Pressed, and gone before the long press (0.45 s) is one.
   await expect(shop.first()).toBeVisible();
+  // Such a press on a card that stays does open one.
+  await shop.first().dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 100 });
+  await expect(zoom).toBeVisible();
+  await zoom.dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await expect(zoom).toHaveCount(0);
+  const zooms = await record(cal, () => window.fourSouls.store.getState().zoom?.ref);
   await feed(cal, (game) => {
     const s = window.fourSouls.inGame();
     const card = document.querySelector(`[data-zone="obj-${String(s.game.view.shop?.[0]?.top?.id)}"]`);
@@ -653,8 +672,8 @@ test('touch: a pressed card that leaves the table opens no zoom (37.3)', async (
     game.view.shop = [];
   });
   await expect(shop).toHaveCount(0);
-  await cal.waitForTimeout(700);
-  await expect(zoom).toHaveCount(0);
+  await outlast(cal, 700);
+  expect(await zooms()).toEqual([]);
 });
 
 test('touch: a drag plays a hand card; off the board it goes back (37.24)', async ({ browser }) => {

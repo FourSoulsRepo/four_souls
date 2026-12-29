@@ -4,6 +4,7 @@
 // tips stand beside the zoom.
 import type { Locator, Page } from '@playwright/test';
 import type { CardView } from '../../frontend/src/protocol';
+import { feed } from './feed';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
@@ -179,13 +180,8 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
   await expect(page.getByRole('group', { name: tr('table.your_hand') }).locator('.card').first()).toBeVisible();
   // Copies of the own hand stand in for a hand of 12; only the screen
   // changes, nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
-    const players = game.view.players.map((p) => {
+  await feed(page, (game) => {
+    game.view.players = game.view.players.map((p) => {
       const own = p.hand;
       if (!own?.length) {
         return p;
@@ -193,7 +189,6 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
       const hand = Array.from({ length: 12 }, (_, i) => ({ ...own[i % own.length], id: 9000 + i }) as CardView);
       return { ...p, hand, hand_size: hand.length };
     });
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   const cards = page.getByRole('group', { name: tr('table.your_hand') }).locator('.hand-card');
   await expect(cards).toHaveCount(12);

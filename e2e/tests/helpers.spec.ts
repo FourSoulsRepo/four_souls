@@ -1,11 +1,11 @@
 // The shared helpers tell the truth (40.4): each one is given a page
 // with a fault, and has to see it.
 import type { Page } from '@playwright/test';
-import { feed, record } from './feed';
+import { feed, record, recordEvents } from './feed';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
-import { act, activePage, click, enabled, Intent, otherPage, passButton, seen, sends, settle, untilIdle } from './turn';
+import { act, activePage, click, enabled, Intent, otherPage, outlast, passButton, seen, sends, settle, untilIdle } from './turn';
 
 // why is the message a helper fails with.
 async function why(run: Promise<unknown>): Promise<string> {
@@ -154,6 +154,40 @@ test('record keeps what was over before the test could look', async ({ browser }
     game.view.turn.number = 5;
   });
   await expect.poll(turns).toEqual([11, 15]);
+});
+
+test('recordEvents keeps the events of each update, also of two at once', async ({ browser }) => {
+  const [page] = await startGame(browser, ['Kia', 'Lee'], { url: fast() });
+  if (!page) {
+    throw new Error('no pages');
+  }
+  const events = await recordEvents(page);
+  await feed(page, (game, _, send) => {
+    game.events = [{ kind: 'gained_cents', player: 0, amount: 1 }];
+    send();
+    game.events = [{ kind: 'gained_cents', player: 1, amount: 2 }];
+    send();
+  });
+  await untilIdle([page]);
+  expect((await events()).map((e) => e.amount)).toEqual([1, 2]);
+});
+
+test('outlast ends after a shorter timer of the page, however late that one is', async ({ page }) => {
+  await page.setContent('<p>waits</p>');
+  await page.evaluate(() => {
+    // The page stops, then sets its timer: that one is late.
+    setTimeout(() => {
+      const end = performance.now() + 700;
+      while (performance.now() < end) {
+        // busy
+      }
+      setTimeout(() => {
+        document.body.textContent = 'done';
+      }, 200);
+    }, 0);
+  });
+  await outlast(page, 300);
+  expect(await page.evaluate(() => document.body.textContent)).toBe('done');
 });
 
 test('enabled answers at once for a button that is gone', async ({ page }) => {

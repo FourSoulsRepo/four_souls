@@ -317,7 +317,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
       4. All three wait for 40.8.
    8. Full `mise run e2e`: 1,003 passed, 27 skipped, 12.2 min. No app bug found.
 
-### [ ] 40.5 Tests that check nothing (ET-10 to ET-16)
+### [x] 40.5 Tests that check nothing (ET-10 to ET-16)
 
 1. Goal: every test does and checks what its title says.
 2. Tasks:
@@ -326,6 +326,69 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    3. No `if` around an act or a check.
 3. Done when:
    1. Each changed test fails on its planted fault.
+
+4. Result (2026-12-29)
+   1. ET-10: the drop is proven by the server's new state, then the checks.
+   2. ET-11: both full turns play A Penny! and kill a Fly, from a save.
+      1. The +1 of `nextRoll` hits evasion 2 on any die, so no deal can skip the attack.
+      2. Asserted: `loot_played`, +1¢, `attack_declared`, the Fly's `died`.
+   3. ET-12: nothing in a spec compares the store's `sent` with the step any more.
+   4. ET-13: the conditions are gone.
+      1. The first-player roll got a seed with a tie.
+      2. The website's footer has to say what `TAGS` built.
+   5. ET-14: a record of the whole time, read after the app's own timer has passed.
+      1. New helpers: `drawn`, `outlast`, `recordEvents`; the wiki lists them.
+   6. ET-15: the roll is read; R-ATK-12, R-ATK-13 and R-ATK-20 say who loses HP.
+   7. ET-16: no spec writes `game` into the store; `windowCases.ts` too goes through `feed`.
+      1. The monsters of the slot tests have their printed stats.
+   8. The faults, planted in the app unless marked; each test failed for that reason:
+
+| Test | Planted fault | What it said |
+|---|---|---|
+| `pause` "a dropped player reconnects…" | no reconnect; `drop()` does nothing (hook) | no new state came |
+| `pause` "a restarted app offers Rejoin…" | leaving keeps the seat | a token, wanted none |
+| `actions` full turn, mouse and touch | a drop, a tap on the board plays nothing | "the press sent nothing" |
+| `actions` "the big End turn button…" | E ends the turn without asking | an intent, wanted none |
+| `actions` "idle End turn glows…" | the button never gets its idle look | no `idle` class |
+| `stack` "a player may wait…" | an empty prompt title | "", wanted "Respond, or pass" |
+| `challenge-trick` "the boss is guarded…" | no title on the order question | the question is not there |
+| `hand` "a click picks a hand card up…" | the hand does not close up | no motion of 500 ms |
+| `hand` "a played card waits…" | the card goes home after 0.4 s | the record has "waits: false" |
+| `hand` "a pressed card that leaves…", `cards` "a long press…" | the press timer is not stopped | the record has a zoom |
+| `strip` foot; "off"; "nothing moves…" | always a fade; a slide at "off"; tiles not held | the class; an animation; two looks |
+| `first-roll` "every player's…" | the tie is not in the history | 0 lines, wanted 1 |
+| `site` "the footer says…" | `TAGS=cardimages` with a plain build | the other line |
+| `aim` "a dragged card tilts…" | a tilt with reduced motion | 38°, wanted 0 |
+| `aim` "the other player sees the arrow…" | a waiting player shares a hover | one `presence` sent |
+| `page` two tests | the page is taller than the window | it scrolls |
+| `reasons` "View board" | the backdrop lets the pointer through | cards in reach, wanted none |
+| `effect-icons` "a lasting effect…" | an icon for it; no Steamy Sale in the save (test) | 1 icon; no effect |
+| `attack-targets` Siren, Punching Bag | the roll's event has another number | the other side lost HP |
+| `attack-targets` helper | no name beside the die | "? is throwing…" |
+| `must-attack` "Boss Rush!" | Attack is not allowed while it is owed | no Attack in the list |
+| `stats` icons, off and on | a fade at "off"; none at "on" | 1 icon too many; 1 too few |
+| `stats` "the open attack…" | the odds are one too high | "4+", wanted "3+" |
+| `scale` tables and menus | the limit ignores the window, the table, the menu | 150 %, wanted 130 % |
+| `scale` full table | a big hand lies on one spot | hand cards out of reach |
+| `shell` sky | the sky ignores speed "off" | it still drifts |
+| `layers` "cards flying back…" | the dealing never ends | `.dealing` still there |
+| `replay` "pause…"; `crash` two tests | pause does nothing; the crash repeats; effects go on after leaving | step 12, wanted 4; 3 lines; 6 marks |
+| `table`, `layers`, `under`, `hover`, `info`, `stack`, `choice`, `buttons`, `windows`: tests now fed by `feed` | what each one draws or answers is left out or wrong (one fault a test) | the drawn thing is missing or wrong |
+
+   9. Two old checks could not see their fault; the planting showed it.
+      1. `reasons`: the monster's middle lay under the dialog, so the backdrop was never tested. Now every card of the board is.
+      2. `windows` "Esc belongs…": the window below was looked at before a late close; it now waits two frames.
+   10. Left, with the reason:
+      1. Words of the history written into the store: `info` (two tests), `strip`, `layers`. They need events of whole turns: 40.13.
+      2. Made-up cards, ids and prompts in `windowCases.ts`, `table`, `layers`, `choice`: plausible, but written by hand: 40.13.
+      3. `looking`, `placed`, `aiming`, `playing` and the like: the client's own state, never sent by a server.
+      4. `reconnect` still sleeps 3 s for "no more connections": 40.9.
+      5. The other sleeps wait for motion or timers: 40.8.
+   11. `mise run e2e-stress`, the changed specs, 3 times, both browsers: 1,738 of 1,740 passed.
+      1. "a resolved stack row fades…" is in the 40.2 baseline; it waits for 40.8.
+      2. Back on the Games list was lost once, in the save helper: 19.327, fixed.
+         1. After the fix: `actions`, `save`, `start`, `lobby`, `aim`, 3 times: 342 of 342.
+   12. Full `mise run e2e`: 1007 passed, 27 skipped, 12.7 min. No app or engine bug found.
 
 ### [ ] 40.6 Short effects are recorded (ET-03)
 

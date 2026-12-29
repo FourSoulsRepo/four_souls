@@ -26,7 +26,7 @@ A test must give the same answer on an idle machine and on one where every page 
 
 5. **Every act has a result, and you wait for it on the page that acted.** A click that returned proves nothing. Wait for the state it causes before the next act or the next page. For an intent, `act(page, press)` presses once and waits for the server's answer.
 6. **Press once.** Never press again because nothing happened: a button that needs two clicks is an app bug (19.316). No acting inside `toPass` or `expect.poll`. `act`, `settle` and `playLoot` press once, and fail when the press sent nothing. (Lint)
-7. **Never click by position in a list other tests change**, such as games and saves. Find the row by its id and send the event to the button, as `startGame` does for Join. One test of the lobby itself keeps the real click. (Lint)
+7. **Never click by position in a list other tests change**, such as games and saves. Find the row by its id and send the event to the button, as `startGame` does for Join. The same goes for a button below such a list: it moves too (`leaveGames`). One test of the lobby itself keeps the real click. (Lint)
 8. **Real input where the input is the subject.** Hand, aim, hover and window tests use the real mouse. `dispatchEvent` and `force` need a reason in a comment. (Lint)
 
 ## Waiting
@@ -48,13 +48,13 @@ A test must give the same answer on an idle machine and on one where every page 
 
 ## Proving that nothing happened
 
-20. **"Nothing happened" needs proof that it could have.** Wait for a later event that shows the moment has passed, then read a record of the whole time (`record`, `watchSent`).
+20. **"Nothing happened" needs proof that it could have.** Wait for a later event that shows the moment has passed, then read a record of the whole time (`record`, `watchSent`). When a timer of the app would have done it, `outlast(page, ms)` is that event. First show that the same input does something where it should.
 21. **"Nothing was sent" counts what was sent**, at the socket: `expect(await sends(page, press)).toEqual([])`, or `watchSent(page)` before several acts. The store's `sent` goes back to empty after a refusal.
 22. **"It cannot be clicked" is a hit test**, not a click that times out. (Lint)
 
 ## Keeping it honest
 
-23. **The test does what its title says, and asserts each part.** No `if`, early `return` or `.catch` around an act or a check. Assert the condition instead. (Lint)
+23. **The test does what its title says, and asserts each part.** No `if`, early `return` or `.catch` around an act or a check. Assert the condition instead. `recordEvents` shows that a card was played or an attack declared. (Lint)
 24. **See it fail.** Break the app on purpose, watch the test fail, undo it. Name the planted fault in the commit or the roadmap entry.
 25. **Expected values come from the card text, a rule or a ruling**, with the source in a comment (CLAUDE.md 5.25).
 26. **Check what a player sees**: roles, names, text. A CSS class or a store field is for waiting, or when the look itself is the subject.

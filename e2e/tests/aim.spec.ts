@@ -218,23 +218,35 @@ async function tiltOf(page: Page): Promise<{ pitch: number; roll: number }> {
   return { pitch: deg('X'), roll: deg('Y') };
 }
 
-// watchTilt records the highest pitch and roll of the held card, frame
-// by frame in the page: it springs back at once, so a read from here
-// may come too late (19.323).
-async function watchTilt(page: Page): Promise<() => Promise<{ pitch: number; roll: number }>> {
-  await page.evaluate(() => {
-    const w = window as unknown as Window & { tiltPeak: { pitch: number; roll: number } };
-    w.tiltPeak = { pitch: 0, roll: 0 };
+// Peak is the highest pitch and roll of the held card, and how many
+// frames it was held in.
+interface Peak {
+  pitch: number;
+  roll: number;
+  frames: number;
+}
+
+// watchTilt records the held card's peak from now on, frame by frame in
+// the page: it springs back at once, so a read from here may come too
+// late (19.323).
+async function watchTilt(page: Page): Promise<() => Promise<Peak>> {
+  const id = await page.evaluate(() => {
+    const w = window as unknown as { peaks?: Peak[] };
+    const peak = { pitch: 0, roll: 0, frames: 0 };
+    const id = (w.peaks ??= []).push(peak) - 1;
     const frame = () => {
-      const style = document.querySelector<HTMLElement>('.hand-card.dragging .drag-tilt')?.style.transform ?? '';
+      const held = document.querySelector<HTMLElement>('.hand-card.dragging .drag-tilt');
+      const style = held?.style.transform ?? '';
       const deg = (turn: RegExp) => Number(turn.exec(style)?.[1] ?? 0);
-      w.tiltPeak.pitch = Math.max(w.tiltPeak.pitch, deg(/rotateX\((-?[\d.e-]+)deg\)/));
-      w.tiltPeak.roll = Math.max(w.tiltPeak.roll, deg(/rotateY\((-?[\d.e-]+)deg\)/));
+      peak.frames += held ? 1 : 0;
+      peak.pitch = Math.max(peak.pitch, deg(/rotateX\((-?[\d.e-]+)deg\)/));
+      peak.roll = Math.max(peak.roll, deg(/rotateY\((-?[\d.e-]+)deg\)/));
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+    return id;
   });
-  return () => page.evaluate(() => (window as unknown as Window & { tiltPeak: { pitch: number; roll: number } }).tiltPeak);
+  return () => page.evaluate((id) => (window as unknown as { peaks: Peak[] }).peaks[id] ?? { pitch: NaN, roll: NaN, frames: 0 }, id);
 }
 
 test('a dragged card tilts by its motion and lies flat when still (20.6)', async ({ browser }) => {
@@ -282,10 +294,14 @@ test('a dragged card tilts by its motion and lies flat when still (20.6)', async
   await active.emulateMedia({ reducedMotion: 'reduce' });
   await active.mouse.move(x, y);
   await active.mouse.down();
+  const calm = await watchTilt(active);
   await active.mouse.move(x + 10, y - 12, { steps: 2 });
   await active.mouse.move(x + 160, y - 200, { steps: 6 });
-  await active.waitForTimeout(100);
-  expect(await tiltOf(active)).toEqual({ pitch: 0, roll: 0 });
+  // Held and drawn all the way, by the same moves as above.
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(1);
+  const { frames } = await calm();
+  await expect.poll(async () => (await calm()).frames).toBeGreaterThan(frames + 5);
+  expect(await calm()).toMatchObject({ pitch: 0, roll: 0 });
   // Dropped back on the hand: nothing is played.
   await active.mouse.move(x, y, { steps: 4 });
   await active.mouse.up();
@@ -424,6 +440,7 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
 
   // Aiming: the arrow runs from a lifted back to the marked monster.
   await active.mouse.click(b.x + b.width / 2, b.y + 30);
+  await expect(active.locator('.hand-card.aiming')).toHaveCount(1);
   const m = await middle(monster);
   await active.mouse.move(m.x, m.y, { steps: 8 });
   await expect(arrow).toHaveCount(1);
@@ -470,15 +487,24 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   await active.mouse.move(space.x, space.y, { steps: 4 });
   await expect(await there(item)).not.toHaveAttribute('data-presence');
 
-  // The waiting player's hover reaches nobody.
+  // The waiting player's hover reaches nobody: their page sends none.
+  // By the time the card zooms (0.4 s), a hover held back till the gap
+  // after the last one (0.35 s) would have gone too.
+  await other.evaluate(() => {
+    const w = window as unknown as { shared: string[] };
+    w.shared = [];
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket['send']>[0]) {
+      if ((JSON.parse(String(data)) as { type: string }).type === 'presence') {
+        w.shared.push(String(data));
+      }
+      send.call(this, data);
+    };
+  });
   const o = await middle(other.getByRole('group', { name: tr('board.shop') }).locator('.card').first());
   await other.mouse.move(o.x, o.y, { steps: 4 });
-  await active.waitForTimeout(500);
-  const shown = await active.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return Object.keys(s.presence).length;
-  });
-  expect(shown).toBe(0);
+  await expect(other.getByTestId('card-zoom')).toBeVisible();
+  expect(await other.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual([]);
   await expect(active.locator('[data-presence]')).toHaveCount(0);
 });
 

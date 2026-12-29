@@ -601,12 +601,8 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // apart without the private textures. Everyone sees the roller's own
   // dice look (V-19).
   const images = await giveLooks(other, 'tear');
-  await other.evaluate((roller) => {
-    const store = window.fourSouls.store;
-    const game = store.getState().game;
-    if (game?.seats) {
-      store.setState({ game: { ...game, seats: game.seats.map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' })) } });
-    }
+  await feed(other, (game, roller) => {
+    game.seats = (game.seats ?? []).map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' }));
   }, attacker);
   for (let n = 1; n <= 6; n++) {
     await expect(dialog.getByRole('button', { name: String(n), exact: true }).locator('.die img')).toHaveAttribute('src', images.gold ?? '');

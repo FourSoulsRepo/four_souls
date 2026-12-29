@@ -4,6 +4,7 @@
 // row. Hover on the band zooms the card; the ball's own zoom shows it
 // beside the ball. Letting the monster go takes the band away.
 import type { Locator, Page } from '@playwright/test';
+import { feed } from './feed';
 import { expect, test } from './fixtures';
 import { expectFits, startGame } from './game';
 import { cardName, tr } from './locale';
@@ -160,7 +161,7 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
   // would send them; the viewer gets a full row, scrolling, with cards
   // under its second and last items. Only the screen changes; nobody
   // acts on it. A long name (Conjoined Fatty) wraps on a text card.
-  await page.evaluate(() => {
+  await feed(page, (game) => {
     interface Card {
       id: number;
       card: string;
@@ -168,16 +169,11 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
       charged: boolean;
       under?: string[];
     }
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
     const items = ['box', 'chaos', 'boomerang', 'breakfast', 'brimstone', 'bum_friend', 'blood_lust', 'belly_button', 'baby_haunt', 'champion_belt'];
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
     const unders = [['conjoined_fatty'], ['fly'], ['fly', 'big_spider']];
     let other = 0;
-    const players = game.view.players.map((p) => {
+    game.view.players = game.view.players.map((p) => {
       const own: Card[] = [];
       if (p.id === you) {
         items.forEach((card, i) => {
@@ -190,7 +186,6 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
       }
       return { ...p, in_play: [...(p.in_play ?? []), ...own] };
     });
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   // The new cards pop in (card-pop) before the checks.
   await page.waitForTimeout(400);

@@ -56,8 +56,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
   const names = ['Ann', 'Bo', 'Cy'];
   // Cain makes his player go first without a roll; this test needs the
   // roll. Eden's starting-item dialog comes before the roll and covers
-  // the History button this test opens.
-  const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true });
+  // the History button this test opens. With this seed two players tie.
+  const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true, seed: 5 });
   for (const page of pages) {
     await recordBanners(page);
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(tr('turn_badge.first_roll'));
@@ -103,7 +103,7 @@ test("every player's first-player roll shows before the first turn", async ({ br
   started();
   await shots;
 
-  // Every page named who goes first, and why; a tie, if any, too.
+  // Every page named who goes first, and why; the tie of this deal too.
   const ties: number[] = [];
   for (const page of pages) {
     const shown = await banners(page);
@@ -111,6 +111,7 @@ test("every player's first-player roll shows before the first turn", async ({ br
     ties.push(shown.filter((b) => tie.test(b)).length);
   }
   expect(new Set(ties).size).toBe(1);
+  expect(ties[0], 'the seed has a tie').toBeGreaterThan(0);
   for (const page of pages) {
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(new RegExp(`^${trRe('turn_badge.turn', { n: 1 }).source.replace('.*?', '(Ann|Bo|Cy)')}$`));
     await expect(rollList(page)).toHaveCount(0);
@@ -128,10 +129,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
     }
     const goes = trRe('first_roll.by_roll', { line: first === you ? tr('first_roll.you_first') : tr('first_roll.first', { player: first }) });
     await expect(history.getByRole('listitem').filter({ hasText: goes })).toHaveCount(1);
-    if ((ties[0] ?? 0) > 0) {
-      // A tie seen as a banner is in the history too.
-      await expect(history.getByRole('listitem').filter({ hasText: new RegExp(`${trRe('first_roll.tie').source}$`) }).first()).toBeVisible();
-    }
+    // A tie seen as a banner is in the history too.
+    await expect(history.getByRole('listitem').filter({ hasText: new RegExp(`${trRe('first_roll.tie').source}$`) })).toHaveCount(ties[0] ?? 0);
   }
   await shot(bo, 'first-roll-history');
 });

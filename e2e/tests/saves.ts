@@ -8,6 +8,7 @@ import { serverPort } from './server';
 import { serverDir } from './run';
 import { tr, trRe } from './locale';
 import { untilIdle } from './turn';
+import { leaveGames } from './menu';
 
 // NEXT_ATTACK_ROLL is the engine's StatNextAttackRoll (statics.go).
 const NEXT_ATTACK_ROLL = 18;
@@ -161,7 +162,7 @@ export async function saveEditContinue(pages: Page[], edit: (game: string) => vo
   }
   edit(game);
   // Back from the Games list is the LAN screen, with Continue (19.250).
-  await host.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(host);
   await host.getByRole('button', { name: tr('host.continue_saved') }).click();
   for (const page of pages) {
     await continueSave(page, game);

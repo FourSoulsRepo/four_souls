@@ -11,7 +11,7 @@ import { gameId, startGame } from './game';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { cardName, tr, trRe } from './locale';
-import { activePage, click, endTurn, expectNextTurn } from './turn';
+import { activePage, click, endTurn, expectNextTurn, outlast } from './turn';
 import { serverDir } from './run';
 
 // watch opens the Records screen and watches the record of exactly
@@ -120,7 +120,8 @@ test('pause stops the autoplay where it is', async ({ page }) => {
   await expect(where(page)).toHaveText(tr('replay.where', { i: 4, n: 12, turn: 1 }));
   await bar(page).getByRole('button', { name: tr('replay.pause') }).click();
   const at = await where(page).textContent();
-  await page.waitForTimeout(1500);
+  // It came to step 4 by itself; now its next step would be due.
+  await outlast(page, 1500);
   await expect(where(page)).toHaveText(at ?? '');
 });
 

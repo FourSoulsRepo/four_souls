@@ -6,7 +6,7 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click, otherPage, turnAction } from './turn';
+import { activePage, click, otherPage, reachable, turnAction } from './turn';
 import { tr } from './locale';
 import { feed } from './feed';
 
@@ -83,7 +83,9 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   await expect(dialog).toBeVisible();
   // The board under it is dimmed and takes no clicks.
   await expect(corin.locator('.choice-backdrop')).toBeVisible();
-  await expect(card(corin, monster).click({ trial: true, timeout: 500 })).rejects.toThrow();
+  // Its cards beside the dialog too: the backdrop is over them.
+  const board = corin.locator('.board .card');
+  expect(await reachable(board)).toEqual([]);
   await shot(corin, 'choice-big');
 
   await dialog.getByRole('button', { name: tr('choice.view_board') }).click();
@@ -92,7 +94,8 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   await expect(peek).toContainText(tr('choice.title.target'));
   // The target glows on the table and answers there.
   await expect(card(corin, monster)).toHaveClass(/hl-pick/);
-  await card(corin, monster).click({ trial: true });
+  expect(await reachable(card(corin, monster))).toHaveLength(1);
+  expect((await reachable(board)).length).toBeGreaterThan(5);
   await shot(corin, 'choice-view-board');
 
   await peek.getByRole('button', { name: tr('choice.back') }).click();

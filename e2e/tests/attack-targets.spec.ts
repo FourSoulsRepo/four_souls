@@ -3,6 +3,8 @@
 // helper's extra attack roll named by its roller (R-ATK-21). The save
 // sets the cards, so nothing depends on the deal.
 import type { Page } from '@playwright/test';
+import type { GameEvent } from '../../frontend/src/protocol';
+import { recordEvents } from './feed';
 import { expect, test } from './fixtures';
 import { repeatNames, startGame } from './game';
 import { cardName, tr } from './locale';
@@ -24,6 +26,7 @@ const opts = () => ({
 interface Seat {
   id: number;
   hp: number;
+  atk: number;
   character: { id: number; card: string };
   in_play: { id: number; card: string; charged?: boolean; damage?: number }[] | null;
 }
@@ -54,6 +57,13 @@ async function seats(page: Page): Promise<{ me: Seat; them: Seat; all: Seat[] }>
     throw new Error('no seats');
   }
   return { me, them, all: v.players };
+}
+
+// attackRollOf is the result of the one attack roll among the events.
+function attackRollOf(events: GameEvent[]): number {
+  const rolls = events.filter((e) => e.kind === 'roll_resolved' && e.text === 'attack');
+  expect(rolls).toHaveLength(1);
+  return rolls[0]?.amount ?? NaN;
 }
 
 // stack is the stack panel.
@@ -105,12 +115,19 @@ test('The Siren lets the active player attack a player (14.14, R-ATK-20)', async
   }
   await shot(active, 'attack-player-roll');
 
-  // One roll: a hit hurts the player, a miss hurts the attacker.
+  // One roll. At or above the evasion it hits: the attacker's ATK hurts
+  // the player. Below it the player's ATK hurts the attacker (R-ATK-12,
+  // R-ATK-13, R-ATK-20). The evasion is The Siren's: "Attacked players
+  // have 4+{DC}."
+  const events = await recordEvents(active);
   await click(active, throwButton(active));
   await settle(pages, click, async () => {
     const now = await seats(active);
-    return now.them.hp < them.hp || now.me.hp < me.hp;
+    return now.them.hp !== them.hp || now.me.hp !== me.hp;
   });
+  const hit = attackRollOf(await events()) >= 4;
+  const now = await seats(active);
+  expect({ me: now.me.hp, them: now.them.hp }).toEqual(hit ? { me: me.hp, them: them.hp - me.atk } : { me: me.hp - them.atk, them: them.hp });
 });
 
 test('Punching Bag can be attacked (14.14, R-MECH-04)', async ({ browser }) => {
@@ -164,14 +181,20 @@ test('Punching Bag can be attacked (14.14, R-MECH-04)', async ({ browser }) => {
   }
   await shot(active, 'attack-item-roll');
 
-  // One roll: a hit damages the bag, a miss hurts the attacker.
-  const before = (await seats(active)).me.hp;
+  // One roll. At or above the evasion it hits: the attacker's ATK
+  // damages the bag. Below it the bag's ATK, 1 (r.json), hurts the
+  // attacker (R-ATK-12, R-ATK-13). The bag's owner takes nothing.
+  const look = async () => {
+    const { me, them } = await seats(active);
+    return { me: me.hp, owner: them.hp, bag: them.in_play?.find((c) => c.id === bagView.id)?.damage ?? 0 };
+  };
+  const before = await look();
+  const { atk } = (await seats(active)).me;
+  const events = await recordEvents(active);
   await click(active, throwButton(active));
-  await settle(pages, click, async () => {
-    const now = await seats(active);
-    const hit = now.them.in_play?.find((c) => c.id === bagView.id);
-    return (hit?.damage ?? 0) > 0 || hit === undefined || now.me.hp < before;
-  });
+  await settle(pages, click, async () => JSON.stringify(await look()) !== JSON.stringify(before));
+  const hit = attackRollOf(await events()) >= 5;
+  expect(await look()).toEqual(hit ? { ...before, bag: atk } : { ...before, me: before.me - 1 });
 });
 
 test("a helper's extra attack roll shows whose roll it is (14.14, R-ATK-21)", async ({ browser }) => {
@@ -212,9 +235,12 @@ test("a helper's extra attack roll shows whose roll it is (14.14, R-ATK-21)", as
     const { view: v } = await view(other);
     return (v.stack ?? []).some((it) => it.kind === 3 && it.attack === true && it.controller === them.id && !it.roll) && (await holds(other, may(Intent.throw)));
   });
-  // Both tables say it is the helper's roll.
+  // Both tables say it is the helper's roll: the helper has the button,
+  // the other sees who throws.
+  await expect(throwButton(other)).toBeEnabled();
+  await expect(throwButton(active)).toHaveCount(0);
+  await expect(active.getByRole('region', { name: tr('throw.label') })).toContainText(tr('throw.throwing', { player: helper }));
   for (const page of pages) {
-    await expect(page.getByRole('region', { name: tr('throw.label') })).toContainText(page === other ? '' : helper);
     await expect(stack(page)).toContainText(helper);
   }
   await shot(other, 'attack-helper-roll-own');

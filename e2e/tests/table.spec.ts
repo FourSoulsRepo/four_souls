@@ -117,12 +117,21 @@ async function rewriteView(page: Page, change: (view: View) => void): Promise<vo
 }
 
 // slots makes n slots of the given cards, with ids no real card has.
-function slots(cards: string[], n: number, firstId: number): { top: { id: number; card: string; charged: boolean } }[] {
-  return Array.from({ length: n }, (_, i) => ({ top: { id: firstId + i, card: cards[i % cards.length] ?? '', charged: true } }));
+function slots(cards: Partial<CardView>[], n: number, firstId: number): { top: CardView }[] {
+  return Array.from({ length: n }, (_, i) => ({ top: { card: '', charged: true, ...cards[i % cards.length], id: firstId + i } }));
 }
 
-const monsterRefs = ['big_spider', 'black_bony', 'boom_fly', 'clotty', 'cod_worm', 'dinga'];
-const treasureRefs = ['baby_haunt', 'belly_button', 'bobs_brain', 'breakfast', 'brimstone', 'bum_bo'];
+// A monster comes with its stats, as the server sends them: here the
+// ones printed on the card (HP, DC, ATK; b2.json).
+const monsterCards = ([
+  ['big_spider', 3, 4, 1],
+  ['black_bony', 3, 4, 1],
+  ['boom_fly', 1, 4, 1],
+  ['clotty', 2, 3, 1],
+  ['cod_worm', 2, 5, 0],
+  ['dinga', 3, 3, 1],
+] as const).map(([card, hp, dc, atk]) => ({ card, stats: { hp, dc, atk, printed_hp: hp, printed_dc: dc, printed_atk: atk } }));
+const treasureRefs = ['baby_haunt', 'belly_button', 'bobs_brain', 'breakfast', 'brimstone', 'bum_bo'].map((card) => ({ card }));
 
 // startPair starts a two-player game; the second page's updates go
 // through change, the first page's do not.
@@ -286,7 +295,7 @@ for (const [n, names] of [
 ] as const) {
   test(`${String(n)} monster and shop slots fit the same board`, async ({ browser }) => {
     const [plain, many] = await startPair(browser, [...names], (view) => {
-      view.monsters = slots(monsterRefs, n, 900000);
+      view.monsters = slots(monsterCards, n, 900000);
       view.shop = slots(treasureRefs, n, 900100);
     });
     for (const row of [tr('board.monsters'), tr('board.shop')]) {
@@ -336,19 +345,16 @@ test('counters and changed monster stats show on the card, not in its zoom (15.2
   // The first monster takes 1 damage and gets 2 counters; the second
   // gets +1 attack and is easier to hit, as the server would send it.
   // Only the screen changes; nobody acts on it.
-  const hp = await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    const top = game?.view.monsters?.[0]?.top;
-    const next = game?.view.monsters?.[1]?.top;
-    if (!game || !top?.stats || !next?.stats) {
+  const hp = await feed(page, (game) => {
+    const top = game.view.monsters?.[0]?.top;
+    const next = game.view.monsters?.[1]?.top;
+    if (!top?.stats || !next?.stats) {
       throw new Error('no monster stats');
     }
     const hit: CardView = { ...top, damage: 1, counters: [{ count: 2 }], stats: { ...top.stats, hp: top.stats.printed_hp - 1 } };
     const { printed_dc: dc, printed_atk: atk } = next.stats;
     const boosted: CardView = { ...next, stats: { ...next.stats, dc: dc > 1 ? dc - 1 : dc + 1, atk: atk + 1 } };
-    const monsters = (game.view.monsters ?? []).map((s, i) => (i === 0 ? { ...s, top: hit } : i === 1 ? { ...s, top: boosted } : s));
-    store.setState({ game: { ...game, view: { ...game.view, monsters } } });
+    game.view.monsters = (game.view.monsters ?? []).map((s, i) => (i === 0 ? { ...s, top: hit } : i === 1 ? { ...s, top: boosted } : s));
     return top.stats.printed_hp - 1;
   });
 
@@ -380,16 +386,12 @@ test('a gold counter is its own badge, in gold (18.15)', async ({ browser }) => 
   await expect(monster).toBeVisible();
 
   // Two kinds on one card: general (green) and gold. Only the screen changes.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    const top = game?.view.monsters?.[0]?.top;
-    if (!game || !top) {
+  await feed(page, (game) => {
+    const top = game.view.monsters?.[0]?.top;
+    if (!top) {
       throw new Error('no monster');
     }
-    const marked = { ...top, counters: [{ count: 2 }, { name: 'gold', count: 1 }] };
-    const monsters = (game.view.monsters ?? []).map((s, i) => (i === 0 ? { ...s, top: marked } : s));
-    store.setState({ game: { ...game, view: { ...game.view, monsters } } });
+    top.counters = [{ count: 2 }, { name: 'gold', count: 1 }];
   });
 
   const general = monster.getByLabel(tr('badge.counters', { n: 2 }));
@@ -419,15 +421,12 @@ test('a bonus soul shows its counters (19.29)', async ({ browser }) => {
 
   // Two players died: the first bonus soul gets 2 counters, as the
   // server would send it (Soul of Wrath). Only the screen changes.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    const souls = game?.view.bonus_souls;
-    if (!game || !souls?.length) {
+  await feed(page, (game) => {
+    const soul = game.view.bonus_souls?.[0];
+    if (!soul) {
       throw new Error('no bonus souls');
     }
-    const bonus_souls = souls.map((c, i) => (i === 0 ? { ...c, counters: [{ count: 2 }] } : c));
-    store.setState({ game: { ...game, view: { ...game.view, bonus_souls } } });
+    soul.counters = [{ count: 2 }];
   });
   await shot(page, 'bonus-soul-counters');
   await expect(soul.getByLabel(tr('badge.counters', { n: 2 }))).toBeVisible();
@@ -442,19 +441,13 @@ test('a card that keeps a die number shows it as a die, not in its zoom (15.67)'
   // chosen numbers, as the server would send them. Red Candle keeps two
   // after a recharge, but its set is not in this game, so Mystery Sack
   // stands in. Only the screen changes; nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game) => {
     const kept: CardView[] = [
       { id: 9201, card: 'crystal_ball', role: 2, charged: true, dice: [4] },
       { id: 9202, card: 'mystery_sack', role: 2, charged: true, dice: [2, 5] },
     ];
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
-    const players = game.view.players.map((p) => (p.id === you ? { ...p, in_play: [...(p.in_play ?? []), ...kept] } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+    game.view.players = game.view.players.map((p) => (p.id === you ? { ...p, in_play: [...(p.in_play ?? []), ...kept] } : p));
   });
   const items = page.getByRole('group', { name: tr('table.your_items') });
   const ball = items.locator('[data-zone="obj-9201"]');
@@ -482,16 +475,13 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   // The viewer gets The Bone with 3 counters: its first three lines are
   // usable, the last needs 5 counters. Its lines come from the server
   // (C-05); a recorder stands in for sending.
-  await page.evaluate(() => {
+  await feed(page, (game) => {
     const w = window as unknown as Window & {
       picked?: Intent;
     };
     const { store } = w.fourSouls;
-    const { game, lobby, select } = store.getState();
-    const you = lobby.table?.you ?? 0;
-    if (!game) {
-      throw new Error('no game');
-    }
+    const { lobby, select } = w.fourSouls.atTable();
+    const { you } = lobby.table;
     const bone = {
       id: 9001,
       card: 'the_bone',
@@ -505,10 +495,9 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
         'Remove 5 counters from this: This becomes a soul and loses all abilities.',
       ],
     };
-    const players = game.view.players.map((p, i) => (i === you ? { ...p, in_play: [...(p.in_play ?? []), bone] } : p));
-    const allowed = [0, 1, 2].map((choice) => ({ player: you, kind: 7, objects: [9001], choice }));
+    game.view.players = game.view.players.map((p, i) => (i === you ? { ...p, in_play: [...(p.in_play ?? []), bone] } : p));
+    game.allowed = [0, 1, 2].map((choice) => ({ player: you, kind: 7, objects: [9001], choice }));
     store.setState({
-      game: { ...game, view: { ...game.view, players }, allowed },
       act: (intent: Intent) => {
         w.picked = intent;
         select(null);
@@ -542,14 +531,9 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
 
   // With one line left to use, the card opens the small action menu;
   // Esc closes it too, nothing picked (19.252).
-  await page.evaluate(() => {
-    const w = window as unknown as Window & {
-      picked?: unknown;
-    };
-    const { store } = w.fourSouls;
-    const { game } = window.fourSouls.inGame();
-    w.picked = undefined;
-    store.setState({ game: { ...game, allowed: game.allowed?.slice(0, 1) ?? [] } });
+  await feed(page, (game) => {
+    (window as unknown as { picked?: unknown }).picked = undefined;
+    game.allowed = game.allowed?.slice(0, 1) ?? [];
   });
   await bone.click();
   const menu = page.getByRole('menu');
@@ -576,14 +560,8 @@ test('souls show as crystals left of the character; a gained soul fills one more
   // setSouls gives each player souls, as the server would send them.
   // Only the screen changes; nobody acts on it.
   const setSouls = (souls: number[]) =>
-    page.evaluate((next) => {
-      const { store } = window.fourSouls;
-      const game = store.getState().game;
-      if (!game) {
-        throw new Error('no game');
-      }
-      const players = game.view.players.map((p, i) => ({ ...p, souls: next[i] ?? p.souls }));
-      store.setState({ game: { ...game, view: { ...game.view, players } } });
+    feed(page, (game, next) => {
+      game.view.players = game.view.players.map((p, i) => ({ ...p, souls: next[i] ?? p.souls }));
     }, souls);
   const you = (await own.getAttribute('data-zone')) === 'player-0' ? 0 : 1;
   const souls = (mine: number, theirs: number) => (you === 0 ? [mine, theirs] : [theirs, mine]);
@@ -620,21 +598,15 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
   // Give the viewer two soul cards, as the server would send them: Mom
   // is worth two souls, Soul of Greed (a bonus soul) one. Only the
   // screen changes; nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game) => {
     const souls: CardView[] = [
       { id: 9101, card: 'mom', role: 5, charged: false, souls: 2 },
       { id: 9102, card: 'soul_of_greed', role: 5, charged: false, souls: 1 },
     ];
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
-    const players = game.view.players.map((p) =>
+    game.view.players = game.view.players.map((p) =>
       p.id === you ? { ...p, souls: p.souls + 3, in_play: [...(p.in_play ?? []), ...souls] } : p,
     );
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   await expect(own.locator('.soul-slot.filled')).toHaveCount(3);
   await shot(page, 'soul-crystals');
@@ -747,17 +719,11 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
 
   // With 4 filled crystals the row still fits: a fourth soul, as the
   // server would send it at the end of a game. Only the screen changes.
-  await active.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(active, (game) => {
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
-    const players = game.view.players.map((p) =>
+    game.view.players = game.view.players.map((p) =>
       p.id === you ? { ...p, souls: p.souls + 1, in_play: [...(p.in_play ?? []), { id: 9201, card: 'soul_of_greed', role: 5, charged: false, souls: 1 }] } : p,
     );
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   await expect(own.locator('.soul-slot.filled')).toHaveCount(4);
   await expect(own.locator('.soul-slot')).toHaveCount(5);
@@ -807,22 +773,16 @@ test('curses sit at the far left of the player, apart from the items (15.55)', a
   const before = await sizes();
   // Every player gains a curse, the viewer two, as the server would
   // send them. Only the screen changes; nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game) => {
     const curses = ['curse_of_amnesia', 'curse_of_greed', 'curse_of_loss', 'curse_of_pain'];
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
-    const players = game.view.players.map((p, i) => {
+    game.view.players = game.view.players.map((p, i) => {
       const own: CardView[] = [{ id: 9201 + i, card: curses[i] ?? 'curse_of_pain', role: 6, charged: false }];
       if (p.id === you) {
         own.push({ id: 9211, card: 'curse_of_the_blind', role: 6, charged: false });
       }
       return { ...p, in_play: [...(p.in_play ?? []), ...own] };
     });
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   // The new cards pop in (card-pop) before the shot.
   await shot(page, 'curses-4p', 400);
@@ -869,17 +829,11 @@ test('a revealed hand shows face up; a hidden one stays backs (19.5)', async ({ 
   // Reveal the hands at the top and right, as Guppy's Eye does: the
   // view sends their cards. Copies of the own hand stand in for them.
   // Only the screen changes; nobody acts on it.
-  await una.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(una, (game) => {
     const own = game.view.players[1]?.hand ?? [];
     const revealed = (p: number) => [0, 1, 2].map((i) => ({ ...own[i % own.length], id: 9000 + p * 10 + i }) as CardView);
     // Una is player 1: Wynn (3) sits at the top, Tam (0) at the right.
-    const players = game.view.players.map((p) => (p.id === 0 || p.id === 3 ? { ...p, hand: revealed(p.id), hand_size: 3 } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+    game.view.players = game.view.players.map((p) => (p.id === 0 || p.id === 3 ? { ...p, hand: revealed(p.id), hand_size: 3 } : p));
   });
   for (const name of ['Wynn', 'Tam']) {
     const area = una.getByRole('region', { name, exact: true });
@@ -914,16 +868,13 @@ test("There's Options shows its owner the top treasure card (19.30)", async ({ b
   // The viewer owns There's Options on their turn: the server sends them
   // the top treasure card. The first shop card stands in for it. Only
   // the screen changes; nobody acts on it.
-  const name = await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    const card = game?.view.shop?.[0]?.top;
-    if (!game || !card) {
+  const name = await feed(page, (game) => {
+    const card = game.view.shop?.[0]?.top;
+    if (!card) {
       throw new Error('no shop card');
     }
     const treasure_top = { id: 9999, card: card.card, charged: false };
-    const players = game.view.players.map((p, i) => (i === 0 ? { ...p, treasure_top } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+    game.view.players = game.view.players.map((p, i) => (i === 0 ? { ...p, treasure_top } : p));
     return document.querySelector('[data-zone="shop-slot-0"] .card')?.getAttribute('aria-label') ?? '';
   });
   await shot(page, 'treasure-top');

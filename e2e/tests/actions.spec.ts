@@ -1,68 +1,69 @@
 // Player actions (7.7): a full turn with the mouse, and with touch, on
 // real games.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { giveLooks } from './looks';
 import { fast, serverPort } from './server';
 import { shot } from './shot';
-import { activePage, Ask, asked, canEndTurn, click, endTurn, endTurnButton, endTurnQuestion, expectNextTurn, holds, Intent, may, nameOf, otherPage, passButton, playLoot, Purpose, seen, sends, settle, tablePicks, tap, throwButton, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilPick, watchSent, type Tap } from './turn';
+import { act, activePage, Ask, asked, canEndTurn, click, endTurn, endTurnButton, endTurnQuestion, expectNextTurn, holds, Intent, may, nameOf, otherPage, passButton, playLoot, playSpot, Purpose, seen, sends, settle, tablePicks, tap, throwButton, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilPick, watchSent, type Tap } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
-import { feed } from './feed';
+import { feed, recordEvents } from './feed';
+import { saveAndContinue } from './saves';
+import { box, middle } from './boxes';
 
-// attack declares an attack; settling picks the target on the table.
-async function attack(pages: Page[], active: Page, press: Tap, turn: number) {
-  if (!(await canEndTurn(active)) || !(await holds(active, may(Intent.attack)))) {
-    return;
-  }
-  await press(active, turnAction(active, 'Attack'));
+// fullTurn plays one loot card with play, attacks a monster, ends the
+// turn, and checks that each of them happened.
+async function fullTurn(pages: Page[], press: Tap, play: (active: Page, loot: Locator) => Promise<void>) {
+  await activePage(pages, press);
+  // A Penny!: "Gain 1¢.", so it asks for no target. The Fly has 1 HP and
+  // evasion 2 (b2.json); with +1 to the roll every roll hits it
+  // (R-ATK-12), so the attack kills it, whatever the dice.
+  await saveAndContinue(pages, 'a_penny', undefined, true, {}, undefined, 'fly');
+  const active = await activePage(pages, press);
+  const turn = await turnNumber(active);
+  const { you } = await seen(active);
+  const cents = () => active.evaluate((you) => window.fourSouls.inGame().game.view.players[you]?.cents, you);
+  const events = await recordEvents(active);
+  const before = (await cents()) ?? 0;
+
+  await shot(active, 'actions');
+  await play(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_penny') }).first());
   await untilBack(pages, press, active, turn);
-}
+  expect(await events()).toContainEqual(expect.objectContaining({ kind: 'loot_played', player: you, card: 'a_penny' }));
+  expect(await cents()).toBe(before + 1);
 
-// endTurnIfMine ends the turn if it is still the active player's.
-async function endTurnIfMine(active: Page, press: Tap) {
-  if (await canEndTurn(active)) {
-    await endTurn(active, press);
-  }
+  await act(active, () => press(active, turnAction(active, 'Attack')));
+  await untilPick(pages, press, active, Purpose.attackTarget);
+  const fly = active.getByRole('group', { name: tr('board.monsters') }).getByLabel(cardName('fly'), { exact: true });
+  await act(active, () => press(active, fly.first()));
+  await untilBack(pages, press, active, turn);
+  expect(await events()).toContainEqual(expect.objectContaining({ kind: 'attack_declared', player: you }));
+  expect(await events()).toContainEqual(expect.objectContaining({ kind: 'died', card: 'fly' }));
+
+  await endTurn(active, press);
+  await expectNextTurn(pages, press, turn);
 }
 
 test('a full turn with the mouse: drag a loot card, attack, end the turn', async ({ browser }) => {
   const pages = await startGame(browser, ['Max', 'Nia'], { url: fast() });
-  const active = await activePage(pages, click);
-  const turn = await turnNumber(active);
-
-  const loot = active.locator('.hand .card.hl-act').first();
-  if (await holds(active, may(Intent.playLoot))) {
-    await shot(active, 'actions');
-    const from = await loot.boundingBox();
-    const to = await active.getByRole('region', { name: tr('board.label') }).boundingBox();
-    if (!from || !to) {
-      throw new Error('no boxes');
-    }
-    await active.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await fullTurn(pages, click, async (active, loot) => {
+    // By its top left: the next card in the fan covers its middle.
+    const from = await box(loot);
+    const to = await middle(playSpot(active));
+    await active.mouse.move(from.x + 40, from.y + 40);
     await active.mouse.down();
-    await active.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-    await active.mouse.up();
-    await untilBack(pages, click, active, turn);
-  }
-  await attack(pages, active, click, turn);
-  await endTurnIfMine(active, click);
-  await expectNextTurn(pages, click, turn);
+    // The first moves stay on the card, so it takes the pointer.
+    await active.mouse.move(from.x + 40, from.y + 28, { steps: 2 });
+    await active.mouse.move(to.x, to.y, { steps: 12 });
+    await expect(active.locator('.hand-card.dragging')).toHaveClass(/\bover\b/);
+    await act(active, () => active.mouse.up());
+  });
 });
 
 test('a full turn with touch: tap a loot card to play it, attack, end the turn', async ({ browser }) => {
   const pages = await startGame(browser, ['Oz', 'Pia'], { url: fast(), touch: true });
-  const active = await activePage(pages, tap);
-  const turn = await turnNumber(active);
-
-  const loot = active.locator('.hand .card.hl-act').first();
-  if (await holds(active, may(Intent.playLoot))) {
-    await playLoot(active, loot, tap);
-    await untilBack(pages, tap, active, turn);
-  }
-  await attack(pages, active, tap, turn);
-  await endTurnIfMine(active, tap);
-  await expectNextTurn(pages, tap, turn);
+  await fullTurn(pages, tap, (active, loot) => playLoot(active, loot, tap));
 });
 
 test('a refused action shows the reason', async ({ browser }) => {
@@ -186,15 +187,12 @@ test('the big End turn button: E ends the turn, Space passes', async ({ browser 
 
   // E ends the turn, like the button. With plays left it asks first,
   // and E again confirms (V-46).
-  if (await canEndTurn(active)) {
-    const asks = !(await endTurnButton(active).evaluate((b) => b.classList.contains('idle')));
-    if (asks) {
-      expect(await sends(active, () => active.keyboard.press('e'))).toEqual([]);
-      await expect(endTurnQuestion(active)).toBeVisible();
-    }
-    expect((await sends(active, () => active.keyboard.press('e'))).map((i) => i.kind)).toEqual([Intent.endTurn]);
-    await expectNextTurn(pages, click, turn);
-  }
+  expect(await canEndTurn(active), 'the purchase left the turn to its player').toBe(true);
+  await expect(endTurnButton(active)).not.toHaveClass(/\bidle\b/);
+  expect(await sends(active, () => active.keyboard.press('e'))).toEqual([]);
+  await expect(endTurnQuestion(active)).toBeVisible();
+  expect((await sends(active, () => active.keyboard.press('e'))).map((i) => i.kind)).toEqual([Intent.endTurn]);
+  await expectNextTurn(pages, click, turn);
 });
 
 test('End turn asks first while plays are left (V-46)', async ({ browser }) => {
@@ -245,12 +243,17 @@ test('idle End turn glows softly and breathes, no ring (H-20, 19.76)', async ({ 
   const active = await activePage(pages, click);
   const button = endTurnButton(active);
   await expect(button).toBeEnabled();
-  // A turn starts with its attack left; the class stands in for the
-  // state where nothing is left, as only the look is checked here.
-  await button.evaluate((b) => {
-    b.classList.add('idle');
-    b.parentElement?.classList.add('idle');
-  });
+  // A turn starts with its attack left: no glow yet.
+  await expect(button).not.toHaveClass(/\bidle\b/);
+  // Nothing is left to do but end the turn, as the server says it.
+  await feed(
+    active,
+    (game, endTurn) => {
+      game.allowed = (game.allowed ?? []).filter((a) => a.kind === endTurn);
+    },
+    Intent.endTurn,
+  );
+  await expect(button).toHaveClass(/\bidle\b/);
   const look = await button.evaluate((b) => {
     const halo = b.parentElement ? getComputedStyle(b.parentElement, '::before') : undefined;
     return {

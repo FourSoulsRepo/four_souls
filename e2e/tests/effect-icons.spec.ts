@@ -304,6 +304,14 @@ test('a lasting effect of the own area has no icon and no zoom line (18.34)', as
   const seat = activeSeat(pages, active);
   const character = seen.characters[seat] ?? { id: -1, card: '' };
   for (const [i, page] of pages.entries()) {
+    // The card is there and its effect works on the player, so an icon
+    // could show.
+    const sale = await page.evaluate((seat) => {
+      const p = window.fourSouls.inGame().game.view.players[seat];
+      return { id: p?.in_play?.find((c) => c.card === 'steamy_sale')?.id ?? -1, effects: (p?.sources ?? []).filter((s) => s.stat === 'shop_price').map((s) => [s.card, s.amount]) };
+    }, seat);
+    expect(sale.effects).toEqual([['steamy_sale', -5]]);
+    await expect(characterOf(page, sale.id)).toHaveAccessibleName(cardName('steamy_sale'));
     const card = characterOf(page, character.id);
     // The card lies beside the character: no icon (ADR 037 item 3.1).
     await expect(card.locator('.card-source')).toHaveCount(0);

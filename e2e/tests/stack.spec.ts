@@ -6,7 +6,7 @@ import { repeatNames, setSpeed, startGame } from './game';
 import { saveAndContinue } from './saves';
 import { fast } from './server';
 import { shot } from './shot';
-import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, untilAttackRoll, untilBack, untilStackWaits } from './turn';
+import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilStackWaits } from './turn';
 import { abilityWords, anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
 import { feed } from './feed';
 
@@ -74,10 +74,10 @@ test('a player may wait for their turn; the end of the turn before asks them (N-
   // The turn before ends: waiting is over, and nothing more is offered.
   await endTurn(active);
   await expect(bar.getByRole('button', { name: any(trRe('actions.cancel_wait'), trRe('actions.wait')) })).toHaveCount(0);
-  if (await holds(other, may(Intent.pass))) {
-    await expect(other.locator('.prompt-title')).toHaveText(any(trRe('banner.act'), trRe('banner.respond')));
-    await shot(other, 'wait-turn-last-chance');
-  }
+  // It asks them: their last chance to act in this turn.
+  await until(other, may(Intent.pass));
+  await expect(other.locator('.prompt-title')).toHaveText(any(trRe('banner.act'), trRe('banner.respond')));
+  await shot(other, 'wait-turn-last-chance');
 });
 
 // feedDeadline plays the page's game again as the next update with the
@@ -210,12 +210,7 @@ test('every player sees whom the stack waits for (V-11)', async ({ browser }) =>
 // card (1), a roll (2), and damage (3), the ones in ids. Only the
 // screen changes; nobody acts on it.
 async function fakeStack(page: Page, ids: number[]): Promise<void> {
-  await page.evaluate((ids) => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game, ids) => {
     const me = game.view.turn.active;
     const other = 1 - me;
     const none = { card: '', index: 0 };
@@ -234,7 +229,7 @@ async function fakeStack(page: Page, ids: number[]): Promise<void> {
       { id: 2, kind: 3, controller: other, source: 0, roll: 5, target: { player: -1 }, ability: none, roll_for: none },
       { id: 3, kind: 4, controller: me, source: 0, amount: 1, target: { player: other, is_player: true }, ability: none, roll_for: none },
     ];
-    store.setState({ game: { ...game, view: { ...game.view, stack: stack.filter((it) => ids.includes(it.id)) } } });
+    game.view.stack = stack.filter((it) => ids.includes(it.id));
   }, ids);
 }
 
@@ -279,14 +274,8 @@ test('a stack row zooms its own card when the row before it is redrawn (19.102)'
   const active = await activePage(pages, click);
   await fakeStack(active, [1, 2, 3]);
   // The damage row names a card too, so its zoom shows that card.
-  await active.evaluate(() => {
-    const store = window.fourSouls.store;
-    const game = store.getState().game;
-    if (!game) {
-      throw new Error('no game');
-    }
-    const stack = (game.view.stack ?? []).map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
-    store.setState({ game: { ...game, view: { ...game.view, stack } } });
+  await feed(active, (game) => {
+    game.view.stack = (game.view.stack ?? []).map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
   });
   const stack = active.getByRole('complementary', { name: tr('stack.title') });
   const rows = stack.locator('.stack-row');
@@ -406,17 +395,16 @@ interface Frame {
 // top and next are where the two top rows were before; late is the
 // longest time between two frames, in ms.
 async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[]; late: number }> {
-  return page.evaluate(async () => {
-    const { store } = window.fourSouls;
+  return feed(page, async (game, _, send) => {
     const rows = [...document.querySelectorAll('.stack ol > li')];
     const [gone, below] = rows;
-    const game = store.getState().game;
-    if (!gone || !below || !game) {
+    if (!gone || !below) {
       throw new Error('no rows to resolve');
     }
     const top = gone.getBoundingClientRect().top;
     const next = below.getBoundingClientRect().top;
-    store.setState({ game: { ...game, view: { ...game.view, stack: (game.view.stack ?? []).filter((it) => it.id !== 3) } } });
+    game.view.stack = (game.view.stack ?? []).filter((it) => it.id !== 3);
+    send();
     const frames: Frame[] = [];
     const start = performance.now();
     let late = 0;

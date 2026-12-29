@@ -180,7 +180,10 @@ test('Boss Rush!: the attack button names both bosses, both framed (19.241)', as
   const either = tr('banner.either', { a: cardName('monstro'), b: cardName('gurdy') });
   await expect(button).toHaveAttribute('title', tip(tr('banner.must_attack', { target: either })));
   // The turn can't end before it (R-ATK-03).
-  expect(await canEndTurn(active)).toBe(false);
+  const { ready, allowed } = await seen(active);
+  expect(ready).toBe(true);
+  expect(allowed).toContain(Intent.attack);
+  expect(allowed).not.toContain(Intent.endTurn);
   // Both keep the dashed red frame, for everyone (19.180).
   for (const page of pages) {
     for (const boss of bosses) {

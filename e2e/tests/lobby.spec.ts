@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { createOptions, gameId, lobbyGame, startGame, testSeed, throwFirstRoll } from './game';
 import { appURL, serverPort } from './server';
 import { realAssets, shot } from './shot';
-import { openHost, openLan, openOnline } from './menu';
+import { leaveGames, openHost, openLan, openOnline } from './menu';
 import { locale, tr, trRe, whole } from './locale';
 
 // address is the project's test server.
@@ -64,7 +64,7 @@ test('a joined server is remembered by its name, until removed (N-18)', async ({
   await expect(page.getByRole('heading', { name: tr('lobby.games.title'), exact: true })).toBeVisible();
   await expect(page.getByText('Test server', { exact: true })).toBeVisible();
   // Back goes one level up: the Online screen.
-  await page.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(page);
   const recent = page.getByRole('list', { name: tr('lobby.online.recent') });
   const server = recent.getByRole('button', { name: 'Test server', exact: true });
   await expect(server).toHaveAttribute('title', address());
@@ -74,7 +74,7 @@ test('a joined server is remembered by its name, until removed (N-18)', async ({
   await page.getByLabel(tr('lobby.online.address')).fill('');
   await server.click();
   await expect(page.getByRole('heading', { name: tr('lobby.games.title'), exact: true })).toBeVisible();
-  await page.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(page);
 
   await page.getByRole('button', { name: tr('lobby.online.forget_label', { server: 'Test server' }) }).click();
   await expect(recent).toBeHidden();
@@ -442,7 +442,7 @@ test('a player creates a game on a dedicated server; another joins (N-17)', asyn
   await expect(ivy.getByLabel(tr('lobby.nickname'))).toHaveCount(0);
   await expect(ivy.getByRole('button', { name: tr('host.continue_saved') })).toHaveCount(0);
   // Back keeps the connection: the Games list again.
-  await ivy.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(ivy);
   await create.click();
   await ivy.getByLabel(tr('host.players')).selectOption('2');
   await shot(ivy, 'create');
@@ -589,6 +589,6 @@ test('Recent shows which servers are up and their open games (15.100)', async ({
   // Back from its games asks again; the count follows the server.
   await row('Test server').getByRole('button', { name: 'Test server', exact: true }).click();
   await expect(page.getByRole('heading', { name: tr('lobby.games.title'), exact: true })).toBeVisible();
-  await page.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(page);
   await expect(row('Test server')).toContainText(trRe('lobby.online.open_games'));
 });

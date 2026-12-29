@@ -3,6 +3,7 @@
 // its buttons.
 import type { Browser, Locator, Page } from '@playwright/test';
 import type { Intent as SentIntent, Update } from '../../frontend/src/protocol';
+import { feed } from './feed';
 import { expect } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
@@ -32,17 +33,16 @@ export type Change = 'choice' | 'discard' | 'order' | 'mode' | 'menu' | 'abiliti
 // what was open, and records the intents the page sends instead of
 // sending them.
 export async function live(page: Page, change: Change = '', state: object = {}): Promise<void> {
-  await page.evaluate(
-    ({ change, state, Intent, Ask, Purpose }) => {
+  await feed(
+    page,
+    async (game, { change, state, Intent, Ask, Purpose }, send) => {
       const w = window as unknown as Window & W;
       const { store } = w.fourSouls;
       const s = window.fourSouls.atTable();
       w.base ??= structuredClone(s.game);
       w.acts = [];
       const you = s.lobby.table.you;
-      const game = structuredClone(w.base);
-      game.step = s.game.step + 1;
-      game.events = [];
+      Object.assign(game, { pause: undefined }, structuredClone(w.base), { step: game.step, events: [] });
       const own = (kind: number, more: Partial<SentIntent> = {}): SentIntent => ({ player: you, kind, ...more });
       game.allowed = [own(Intent.pass), own(Intent.endTurn), own(Intent.attack), own(Intent.purchase)];
       game.view.waiting = { kind: Ask.priority, player: you };
@@ -100,14 +100,10 @@ export async function live(page: Page, change: Change = '', state: object = {}):
       // A lost connection for a moment closes the game menu.
       store.setState({ connected: false });
       store.setState({ looking: [], selected: null, notice: null, closeAsk: false, sent: null, act: (i) => void w.acts.push(i.kind) });
-      return new Promise<void>((done) => {
-        requestAnimationFrame(() => {
-          store.setState({ connected: true, game, ...state });
-          requestAnimationFrame(() => {
-            done();
-          });
-        });
-      });
+      await new Promise(requestAnimationFrame);
+      send();
+      store.setState({ connected: true, ...state });
+      await new Promise(requestAnimationFrame);
     },
     { change, state, Intent, Ask, Purpose },
   );

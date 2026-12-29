@@ -208,6 +208,18 @@ export async function untilIdle(pages: Page[], stall?: number): Promise<void> {
   await follow(pages, 'the pages never came to rest', (all) => together(all) && all.every((s) => s.ready && s.playing === 0), stall);
 }
 
+// drawn waits until the page has drawn what the last input or update did.
+export function drawn(page: Page): Promise<void> {
+  return page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => { done(); }))));
+}
+
+// outlast waits ms on the page's own clock. A timer the page set before,
+// for less time, has then run, however slow the page is. So a record
+// read after it shows that nothing came of that timer.
+export function outlast(page: Page, ms: number): Promise<void> {
+  return page.evaluate((ms) => new Promise<void>((done) => setTimeout(done, ms)), ms);
+}
+
 // watchSent notes every intent the page sends from now on, at its
 // socket. What it returns reads them so far, once the page has drawn what
 // the last input did. The store's sent says less: a refusal clears it.
@@ -228,11 +240,10 @@ export async function watchSent(page: Page): Promise<() => Promise<SentIntent[]>
     }
     return w.intents.length;
   });
-  return () =>
-    page.evaluate(async (from) => {
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      return ((window as unknown as { intents?: SentIntent[] }).intents ?? []).slice(from);
-    }, from);
+  return async () => {
+    await drawn(page);
+    return page.evaluate((from) => ((window as unknown as { intents?: SentIntent[] }).intents ?? []).slice(from), from);
+  };
 }
 
 // sends presses once and returns the intents the page sent for it; none

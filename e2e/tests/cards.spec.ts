@@ -1,6 +1,8 @@
 // Card component (7.4) in the dev-only card gallery.
+import { record } from './feed';
 import { expect, test } from './fixtures';
 import { realAssets, shot } from './shot';
+import { outlast } from './turn';
 import { cardName, cardSentence, keywordOf, locale, tr, trIn } from './locale';
 
 const gallery = '/?fake&nosplash&screen=cards';
@@ -79,11 +81,12 @@ test('a long press zooms a card on touch; a tap closes it', async ({ page }) => 
   await expect(zoom).toContainText(keywordOf('the_d6', 0).text);
   await zoom.dispatchEvent('pointerdown', { pointerType: 'touch' });
   await expect(zoom).toBeHidden();
-  // A short tap does not zoom.
+  // A short tap does not zoom, not even when its long press would be due.
+  const zooms = await record(page, () => window.fourSouls.store.getState().zoom?.ref);
   await d6.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 100 });
   await d6.dispatchEvent('pointerup', { pointerType: 'touch' });
-  await page.waitForTimeout(600);
-  await expect(zoom).toBeHidden();
+  await outlast(page, 600);
+  expect(await zooms()).toEqual([]);
 });
 
 // The zoom credits who drew the card (CD-14, 20.24). Big Spider's front

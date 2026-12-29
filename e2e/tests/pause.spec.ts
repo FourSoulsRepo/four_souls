@@ -14,10 +14,14 @@ test('a dropped player reconnects by itself to the same seat', async ({ browser 
   if (!amy || !ben) {
     throw new Error('no pages');
   }
+  await markGame(ben);
   await ben.evaluate(() => {
     window.fourSouls.drop();
   });
-  // The app reconnects at once (N-20): no dialog, the pause ends.
+  // The app reconnects at once (N-20). The server's new state proves both
+  // the drop and the way back; before it, all below is true anyway.
+  await untilResynced(ben);
+  // No dialog is left, and the pause ends.
   await expect(ben.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Ben' }));
   await expect(ben.getByRole('status', { name: tr('lost.reconnecting_label') })).toHaveCount(0);
   await expect(ben.getByRole('dialog', { name: tr('lost.title') })).toHaveCount(0);
@@ -157,7 +161,9 @@ test('a restarted app offers Rejoin in the menu, until the seat is left (15.99)'
   await expect(ann2.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   await expect.poll(() => savedSeat(ann2)).toBe('');
   const ann3 = await restart(ann2);
-  await ann3.waitForLoadState('networkidle');
+  // The menu asks for a saved seat only: there is none to ask for.
+  await expect(ann3.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+  expect(await savedSeat(ann3)).toBe('');
   await expect(ann3.getByRole('button', { name: new RegExp(`^${trRe('menu.rejoin').source}`) })).toHaveCount(0);
 
   // The game ends for Bo: the seat is forgotten.

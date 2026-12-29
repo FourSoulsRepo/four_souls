@@ -2,11 +2,12 @@
 // the zoom, and each effect of this turn as an icon on the card.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { record } from './feed';
+import { startGame, statMonsters } from './game';
 import { saveAndContinue } from './saves';
 import { appURL, fast } from './server';
 import { shot } from './shot';
-import { activePage, click, endTurn, expectNextTurn, holds, otherPage, quiet, settle, throwButton, turnAction, turnNumber, untilAttackRoll } from './turn';
+import { activePage, click, endTurn, expectNextTurn, holds, otherPage, Purpose, quiet, settle, throwButton, turnAction, turnNumber, untilAttackRoll, untilPick } from './turn';
 import { cardName, lineRe, tr, trRe } from './locale';
 
 // strengthOnSelf plays XI. Strength on the active player's own character
@@ -85,16 +86,25 @@ for (const anim of [true, false]) {
     await strengthOnSelf(pages, active);
     const icons = active.locator('.own-character .card .card-source');
     await expect(icons).toHaveCount(1);
+    // What the page shows of the turn, with the icons drawn beside it.
+    const looks = await record(
+      active,
+      (label) => ({
+        turn: document.querySelector(`[aria-label="${label}"]`)?.textContent?.split(' · ')[0] ?? '',
+        icons: document.querySelectorAll('.own-character .card .card-source').length,
+      }),
+      tr('turn_badge.label'),
+    );
     const turn = await turnNumber(active);
     await endTurn(active, click);
     await expectNextTurn(pages, click, turn);
-    if (anim) {
-      // The icon shrinks away; then it is gone.
-      await expect(icons).toHaveCount(0);
-    } else {
-      // No fade: gone with the turn, at once.
-      expect(await icons.count()).toBe(0);
-    }
+    await expect(icons).toHaveCount(0);
+    // Off: gone in the draw that shows the next turn. On: it is still
+    // there as it shrinks away.
+    const [old, ...next] = await looks();
+    expect(old?.icons).toBe(1);
+    const after = next.filter((l) => l.turn !== old?.turn).map((l) => l.icons);
+    expect(after).toEqual(anim ? [1, 0] : [0]);
   });
 }
 
@@ -120,28 +130,23 @@ test('a next-roll icon shows till the attack roll uses it (15.93)', async ({ bro
 });
 
 test('the open attack says what the roll needs; Meat! makes it one lower (15.94)', async ({ browser }) => {
-  const pages = await startGame(browser, ['Ivo', 'Jo'], { url: fast() });
+  // Bans: Delirium or Stoney in the other slot changes the evasion.
+  const pages = await startGame(browser, ['Ivo', 'Jo'], { url: fast(), bans: statMonsters });
   await activePage(pages, click);
-  // The starting item becomes Meat!: a lasting +1 to attack rolls.
-  await saveAndContinue(pages, 'bomb', 'meat');
+  // The starting item becomes Meat!: a lasting +1 to attack rolls. Big
+  // Spider's evasion is 4 (b2.json).
+  await saveAndContinue(pages, 'bomb', 'meat', false, {}, undefined, 'big_spider');
   const active = await activePage(pages, click);
   const other = otherPage(pages, active);
   await click(active, turnAction(active, 'Attack'));
+  await untilPick(pages, click, active, Purpose.attackTarget);
+  await click(active, active.getByRole('group', { name: tr('board.monsters') }).getByLabel(cardName('big_spider'), { exact: true }));
   await untilAttackRoll(pages, click, active);
   for (const page of [active, other]) {
     const line = page.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-odds');
-    await expect(line).toContainText(`− 1 ${cardName('meat')}`);
-    const text = (await line.textContent()) ?? '';
-    // "Hits on 3+ (DC 4 − 1 Meat!)", in the tests' language.
-    // The tokens stand for patterns, put in after escaping.
-    const odds = lineRe(tr('stats.odds_hit', { hits: 'QHITSQ', dc: 'QDCQ', terms: ` − 1 ${cardName('meat')}` })).source;
-    const from = lineRe(tr('stats.hits_from', { n: 'QNQ' })).source.replace('QNQ', '(\\d)');
-    const m = new RegExp(`^${odds.replace('QHITSQ', from).replace('QDCQ', '(\\d)')}`).exec(text);
-    const always = new RegExp(`^${odds.replace('QHITSQ', lineRe(tr('stats.always_hits')).source).replace('QDCQ', '[12]')}`).test(text);
-    expect(m !== null || always, text).toBe(true);
-    if (m) {
-      expect(Number(m[1])).toBe(Number(m[2]) - 1);
-    }
+    // A roll at or above the evasion hits (R-ATK-12): "Hits on 3+
+    // (DC 4 − 1 Meat!)", in the tests' language.
+    await expect(line).toHaveText(new RegExp(`^${lineRe(tr('stats.odds_hit', { hits: tr('stats.hits_from', { n: 3 }), dc: 4, terms: ` − 1 ${cardName('meat')}` })).source}`));
   }
   await shot(active, 'stats-odds');
   // The thrown roll names Meat! and its result.

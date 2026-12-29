@@ -50,14 +50,8 @@ test('the turn badge, what is left, and hiding the history', async ({ browser })
   await expect(tools.getByRole('button', { name: tr('turn.attack'), exact: true }).getByLabel(left)).toBeVisible();
   await shot(active, 'turn-left');
   // A big count reads "99+" and stays clear of the character card.
-  await active.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
-    const players = game.view.players.map((p, i) => (i === game.view.turn.active ? { ...p, purchases: 100 } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+  await feed(active, (game) => {
+    game.view.players = game.view.players.map((p, i) => (i === game.view.turn.active ? { ...p, purchases: 100 } : p));
   });
   const big = tools.getByLabel(tr('turn.left_count', { n: 100 }));
   await expect(big).toHaveText('99+');

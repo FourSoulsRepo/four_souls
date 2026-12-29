@@ -5,6 +5,7 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { tr } from './locale';
 import { continueSave, savedRow } from './saves';
+import { leaveGames } from './menu';
 
 // Saved games stand above the Games list (owner, 2026-12-29): a table
 // that opens or closes never moves Continue from under the pointer
@@ -68,7 +69,7 @@ test('the host saves the game; everyone comes back and plays on', async ({ brows
 
   // The host continues it later, from the LAN screen (19.250).
   // Back from the Games list is the LAN screen.
-  await gil.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(gil);
   await gil.getByRole('button', { name: tr('host.continue_saved') }).click();
   const save = savedRow(gil, game);
   // Its date is in the app's language, not the browser's (FR-109);

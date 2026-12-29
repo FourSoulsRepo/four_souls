@@ -12,6 +12,7 @@ import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { Intent, may, seen, throwButton, until } from './turn';
 import { serverDir } from './run';
+import { leaveGames } from './menu';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -181,7 +182,7 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
   }
   twoEdens(game);
   // Back is the LAN screen, with Continue (19.250).
-  await cyd.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(cyd);
   await cyd.getByRole('button', { name: tr('host.continue_saved') }).click();
   await continueSave(cyd, game);
   await continueSave(dot, game);

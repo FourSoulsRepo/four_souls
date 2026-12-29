@@ -250,15 +250,9 @@ test('the band of a card under an item shows over the board; the item over its b
   }
   // Fly under the viewer's first item, as the server sends Friendly
   // Ball's catch. Only the screen changes; nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game) => {
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
-    const players = game.view.players.map((p) => (p.id === you ? { ...p, in_play: (p.in_play ?? []).map((c, i) => (i === 0 ? { ...c, under: ['fly'] } : c)) } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+    game.view.players = game.view.players.map((p) => (p.id === you ? { ...p, in_play: (p.in_play ?? []).map((c, i) => (i === 0 ? { ...c, under: ['fly'] } : c)) } : p));
   });
   const holder = page.getByRole('group', { name: tr('table.your_items') }).locator('.card-holder.has-under');
   const band = holder.locator('.card-under-peek');
@@ -404,11 +398,9 @@ test('the close question covers the table, the game menu and a zoom (35.15)', as
 
 // setDead marks the page's own player dead, as the server's view does.
 async function setDead(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game, lobby } = window.fourSouls.atTable();
-    const players = game.view.players.map((p, i) => (i === lobby.table.you ? { ...p, dead: true } : p));
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
+  await feed(page, (game) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
+    game.view.players = game.view.players.map((p, i) => (i === you ? { ...p, dead: true } : p));
   });
 }
 
@@ -570,6 +562,7 @@ test('cards flying back to their deck cross the table, under a look (37.17)', as
     store.setState({ act: () => undefined });
   });
   const dialog = una.getByRole('dialog', { name: tr('ask.put_back') });
+  await expect(dialog).toBeVisible();
   await expect(una.locator('.choice.dealing')).toHaveCount(0);
   const left = dialog.getByRole('group', { name: tr('order.not_placed') }).locator('.choice-card');
   await expect(left).toHaveCount(2);
