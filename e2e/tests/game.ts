@@ -205,14 +205,8 @@ export async function startGame(
   }
   if (roll) {
     // The roll is setup here; first-roll.spec.ts checks how it plays,
-    // with roll: false. Animated, each throw waits for the dice before
-    // it, and a tie throws again: 6 s, 12 s after a tie, 17 to 25 s with
-    // ties under a full run, which used up a 30 s test (19.120). So it
-    // plays with animations off; each page's speed comes back after:
-    // "off" too, unless the test asked for animations.
-    const speeds = await Promise.all(pages.map((page) => setSpeed(page, 'off')));
+    // with roll: false.
     await throwFirstRoll(pages);
-    await Promise.all(pages.map((page, i) => setSpeed(page, speeds[i] ?? 'normal')));
   }
   if (animations) {
     await Promise.all(pages.map((page) => untilCardsStill(page)));
@@ -255,7 +249,17 @@ function idle(): boolean {
 // throwFirstRoll throws every die of the first-player roll, ties too,
 // until every page shows turn 1 (15.43). A Cain deal has no roll. It
 // only throws: the game waits in turn 1 as it started.
+// Animated, each throw waits for the dice before it, and a tie throws
+// again: 6 s, 12 s after a tie, 17 to 25 s with ties under a full run,
+// which used up a 30 s test (19.120, 19.326). So it plays with
+// animations off; each page's speed comes back after.
 export async function throwFirstRoll(pages: Page[]): Promise<void> {
+  const speeds = await Promise.all(pages.map((page) => setSpeed(page, 'off')));
+  await throwAll(pages);
+  await Promise.all(pages.map((page, i) => setSpeed(page, speeds[i] ?? 'normal')));
+}
+
+async function throwAll(pages: Page[]): Promise<void> {
   for (let i = 0; i < 600; i++) {
     const states = await Promise.all(pages.map(seen));
     if (states.every((s) => s.turn >= 1)) {

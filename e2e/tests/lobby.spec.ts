@@ -1,7 +1,7 @@
 // Host and join screens (7.3), against the real Go server.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { gameId, lobbyGame, startGame, throwFirstRoll } from './game';
+import { createOptions, gameId, lobbyGame, startGame, testSeed, throwFirstRoll } from './game';
 import { appURL, serverPort } from './server';
 import { realAssets, shot } from './shot';
 import { openHost, openLan, openOnline } from './menu';
@@ -18,6 +18,8 @@ test('two apps reach the same lobby and start the game', async ({ browser }) => 
   // Both apps offer Requiem (?requiem), as the real app does, so the
   // host screen's shot shows every set.
   await realAssets(ann);
+  // The test's own deal, the same on every run (ADR 032).
+  await createOptions(ann, { seed: testSeed() });
   await ann.goto(`${appURL()}&requiem`);
   await openHost(ann);
   await ann.getByLabel(tr('lobby.nickname')).fill('Ann');
