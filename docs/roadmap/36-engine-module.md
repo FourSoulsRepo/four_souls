@@ -230,3 +230,8 @@ Order: 36.1 to 36.5, one at a time.
       1. `server-archives` passed on macOS.
       2. In a Linux container: the engine scripts and the tests that read engine files.
    7. Not tried before CI: the Linux and Windows app builds.
+5. Result on GitHub (2026-12-29): CI is green on `0ace5aae`, the step 37 branch.
+   1. That branch holds this step; both were pushed together.
+   2. All 13 jobs pass: Linux, Windows and macOS apps, with and without images.
+   3. No job failed; three attempts were canceled while macOS jobs waited for a machine.
+   4. Open: the owner's review. The site and server image jobs run after the merge and a release.
