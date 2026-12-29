@@ -1024,7 +1024,7 @@ test('a dead monster flies from its slot to the monster discard (19.73)', async 
 // R-ABIL-20: "when it enters play the active player picks a player who
 // gains it"; Curse of the Soulless may pass one on.
 test('a curse flies from its slot to its player, then to the next one (37.22)', async ({ browser }) => {
-  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true, open: withClock });
   if (!ari) {
     throw new Error('no pages');
   }
@@ -1064,12 +1064,13 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
   // Each flying card, and if the slot still shows the curse then.
   const flights = await recordEach(ari, flying, () => document.querySelector('[data-zone="obj-1930"]')?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ?? false);
 
+  await ownTime(ari);
   await trackBoxes(ari, { fly: flying });
   const effects = await recordEffects(ari);
   const mine = await landed(seats.you);
   await gain(seats.you, 1931);
   await shotWhen(ari.getByTestId('effect-fly'), 'curse-flies', 150);
-  await untilIdle([ari]);
+  await playOut(ari);
   // The slot shows empty while the curse flies.
   expect(await flights()).toEqual([false]);
   await expect(ari.locator('[data-zone="obj-1930"]')).toHaveCount(0);
@@ -1083,7 +1084,7 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
   await trackBoxes(ari, { fly: flying });
   const theirs = await landed(seats.other);
   await gain(seats.other, 1931, seats.you);
-  await untilIdle([ari]);
+  await playOut(ari);
   await expect.poll(theirs).toEqual([1]);
   expect(await kinds(effects)).toEqual(['fly', 'fly']);
   const passed = (await tracked(ari)).fly;
@@ -1131,11 +1132,12 @@ test('a dead soul monster flies from its slot to its player after a reward roll 
 });
 
 test('a revealed card that stays in its deck shrinks back onto it (15.73)', async ({ browser }) => {
-  const [noa] = await startGame(browser, ['Noa', 'Pim'], { animations: true });
+  const [noa] = await startGame(browser, ['Noa', 'Pim'], { animations: true, open: withClock });
   if (!noa) {
     throw new Error('no pages');
   }
   const deck = await centre(noa, '[data-zone="deck-monster"]');
+  await ownTime(noa);
   await trackBoxes(noa, { reveal: '[data-testid="effect-reveal"] .card' });
   // Replay a reveal of the deck's top card that leaves it there.
   await feed(noa, (game) => {
@@ -1146,7 +1148,7 @@ test('a revealed card that stays in its deck shrinks back onto it (15.73)', asyn
     game.events = [{ kind: 'card_revealed', player: -1, object: 991, card, text: 'monster deck' }];
   });
   await shotWhen(noa.getByTestId('effect-reveal'), 'reveal-back-to-deck', 1250);
-  await ended(noa);
+  await playOut(noa);
   const { reveal } = await tracked(noa);
   const end = reveal?.at(-1);
   if (!end) {
@@ -1234,7 +1236,7 @@ async function putLoot(page: Page, mine: boolean, played: boolean, cents = false
 }
 
 test("another player's loot card rises from their hand and shrinks into the stack (15.74)", async ({ browser }) => {
-  const [ula] = await startGame(browser, ['Ula', 'Vic'], { animations: true });
+  const [ula] = await startGame(browser, ['Ula', 'Vic'], { animations: true, open: withClock });
   if (!ula) {
     throw new Error('no pages');
   }
@@ -1244,17 +1246,16 @@ test("another player's loot card rises from their hand and shrinks into the stac
   });
   const hand = await centre(ula, `[data-zone="hand-${String(other)}"]`);
   const stack = await centre(ula, '[data-zone="stack"]');
-  // Slow, so on a loaded machine too the last frame seen is close to the
-  // end of the short motion (19.318).
-  await ula.evaluate(() => window.fourSouls.store.getState().patchSettings({ animation: 'slow' }));
+  await ownTime(ula);
   await trackBoxes(ula, { pop: '[data-testid="played-pop"] .card' });
   await putLoot(ula, false, true);
   await shotWhen(ula.getByTestId('played-pop'), 'played-from-hand');
   await shot(ula, 'played-to-stack', 1250);
-  await untilIdle([ula]);
+  await playOut(ula);
   await expect(ula.locator('[data-zone="played-700"]')).toBeVisible();
   await shot(ula, 'played-under-stack');
   // It stays large a while after the view is drawn, then leaves (20.9).
+  await pass(ula, 4000);
   await expect(ula.getByTestId('played-pop')).toHaveCount(0);
   const { pop } = await tracked(ula);
   const first = pop?.[0];
@@ -1854,7 +1855,7 @@ test('every gained soul sounds: a dead one, a bonus soul from the board, the Los
 // no pile: they fade in place (owner, step 37, question 5).
 for (const calm of [false, true]) {
   test(`cards that leave the game fade where they lie, with no flight${calm ? ', with reduced motion too' : ''} (37.9)`, async ({ browser }) => {
-    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true, open: withClock });
     if (!ari) {
       throw new Error('no pages');
     }
@@ -1872,6 +1873,9 @@ for (const calm of [false, true]) {
     });
     // The item's own pop-in ends first.
     await untilCardsStill(ari);
+    // On the test's time: a frame that came late hid the fade's start
+    // on a slow machine (40.7).
+    await ownTime(ari);
     await feed(ari, (game, _, send) => {
       const { you } = window.fourSouls.atTable().lobby.table;
       const me = game.view.players.find((p) => p.id === you);
@@ -1905,6 +1909,7 @@ for (const calm of [false, true]) {
       requestAnimationFrame(frame);
       send();
     });
+    await playOut(ari);
     const samson = ari.locator('.player-bottom [data-zone="obj-1902"]');
     await expect(samson).toBeVisible();
     await expect(samson).toHaveCSS('opacity', '1'); // the new card is no longer faded
@@ -2072,7 +2077,7 @@ for (const calm of [false, true]) {
 // same update and in later ones. One card, one motion (ADR 012).
 for (const later of [false, true]) {
   test(`an attackable item that dies flies once, to its discard${later ? ', also in later updates' : ''} (37.30)`, async ({ browser }) => {
-    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true, open: withClock });
     if (!ari) {
       throw new Error('no pages');
     }
@@ -2088,6 +2093,7 @@ for (const later of [false, true]) {
     const you = await ari.evaluate(() => window.fourSouls.atTable().lobby.table.you);
     const item = await centre(ari, '[data-zone="obj-1911"]');
     const to = await centre(ari, '[data-zone="discard-treasure"]');
+    await ownTime(ari);
     await watchGone(ari, [1911]);
     const effects = await recordEffects(ari);
     await feed(ari, (game, [you, later], send) => {
@@ -2110,7 +2116,7 @@ for (const later of [false, true]) {
       game.events = later ? discarded : [...died, ...reward, ...discarded];
       send();
     }, [you, later] as const);
-    await untilIdle([ari]);
+    await playOut(ari);
     await expect(ari.locator('[data-zone="discard-treasure"] [data-zone="obj-1921"]')).toBeVisible();
     const got = await flights(ari);
     expect(await kinds(effects)).toEqual(['popup', 'fly']);

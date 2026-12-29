@@ -2,13 +2,14 @@
 import type { Page } from '@playwright/test';
 import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { repeatNames, setSpeed, startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { saveAndContinue } from './saves';
 import { fast } from './server';
 import { shot } from './shot';
-import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilStackWaits } from './turn';
+import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, outlast, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilStackWaits } from './turn';
 import { abilityWords, anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
 import { feed } from './feed';
+import { ownTime, pass, withClock } from './clock';
 
 // choosing matches a choice's title: the app's, or the server's question
 // (in English until 16.4).
@@ -390,12 +391,11 @@ interface Frame {
   next: number;
 }
 
-// resolveTop takes the top item (3) off the stack and samples the
-// rows on every frame for a second and a half, from the next one (15.51).
-// top and next are where the two top rows were before; late is the
-// longest time between two frames, in ms.
-async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[]; late: number }> {
-  return feed(page, async (game, _, send) => {
+// resolveTop takes the top item (3) off the stack and keeps the rows of
+// every frame from the next one on (15.51), while play lets time go by.
+// top and next are where the two top rows were before.
+async function resolveTop(page: Page, play: () => Promise<void>): Promise<{ top: number; next: number; frames: Frame[] }> {
+  const was = await feed(page, (game) => {
     const rows = [...document.querySelectorAll('.stack ol > li')];
     const [gone, below] = rows;
     if (!gone || !below) {
@@ -404,50 +404,38 @@ async function resolveTop(page: Page): Promise<{ top: number; next: number; fram
     const top = gone.getBoundingClientRect().top;
     const next = below.getBoundingClientRect().top;
     game.view.stack = (game.view.stack ?? []).filter((it) => it.id !== 3);
-    send();
-    const frames: Frame[] = [];
-    const start = performance.now();
-    let late = 0;
-    for (let last = start; last - start < 1500; ) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const now = performance.now();
-      late = Math.max(late, now - last);
-      last = now;
-      frames.push({ there: gone.isConnected, opacity: Number(getComputedStyle(gone).opacity), next: below.getBoundingClientRect().top });
-    }
-    return { top, next, frames, late };
+    const w = window as unknown as { frames: Frame[] };
+    w.frames = [];
+    const frame = () => {
+      w.frames.push({ there: gone.isConnected, opacity: Number(getComputedStyle(gone).opacity), next: below.getBoundingClientRect().top });
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return { top, next };
   });
+  await play();
+  return { ...was, frames: await page.evaluate(() => (window as unknown as { frames: Frame[] }).frames) };
 }
 
 test('a resolved stack row fades out, then the next slides up (15.51)', async ({ browser }) => {
-  const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true });
+  const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true, open: withClock });
   const active = await activePage(pages, click);
-  // "slow" takes 1.6 times as long: 0.32 s to fade, 0.4 s to slide.
-  await setSpeed(active, 'slow');
   const rows = active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row');
-  const resolve = async () => {
-    // From an empty stack: the rows then come where they stay.
-    await fakeStack(active, []);
-    await expect(rows).toHaveCount(0);
-    await fakeStack(active, [1, 2, 3]);
-    await expect(rows).toHaveCount(3);
-    // The new rows have faded in.
-    await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
-    await shot(active, 'stack-rows-before-resolve');
-    const sampled = resolveTop(active);
-    // Mid-fade, then mid-slide.
-    await shot(active, 'stack-row-fading', 160);
-    await shot(active, 'stack-rows-sliding', 320);
-    return sampled;
-  };
-  // A frame as late as half the fade can hide a motion that did play,
-  // so that look says nothing, and is taken again (19.324).
-  let seen = await resolve();
-  for (let i = 0; i < 5 && seen.late > 160; i++) {
-    seen = await resolve();
-  }
-  expect(seen.late, 'the machine drew often enough to see the fade').toBeLessThanOrEqual(160);
-  const { top, next, frames } = seen;
+  await fakeStack(active, [1, 2, 3]);
+  await expect(rows).toHaveCount(3);
+  // The new rows have faded in.
+  await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
+  await shot(active, 'stack-rows-before-resolve');
+  // On the test's time, so no late frame hides the motion (40.7).
+  await ownTime(active);
+  const { top, next, frames } = await resolveTop(active, async () => {
+    // Mid-fade (0.2 s), then mid-slide (0.25 s).
+    await pass(active, 96);
+    await shot(active, 'stack-row-fading');
+    await pass(active, 208);
+    await shot(active, 'stack-rows-sliding');
+    await pass(active, 704);
+  });
   await shot(active, 'stack-rows-after-resolve');
   // It fades out while it still holds its place.
   expect(frames.some((f) => f.there && f.opacity > 0 && f.opacity < 1 && f.next === next)).toBe(true);
@@ -464,7 +452,7 @@ test('with animations off, stack rows change at once (15.51)', async ({ browser 
   await fakeStack(active, [1, 2, 3]);
   await expect(active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row')).toHaveCount(3);
 
-  const { top, frames } = await resolveTop(active);
+  const { top, frames } = await resolveTop(active, () => outlast(active, 500));
   // From the first frame: the row is gone and the next one is in its place.
   expect(frames.every((f) => !f.there && Math.abs(f.next - top) < 1)).toBe(true);
 });

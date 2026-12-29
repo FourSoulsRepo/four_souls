@@ -9,14 +9,12 @@ Rules for new tests: [E2E test rules](../wiki/E2E-test-rules.md).
 ## State at the pause (owner, 2026-12-29)
 
 1. State: 40.1 to 40.7 done, on `step-40-e2e-stability`.
-   1. The worktree is `../four_souls-step-40`; `main` has none of it, nothing is pushed.
-   2. Last full run: 1,013 passed, 27 skipped, 0 failed, 13.3 min.
+   1. Merged into `main` on 2026-12-30 for the release of 0.10.1 (owner).
+   2. Last full run: 1,013 passed, 27 skipped, 0 failed, 12.5 min.
 2. Next: 40.18, then 40.8, with the clock of 40.7 (ADR 056); then 40.9 to 40.17.
    1. Best in two parts: `playback`, `motion`, `calm`, `stack`; then the pointer specs.
-3. Still fails under `mise run e2e-stress`, until 40.8:
-   1. "a resolved stack row fades…"; "a curse flies…"; "another player's loot card rises…".
-   2. "cards that leave the game fade…"; "an attackable item that dies flies once…".
-   3. "a revealed card that stays in its deck…"; "another player's arrow glides out…", once.
+3. Before the release of 0.10.1 six tests of 40.8 were done early (see 40.8).
+   1. Known to fail under `mise run e2e-stress` still: "another player's arrow glides out…", once.
 4. The owner's answers (2026-12-29):
    1. The Games screen of 40.3 is right: Saved games first, from the top of the window.
    2. Back stays at the bottom of that screen: 40.18, first when work resumes.
@@ -567,6 +565,16 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
 3. Done when:
    1. No sleep is left in a spec without a reason.
    2. The changed specs pass `mise run e2e-stress`.
+
+4. Done early, for the release of 0.10.1 (2026-12-29)
+   1. The whole WebKit suite ran on Linux in Docker: 477 passed, 15 skipped, 2 failed.
+      1. Both are "cards that leave the game fade…": the first frame seen was at 0.78, wanted over 0.9.
+   2. On the test's own time now (ADR 056), all in `playback` but the last:
+      1. "cards that leave the game fade…" (2), "a curse flies…", "a revealed card that stays…".
+      2. "another player's loot card rises…", "an attackable item that dies…" (2).
+      3. `stack` "a resolved stack row fades…": no more looks taken again.
+   3. With stops of 300 ms, both browsers: 32 of 32 and 90 of 90. On Linux: 28 of 28 in WebKit, and in Chromium too.
+   4. Planted, seen to fail in both browsers: a flight, the big card and the reveal land 60 px off; the fade starts at 0.6; a row goes at once.
 
 ### [ ] 40.9 Network tests own their time and server (ET-07, ET-24, ET-26, ET-34)
 
