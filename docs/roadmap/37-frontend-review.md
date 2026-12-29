@@ -1266,6 +1266,18 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. A look at the real app on macOS and Linux.
 3. Done when:
    1. The owner reviews.
+4. Checked (2026-12-29), on the engine `v0.5.21`; the owner's review is open.
+   1. Every gate passes; full e2e: 977 passed, 27 skipped, 0 failed.
+   2. `mise run e2e-games`: 12 of 12 games.
+      1. A run before failed one speed check; the check was wrong (19.319).
+   3. Builds: without card images, and the internal one with them.
+   4. The review's 46 planted bugs: 42 fail a unit test, before 23.
+      1. Left: F1, F2, F3 and H2.
+      2. F2 and F3 are lengths of a motion; H2 is a tie; F1 needs time to run back.
+   5. All 7 planted layers fail: 6 in Vitest, the trapped one in e2e.
+   6. All 5 planted motions fail; so do the new screen, effect kind and Go-only setting.
+   7. macOS: `--diagnose` on the internal build says 60 fps, no late frame.
+   8. Open, for the owner: a look at the app on macOS and on Linux.
 
 ### [x] 37.30 The owner's choices after the pause
 
