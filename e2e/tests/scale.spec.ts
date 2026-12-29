@@ -88,6 +88,26 @@ for (const players of [2, 4] as const) {
   });
 }
 
+// A system font wider than this machine's own, as on Linux (19.320): a
+// long label then takes more lines. Both fonts have the same widths.
+const wide = ':root { --font-ui: Verdana, "DejaVu Sans"; }';
+
+for (const players of [2, 4] as const) {
+  test(`a wide font keeps the controls of a table for ${String(players)} in reach (19.320)`, async ({ browser }) => {
+    const pages = await startGame(browser, ['Alexandria', 'Bo', 'Christopher', 'Di'].slice(0, players), { url: `${appURL()}&anim=off`, viewport: { width: 1024, height: 768 } });
+    const page = await activePage(pages, click);
+    await page.mouse.move(2, 2);
+    await page.addStyleTag({ content: wide });
+    for (const language of languages) {
+      for (const scale of scales) {
+        await save(page, { language, scale });
+        await applied(page, Math.min(scale, windows[0][players]));
+        await expect.poll(() => unreachable(page, tableControls), `${language}, ${String(scale)} %`).toEqual([]);
+      }
+    }
+  });
+}
+
 test('the menu, its title and the settings are in reach at every scale', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`${appURL()}&anim=off`);

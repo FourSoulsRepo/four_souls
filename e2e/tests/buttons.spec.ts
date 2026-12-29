@@ -87,6 +87,9 @@ async function looksOf(page: Page, under = 'body'): Promise<{ looks: Map<string,
       const off = getComputedStyle(el);
       const disabled = `${off.filter} ${off.opacity} ${off.cursor}`;
       el.disabled = false;
+      // The click may have left the focus here, as in WebKit on Linux;
+      // focus() then does nothing, and no ring shows (19.321).
+      el.blur();
       el.focus({ focusVisible: true } as FocusOptions);
       const on = getComputedStyle(el);
       const focus = `${on.outlineStyle} ${on.outlineWidth} ${on.outlineColor}`;

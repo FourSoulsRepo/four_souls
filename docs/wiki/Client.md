@@ -667,6 +667,8 @@ A large scale takes the board's room, since the player areas grow and the window
 
 `scaleThatFits` in `uiScale.ts` is the rule, a pure function of the window and the table (`Shape`: players, rooms, challenge). A slot card (`--u` in `Board.css`) stays at least 44 px wide at 100 %, about what a challenge has in the 1024×768 window. `tableNeeds` adds up the window that takes: the board's width and height in slot cards, the player areas above and below, and the two side columns with 3 or 4 players. The result is rounded down to a step of the slider (5 %), at most 200 % and never under 100 %: a scale of 100 % or less is never limited. Change the board's shape in `Board.css` or the side columns in `PlayerArea.css`, and `tableNeeds` changes with them.
 
+A system font wider than the usual one makes long labels take more lines (19.320). In the info column the stack gives way first, down to its header with Pass; then the turn badge scrolls. So Pass is always in reach.
+
 | Window | 2 players | 3 or 4 | 4 with rooms | 4 in a challenge |
 |---|---|---|---|---|
 | 1024×768 | 130 % | 115 % | 105 % | 100 % |

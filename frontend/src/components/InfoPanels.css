@@ -2,7 +2,11 @@
    history. They sit in the board, never over it (F-02). */
 
 .turn-badge {
-  flex: none;
+  /* It gives way last, once the stack is at its least height: then a
+     badge of many lines scrolls, and Pass stays in reach (19.320). */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding: 0.1875rem 0.75rem;
   border-radius: 0.75rem;
   font-size: 0.8125rem;

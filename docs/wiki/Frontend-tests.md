@@ -282,3 +282,17 @@ So one round of `mise run e2e-games` (one game per player count, one after anoth
 * A failed test keeps what each of its pages showed in `e2e/test-results/<test>/pages/`: a picture, and a JSON file with the store's screen, connection, step and the visible text (19.316). Playwright's own error context has the first page only.
 * `e2e/test-results/` and the test servers' folders are emptied when a run starts: copy anything you need before the next run.
 * A Wails build during a run no longer breaks it: e2e Vite watches no files. Before that setting, the owner's build at 11:10 reloaded every test page and failed three games.
+
+## Linux WebKit on a Mac
+
+CI runs WebKit on Linux, which differs from the Mac's: other fonts, and a clicked button takes the focus (19.320, 19.321). To repeat a CI failure, run the browser in Docker and the tests here. Take the image of the Playwright version in `e2e/package.json`:
+
+```sh
+docker run -d --rm --init --ipc=host --name pw-linux -p 127.0.0.1:5400:3000 \
+  mcr.microsoft.com/playwright:v1.66.0-noble npx -y playwright@1.66.0 run-server --port 3000 --host 0.0.0.0
+cd e2e
+PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5400/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
+  mise exec -- npx playwright test --project webkit --workers 1 scale.spec.ts
+```
+
+Use one worker: with 2 GB for Docker, two crash the pages.

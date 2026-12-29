@@ -38,10 +38,10 @@ This step never closes; new reports are appended.
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
 | E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315, 19.317 | 19 |
-| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316 | 15 |
+| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320 | 16 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319 | 56 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321 | 57 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -10325,3 +10325,40 @@ Totals by system (293 items):
    1. The deal used `seed: 0`, so the logged seed could not repeat it.
    2. Now each game draws one seed for the deal and the moves.
 6. Test: `growth.spec.ts`, a busy end passes and a steady growth fails.
+
+### [x] 19.320 A long Pass label hangs over the board's edge with a wide font
+
+1. Goal: Pass is in reach in every language, font and scale.
+2. Report (the 0.10.0 release run, 2026-12-29; Linux, WebKit)
+   1. `scale.spec.ts`, tables for 2 and for 4: `qps`, 1024×768, 150 %.
+   2. "`.stack-pass`: 15 of 25 points": its lower part is cut off.
+   3. Chromium passed there; it takes another font.
+3. Cause: the app's layout, not WebKit.
+   1. Pass broke after each word: four lines, 125 px high.
+   2. The turn badge above it never shrank: four lines too.
+   3. Together they pass the end of the info column, which clips (37.5).
+   4. With Verdana as the system font both browsers fail on macOS, word for word.
+   5. English and Russian fit in every font tried; their words are short.
+4. Fix (2026-12-29)
+   1. Pass is up to 7rem wide: two or three lines, not one for each word.
+   2. The stack gives way first, down to its header; then the turn badge scrolls.
+   3. English and Russian look the same as before, in three fonts at four scales.
+5. Places checked: the info column's other parts; the history and the played card give way already.
+6. Test: `scale.spec.ts` "a wide font keeps the controls…", for 2 and 4 players.
+   1. Seen failing on the old layout, in both browsers.
+   2. Passes in Linux WebKit too, in Docker.
+7. Screenshots: `.cache/screenshots/19.320/before/` and `after/`.
+
+### [x] 19.321 e2e: the focus ring test gives focus to a button that has it
+
+1. Goal: the test asks for the ring in the same state in every browser.
+2. Report (the 0.10.0 release run, 2026-12-29; Linux, WebKit)
+   1. `buttons.spec.ts` "every button moves, dims and shows the focus": no ring.
+3. Cause: the test; the app shows the ring.
+   1. The test clicks the button first.
+   2. WebKit on Linux gives a clicked button the focus; on macOS it does not.
+   3. `focus()` on the element that has the focus does nothing, so no ring.
+   4. Seen in Linux WebKit in Docker: with `blur()` first the ring shows.
+4. Fix (2026-12-29): the test takes the focus away first.
+5. Places checked: every `focus()` in `e2e/`; no other follows a click on its element.
+6. Seen failing, then passing, in Linux WebKit in Docker.

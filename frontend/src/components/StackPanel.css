@@ -2,9 +2,12 @@
    on top, an icon and one short line per item (S-01 – S-04). */
 .stack {
   display: flex;
-  flex: 0 1 auto;
+  /* It gives way before the turn badge, down to its header with a Pass
+     of a few lines (19.320). So large that the badge's share is nothing,
+     not a part of a pixel, which would give it a scroll bar. */
+  flex: 0 1000000 auto;
   flex-direction: column;
-  min-height: 0;
+  min-height: 5.25rem;
   padding: 0.375rem 0.625rem 0.5rem;
   border-radius: 0.5rem;
   box-sizing: border-box;
@@ -277,6 +280,10 @@
 /* Pass (15.20), in the stack panel (15.21), is blood red. */
 .stack-pass {
   --tilt: 1.5deg;
+  /* A long label takes two or three lines, not one for each word
+     (19.320); it may lean out of the panel. */
+  flex: none;
+  max-width: 7rem;
   --face:
     radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 35%), transparent 45%),
     linear-gradient(#e0533f, #a3241a);
