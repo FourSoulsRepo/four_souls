@@ -11,18 +11,16 @@ Rules for new tests: [E2E test rules](../wiki/E2E-test-rules.md).
 1. State: 40.1 to 40.7 done, on `step-40-e2e-stability`.
    1. The worktree is `../four_souls-step-40`; `main` has none of it, nothing is pushed.
    2. Last full run: 1,013 passed, 27 skipped, 0 failed, 13.3 min.
-2. Next: 40.8, with the clock of 40.7 (ADR 056); then 40.9 to 40.17.
+2. Next: 40.18, then 40.8, with the clock of 40.7 (ADR 056); then 40.9 to 40.17.
    1. Best in two parts: `playback`, `motion`, `calm`, `stack`; then the pointer specs.
 3. Still fails under `mise run e2e-stress`, until 40.8:
    1. "a resolved stack row fades…"; "a curse flies…"; "another player's loot card rises…".
    2. "cards that leave the game fade…"; "an attackable item that dies flies once…".
    3. "a revealed card that stays in its deck…"; "another player's arrow glides out…", once.
-4. Waits for the owner:
-   1. The Games screen: Saved games first, from the top of the window (40.3).
-      1. Screenshots: `.cache/screenshots/19.280/` in the worktree.
-   2. Back on that screen moves as the lists come (19.327).
-      1. Recommended: keep it at the bottom of the window.
-   3. 40.10: the go-ahead to push the engine fix for card 0 (19.171).
+4. The owner's answers (2026-12-29):
+   1. The Games screen of 40.3 is right: Saved games first, from the top of the window.
+   2. Back stays at the bottom of that screen: 40.18, first when work resumes.
+   3. The engine fix of 40.10 (19.171) may be pushed when it is ready.
 5. The suite is not faster yet; that is 40.11 to 40.14.
 
 ## Owner request (2026-12-29)
@@ -593,7 +591,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    3. A test with card 0 for each.
 3. Done when:
    1. The Hanged Man test passes with A Dime!! on top.
-   2. **Owner:** the go-ahead to push the engine.
+   2. The engine is pushed; the owner agreed (2026-12-29).
 
 ### [ ] 40.11 Cheap speedups (ET-31, ET-32, ET-33, ET-35, ET-36)
 
@@ -674,3 +672,15 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    3. Compare time and failures with "Summary".
 3. Done when:
    1. All eight runs pass.
+
+### [ ] 40.18 Back stays put on the Games screen (19.327)
+
+1. Goal: lists that come or grow never move Back (owner, 2026-12-29).
+2. Do it first when work resumes, before 40.8.
+3. Tasks:
+   1. Back stands at the bottom of the window; the lists scroll above it.
+   2. Look for other screens where a list that changes moves a button (CLAUDE.md 5.26).
+   3. Before and after screenshots; UC-09 and `Client.md`.
+4. Done when:
+   1. A test fails on today's screen: Back has one place with 0, 3 and 40 games, and as the saves come.
+   2. It passes in both browsers, at every scale of `scale.spec.ts`.
