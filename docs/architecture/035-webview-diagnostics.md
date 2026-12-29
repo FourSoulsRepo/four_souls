@@ -66,6 +66,7 @@ Use options 1, 3, 5 and 6.
    9. Each variant is environment switches only (ADR 036 item 4).
    10. WebKit (Linux, macOS) hides the WebGL renderer: "Apple GPU" (19.228).
        1. The report says "hidden by WebKit" there; only Windows shows it.
+   11. A probe's sky never stops by itself, however slow (37.20).
 4. Report
    1. Plain text, to stdout and to `diagnose-<time>.txt` in the app folder.
    2. The last line names the file.
@@ -73,6 +74,7 @@ Use options 1, 3, 5 and 6.
    4. Red flags: software rendering (`llvmpipe`), no render node, no group access.
       1. `llvmpipe` only where the renderer is not hidden (19.228).
       2. Also `LIBGL_ALWAYS_SOFTWARE=1` in the environment.
+      3. Also a webview that traps the board's layers (37.17, ADR 015).
 5. The binding `bindings/probe` is always bound (ADR 030).
    1. `Variant()`: `""` in a normal start.
    2. `Report(result)`: only in a probe; prints and quits.

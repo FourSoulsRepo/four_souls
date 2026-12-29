@@ -1,6 +1,6 @@
 // The Players step (ADR 038, 8.1; 26.4).
 import { t } from '../i18n';
-import { maxPlayers, minPlayers, type Draft } from './draft';
+import { maxPlayers, minPlayers, type Draft } from './draft/model';
 
 const counts = Array.from({ length: maxPlayers - minPlayers + 1 }, (_, i) => minPlayers + i);
 

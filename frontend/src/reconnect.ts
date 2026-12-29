@@ -49,6 +49,16 @@ export function noticeText(n: Notice): { title: string; text: string } {
         title: t('notice.game_lost.title'),
         text: t('notice.game_broken.text'),
       };
+    case 'game_gone':
+      return {
+        title: t('notice.game_idle.title'),
+        text: t('notice.game_gone.text'),
+      };
+    case 'kicked':
+      return {
+        title: t('notice.kicked.title'),
+        text: t('notice.kicked.text'),
+      };
     default:
       return { title: t('notice.title'), text: n.kind };
   }
@@ -66,8 +76,13 @@ function idleText(reason?: string): string {
   return t('notice.game_idle.idle');
 }
 
+// ending are the notices that end the game. The app itself makes two of
+// them from the answer to hello: 'game_gone', the server no longer has
+// the game (FR-06), and 'kicked', the others voted the seat out (FR-01).
+const ending = new Set(['game_lost', 'game_idle', 'game_ended', 'game_broken', 'game_gone', 'kicked']);
+
 // endsGame: after this notice the game is gone; the app shows the
 // server's game list.
 export function endsGame(n: Notice): boolean {
-  return n.kind === 'game_lost' || n.kind === 'game_idle' || n.kind === 'game_ended' || n.kind === 'game_broken';
+  return ending.has(n.kind);
 }

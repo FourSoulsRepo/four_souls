@@ -11,10 +11,59 @@ export type { Msg } from './locale';
 export const protocolVersion = 7;
 export const defaultPort = 4774;
 
-export interface Envelope {
-  type: string;
-  id?: number;
-  data?: unknown;
+// Message is one message of a map below: its type names its data.
+export type Message<M> = { [K in keyof M]: { type: K; id?: number; data: M[K] } }[keyof M];
+
+// Envelope is a message from the server. net.ts reads it and casts it,
+// the only place that does; its type may be one a newer server sends,
+// so a switch over it has a default.
+export type Envelope = Message<ServerMessages>;
+
+// Empty is the data of a message that has none.
+export type Empty = Record<string, never>;
+
+// ServerMessages and ClientMessages are every message type and its data
+// (FR-82, FR-83); Go's golden file has a line for each.
+export interface ServerMessages {
+  welcome: Welcome;
+  update: Update;
+  error: ProtocolError;
+  games: Games;
+  table: Table;
+  setup: Setup;
+  explained: Explained;
+  saved: Saved;
+  presence: Presence;
+  restarting: Empty;
+  notice: Notice;
+}
+
+// The server fills in the seat of a presence and a vote. The app sends
+// list only to hear from a silent server (the games come unasked), and
+// no ban (it has no ban screen).
+export interface ClientMessages {
+  hello: Hello;
+  intent: { intent: Intent };
+  resync: Empty;
+  list: Empty;
+  create: Create;
+  join: Join;
+  ready: Ready;
+  leave: Empty;
+  ban: PickCard;
+  pick: PickCard;
+  wait_turn: { on: boolean };
+  explain: { object: number };
+  vote: { kick: boolean; seat?: number };
+  save: Empty;
+  load: Load;
+  presence: Partial<Presence>;
+  rollback: RollbackTo;
+  rollback_vote: RollbackVoteAnswer;
+  rollback_cancel: Empty;
+  end: Empty;
+  bot: Bot;
+  swap: Swap;
 }
 
 export interface Hello {
@@ -191,6 +240,11 @@ export interface Ready {
   ready: boolean;
 }
 
+// PickCard names a character to pick, or to ban.
+export interface PickCard {
+  card: string;
+}
+
 export interface Load {
   save: string;
 }
@@ -236,7 +290,8 @@ export interface Saved {
 
 // Notice tells the player something the game screen does not show
 // (N-20): engine_updated, game_lost, game_idle; game_ended (19.84);
-// game_broken (ADR 048, Decision 4).
+// game_broken (ADR 048, Decision 4). The app makes 'game_gone' and
+// 'kicked' itself from the server's answer to hello (reconnect.ts).
 export interface Notice {
   kind: string;
   game?: string;
@@ -309,16 +364,16 @@ export function recordURL(ws: string, game: string, token: string): string | nul
 }
 
 // errorText is what the player reads for a server error: its text in
-// the player's language, else its message (ADR 021). names names the
-// cards and players a text may hold.
-export function errorText(e: ProtocolError, names: MsgNames = plainNames): string {
+// the player's language, else its message (ADR 021). No
+// refusal sent as an error names a card or a player.
+export function errorText(e: ProtocolError): string {
   switch (e.code) {
     case 'client_outdated':
       return t('error.client_outdated');
     case 'server_outdated':
       return t('error.server_outdated');
   }
-  const text = e.text ? say(e.text, names) : e.message;
+  const text = e.text ? say(e.text, plainNames) : e.message;
   return e.code === 'refused' && e.rule ? t('error.refused', { reason: text, rule: e.rule }) : text;
 }
 
@@ -334,7 +389,7 @@ export const plainNames: MsgNames = {
   card: (ref) => ref,
 };
 
-// Engine types (pkg/rules_engine), as updates carry them. Enums are
+// Engine types (rules_engine), as updates carry them. Enums are
 // numbers in Go's order; see the constants below.
 
 // Deck order in deck_sizes and discards.
@@ -641,12 +696,26 @@ export interface GameView {
   // random_attack: the active player owes an attack on a random
   // monster (Pilfering Krampus, Q-31); older servers send none (18.35).
   random_attack?: boolean;
+  // owed: the attack the active player must still make, as the engine
+  // enforces it (37.26). Empty: the turn holds a duty that can't be met
+  // now. None: no duty, or an older server or record (forcedAttack).
+  owed?: OwedView;
   // first_roll is the first-player roll before turn 1: who still rolls,
   // in seat order, and this round's dice so far (GS-06, 15.43).
   first_roll?: FirstRoll;
   // challenge is the co-op challenge being played; none in a regular
   // game (ADR 028, 14.20).
   challenge?: ChallengeView;
+}
+
+// OwedView is what the active player must attack (R-ATK-03): one of
+// targets, the monster deck first, left more attacks in all, or a random
+// monster (Q-31).
+export interface OwedView {
+  targets?: number[];
+  deck?: boolean;
+  left?: number;
+  random?: boolean;
 }
 
 // ChallengeView is a co-op challenge: its ID and difficulty ("normal",
@@ -736,6 +805,13 @@ export interface OutcomeView {
   again?: boolean;
   // damage is the damage then taken, in a damage order (19.286).
   damage?: number;
+  // again_by orders the rest, when that is not the chooser (37.26).
+  again_by?: number;
+  // offers are the optional replacements on the way (Krampus's forgo):
+  // who is asked, and the answer that takes it. The fields above take
+  // each of them; declined is the outcome when each is declined (37.26).
+  offers?: { player: number; take: Msg }[];
+  declined?: OutcomeView;
 }
 
 // Aim is what the allowed intent at index intent asks to target first.

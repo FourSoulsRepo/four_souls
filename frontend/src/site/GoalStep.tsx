@@ -7,25 +7,11 @@ import { useMemo } from 'react';
 import { t } from '../i18n';
 import { Suggestions } from './buildParts';
 import { MoveEditor } from './MoveEditor';
-import { cardLookup, labelSuggestions } from './buildUtil';
-import {
-  actionCards,
-  actionKinds,
-  actorOf,
-  afterFields,
-  goalGap,
-  goalOf,
-  maxAmount,
-  priorityHolder,
-  seatOf,
-  setGoal,
-  type AfterDraft,
-  type AfterField,
-  type Draft,
-  type GoalGap,
-} from './draft';
+import { cardLookup, labelSuggestions, seatOption, whole } from './buildUtil';
+import { setGoal } from './draft/edit';
+import { actionKinds, afterFields, goalOf, maxAmount, type AfterDraft, type AfterField, type Draft } from './draft/model';
+import { actionCards, actorOf, goalGap, priorityHolder, type GoalGap } from './draft/payload';
 import { abilitiesOf, type Loaded } from './engine';
-import { whole } from './buildUtil';
 
 function fieldName(f: AfterField): string {
   switch (f) {
@@ -59,7 +45,7 @@ export function GoalStep({ draft, change, loaded }: { draft: Draft; change: (nex
   const goal = goalOf(draft);
   const actor = actorOf(draft);
   const gap = goalGap(draft);
-  const seatName = (i: number) => t('site.build.cards.seat_option', { n: i + 1, character: nameOf(seatOf(draft, i).character ?? '') });
+  const seatName = (i: number) => seatOption(draft, i, nameOf);
   // An activation names a card with an activated ability.
   const cards = actionCards(draft, goal.kind, actor).filter((ref) => goal.kind !== 'activate' || abilitiesOf(byRef.get(ref), 'activated').length > 0);
   const after = goal.after ?? [];

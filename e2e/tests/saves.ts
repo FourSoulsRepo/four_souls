@@ -10,7 +10,7 @@ import { tr, trRe } from './locale';
 // gameID is the id of the page's table, which names its save file.
 export async function gameID(page: Page): Promise<string> {
   return page.evaluate(() => {
-    const store = (window as unknown as { fourSouls: { store: { getState: () => { lobby: { table: { game: string } | null } } } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     return store.getState().lobby.table?.game ?? '';
   });
 }

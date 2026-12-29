@@ -1,0 +1,625 @@
+/* A player's place at the table: the viewer's own below, the others
+   around the board. */
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem 0.375rem;
+  border: 0.125rem solid transparent;
+  border-radius: 0.5rem;
+}
+
+/* A kicked seat stays empty for good (N-08, 19.187): it fades as a
+   dead player does. The parts fade, never the seat: opacity on it would
+   trap the layers inside, such as a dragged card, under the board
+   (37.17). */
+.player:is(.dead, .kicked) :is(.own-status, .opp-status, .turn-actions, .own-character, .opp-character, .card-holder) {
+  opacity: 0.6;
+}
+
+/* Cards of a hand overlap, and would show through each other: they
+   darken instead. A card held over the board stays bright. */
+.player:is(.dead, .kicked) :is(.hidden-hand > *, .hand-card:not(.dragging, .stopped, .waiting)) {
+  filter: brightness(0.65);
+}
+
+.player-cards,
+.hand {
+  display: flex;
+  gap: 0.375rem;
+  min-width: 0;
+  /* Room for the highlight glow, which overflow would clip. */
+  padding: 0.25rem;
+  overflow-x: auto;
+}
+
+/* A card in play and the cards under it (19.244). They lie behind it,
+   face up, each a band higher, so their top band shows above it: the
+   name and some art, as on a real table. They come first, so the card
+   itself lies on top of them, and keeps its place. A band may reach
+   onto the board, which comes later: the holder takes the under layer,
+   and so stacks its cards on its own. */
+.player-cards {
+  --band: 1.875rem;
+}
+
+.card-holder {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.card-holder.has-under {
+  z-index: var(--z-under);
+}
+
+.card-under {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.card-under-peek {
+  position: absolute;
+  top: calc(var(--band) * var(--under-place) * -1);
+  left: 0;
+  pointer-events: auto;
+}
+
+/* The row scrolls sideways, and so clips above it too: it reaches up
+   by its highest band and pads as far, so its cards stay in place.
+   That strip lets the pointer through; the cards and bands take it. */
+.player-cards.has-under {
+  margin-top: calc(var(--band) * var(--under-n) * -1);
+  padding-top: calc(0.25rem + var(--band) * var(--under-n));
+  pointer-events: none;
+}
+
+.player-cards.has-under > * {
+  pointer-events: auto;
+}
+
+/* Opponents (15.18): a small name with coins outside the
+   board (F-07, H-21), the character with live stats, the items, and
+   the hand as fanned backs with a count (F-08, H-17). */
+.opp-status {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-shadow: 0 1px 0.1875rem rgb(0 0 0 / 80%);
+}
+
+.opp-name {
+  font-size: 0.8125rem;
+}
+
+/* A player's own color (15.21), as the stack names them. */
+.player-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.35em;
+  border: 1px solid rgb(0 0 0 / 70%);
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+
+/* The hourglass by the name of the player the game waits for (15.95):
+   drawn in their color, with a dark edge on any mat. */
+.player-asked {
+  width: 0.95em;
+  height: 1.25em;
+  margin-left: 0.3em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  vertical-align: -0.25em;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 90%)) drop-shadow(0 1px 0.125rem rgb(0 0 0 / 70%));
+}
+
+.player-asked-sand {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.player.active .opp-name {
+  color: var(--accent);
+}
+
+.opp-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.625rem;
+}
+
+.opp-coins {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--amber);
+}
+
+.opp-coins .coin {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-width: 1px;
+  font-size: 0.6875rem;
+}
+
+.opp-coins .coin-image {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.player-dead {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* A player's team in a 2 vs 2 game (ADR 040, item 8.3): the team's
+   name in a small tag, tinted per team; the viewer's teammate's tag is
+   filled. The words carry it, so the tint is only a help. */
+.team-mark {
+  padding: 0 0.375rem;
+  border: 1px solid var(--team-color);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--team-color);
+  white-space: nowrap;
+  text-shadow: none;
+  background: rgb(0 0 0 / 45%);
+}
+
+.team-mark.team-a {
+  --team-color: #ffd36b;
+}
+
+.team-mark.team-b {
+  --team-color: var(--ice);
+}
+
+.team-mark.mate {
+  color: #1b1408;
+  background: var(--team-color);
+}
+
+/* Counters on a player (14.31): a dot in the kind's colour, the number,
+   the kind's word; the tooltip says more. Fear is on the character card
+   (18.26). */
+.player-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.player-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem 0 0.25rem;
+  border-radius: 0.625rem;
+  background: rgb(0 0 0 / 45%);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--bone);
+  cursor: help;
+}
+
+.player-counter-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.player-counter-word {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Top: the own area mirrored. The character keeps the middle column,
+   so it sits centered at the top edge; the hand hangs past the edge,
+   its backs upside down, as across a real table (H-02, H-17). */
+.player-top.opponent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "hand hand hand"
+    "status character items";
+  align-items: start;
+  column-gap: 0.875rem;
+  row-gap: 0;
+  padding: 0 0.5rem;
+}
+
+.player-top .hidden-hand {
+  grid-area: hand;
+  justify-self: center;
+  align-items: flex-end;
+  height: 2.125rem;
+}
+
+.player-top .hidden-back {
+  transform: translateY(calc(var(--spread) * var(--spread) * -0.125rem)) rotate(calc(var(--spread) * -5deg));
+  transform-origin: 50% -80%;
+}
+
+.player-top .hidden-back .card {
+  transform: rotate(180deg);
+}
+
+.player-top .hidden-back + .hidden-back {
+  margin-left: -2.625rem;
+}
+
+.player-top .opp-left {
+  grid-area: status;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.player-top .opp-status {
+  flex: none;
+  align-items: flex-end;
+  padding-top: 0.375rem;
+  text-align: right;
+}
+
+.player-top .opp-line {
+  justify-content: flex-end;
+}
+
+.player-top .opp-character {
+  grid-area: character;
+}
+
+.player-top .opp-items {
+  grid-area: items;
+}
+
+/* Sides (F-09): one narrow column, so the board keeps most of the
+   width; with three players the free top lets it grow. */
+.player-left,
+.player-right {
+  width: 9.375rem;
+  box-sizing: border-box;
+  padding: 0.25rem;
+}
+
+/* The curses and the name are items of the column itself. */
+.player-left .opp-left,
+.player-right .opp-left {
+  display: contents;
+}
+
+/* The name comes first, clear of the corner menu; the hand below it. */
+.player-left .opp-status,
+.player-right .opp-status {
+  order: -1;
+}
+
+/* On the right the name's lines end before the corner menu, down to
+   its foot: a longer name, as a bot's "Bot N (level)", wraps beside it
+   and under it (23.12). A short name fits beside it, as before. The
+   width is the button's own (GameMenu.tsx), so a longer translation of
+   "Menu" moves the name too (19.200); 1rem is the corner gap. */
+.player-right .opp-name::before {
+  content: '';
+  float: right;
+  width: calc(var(--game-menu-width, 4.25rem) + 1rem);
+  height: 2rem;
+}
+
+.player-left .hidden-hand,
+.player-right .hidden-hand {
+  align-self: center;
+  margin: 0.25rem 0 0.375rem;
+}
+
+.player-left .hidden-back,
+.player-right .hidden-back {
+  transform: translateY(calc(var(--spread) * var(--spread) * 0.0938rem)) rotate(calc(var(--spread) * 5deg));
+  transform-origin: 50% 160%;
+}
+
+.player-left .hidden-back + .hidden-back,
+.player-right .hidden-back + .hidden-back {
+  margin-left: -3.125rem;
+}
+
+.player-left .player-cards,
+.player-right .player-cards {
+  --band: 1.375rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow: visible;
+}
+
+/* The card right above a side row is the character: a band reaching up
+   would hide its stats. So the column makes room for the bands, above
+   the row and between its wrapped lines; the row moves down by them. */
+.player-left .player-cards.has-under,
+.player-right .player-cards.has-under {
+  row-gap: calc(0.375rem + var(--band) * var(--under-n));
+  margin-top: 0;
+}
+
+/* No room beside the character: the curses are a row above it, at the
+   column's left (V-42). */
+.player-left .curses,
+.player-right .curses {
+  justify-content: flex-start;
+}
+
+/* The own area (15.17): status | character | items, the hand below.
+   The character sits in the middle column, so it stays centered at
+   the bottom edge whatever the status and the items take (H-02). */
+.player.own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "status character items"
+    "hand hand hand";
+  align-items: end;
+  column-gap: 0.875rem;
+  row-gap: 0;
+  padding: 0 0.5rem;
+}
+
+/* Status text, then the turn actions in a column beside it (15.19).
+   The curses take the far left of the cell (V-42). */
+.own-left {
+  grid-area: status;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.own-left > * {
+  flex: none;
+}
+
+/* Curses stand at the far left of the player, apart from the items
+   (V-42); many of them scroll, as the items do. */
+.own-left > .curses,
+.player-top .curses {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+
+.own-left .turn-actions {
+  flex-direction: column;
+  padding-bottom: 0.375rem;
+}
+
+.own-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+  padding-bottom: 0.25rem;
+  text-align: right;
+  text-shadow: 0 1px 0.1875rem rgb(0 0 0 / 80%);
+}
+
+.own-name {
+  font-size: 1rem;
+}
+
+.player.active .own-name {
+  color: var(--accent);
+}
+
+/* Coins are big, like mana in Hearthstone (H-18). */
+.own-coins {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--amber);
+}
+
+/* A buy's price previewed on the own coins while the pointer is on
+   it (20.11): the number dims and "−N" stands beside it; red when the
+   cents are short. */
+.own-coins.cost-preview .count {
+  opacity: 0.6;
+}
+
+.cents-cost {
+  font-size: 0.7em;
+  color: #ffb36b;
+}
+
+.own-coins.short .cents-cost {
+  color: #ff5a4f;
+}
+
+.coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 0.125rem solid #8a6212;
+  border-radius: 50%;
+  box-sizing: border-box;
+  font-size: 0.9375rem;
+  color: #6b4a0a;
+  text-shadow: none;
+  background: radial-gradient(circle at 35% 30%, #ffe9a3, #e0a82e);
+}
+
+/* The game's own coin (15.38): the image is the whole coin. */
+.coin-image {
+  width: 1.875rem;
+  height: 1.875rem;
+  border: none;
+  background: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 60%));
+}
+
+.own-character {
+  grid-area: character;
+}
+
+/* Soul crystals (15.39): a column of gem slots left of the character,
+   like mana crystals in Hearthstone (V-30, V-31). The character cell
+   pads its right side as wide, so the card stays centered. */
+.own {
+  --crystal: 1rem;
+}
+
+.opponent {
+  --crystal: 0.75rem;
+}
+
+.own-character,
+.opp-character {
+  align-items: flex-end;
+  padding-right: calc(0.25rem + var(--crystal) + 0.375rem);
+}
+
+.souls {
+  display: flex;
+  flex: none;
+  flex-direction: column-reverse;
+  gap: 0.1875rem;
+  padding-bottom: 0.375rem;
+  filter: drop-shadow(0 1px 0.125rem rgb(0 0 0 / 80%));
+}
+
+/* The rim, and the gem inset in it; both cut as a six-sided gem. */
+.soul-slot {
+  position: relative;
+  width: var(--crystal);
+  aspect-ratio: 4 / 5;
+}
+
+.soul-slot::before,
+.soul-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);
+}
+
+.soul-slot::before {
+  background: rgb(255 255 255 / 35%);
+}
+
+.soul-slot::after {
+  inset: 0.125rem;
+  background: rgb(8 14 28 / 80%);
+}
+
+.soul-slot.filled {
+  filter: drop-shadow(0 0 0.1875rem #6fd0ff);
+}
+
+.soul-slot.filled::before {
+  background: #d8f4ff;
+}
+
+.soul-slot.filled::after {
+  background: radial-gradient(circle at 35% 30%, #f2fdff, #62c9ff 45%, #1d5bd0);
+}
+
+/* A soul worth 0 (19.269): a grey rim and an empty grey gem, so it
+   shows it is there but counts nothing. */
+.soul-slot.zero::before {
+  background: rgb(190 190 190 / 90%);
+}
+
+.soul-slot.zero::after {
+  background: rgb(100 100 100 / 90%);
+}
+
+/* A crystal an effect may aim at or pick (V-43), in the card colors.
+   It grows, so a blue pick still stands out on a blue gem. */
+.soul-slot.hl-act,
+.soul-slot.hl-pick,
+.soul-slot.hl-aim {
+  scale: 1.35;
+}
+
+.soul-slot.hl-act,
+.soul-slot.hl-pick {
+  cursor: pointer;
+}
+
+.soul-slot.hl-act {
+  filter: drop-shadow(0 0 0.125rem var(--act)) drop-shadow(0 0 0.3125rem var(--act));
+}
+
+.soul-slot.hl-act::before {
+  background: var(--act);
+}
+
+.soul-slot.hl-pick {
+  filter: drop-shadow(0 0 0.125rem #fff) drop-shadow(0 0 0.3125rem var(--pick));
+}
+
+.soul-slot.hl-pick::before {
+  background: #fff;
+}
+
+.soul-slot.hl-aim {
+  filter: drop-shadow(0 0 0.125rem var(--aim)) drop-shadow(0 0 0.3125rem var(--aim));
+}
+
+.soul-slot.hl-aim::before {
+  background: var(--aim);
+}
+
+/* The crystal the own arrow is over glows brighter (20.23). */
+.soul-slot.hl-aim[data-aim-over] {
+  filter: drop-shadow(0 0 0.1875rem var(--aim-bright)) drop-shadow(0 0 0.5625rem var(--aim));
+}
+
+.own-items {
+  grid-area: items;
+}
+
+/* What the active player does now (15.30): one line, stack colors. */
+.player-activity {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: #fff;
+}
+
+.player-allowance {
+  font-size: 0.75rem;
+  color: var(--amber);
+}
+
+/* A narrow column wraps only between the parts. */
+.player-allowance > span {
+  white-space: nowrap;
+}
+
+.player.hl-pick {
+  border-color: var(--pick);
+}
+
+.player-pick {
+  background: #1f7fa8;
+}

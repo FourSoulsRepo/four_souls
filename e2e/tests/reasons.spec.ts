@@ -19,11 +19,7 @@ const note = (page: Page) => page.locator('.aim-why');
 // hand lists the ids of the player's hand cards, from the store.
 async function hand(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { hand?: { id: number }[] }[] } };
-      lobby: { table: { you: number } };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     return (s.game.view.players[s.lobby.table.you]?.hand ?? []).map((c) => c.id);
   });
 }
@@ -32,10 +28,7 @@ async function hand(page: Page): Promise<number[]> {
 // asked why (15.29); '' until the answer comes.
 async function explained(page: Page, id: number): Promise<string> {
   return page.evaluate((object) => {
-    interface S {
-      explained: { object: number; reason: { key: string } }[];
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.explained.find((b) => b.object === object)?.reason.key ?? '';
   }, id);
 }
@@ -84,19 +77,10 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   // A card's target prompt on a monster, as the server sends it. What
   // to attack is picked on the table, with no dialog (18.11).
   const monster = await corin.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-    }
-    interface S {
-      game: { step: number; view: { monsters: { top?: Card }[]; waiting: unknown; options?: unknown }; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
-    const m = game.view.monsters.find((x) => x.top)?.top ?? { id: 0, card: '' };
+    const m = game.view.monsters?.find((x) => x.top)?.top ?? { id: 0, card: '' };
     game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: m.card } } }] };
     game.view.options = [{ object: m.id, player: 0 }];
     game.allowed = [{ player: you, kind: 4, choice: 0 }];

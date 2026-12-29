@@ -38,6 +38,9 @@ Each step ends in something that runs and is tested.
 | 33 | Engine repo | The rules engine in its own repo, with its tests and CI (ADR 047) | 8 | Done |
 | 34 | Engine review | Engine safe against bad input, better tested, cheap on 1 CPU and 1 GB | 33 | Done |
 | 35 | Go review | Game repo Go code safe on a public server, simpler, tested, cheap on 1 CPU and 1 GB | 34 | Done |
+| 36 | Engine module | The engine comes from `go.mod`, not a submodule (ADR 055) | 33, 35 | In progress |
+| 37 | Frontend review | Frontend stable, fast and simple; animation and layer lists that cannot lie | 35 | Done |
+| 38 | Log file | The app keeps a small log, so a crash can be looked up later | 37 | Not started |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -85,6 +88,11 @@ Step 34 added (owner, 2026-12-23): engine review; findings first, fixes later.
 Step 34 done (owner, 2026-12-23): merged into `main`.
 Step 35 added (owner, 2026-12-23): Go review of the game repo; findings first, fixes later.
 Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays parked.
+Step 36 added (owner, 2026-12-26): the engine as a Go module (ADR 055).
+Step 37 added (owner, 2026-12-27): frontend review; findings first, fixes later.
+Step 37 paused and resumed (owner, 2026-12-28); the state is in its file.
+Step 38 added (owner, 2026-12-28): a log file; the crash screen (UC-63) can then name it.
+Step 37 done (owner, 2026-12-29): the review passed; not merged into `main` yet.
 
 ---
 
@@ -499,6 +507,29 @@ Step 35 done (owner, 2026-12-24): merged into `main`; 35.21 (server repo) stays 
 3. Angles: concurrency, lifecycle, hostile input, CPU, memory, KISS, server extraction, tests, desktop app.
 4. Target server: 1 CPU, 1 GB RAM in Docker.
 5. Findings first (`GR-NN` in the step file); fixes later, one sub-step at a time.
+
+## 36. Engine module
+
+1. The engine comes from `go.mod`, pinned to a commit of its `main` (owner, 2026-12-26).
+2. The submodule at `pkg/rules_engine` goes.
+3. mise tasks link a local engine clone and move the pin.
+4. Ideas: A-01; decision: ADR 055.
+
+## 37. Frontend review
+
+1. Ten agents review the frontend, each from one angle (owner, 2026-12-27).
+2. Angles: stability, render cost, load and memory, KISS, React and TypeScript.
+3. And: animations, layers and CSS, duplication, tests, website with accessibility.
+4. Findings first (`FR-NN` in the step file); fixes later, one sub-step at a time.
+
+## 38. Log file
+
+1. The app has no log file; its errors go to the terminal only (37.6).
+2. A player on Windows, or one who started it by a click, sees nothing.
+3. Small, on the Go side: the frontend's errors go there too (`report.ts`).
+4. To plan before the work: where it lives on each system, its size limit.
+5. And: no names, addresses or tokens in it; nothing is ever sent.
+6. The crash screen then names the file (UC-63).
 
 ## Future
 

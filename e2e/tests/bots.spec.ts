@@ -173,10 +173,7 @@ test('a server that allows no bots shows no bot buttons', async ({ page }) => {
 // botSeats are the bot seats of the page's game, from its store.
 function botSeats(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats?: { seat: number; bot?: string }[] | null } | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return (s.game?.seats ?? []).filter((x) => x.bot).map((x) => x.seat);
   });
 }

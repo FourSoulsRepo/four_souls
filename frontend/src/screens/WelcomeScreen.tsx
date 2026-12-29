@@ -44,7 +44,7 @@ export function WelcomeScreen() {
             }}
           />
         </label>
-        <button type="submit" className="primary">
+        <button type="submit" className="cut-button primary">
           {t('welcome.continue')}
         </button>
       </form>
@@ -70,7 +70,7 @@ function TutorialOffer() {
       <div className="row">
         <button
           type="button"
-          className="primary"
+          className="cut-button primary"
           disabled={starting}
           onClick={() => {
             void tutorialOffered().then(() => startTutorial('controls'));
@@ -80,6 +80,7 @@ function TutorialOffer() {
         </button>
         <button
           type="button"
+          className="cut-button"
           disabled={starting}
           onClick={() => {
             void tutorialOffered().then(() => {

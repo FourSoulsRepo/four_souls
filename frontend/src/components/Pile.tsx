@@ -1,18 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { CSSProperties } from 'react';
 import type { Kind } from '../cards';
-import { dealDelays } from '../choice';
+import { dealDelays, othersLook } from '../choice';
 import { bezier, feel } from '../feel';
 import { t } from '../i18n';
-import { scaleFor } from '../playback';
-import { Deck as DeckKind, type CardView } from '../protocol';
+import { isCalm, motionScale } from '../motionPref';
+import type { CardView } from '../protocol';
 import { seatNameOf } from '../lobby';
 import { seatOf, useApp } from '../store';
 import { Card, type CardSize } from './Card';
 import type { Handle } from './Interact';
-import { still } from './lunge';
-import './Table.css';
+import './Pile.css';
 import { px, rem } from '../uiScale';
+import { deckZone, discardZone, handZone } from '../zones';
 
 // deckLabel names a deck and its count: "Loot deck: 3 cards".
 function deckLabel(kind: Kind, n: number): string {
@@ -68,7 +67,7 @@ export function Deck({
 }) {
   const label = must ? `${deckLabel(kind, count)} · ${t('deck.must_attack')}` : deckLabel(kind, count);
   return (
-    <div className={`pile${must ? ' must-attack' : ''}`} role="group" aria-label={label} title={label} data-zone={`deck-${kind}`}>
+    <div className={`pile${must ? ' must-attack' : ''}`} role="group" aria-label={label} title={label} data-zone={deckZone(kind)}>
       {top ? (
         <Card cardRef={top.card} size={size} objectId={top.id} highlight="pick" />
       ) : peek ? (
@@ -84,30 +83,10 @@ export function Deck({
   );
 }
 
-// lookDeck is the engine's deck (protocol Deck) of a pile kind, or -1.
-function lookDeck(kind: Kind): number {
-  switch (kind) {
-    case 'treasure':
-      return DeckKind.treasure;
-    case 'loot':
-      return DeckKind.loot;
-    case 'monster':
-      return DeckKind.monster;
-    case 'room':
-      return DeckKind.room;
-    default:
-      return -1;
-  }
-}
-
 // useOthersLook is how many top cards of this deck another player looks
 // at now, and who (20.18); 0 when nobody else does.
 function useOthersLook(kind: Kind): { n: number; who: number } {
-  const n = useApp((s) => {
-    const w = s.game?.view.waiting;
-    const look = w?.look;
-    return look && (look.deck ?? 0) === lookDeck(kind) && w.player !== seatOf(s) ? (look.count ?? 0) : 0;
-  });
+  const n = useApp((s) => (s.game ? othersLook(s.game.view, seatOf(s), kind) : 0));
   const who = useApp((s) => s.game?.view.waiting.player ?? -1);
   return { n, who };
 }
@@ -120,8 +99,8 @@ function LookBacks({ kind }: { kind: Kind }) {
   const { n, who } = useOthersLook(kind);
   const seats = useApp((s) => s.game?.seats);
   const name = who >= 0 ? seatNameOf(seats, who) : '';
-  const calm = useApp((s) => scaleFor(s.settings.animation, 0, 0) === 0) || still();
-  const scale = useApp((s) => scaleFor(s.settings.animation, 0, 0));
+  const calm = useApp(isCalm);
+  const scale = useApp(motionScale);
   const o = feel.choice;
   const backs = Array.from({ length: n }, (_, i) => i);
   return (
@@ -158,7 +137,7 @@ function LookBacks({ kind }: { kind: Kind }) {
 export function Discard({ kind, top, count, size }: { kind: Kind; top: CardView | null; count: number; size: CardSize }) {
   const label = discardLabel(kind, count);
   return (
-    <div className="pile" role="group" aria-label={label} title={label} data-zone={`discard-${kind}`}>
+    <div className="pile" role="group" aria-label={label} title={label} data-zone={discardZone(kind)}>
       {top ? <Card cardRef={top.card} size={size} objectId={top.id} /> : <div className={`pile-empty size-${size}`}>{t('deck.discard')}</div>}
     </div>
   );
@@ -168,7 +147,7 @@ export function Discard({ kind, top, count, size }: { kind: Kind; top: CardView 
 const fannedBacks = 8;
 
 // othersFeel is feel.others as the CSS variables a hidden hand's backs
-// lift, float and sway by (20.13, Table.css).
+// lift, float and sway by (20.13, Presence.css).
 const othersFeel = (() => {
   const o = feel.others;
   return {
@@ -182,30 +161,29 @@ const othersFeel = (() => {
     '--others-sway': `${String(o.sway)}deg`,
     '--others-sway-period': `${String(o.swayTime * 2)}s`,
     '--others-sway-curve': o.swayCurve,
-  } as CSSProperties;
+  };
 })();
 
 // HiddenHand is an opponent's hand: fanned loot backs with the card
 // count (V-26, F-08, H-17). The backs never tell the cards apart. Its
 // zone is the player's hand, so drawn cards fly to it; an empty hand
 // keeps the zone with only the count. A back the player hovers or
-// drags moves as Presence.tsx marks it (20.13); speed "off" and
-// reduced motion (still) set it in place at once.
+// drags moves as Presence.tsx marks it (20.13); while motion is calm
+// it is in place at once (Presence.css).
 export function HiddenHand({ playerId, count, size }: { playerId: number; count: number; size: CardSize }) {
   const label = t('table.hand', { n: count });
   const shown = Math.min(count, fannedBacks);
-  const calm = useApp((s) => scaleFor(s.settings.animation, 0, 0) === 0) || still();
   return (
     <div
-      className={`hidden-hand${calm ? ' still' : ''}`}
+      className="hidden-hand"
       style={othersFeel}
       role="group"
       aria-label={label}
       title={label}
-      data-zone={`hand-${String(playerId)}`}
+      data-zone={handZone(playerId)}
     >
       {Array.from({ length: shown }, (_, i) => (
-        <div key={i} className="hidden-back" style={{ '--spread': String(i - (shown - 1) / 2) } as CSSProperties}>
+        <div key={i} className="hidden-back" style={{ '--spread': String(i - (shown - 1) / 2) }}>
           <Card size={size} back="loot" />
         </div>
       ))}
@@ -220,9 +198,9 @@ export function HiddenHand({ playerId, count, size }: { playerId: number; count:
 export function RevealedHand({ playerId, cards, size }: { playerId: number; cards: CardView[]; size: CardSize }) {
   const label = t('table.revealed_hand', { n: cards.length });
   return (
-    <div className="hidden-hand revealed-hand" role="group" aria-label={label} title={label} data-zone={`hand-${String(playerId)}`}>
+    <div className="hidden-hand revealed-hand" role="group" aria-label={label} title={label} data-zone={handZone(playerId)}>
       {cards.map((c, i) => (
-        <div key={c.id} className="hidden-back" style={{ '--spread': String(i - (cards.length - 1) / 2) } as CSSProperties}>
+        <div key={c.id} className="hidden-back" style={{ '--spread': String(i - (cards.length - 1) / 2) }}>
           <Card cardRef={c.card} size={size} objectId={c.id} />
         </div>
       ))}

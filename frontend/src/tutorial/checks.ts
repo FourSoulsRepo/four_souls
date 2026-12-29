@@ -5,6 +5,7 @@
 import { IntentKind, PromptKind } from '../actions';
 import type { Update } from '../protocol';
 import { StackKind } from '../stack';
+import { playerOf } from '../table';
 
 // Seen is one snapshot of the game for the checks; the same fields as
 // seen() in e2e/tests/turn.ts.
@@ -63,9 +64,10 @@ export interface Where {
 }
 
 // seenOf reads the snapshot from the update on screen.
+// eslint-disable-next-line complexity -- a flat snapshot; the conditions are defaults of missing fields
 export function seenOf(g: Update | null, w: Where): Seen {
   const ready = g !== null && !w.behind && w.sent !== g.step && !(g.rollback_vote && !g.view.over);
-  const me = g?.view.players.find((p) => p.id === w.you);
+  const me = g ? playerOf(g.view, w.you) : undefined;
   return {
     step: g?.step ?? -1,
     waiting: g?.view.waiting.player ?? -1,
@@ -125,9 +127,6 @@ export const turnFree: Check = (s) => s.stack.length === 0 && may(IntentKind.end
 export function turnAtLeast(n: number): Check {
   return (s) => s.turn >= n;
 }
-
-// yourTurn: the player is the active player.
-export const yourTurn: Check = (s) => s.turn > 0 && s.active === s.you;
 
 // centsAtLeast and soulsAtLeast: the player has that many.
 export function centsAtLeast(n: number): Check {

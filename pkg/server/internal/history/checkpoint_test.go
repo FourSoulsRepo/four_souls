@@ -3,8 +3,8 @@ package history
 import (
 	"bytes"
 	"errors"
-	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -275,18 +275,28 @@ func TestRollbackMemory(t *testing.T) {
 	}
 }
 
+// engineDir is the folder of the engine this module builds with: the
+// module cache, or a local folder (ADR 055, Decision 4).
+func engineDir(t *testing.T) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", "list", "-m", "-f", "{{.Dir}}", "github.com/FourSoulsRepo/rules_engine").Output()
+	if err != nil {
+		t.Fatalf("go list: %v", err)
+	}
+	dir := strings.TrimSpace(string(out))
+	if dir == "" {
+		t.Fatal("go list names no folder of the rules engine")
+	}
+	return dir
+}
+
 // TestSoftBarrierKinds: each event kind the engine calls a barrier
 // moves the first Soft target past its step; every other kind leaves
 // it (ADR 020, item 4). A lone pass or throw is never a target, and a
 // private event is a barrier, but for a hand card put on the loot deck
 // (item 4.22).
 func TestSoftBarrierKinds(t *testing.T) {
-	// The engine module, as go.mod's replace line finds it.
-	path := filepath.Join("..", "..", "..", "rules_engine", "testdata", "event_kinds.txt")
-	data, err := os.ReadFile(path) //nolint:gosec // a fixed path in the engine module
-	if errors.Is(err, fs.ErrNotExist) {
-		t.Skipf("%s is missing: the engine is not next to this module (ADR 054, item 7)", path)
-	}
+	data, err := os.ReadFile(filepath.Join(engineDir(t), "testdata", "event_kinds.txt")) //nolint:gosec // the engine's own file
 	if err != nil {
 		t.Fatal(err)
 	}

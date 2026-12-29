@@ -1,19 +1,29 @@
 # Adding a card
 
-This guide takes you from nothing to a working, tested card. You need Go (see `go.mod` for the version) and a clone of this repository with the engine submodule (`git submodule update --init pkg/rules_engine`, [Developer setup](Developer-setup)). Card images are not needed.
+This guide takes you from nothing to a working, tested card. Cards live in the rules engine's repo, [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine); their names and texts, and the stub generator, live in this one. So first set both up side by side and link them: [Work on the modules side by side](Developer-setup#work-on-the-modules-side-by-side). Card images are not needed.
+
+Below, `four_souls/` is this repo and `rules_engine/` the engine's clone next to it. Paths such as `cards/b2/` and `docs/rules/` are in the engine. `mise exec -- go` is the repo's Go with the link; plain `go` in `four_souls/` ignores the link.
+
+Work in a branch of the engine:
+
+```sh
+cd ../rules_engine
+git switch -c my-card
+```
 
 Cards are Go values. Each card is one short file built from the blocks listed on [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md); a card the blocks cannot express gets a small Go function.
 
 ## 1. Find or make the stub
 
-Base Game cards live in `pkg/rules_engine/cards/b2/`, one file per card, named after the card ID: `the_d6.go`, `a_nickel.go`. Gold Box is `cards/g2/`, Four Souls+ is `cards/fsp2/`. Challenge cards are `cards/challenge/` (ADR 028): the boss is a `MonsterCard` with `Outside`, a rule card a `ChallengeCard`; that set is not in `cards.Sets()`. A two-sided card (ADR 023) gets its back face in the same file: the front's `Back` names it, and the set list ends with the backs (Requiem's The Revenant, Trick or Treat's `treat_normhardultra`). Pieces many cards share (a character's extra loot play, "recharge an item", "deal 1 damage to a monster or player", …) live in `cards/cardkit/`; each set's `common.go` gives them short local names.
+Base Game cards live in `cards/b2/`, one file per card, named after the card ID: `the_d6.go`, `a_nickel.go`. Gold Box is `cards/g2/`, Four Souls+ is `cards/fsp2/`. Challenge cards are `cards/challenge/` (ADR 028): the boss is a `MonsterCard` with `Outside`, a rule card a `ChallengeCard`; that set is not in `cards.Sets()`. A two-sided card (ADR 023) gets its back face in the same file: the front's `Back` names it, and the set list ends with the backs (Requiem's The Revenant, Trick or Treat's `treat_normhardultra`). Pieces many cards share (a character's extra loot play, "recharge an item", "deal 1 damage to a monster or player", …) live in `cards/cardkit/`; each set's `common.go` gives them short local names.
 
 A card that an older set already has (a reprint, ADR 010) is not written again: the generator lists it under the set's `Reprints`, which only adds that set's copies to the decks.
 
-If the card exists in `card_db`, the generator has already written a stub:
+If the card exists in `card_db`, the generator writes its stub into your engine clone, or has done so already:
 
 ```sh
-go run ./cmd/cardgen -set b2
+cd ../four_souls
+mise exec -- go run ./cmd/cardgen -set b2
 ```
 
 A stub has the printed text as a comment, the game data (kind, copies, HP, ATK, DC, soul, rewards, keywords) and a `TODO(card):` line:
@@ -123,9 +133,9 @@ var (
 },
 ```
 
-Questions many cards ask are shared: `cardkit.AskDiscardWhich`, `cardkit.May(key, …)` with yes and no, `engine.DeckQuestion(key)`, card and player options (`c.G.Labels`, `cardkit.PlayerLabels`). Then run `go test . -run TestServerKeys -update` from the repo root: it lists every key in `frontend/src/locales/server-keys.json`, and fails while a key has no line in `en.json`.
+Questions many cards ask are shared: `cardkit.AskDiscardWhich`, `cardkit.May(key, …)` with yes and no, `engine.DeckQuestion(key)`, card and player options (`c.G.Labels`, `cardkit.PlayerLabels`). Then run `mise exec -- go test . -run TestServerKeys -update` in `four_souls/`: it lists every key in `frontend/src/locales/server-keys.json`, and fails while a key has no line in `en.json`.
 
-A card that takes from a player no target names sets `Takes` on that ability: it steals, or makes a player discard, lose ¢, or destroy an item or soul, and picks that player only as it resolves (XV. The Devil, Joker, "each player discards their hand"). `TakesOthers` means any player but its controller; `TakesEventPlayer` means the player of the triggering event, e.g. Dead Bird's "a player rolls a 3". The server then stops "Wait for my turn" for those players while the card is on the stack, so they can still answer it (15.85). Add the card to `TestTakes` in `pkg/rules_engine/cards/cards_test.go`. A card whose targets name every victim (Jawbone) and damage need no `Takes`: the server sees them already.
+A card that takes from a player no target names sets `Takes` on that ability: it steals, or makes a player discard, lose ¢, or destroy an item or soul, and picks that player only as it resolves (XV. The Devil, Joker, "each player discards their hand"). `TakesOthers` means any player but its controller; `TakesEventPlayer` means the player of the triggering event, e.g. Dead Bird's "a player rolls a 3". The server then stops "Wait for my turn" for those players while the card is on the stack, so they can still answer it (15.85). Add the card to `TestTakes` in `cards/cards_test.go`. A card whose targets name every victim (Jawbone) and damage need no `Takes`: the server sees them already.
 
 A card whose effect acts on the attack in progress sets `Attack` on that ability, or on that "choose one-" mode: `NeedsAnAttack` ("Cancel an attack.", Lord of the Pit), `NeedsYourAttack` (The Bible), `NeedsAttackOnMonster` (Emergency Contact), `NeedsYourAttackOnMonster` (IBS). The attack counts as its target: with no such attack the card can't be played or used, and a mode is not offered (R-ABIL-40, Q-55, 19.237). An attack is in progress from its declaration till it ends; it is on a monster once its target is one. The effect checks the same on resolution with `c.G.AttackFor(need, c.Controller)`. A triggered ability needs no `Attack`: it is never played.
 
@@ -133,9 +143,9 @@ A condition for using an ability that is not before its colon is no cost (R-ABIL
 
 "Counter" in a card text means a counter of any kind; a named kind ("a gold counter", "levels") means only that kind (R-MECH-12, S-DCR #74, 19.270). Putting "a counter" on a card puts a general one: `engine.AddCounters(n)`, `c.G.AddCountersTo`. Counting "counters on this" reads `o.AnyCounters()`, never `o.CountersOf("")`; a named kind reads `o.CountersOf(name)`, levels `engine.LevelCounter`. Removing them: the cost `engine.RemoveCounters(n)` and the effect `engine.RemoveCountersFromThis(n)` ask the player which kind each counter is, only while the choice matters; "remove all counters" is `c.G.RemoveAllCounters`. A number the card keeps for itself among the counters, which its text names no counter (Lemegeton's owed items, a bonus soul's "the first time"), is registered with `engine.Mark(name)`: no counter, so "any counter" leaves it out.
 
-Every number in the effect text is one Magic Marker may change (ADR 046, [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md)). The shared blocks and statics list and read theirs. A number the card's own code uses is read with `c.Num(engine.NumText, 3)` (or `NumLoot`, `NumCents`, `NumDamage`, `NumRoll` when it is one of those) every time, never a plain `3`, and listed in `CardDef.Numbers: []engine.Number{{Kind: engine.NumText, Value: 3}}`. A block that prints no number ("an additional loot card") is `engine.Unprinted(…)`, a roll table "equal to the result" `engine.EqualToRoll(…)`, and the cost "Remove a counter" `engine.RemoveACounter()`. A cost "Destroy 2 items you control" or "Discard 2 loot cards" is `engine.DestroyItems(2)` or `engine.DiscardLoot(2)`: its picks come before the ability's own targets, so the effect reads those from the end of `c.Targets`. `TestMarkerNumbersMatchCardDB` (`go test ./cmd/cardgen`) fails until the listed numbers match the printed ones; a digit that is no number of the text gets a line with its reason in `cmd/cardgen/testdata/marker/<set>.txt`. Shared helpers in `cardkit` list and read their numbers for you: `cardkit.May` and `cardkit.ForRoller` list the numbers of the blocks they run, `cardkit.MayArgs(key, cardkit.NumArg(kind, n), blocks…)` is `May` whose question names a number as it reads now, `cardkit.DamageAnotherThanEvent(n)` is "deal n damage to another monster or player", `cardkit.Listing(e, blocks…)` does the same for a card's own closure, `cardkit.DiscardLoot(n)` is a printed "discard n loot cards" (`DiscardOne` is "a loot card", `DiscardX(x)` an unprinted count), `cardkit.PickQuestions` asks for n cards one at a time as n reads now, and `cardkit.Additional(stat)` or `cardkit.UnprintedStatic(s)` is a static written in words ("an additional time"). A question or option that prints such a number never holds the digit: its line takes `{n}` and the card passes the same `c.Num` value (`Question.Args`, or `key.Msg(engine.N("n", …))` for an option), so a marked number shows in the prompt too (32.11). A line that once held the digit keeps its key, declared with `_ = engine.NewKey(…)`, so match records still show it; the new key ends in `_n` instead of the digit.
+Every number in the effect text is one Magic Marker may change (ADR 046, [Effect blocks](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Effect-blocks.md)). The shared blocks and statics list and read theirs. A number the card's own code uses is read with `c.Num(engine.NumText, 3)` (or `NumLoot`, `NumCents`, `NumDamage`, `NumRoll` when it is one of those) every time, never a plain `3`, and listed in `CardDef.Numbers: []engine.Number{{Kind: engine.NumText, Value: 3}}`. A block that prints no number ("an additional loot card") is `engine.Unprinted(…)`, a roll table "equal to the result" `engine.EqualToRoll(…)`, and the cost "Remove a counter" `engine.RemoveACounter()`. A cost "Destroy 2 items you control" or "Discard 2 loot cards" is `engine.DestroyItems(2)` or `engine.DiscardLoot(2)`: its picks come before the ability's own targets, so the effect reads those from the end of `c.Targets`. `TestMarkerNumbersMatchCardDB` (`mise exec -- go test ./cmd/cardgen` in `four_souls/`) fails until the listed numbers match the printed ones; a digit that is no number of the text gets a line with its reason in `cmd/cardgen/testdata/marker/<set>.txt`. Shared helpers in `cardkit` list and read their numbers for you: `cardkit.May` and `cardkit.ForRoller` list the numbers of the blocks they run, `cardkit.MayArgs(key, cardkit.NumArg(kind, n), blocks…)` is `May` whose question names a number as it reads now, `cardkit.DamageAnotherThanEvent(n)` is "deal n damage to another monster or player", `cardkit.Listing(e, blocks…)` does the same for a card's own closure, `cardkit.DiscardLoot(n)` is a printed "discard n loot cards" (`DiscardOne` is "a loot card", `DiscardX(x)` an unprinted count), `cardkit.PickQuestions` asks for n cards one at a time as n reads now, and `cardkit.Additional(stat)` or `cardkit.UnprintedStatic(s)` is a static written in words ("an additional time"). A question or option that prints such a number never holds the digit: its line takes `{n}` and the card passes the same `c.Num` value (`Question.Args`, or `key.Msg(engine.N("n", …))` for an option), so a marked number shows in the prompt too (32.11). A line that once held the digit keeps its key, declared with `_ = engine.NewKey(…)`, so match records still show it; the new key ends in `_n` instead of the digit.
 
-Rules follow our rules text in `pkg/rules_engine/docs/rules/`; each rule has an ID such as `R-DEATH-14`. When the card text and a rule seem to disagree, add the case to `open-questions.md` instead of guessing.
+Rules follow our rules text in `docs/rules/`; each rule has an ID such as `R-DEATH-14`. When the card text and a rule seem to disagree, add the case to `open-questions.md` instead of guessing.
 
 ## 3. Test it
 
@@ -157,7 +167,7 @@ A setup field or check the format lacks is added to the format first, with its l
 
 ### Where the file goes
 
-Paths are relative to `pkg/rules_engine/`:
+Paths are relative to `rules_engine/`:
 
 | The test is about | File |
 |---|---|
@@ -175,7 +185,7 @@ A set's first file also needs the set's runner, `situations_test.go` (`cards/b2/
 Every test file has `source`: a non-empty list of what its `expect` values come from.
 
 * `card <ref>`: the card's own text.
-* `R-<TOPIC>-<NN>`: a rule in `pkg/rules_engine/docs/rules/`.
+* `R-<TOPIC>-<NN>`: a rule in `docs/rules/`.
 * `Q-<NN>`: a resolved question in `open-questions.md`; `R-07 #<N>`: an old ruling re-checked there; `S-DCR #<N>`: a Discord corrections row there; an `https://` link: a ruling outside the repo.
 * An open question only in a file whose `title` says it waits for it: "(waits for Q-27, still open: checks the engine's current answer, (a))" (ADR 034 9.8). Such a file checks what the engine does today, until the owner answers.
 
@@ -214,10 +224,10 @@ Each value has its source: the card deals 1 damage, so the Fly (1 HP, `card fly`
 Run the card's files, one file, or the whole set's:
 
 ```sh
-cd pkg/rules_engine
-go test ./cards/b2 -run 'TestSituations/^bomb$/' -v
-go test ./cards/b2 -run 'TestSituations/^bomb$/^kills-the-fly$' -v
-go test ./cards/b2 -run TestSituations
+cd ../rules_engine
+mise exec -- go test ./cards/b2 -run 'TestSituations/^bomb$/' -v
+mise exec -- go test ./cards/b2 -run 'TestSituations/^bomb$/^kills-the-fly$' -v
+mise exec -- go test ./cards/b2 -run TestSituations
 ```
 
 Each part of `-run` between the slashes is a regular expression for one level of the subtest name, so `^bomb$` keeps out `gold_bomb` and `mega_troll_bomb`.
@@ -229,11 +239,11 @@ A mismatch names the file, the step and the value: `bomb/kills-the-fly.json, ste
 For a long setup it can be quicker to build the table with the `enginetest` helpers below and let the dump write the draft. Write a short Go test that only sets up and plays, run it with `SITUATION_DUMP`, and finish the draft as [Situation payload](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Situation-payload.md) says ("Dump a Go test"): a `title` as a question, `source`, `expect` from the card text, `todo` removed. Then delete the Go sketch. The dump never writes `expect`.
 
 ```sh
-cd pkg/rules_engine
-SITUATION_DUMP=.cache/situations go test ./cards/b2 -run 'TestBombSketch$' -count=1
+cd ../rules_engine
+SITUATION_DUMP=.cache/situations mise exec -- go test ./cards/b2 -run 'TestBombSketch$' -count=1
 ```
 
-It writes `.cache/situations/b2/TestBombSketch.json`, from the repository root.
+It writes `.cache/situations/b2/TestBombSketch.json` in `rules_engine/`.
 
 ### Go tests
 
@@ -270,27 +280,39 @@ Useful tools, all in `enginetest` and `cards/b2/common_test.go`:
 
 ### Run everything
 
+A new card changes the games the engine's `TestGolden` plays, so it needs a new engine version: raise `Version` in `version.go`, then rewrite the golden file ([Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)):
+
+```sh
+cd ../rules_engine
+GOLDEN=update mise exec -- go test -run TestGolden ./cards/
+```
+
+A card added to a set that has tests already also changes how that set's decks shuffle. A test that left a die or a deck card to chance can then fail: fix its dice (`setup.rolls`) or its deck (`setup.decks`), never its expected values. `TestKrampusWholeGames` needs a seed the players win: when it fails, pick another seed there.
+
 Run the tests and update the status report:
 
 ```sh
-cd pkg/rules_engine && go test ./cards/...
-cd ../.. && go run ./cmd/cardgen -report
+cd ../rules_engine
+mise exec -- go test ./cards/...
+cd ../four_souls
+mise exec -- go run ./cmd/cardgen -report
 ```
 
-`-report` reads the cards in `-out` and writes `pkg/rules_engine/docs/card-status.md`; `-report-file` writes another file instead.
+`-report` reads the cards in `-out` (by default the engine's `cards/`) and writes the engine's `docs/card-status.md`; `-report-file` writes another file instead. `cardgen` asks Go where the engine is, and stops when that is Go's read-only module cache (ADR 055).
 
-The engine's whole check is its own task: `cd pkg/rules_engine && mise run check` (build, vet, test, lint, wasm). This repo's `mise run test` and `mise run lint` no longer cover the engine.
+The engine's whole check is its own task: `mise run check` in `rules_engine/` (build, vet, test, lint, wasm). The game's `mise run test` and `mise run lint` do not cover the engine.
 
 A test fails while the report is out of date, so commit the regenerated `card-status.md` with the card. Then let the fuzzer try your card with everything else (see [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)):
 
 ```sh
-cd pkg/rules_engine
+cd ../rules_engine
 FUZZTIME=2m mise run fuzz-sets
 ```
 
-Then give the bots its value (see [Bots](Bots), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`pkg/server/internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
+Then give the bots its value (see [Bots](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Bots.md), "A new card set"): a loot card or an item needs a measured value, and `TestValuesFile` (`pkg/server/internal/bot`) fails until it has one. Measure the new cards, then check the bots still play their games:
 
 ```sh
+cd ../four_souls
 BOT_VALUES=-missing mise run bot-values   # or mise run bot-values for every card
 mise run bots
 ```
@@ -299,9 +321,9 @@ Commit `pkg/server/internal/bot/values.json` with the card. Bot code never names
 
 ## 4. A fan-made set
 
-A set is a Go package under `pkg/rules_engine/cards/` with one variable, `Set`.
+A set is a Go package under `cards/` of the engine with one variable, `Set`.
 
-1. Make the folder: `pkg/rules_engine/cards/myset/`.
+1. Make the folder: `cards/myset/`.
 2. Add `doc.go` with the package comment, and one file per card as above.
 3. List the cards in `set.go`:
 
@@ -314,24 +336,42 @@ A set is a Go package under `pkg/rules_engine/cards/` with one variable, `Set`.
    var Set = engine.CardSet{Code: "myset", Name: "My Set", Cards: []engine.CardDef{goldenFly}}
    ```
 
-4. Register it in `pkg/rules_engine/cards/cards.go`, in `Sets()`.
+4. Register it in `cards/cards.go`, in `Sets()`.
 5. Card IDs must be unique across all sets; pick names that no official card uses.
 6. With its first situation file, add `situations_test.go` as in `cards/fsp2/`: it embeds `testdata/situations` and passes the Base Game with the set (`b2.Set, Set`), since they are played together.
 
 A fan set is played together with the Base Game, so it may be small: one card is a set. Cards of a fan set may refer to Base Game cards (a starting item, a card to search for) when the game is played with both sets.
 
-If the set also has display data (names, text, images), add `pkg/card_db/data/myset.json` in the card data format (ADR 004); then `go run ./cmd/cardgen -set myset` writes the stubs for you and the status report counts the set. Without card data the set plays, but the client shows its cards as their IDs.
+If the set also has display data (names, text, images), add `pkg/card_db/data/myset.json` in the card data format (ADR 004), and any new printed type to `pkg/card_db/kind.go`; then `mise exec -- go run ./cmd/cardgen -set myset` in `four_souls/` writes `doc.go`, the set list (`set_gen.go`, in place of `set.go`) and the stubs for you, and the status report counts the set. Without card data the set plays, but the client shows its cards as their IDs.
 
 After the set's cards are in: `mise run bot-values`, then `mise run bots`, as for one card.
 
 ## Where the commits go
 
-`pkg/rules_engine` is a submodule of [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). `cmd/cardgen` stays in this repo but writes into the submodule: the stubs in `cards/<set>/` and `docs/card-status.md`. So a card is two commits, in this order (ADR 047, Decision 6):
+A card is two commits, in two repos, the engine first (ADR 055, Decision 6). `cmd/cardgen` stays in this repo but writes into the engine clone: the stubs in `cards/<set>/` and `docs/card-status.md` are part of the engine commit.
 
-1. In `pkg/rules_engine`: a branch, the card and its tests, `mise run check`, then a rebase onto the engine's `main`, a fast-forward merge (`git merge --ff-only`) and a push. The engine's history stays linear; its `CLAUDE.md` has the rules.
-2. In this repo: the submodule bump (`git add pkg/rules_engine`), with what changed here too (`pkg/server/internal/bot/values.json`, `server-keys.json`, card_db).
+1. In `rules_engine/`: commit the card and its tests in your branch once `mise run check` passes, then rebase, fast-forward and push. The engine's history stays linear; its `CLAUDE.md` has the rules.
 
-Never commit a bump to an engine commit that is not pushed: a fresh clone and CI cannot fetch it.
+   ```sh
+   cd ../rules_engine
+   git fetch origin
+   git rebase origin/main
+   git switch main
+   git merge --ff-only origin/main
+   git merge --ff-only my-card
+   git push origin main
+   ```
+
+2. In `four_souls/`: go back to the pinned engine, pin the new commit, run the checks and commit. `engine-bump` changes both `go.mod` and both `go.sum`; what else changed here goes in too (`pkg/server/internal/bot/values.json`, `server-keys.json`, `en.json`, card_db).
+
+   ```sh
+   cd ../four_souls
+   mise run engine-unlink
+   mise run engine-bump
+   mise run lint && mise run test
+   ```
+
+`engine-bump` takes pushed commits only, so a fresh clone and CI can always fetch the engine. Without push rights to the engine, open a pull request there first; the game's commit waits until it is on the engine's `main`.
 
 ## Checklist
 
@@ -340,8 +380,8 @@ Never commit a bump to an engine commit that is not pushed: a fresh clone and CI
 * Each file names its `source` and fails with one expected value changed.
 * The status report is regenerated.
 * A loot card or item has its bot value: `mise run bot-values`, then `mise run bots`; `values.json` is committed with it.
-* `mise run check` passes in `pkg/rules_engine`; `mise run lint` passes here (see [Linters](Linters)).
-* The engine commit is pushed before the submodule bump here.
+* `mise run check` passes in `rules_engine/`; unlinked and with the new pin, `mise run lint` and `mise run test` pass here (see [Linters](Linters)).
+* The engine commit is pushed before `mise run engine-bump` here.
 * A card that takes from a player no target names sets `Takes`.
 * A card that cancels an attack sets `Attack`.
 * A card's own condition is in `Needs`, never in `Costs`.

@@ -8,9 +8,9 @@
 
 The folder is git-ignored: the UI changes often, so `.cache/screenshots/` is for checks while you work.
 
-The pictures on the wiki pages are copies in `docs/wiki/images/`, with the same file names as below. They show the game with its card images, so they come from a checkout that has the private card images (`pkg/card_db/images`). The source card images are never committed: only these screenshots are. When a screen changes, take it again and copy the file over.
+The pictures on the wiki pages are copies in `docs/wiki/images/`, with the same file names as below; the server pages' two (`screen-games.png`, `screen-online-status.png`) are in `pkg/server/docs/wiki/images/`. They show the game with its card images, so they come from a checkout that has the private card images (`pkg/card_db/images`). The source card images are never committed: only these screenshots are. When a screen changes, take it again and copy the file over.
 
-Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests](Frontend-tests)): `mise run screenshots` runs `mise run e2e` with `SCREENSHOTS=1`, and each test calls `shot(page, name)` where a screen is worth a picture.
+Screenshots are taken by the Playwright UI tests in `e2e/` (see [Frontend tests](Frontend-tests)): `mise run screenshots` runs `mise run e2e` with `SCREENSHOTS=1`, and each test calls `shot(page, name)` where a screen is worth a picture. `shot(page, name, ms)` first waits, so a motion reaches the moment the picture shows; without `SCREENSHOTS` it neither waits nor saves (37.11). Never put a `waitForTimeout` before a shot.
 
 1. Vite serves the e2e build of the frontend with `?fake` (ADR 044).
 2. That flag loads `frontend/src/fakeBridge.ts`, which installs fake Wails bindings, so no Go process or real window is needed. Only the dev server and the e2e build have the fixture; release builds never contain it.

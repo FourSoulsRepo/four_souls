@@ -28,6 +28,7 @@
 * **4a. Close anyway:** the app stops hosting, then closes.
   * Friends lose the connection, as when the host leaves (UC-03, 7c).
   * A failed stop still closes the app.
+* **4b. Esc (37.4):** the same as **Keep playing**.
 
 ## Postconditions
 

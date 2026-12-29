@@ -162,6 +162,7 @@ const isLetter = (c: string) => /[\p{L}\p{N}_$]/u.test(c);
 // explainJson says what is wrong at offset, the place jsonErrorAt or a
 // parser found, in plain words, and which place to show: the comma to
 // delete, or where a comma is missing.
+// eslint-disable-next-line complexity -- a flat list of known mistakes, the first that fits wins
 export function explainJson(text: string, offset: number): JsonProblem {
   if (text.trim() === '') {
     return { offset: 0, hint: 'the file is empty; an empty language file is {}' };

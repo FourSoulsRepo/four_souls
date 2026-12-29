@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { abilityLine } from '../cards';
 import { t } from '../i18n';
+import { useWindow, type Keys } from '../modal';
 import { Card } from './Card';
-import './Actions.css';
+import './ActionMenu.css';
+import './CardDialog.css';
 
 // CardLine is one line of a card dialog: its words, and what a click
 // does. A line with no pick stays on the list, greyed; why says so.
@@ -15,15 +17,16 @@ export interface CardLine {
 // CardDialog shows a card large beside its lines; the player picks one
 // line (C-05). The Bone's abilities (15.24) and a "choose one-" card's
 // modes (15.58) both ask this way. Cancel and a click outside call
-// onCancel; buttons stand beside Cancel. backdrop is the backdrop's
-// class: a menu the player opened, or a prompt the game waits on.
+// onCancel; buttons stand beside Cancel. layer: a menu the player
+// opened, or a prompt the game waits on. keys are its own keys.
 export function CardDialog({
   cardRef,
   name,
   label,
   lines,
   onCancel,
-  backdrop,
+  layer,
+  keys,
   buttons,
 }: {
   cardRef: string | undefined;
@@ -31,14 +34,20 @@ export function CardDialog({
   label: string;
   lines: CardLine[];
   onCancel: () => void;
-  backdrop: string;
+  layer: 'menu' | 'choice';
+  keys?: Keys;
   buttons?: ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useWindow(ref, layer, { ...(keys && { keys }) });
   return (
-    <div className={backdrop} onClick={onCancel}>
+    <div className={layer === 'menu' ? 'action-backdrop ability-backdrop' : 'choice-backdrop'} onClick={onCancel}>
       <div
+        ref={ref}
         className="ability-dialog"
         role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         aria-label={label}
         onClick={(e) => {
           e.stopPropagation();
@@ -53,7 +62,7 @@ export function CardDialog({
               // eslint-disable-next-line @eslint-react/no-array-index-key
               key={i}
               type="button"
-              className="ability-line"
+              className="cut-button ability-line"
               aria-label={line.text}
               disabled={!line.pick}
               title={line.pick ? undefined : line.why}
@@ -64,7 +73,7 @@ export function CardDialog({
           ))}
           <div className="ability-buttons">
             {buttons}
-            <button type="button" className="ability-cancel" onClick={onCancel}>
+            <button type="button" className="cut-button round ability-cancel" onClick={onCancel}>
               {t('actions.cancel')}
             </button>
           </div>

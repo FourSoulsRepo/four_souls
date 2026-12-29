@@ -34,6 +34,8 @@ The Linux variants:
 
 When the best variant is not `default`, the report prints the command, for example `FOURSOULS_GPU_POLICY=ondemand ./FourSouls`.
 
+The sky always moves in these windows, so the numbers stay comparable. In the game itself it stops for the session when the menu stays under 45 frames a second for four seconds (37.20).
+
 ## The GPU switch
 
 Since 0.6.3 the game on Linux always draws with the GPU. On one tested laptop the old setting drew the menu at 6 frames a second instead of 60. If your window stays black or looks broken, your GPU driver may not cope; start the game with `FOURSOULS_GPU_POLICY=never ./FourSouls` (`ondemand` also works on WebKitGTK older than 2.54), and send the `--diagnose` report to the developers.
@@ -48,4 +50,5 @@ Since 0.6.3 the game on Linux always draws with the GPU. On one tested laptop th
 * **No sound output or no MP3 decoder.** The game stays silent. Same packages.
 * **No MP3 playback** (other systems). The webview can't play the game's sounds.
 * **Reduced motion.** The system asks apps not to animate, so the sky stands still and the frame rate says less.
+* **The webview is old.** Its board cell traps the history strip's layer, so a card may cover the strip ([Layers](Layers)). Update it (on Linux, WebKitGTK).
 * **Every variant is slow.** None reached 40 fps; send the report to the developers.

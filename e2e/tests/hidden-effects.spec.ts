@@ -27,22 +27,7 @@ interface Seen {
 
 async function seenOf(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface Item {
-      id: number;
-      card: string;
-      charged: boolean;
-      dice?: number[];
-    }
-    interface S {
-      game: {
-        view: {
-          turn: { active: number };
-          players: { id: number; character: { id: number; card: string }; in_play: Item[] | null }[];
-          discards: ({ card: string } | null)[];
-        };
-      } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     const active = v?.players.find((p) => p.id === v.turn.active);
     return {
       characters: (v?.players ?? []).map((p) => ({ id: p.character.id, card: p.character.card })),

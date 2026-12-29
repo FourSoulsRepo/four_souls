@@ -2,7 +2,7 @@
 // sets only, of the types a step offers, matched by a name search. The
 // component (CardPicker.tsx) only draws what this gives.
 import { inLanguage, kindOf } from '../cards';
-import { constructorSets, type DeckName, type SlotId, type Zone } from './draft';
+import { constructorSets, type DeckName, type SlotId, type Zone } from './draft/model';
 import type { SiteCard } from './engine';
 
 export interface PickerFilter {
@@ -60,8 +60,8 @@ export function zoneTypes(cards: readonly SiteCard[], zone: Zone): string[] {
   if (zone === 'souls') {
     return soulTypes;
   }
-  const fits = (type: string) => (zone === 'items' ? kindOf(type) === 'treasure' || type === trinketType : kindOf(type) === 'loot');
-  const types = new Set(cards.filter((c) => constructorSets.includes(c.set) && fits(c.type)).map((c) => c.type));
+  const fits = (c: SiteCard) => (zone === 'items' ? kindOf(c) === 'treasure' || c.type === trinketType : kindOf(c) === 'loot');
+  const types = new Set(cards.filter((c) => constructorSets.includes(c.set) && fits(c)).map((c) => c.type));
   return [...types].sort();
 }
 

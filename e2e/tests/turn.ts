@@ -6,7 +6,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { tr, trRe } from './locale';
 
 // Engine enums the waits read, in Go's order (frontend/src/actions.ts
-// and stack.ts; pkg/rules_engine).
+// and stack.ts; rules_engine).
 export const Intent = { pass: 0, endTurn: 1, discard: 2, playLoot: 3, choose: 4, attack: 5, purchase: 6, activate: 7, order: 8, throw: 9, give: 10 } as const;
 export const Ask = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
 export const Purpose = {
@@ -33,7 +33,7 @@ export const Purpose = {
   mayReplace: 20,
   gift: 21,
 } as const;
-export const Item = { loot: 0, ability: 1, trigger: 2, roll: 3, damage: 4, death: 5, penalty: 6, deathStep: 7 } as const;
+const Item = { loot: 0, ability: 1, trigger: 2, roll: 3, damage: 4, death: 5, penalty: 6, deathStep: 7 } as const;
 
 // SeenItem is one stack item, as a wait needs it.
 export interface SeenItem {
@@ -70,24 +70,7 @@ export interface Seen {
 // waits read it, not the buttons that stand for it (TS-08, 22.8).
 export async function seen(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface S {
-      game: {
-        step: number;
-        allowed?: { kind: number }[] | null;
-        rollback_vote?: unknown;
-        view: {
-          waiting: { player: number; kind: number; purpose?: number; text?: { key?: string } };
-          turn: { number: number; active: number };
-          over?: boolean;
-          stack?: { kind: number; controller: number; attack?: boolean; roll?: number; card?: string }[] | null;
-          attack?: { target?: number };
-        };
-      } | null;
-      lobby: { table: { you: number } | null; seat: number | null };
-      behind: boolean;
-      sent: number | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const g = s.game;
     const ready = g !== null && !s.behind && s.sent !== g.step && !(g.rollback_vote && !g.view.over);
     return {
@@ -339,11 +322,7 @@ export async function settle(pages: Page[], press: Tap, done: () => Promise<bool
       dialog: await p.locator('.choice').textContent({ timeout: 1000 }).catch(() => null),
       error: await p.locator('.action-error').textContent({ timeout: 1000 }).catch(() => null),
       detail: await p.evaluate(() => {
-        interface D {
-          game: { step: number; events: unknown; view: { stack: unknown } } | null;
-          sent: number | null;
-        }
-        const s = (window as unknown as { fourSouls: { store: { getState: () => D } } }).fourSouls.store.getState();
+        const s = window.fourSouls.store.getState();
         return { step: s.game?.step, sent: s.sent, stack: s.game?.view.stack, events: s.game?.events };
       }),
     })),
@@ -371,7 +350,7 @@ export const attackRoll: Check = (s) =>
   s.stack.some((it) => it.kind === Item.roll && it.attack && !it.thrown) &&
   s.target !== 0;
 
-export function attackRollWaits(page: Page): Promise<boolean> {
+function attackRollWaits(page: Page): Promise<boolean> {
   return holds(page, attackRoll);
 }
 
@@ -385,7 +364,7 @@ export async function untilAttackRoll(pages: Page[], press: Tap, attacker: Page)
 // stackWaits: the page shows the latest state, where the stack holds an
 // item and waits for a response to it (V-11). A resolving card's
 // question does not count: it shows as a prompt line instead (19.126).
-export const stackWaits: Check = (s) => s.ready && s.prompt.kind === Ask.priority && s.stack.length > 0;
+const stackWaits: Check = (s) => s.ready && s.prompt.kind === Ask.priority && s.stack.length > 0;
 
 // untilStackWaits waits until every page shows the stack waiting for a
 // response (19.126).
@@ -397,7 +376,7 @@ export async function untilStackWaits(pages: Page[]): Promise<void> {
 // ready, at one step, with nothing on the stack. A test that feeds the
 // pages a made-up update waits for it first; a page still behind gets
 // a real update later, and that replaces the fed one (19.278, 19.279).
-export async function untilSameStep(pages: Page[]): Promise<void> {
+async function untilSameStep(pages: Page[]): Promise<void> {
   await expect
     .poll(async () => {
       const all = await Promise.all(pages.map((p) => seen(p)));
@@ -410,10 +389,7 @@ export async function untilSameStep(pages: Page[]): Promise<void> {
 // markGame keeps the page's game state now, for untilResynced.
 export function markGame(page: Page): Promise<void> {
   return page.evaluate(() => {
-    interface S {
-      game: unknown;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     (window as unknown as { gameMark: unknown }).gameMark = s.game;
   });
 }
@@ -424,14 +400,7 @@ export function markGame(page: Page): Promise<void> {
 // drop, and an intent sent on it is not answered (19.103).
 export async function untilResynced(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    interface S {
-      game: unknown;
-      connected: boolean;
-      reconnecting: boolean;
-      behind: boolean;
-      sent: number | null;
-    }
-    const w = window as unknown as { fourSouls: { store: { getState: () => S } }; gameMark: unknown };
+    const w = window as unknown as Window & { gameMark: unknown };
     const s = w.fourSouls.store.getState();
     return s.connected && !s.reconnecting && !s.behind && s.sent === null && s.game !== w.gameMark;
   });

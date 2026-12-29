@@ -1,5 +1,6 @@
 // The host screen's remembered setup (UC-03), kept in the settings.
 import type { Difficulty, Options, TeamMode } from './protocol';
+import { baseGame, sortSets } from './sets';
 
 // HostSetup is a remembered host screen; seats 0 and sets null mean
 // "not set yet". The password is never kept (N-14).
@@ -119,4 +120,106 @@ export function createOptions(detailed: boolean, options: Options, rooms: boolea
   delete out.no_bonus_souls;
   delete out.no_give_cents;
   return out;
+}
+
+// HostForm is what the host screen's fields hold, apart from the card
+// sets, which wait for the app's list, and the password.
+export interface HostForm {
+  // seats are the players of a regular game; hostPlan has the real ones.
+  seats: number;
+  detailed: boolean;
+  mode: HostMode;
+  challenge: string;
+  difficulty: string;
+  options: Options;
+}
+
+// formOf fills the form from the remembered setup. The detailed options
+// start the same as the simple setup.
+export function formOf(last: HostSetup): HostForm {
+  return {
+    seats: last.seats || 2,
+    detailed: last.detailed,
+    mode: hostMode(last.mode),
+    challenge: last.challenge,
+    difficulty: last.difficulty,
+    options: {
+      // Random stays the default; a draft is remembered (GS-01, 14.11).
+      picking: last.picking === 'draft' ? 'draft' : 'random',
+      draft_size: last.draft_size || 3,
+      ban_rounds: 0,
+      ban_timer: 0,
+      response_timer: last.response_timer,
+      no_bonus_souls: last.no_bonus_souls,
+      no_deck_ratios: last.no_deck_ratios,
+      no_give_cents: last.no_give_cents,
+      room_deck: last.room_deck,
+      random_seats: last.random_seats,
+      rollback: last.rollback === 'soft' || last.rollback === 'god' ? last.rollback : undefined,
+    },
+  };
+}
+
+// setupOf is the form as the settings remember it. known is the
+// challenge the form shows, the app's first one when none was picked.
+export function setupOf({ seats, detailed, mode, options }: HostForm, sets: string[], known: ChallengePick | null): HostSetup {
+  return {
+    seats,
+    sets,
+    detailed,
+    response_timer: options.response_timer ?? 0,
+    no_bonus_souls: options.no_bonus_souls ?? false,
+    no_deck_ratios: options.no_deck_ratios ?? false,
+    room_deck: options.room_deck ?? false,
+    random_seats: options.random_seats ?? false,
+    rollback: options.rollback ?? '',
+    picking: options.picking === 'draft' ? 'draft' : '',
+    draft_size: options.draft_size ?? 3,
+    mode: savedMode(mode),
+    challenge: known?.challenge ?? '',
+    difficulty: known?.difficulty ?? '',
+    no_give_cents: options.no_give_cents ?? false,
+  };
+}
+
+// HostPlan is the game the form makes with the challenges this app knows.
+export interface HostPlan {
+  // known is the challenge the form would play; null: the app has none.
+  known: ChallengePick | null;
+  // pick is the challenge to send, teams the 2 vs 2 order; null: none.
+  pick: ChallengePick | null;
+  teams: TeamMode | null;
+  // shown is the mode to show: a challenge the app can't offer shows as
+  // a regular game.
+  shown: HostMode;
+  // playing are the game's seats: a challenge and 2 vs 2 fix them.
+  playing: number;
+  // levels are the known challenge's difficulties.
+  levels: Difficulty[];
+}
+
+export function hostPlan({ mode, seats, challenge, difficulty }: HostForm, challenges: ChallengeChoice[]): HostPlan {
+  const known = pickChallenge(challenges, challenge, difficulty);
+  const pick = mode === 'challenge' ? known : null;
+  const teams = teamsOf(mode);
+  return {
+    known,
+    pick,
+    teams,
+    shown: mode === 'challenge' && !pick ? 'regular' : mode,
+    playing: pick ? challengeSeats : teams ? teamSeats : seats,
+    levels: challenges.find((c) => c.id === known?.challenge)?.difficulties ?? [],
+  };
+}
+
+// allSets are the sets to offer: this app's, always with the Base Game.
+export function allSets(sets: string[]): string[] {
+  return sortSets(sets.includes(baseGame) ? sets : [baseGame, ...sets]);
+}
+
+// tickedSets are the sets ticked at first: every one the first time, else
+// the remembered ones this app still has; always the Base Game.
+export function tickedSets(all: string[], remembered: string[] | null): string[] {
+  const kept = remembered === null ? all : all.filter((c) => remembered.includes(c));
+  return kept.includes(baseGame) ? kept : [baseGame, ...kept];
 }

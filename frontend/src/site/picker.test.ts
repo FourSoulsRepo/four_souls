@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import contract from '../contract.json';
 import type { SiteCard } from './engine';
 import { bonusSoulType, deckFits, fitTypes, pickable, pickerTypes, printedHP, slotFits, soulTypes, trinketType, zoneTypes } from './picker';
+import { must } from '../testing';
+
+// kinds are the types' kinds, as Go sends them.
+const kinds = new Map(Object.entries({ ...contract.card_kinds, 'Loot Card': 'loot' }));
 
 function card(ref: string, set: string, type: string, name: string, more: Partial<SiteCard> = {}): SiteCard {
-  return { ref, set, type, name, names: { en: name }, effects: [], footnotes: [], stats: [], rewards: [], image: '', ...more };
+  return { ref, set, type, kind: kinds.get(type) ?? '', name, names: { en: name }, effects: [], footnotes: [], stats: [], rewards: [], image: '', ...more };
 }
 
 const cards: SiteCard[] = [
@@ -58,8 +63,8 @@ describe("players' cards zones (26.7)", () => {
   });
 
   it("a character's HP is its HP stat", () => {
-    expect(printedHP(zoneCards[5])).toBe(2);
-    expect(printedHP(zoneCards[0])).toBeUndefined();
+    expect(printedHP(must(zoneCards[5]))).toBe(2);
+    expect(printedHP(must(zoneCards[0]))).toBeUndefined();
   });
 });
 
@@ -102,7 +107,7 @@ describe('table lists (26.8)', () => {
   });
 
   it("a monster's HP is its HP stat", () => {
-    expect(printedHP(tableCards[1])).toBe(4);
-    expect(printedHP(tableCards[2])).toBeUndefined();
+    expect(printedHP(must(tableCards[1]))).toBe(4);
+    expect(printedHP(must(tableCards[2]))).toBeUndefined();
   });
 });

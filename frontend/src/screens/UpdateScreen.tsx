@@ -12,7 +12,8 @@ import {
 } from '../bridge';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
-import { messageOf, useApp } from '../store';
+import { messageOf } from '../messageOf';
+import { useApp } from '../store';
 import { canceledByPlayer, manualReason, percentOf, progressText, reasonText } from '../update';
 import './screens.css';
 
@@ -21,6 +22,7 @@ type Phase = 'idle' | 'checking' | 'checked' | 'downloading' | 'downloaded' | 'i
 
 // UpdateScreen installs a newer release (18.24, ADR 029, UC-43). It
 // checks only when the player asks (owner, 2026-11-14).
+// eslint-disable-next-line complexity -- markup: the update's steps, each shown by one condition
 export function UpdateScreen() {
   const show = useApp((s) => s.show);
   const [current, setCurrent] = useState('');
@@ -117,7 +119,7 @@ export function UpdateScreen() {
         <div className="row update-buttons">
           <button
             type="button"
-            className={status ? undefined : 'primary'}
+            className={`cut-button${status ? '' : ' primary'}`}
             disabled={busy}
             onClick={() => {
               void check();
@@ -128,7 +130,7 @@ export function UpdateScreen() {
           {status?.canInstall && phase !== 'downloaded' && phase !== 'installing' && (
             <button
               type="button"
-              className="primary"
+              className="cut-button primary"
               disabled={busy}
               onClick={() => {
                 void download();
@@ -140,6 +142,7 @@ export function UpdateScreen() {
           {phase === 'downloading' && (
             <button
               type="button"
+              className="cut-button"
               onClick={() => {
                 void cancelUpdate();
               }}
@@ -150,7 +153,7 @@ export function UpdateScreen() {
           {(phase === 'downloaded' || phase === 'installing') && (
             <button
               type="button"
-              className="primary"
+              className="cut-button primary"
               disabled={busy}
               onClick={() => {
                 void install();
@@ -160,7 +163,7 @@ export function UpdateScreen() {
             </button>
           )}
           {manual && (
-            <button type="button" onClick={openReleases}>
+            <button type="button" className="cut-button" onClick={openReleases}>
               {t('update.releases')}
             </button>
           )}
@@ -169,7 +172,7 @@ export function UpdateScreen() {
       <p className="status" role="status">
         {error || statusLine(phase, status)}
       </p>
-      <button type="button" onClick={back}>
+      <button type="button" className="cut-button" onClick={back}>
         {t('update.back')}
       </button>
     </div>

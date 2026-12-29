@@ -1,7 +1,8 @@
 // The Stage step (ADR 038, 8.3; 26.6).
 import { useMemo } from 'react';
-import { inLanguage } from '../cards';
-import { language, t } from '../i18n';
+import { t } from '../i18n';
+import { cardLookup } from './buildUtil';
+import { withCount } from './draft/edit';
 import {
   activeBeyondCount,
   canDeclare,
@@ -15,12 +16,11 @@ import {
   phaseOf,
   phases,
   seatOf,
-  withCount,
   type CountId,
   type Declared,
   type Draft,
   type Phase,
-} from './draft';
+} from './draft/model';
 import type { Loaded } from './engine';
 import { thumbnailURL } from './images';
 
@@ -94,7 +94,7 @@ const declaredOptions = [undefined, ...declarations];
 // it out.
 export function StageStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded | undefined }) {
   const count = draft.players ?? 0;
-  const byRef = useMemo(() => new Map((loaded?.cards ?? []).map((c) => [c.ref, c])), [loaded]);
+  const { byRef, nameOf } = useMemo(() => cardLookup(loaded?.cards ?? []), [loaded]);
   const phase = phaseOf(draft);
   const declared = declaredOf(draft);
   const active = activeBeyondCount(draft) ? undefined : (draft.active ?? 0);
@@ -118,7 +118,7 @@ export function StageStep({ draft, change, loaded }: { draft: Draft; change: (ne
                 }}
               />
               {thumb && <img className="active-thumb" src={thumb} alt="" />}
-              {t('site.build.stage.active.option', { n: i + 1, character: card ? inLanguage(card, language()).name : ref })}
+              {t('site.build.stage.active.option', { n: i + 1, character: nameOf(ref) })}
             </label>
           );
         })}

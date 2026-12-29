@@ -144,3 +144,42 @@ export function interact(
     play: (id) => actions.cards.get(id)?.find((a) => a.intent.kind === IntentKind.playLoot),
   };
 }
+
+// SteadyClicks keeps each card's click the same function from draw to
+// draw, so a memoised card is not drawn for a new one (37.19).
+export interface SteadyClicks {
+  // steady is ui with such clicks. A click never holds an action: it
+  // asks the ui set by now, so it always does what the table offers now,
+  // also on a card that was not drawn since the actions changed.
+  steady: (ui: Interact) => Interact;
+  // now sets the ui on screen, after each draw.
+  now: (ui: Interact) => void;
+}
+
+export function steadyClicks(): SteadyClicks {
+  let live = noInteract;
+  const clicks = new Map<string, () => void>();
+  const keep = (key: string, of: (ui: Interact) => Handle, handle: Handle): Handle => {
+    if (!handle.onClick) {
+      return handle;
+    }
+    const onClick =
+      clicks.get(key) ??
+      (() => {
+        of(live).onClick?.();
+      });
+    clicks.set(key, onClick);
+    return { ...handle, onClick };
+  };
+  return {
+    now: (ui) => {
+      live = ui;
+    },
+    steady: (ui) => ({
+      ...ui,
+      object: (id) => keep(`object-${String(id)}`, (u) => u.object(id), ui.object(id)),
+      character: (player, id) => keep(`character-${String(player)}-${String(id)}`, (u) => u.character(player, id), ui.character(player, id)),
+      deck: (kind) => keep(`deck-${kind}`, (u) => u.deck(kind), ui.deck(kind)),
+    }),
+  };
+}

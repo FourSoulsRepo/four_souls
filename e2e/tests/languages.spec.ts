@@ -1,6 +1,7 @@
 // Each client shows the server's lines in its own language (16.4,
 // LO-04): two players, one in the tests' language, one in another.
 import type { Page } from '@playwright/test';
+import type { Block, Prompt } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { abilityWordsOf, locale, trIn } from './locale';
@@ -22,33 +23,17 @@ interface Seen {
   idle: boolean;
   turn: number;
   active: number;
-  waiting: { kind: number; player: number };
+  waiting: Prompt;
   stack: number;
   hand: number[];
-  blocked: { kind: number; object: number; reason: { key: string } }[];
+  blocked: Block[];
   character: number;
 }
 
 // look reads what a page's store holds now.
 function look(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface S {
-      game: {
-        step: number;
-        blocked?: { kind: number; object: number; reason: { key: string } }[];
-        view: {
-          turn: { number: number; active: number };
-          waiting: { kind: number; player: number };
-          stack: unknown[] | null;
-          players: { hand?: { id: number }[]; character: { id: number } }[];
-        };
-      };
-      lobby: { table: { you: number } };
-      playing: unknown;
-      behind: boolean;
-      sent: number | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const { view } = s.game;
     const you = s.lobby.table.you;
     return {
@@ -69,11 +54,7 @@ function look(page: Page): Promise<Seen> {
 // act sends an intent for the page's own seat, as its buttons would.
 async function act(page: Page, intent: { kind: number; objects?: number[]; choice?: number }): Promise<void> {
   await page.evaluate((i) => {
-    interface S {
-      act: (i: unknown) => void;
-      lobby: { table: { you: number } };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     s.act({ ...i, player: s.lobby.table.you });
   }, intent);
 }
@@ -142,12 +123,8 @@ test('two players see the server in their own languages (16.4)', async ({ browse
   // The second app picks the other language in its settings; it applies
   // at once (16.2).
   await second.evaluate(async (lang) => {
-    interface S {
-      settings: object;
-      saveSettings: (s: object) => Promise<boolean>;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    await s.saveSettings({ ...s.settings, language: lang });
+    const s = window.fourSouls.store.getState();
+    await s.patchSettings({ language: lang });
   }, other);
   const langOf = (page: Page) => (page === second ? other : locale);
 
@@ -216,12 +193,8 @@ test("each player sees an ability's words in their card language (29.11)", async
     throw new Error('no pages');
   }
   await second.evaluate(async () => {
-    interface S {
-      settings: object;
-      saveSettings: (s: object) => Promise<boolean>;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    await s.saveSettings({ ...s.settings, language: 'ru' });
+    const s = window.fourSouls.store.getState();
+    await s.patchSettings({ language: 'ru' });
   });
   const langOf = (page: Page) => (page === second ? 'ru' : locale);
   const free = (s: Seen) => s.idle && s.turn >= 1 && s.stack === 0 && s.waiting.kind === 1 && s.waiting.player === s.active;

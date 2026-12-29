@@ -1,5 +1,6 @@
 // Table layout (7.5), with real games on the Go server.
 import type { Browser, Page } from '@playwright/test';
+import type { CardView, Intent } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { expectFits, repeatNames, startGame, statMonsters } from './game';
 import { editSave, giveSouls, giveZeroSoul, saveEditContinue, type SoulSave } from './saves';
@@ -196,9 +197,9 @@ test('coins show the coin image, or a drawn coin without it (15.38)', async ({ b
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="4" fill="#d90"/></svg>';
   let opened = 0;
   const [coy, dot] = await startGame(browser, ['Coy', 'Dot'], {
-    open: (page) => {
+    open: async (page) => {
       const served = opened++ === 0;
-      return page.route('**/cardimg/assets/icons/coin.webp', (route) =>
+      await page.route('**/cardimg/assets/icons/coin.webp', (route) =>
         served ? route.fulfill({ body: svg, contentType: 'image/svg+xml' }) : route.abort(),
       );
     },
@@ -223,9 +224,9 @@ test('the Attack icon shows the sword image, or a drawn sword without it (15.24)
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#555"/></svg>';
   let opened = 0;
   const [sid, uli] = await startGame(browser, ['Sid', 'Uli'], {
-    open: (page) => {
+    open: async (page) => {
       const served = opened++ === 0;
-      return page.route('**/cardimg/assets/icons/sword.webp', (route) =>
+      await page.route('**/cardimg/assets/icons/sword.webp', (route) =>
         served ? route.fulfill({ body: svg, contentType: 'image/svg+xml' }) : route.abort(),
       );
     },
@@ -356,26 +357,17 @@ test('counters and changed monster stats show on the card, not in its zoom (15.2
   // gets +1 attack and is easier to hit, as the server would send it.
   // Only the screen changes; nobody acts on it.
   const hp = await page.evaluate(() => {
-    interface Card {
-      damage?: number;
-      counters?: { count: number }[];
-      stats?: { hp: number; dc: number; atk: number; printed_hp: number; printed_dc: number; printed_atk: number };
-    }
-    interface S {
-      game: { step: number; view: { monsters: { top?: Card }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const game = store.getState().game;
-    const top = game?.view.monsters[0]?.top;
-    const next = game?.view.monsters[1]?.top;
+    const top = game?.view.monsters?.[0]?.top;
+    const next = game?.view.monsters?.[1]?.top;
     if (!game || !top?.stats || !next?.stats) {
       throw new Error('no monster stats');
     }
-    const hit: Card = { ...top, damage: 1, counters: [{ count: 2 }], stats: { ...top.stats, hp: top.stats.printed_hp - 1 } };
+    const hit: CardView = { ...top, damage: 1, counters: [{ count: 2 }], stats: { ...top.stats, hp: top.stats.printed_hp - 1 } };
     const { printed_dc: dc, printed_atk: atk } = next.stats;
-    const boosted: Card = { ...next, stats: { ...next.stats, dc: dc > 1 ? dc - 1 : dc + 1, atk: atk + 1 } };
-    const monsters = game.view.monsters.map((s, i) => (i === 0 ? { ...s, top: hit } : i === 1 ? { ...s, top: boosted } : s));
+    const boosted: CardView = { ...next, stats: { ...next.stats, dc: dc > 1 ? dc - 1 : dc + 1, atk: atk + 1 } };
+    const monsters = (game.view.monsters ?? []).map((s, i) => (i === 0 ? { ...s, top: hit } : i === 1 ? { ...s, top: boosted } : s));
     store.setState({ game: { ...game, view: { ...game.view, monsters } } });
     return top.stats.printed_hp - 1;
   });
@@ -409,18 +401,14 @@ test('a gold counter is its own badge, in gold (18.15)', async ({ browser }) => 
 
   // Two kinds on one card: general (green) and gold. Only the screen changes.
   await page.evaluate(() => {
-    interface S {
-      game: { view: { monsters: { top?: { counters?: { name?: string; count: number }[] } }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const game = store.getState().game;
-    const top = game?.view.monsters[0]?.top;
+    const top = game?.view.monsters?.[0]?.top;
     if (!game || !top) {
       throw new Error('no monster');
     }
     const marked = { ...top, counters: [{ count: 2 }, { name: 'gold', count: 1 }] };
-    const monsters = game.view.monsters.map((s, i) => (i === 0 ? { ...s, top: marked } : s));
+    const monsters = (game.view.monsters ?? []).map((s, i) => (i === 0 ? { ...s, top: marked } : s));
     store.setState({ game: { ...game, view: { ...game.view, monsters } } });
   });
 
@@ -452,14 +440,7 @@ test('a bonus soul shows its counters (19.29)', async ({ browser }) => {
   // Two players died: the first bonus soul gets 2 counters, as the
   // server would send it (Soul of Wrath). Only the screen changes.
   await page.evaluate(() => {
-    interface Card {
-      counters?: { count: number }[];
-    }
-    interface S {
-      game: { step: number; view: { bonus_souls?: Card[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const game = store.getState().game;
     const souls = game?.view.bonus_souls;
     if (!game || !souls?.length) {
@@ -482,23 +463,12 @@ test('a card that keeps a die number shows it as a die, not in its zoom (15.67)'
   // after a recharge, but its set is not in this game, so Mystery Sack
   // stands in. Only the screen changes; nobody acts on it.
   await page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-      role?: number;
-      charged: boolean;
-      dice?: number[];
-    }
-    interface S {
-      game: { step: number; view: { players: { id: number; in_play: Card[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
     }
-    const kept: Card[] = [
+    const kept: CardView[] = [
       { id: 9201, card: 'crystal_ball', role: 2, charged: true, dice: [4] },
       { id: 9202, card: 'mystery_sack', role: 2, charged: true, dice: [2, 5] },
     ];
@@ -533,19 +503,7 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   // usable, the last needs 5 counters. Its lines come from the server
   // (C-05); a recorder stands in for sending.
   await page.evaluate(() => {
-    interface Intent {
-      player: number;
-      kind: number;
-      objects?: number[];
-      choice?: number;
-    }
-    interface S {
-      game: { step: number; view: { players: { in_play: unknown[] | null }[] }; allowed: Intent[] | null } | null;
-      lobby: { table: { you: number } | null };
-      select: (id: number | null) => void;
-    }
-    const w = window as unknown as {
-      fourSouls: { store: { getState: () => S; setState: (s: object) => void } };
+    const w = window as unknown as Window & {
       picked?: Intent;
     };
     const { store } = w.fourSouls;
@@ -605,14 +563,13 @@ test('a card with many abilities opens a dialog that uses the picked line (15.24
   // With one line left to use, the card opens the small action menu;
   // Esc closes it too, nothing picked (19.252).
   await page.evaluate(() => {
-    const w = window as unknown as {
-      fourSouls: { store: { getState: () => { game: { allowed: unknown[] } }; setState: (s: object) => void } };
+    const w = window as unknown as Window & {
       picked?: unknown;
     };
     const { store } = w.fourSouls;
-    const { game } = store.getState();
+    const { game } = window.fourSouls.inGame();
     w.picked = undefined;
-    store.setState({ game: { ...game, allowed: game.allowed.slice(0, 1) } });
+    store.setState({ game: { ...game, allowed: game.allowed?.slice(0, 1) ?? [] } });
   });
   await bone.click();
   const menu = page.getByRole('menu');
@@ -640,11 +597,7 @@ test('souls show as crystals left of the character; a gained soul fills one more
   // Only the screen changes; nobody acts on it.
   const setSouls = (souls: number[]) =>
     page.evaluate((next) => {
-      interface S {
-        game: { step: number; view: { players: { souls: number }[] } } | null;
-      }
-      const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-        .fourSouls;
+      const { store } = window.fourSouls;
       const game = store.getState().game;
       if (!game) {
         throw new Error('no game');
@@ -688,23 +641,12 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
   // is worth two souls, Soul of Greed (a bonus soul) one. Only the
   // screen changes; nobody acts on it.
   await page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-      role?: number;
-      charged: boolean;
-      souls?: number;
-    }
-    interface S {
-      game: { step: number; view: { players: { id: number; souls: number; in_play: Card[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
     }
-    const souls: Card[] = [
+    const souls: CardView[] = [
       { id: 9101, card: 'mom', role: 5, charged: false, souls: 2 },
       { id: 9102, card: 'soul_of_greed', role: 5, charged: false, souls: 1 },
     ];
@@ -747,18 +689,8 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
   // it to the chooser. act is caught. (The choice dialog stands over
   // the own area, so the other player's soul is the one clicked.)
   await page.evaluate(() => {
-    interface Player {
-      id: number;
-      souls: number;
-      in_play: unknown[] | null;
-    }
-    interface S {
-      game: { step: number; view: { players: Player[] } & Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.players = game.view.players.map((p) =>
@@ -839,11 +771,7 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
   // With 4 filled crystals the row still fits: a fourth soul, as the
   // server would send it at the end of a game. Only the screen changes.
   await active.evaluate(() => {
-    interface S {
-      game: { step: number; view: { players: { id: number; souls: number; in_play: unknown[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
@@ -866,13 +794,8 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
   // server sends it to the chooser ("destroy a soul" may pick it). act
   // is caught.
   await active.evaluate((id) => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: 'pooter' } } }] };
@@ -910,17 +833,7 @@ test('curses sit at the far left of the player, apart from the items (15.55)', a
   // Every player gains a curse, the viewer two, as the server would
   // send them. Only the screen changes; nobody acts on it.
   await page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-      role?: number;
-      charged: boolean;
-    }
-    interface S {
-      game: { step: number; view: { players: { id: number; in_play: Card[] | null }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
@@ -928,7 +841,7 @@ test('curses sit at the far left of the player, apart from the items (15.55)', a
     const curses = ['curse_of_amnesia', 'curse_of_greed', 'curse_of_loss', 'curse_of_pain'];
     const you = Number(document.querySelector('.player-bottom')?.getAttribute('data-zone')?.replace('player-', ''));
     const players = game.view.players.map((p, i) => {
-      const own: Card[] = [{ id: 9201 + i, card: curses[i] ?? 'curse_of_pain', role: 6, charged: false }];
+      const own: CardView[] = [{ id: 9201 + i, card: curses[i] ?? 'curse_of_pain', role: 6, charged: false }];
       if (p.id === you) {
         own.push({ id: 9211, card: 'curse_of_the_blind', role: 6, charged: false });
       }
@@ -937,8 +850,7 @@ test('curses sit at the far left of the player, apart from the items (15.55)', a
     store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   // The new cards pop in (card-pop) before the shot.
-  await page.waitForTimeout(400);
-  await shot(page, 'curses-4p');
+  await shot(page, 'curses-4p', 400);
 
   for (const position of ['bottom', 'left', 'top', 'right']) {
     const area = page.locator(`.player-${position}`);
@@ -983,21 +895,13 @@ test('a revealed hand shows face up; a hidden one stays backs (19.5)', async ({ 
   // view sends their cards. Copies of the own hand stand in for them.
   // Only the screen changes; nobody acts on it.
   await una.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-    }
-    interface S {
-      game: { step: number; view: { players: { id: number; hand?: Card[]; hand_size: number }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
     }
     const own = game.view.players[1]?.hand ?? [];
-    const revealed = (p: number) => [0, 1, 2].map((i) => ({ ...own[i % own.length], id: 9000 + p * 10 + i }) as Card);
+    const revealed = (p: number) => [0, 1, 2].map((i) => ({ ...own[i % own.length], id: 9000 + p * 10 + i }) as CardView);
     // Una is player 1: Wynn (3) sits at the top, Tam (0) at the right.
     const players = game.view.players.map((p) => (p.id === 0 || p.id === 3 ? { ...p, hand: revealed(p.id), hand_size: 3 } : p));
     store.setState({ game: { ...game, view: { ...game.view, players } } });
@@ -1036,21 +940,13 @@ test("There's Options shows its owner the top treasure card (19.30)", async ({ b
   // the top treasure card. The first shop card stands in for it. Only
   // the screen changes; nobody acts on it.
   const name = await page.evaluate(() => {
-    interface CardView {
-      id: number;
-      card: string;
-    }
-    interface S {
-      game: { step: number; view: { players: { treasure_top?: CardView }[]; shop: { top?: CardView }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const game = store.getState().game;
-    const card = game?.view.shop[0]?.top;
+    const card = game?.view.shop?.[0]?.top;
     if (!game || !card) {
       throw new Error('no shop card');
     }
-    const treasure_top = { id: 9999, card: card.card };
+    const treasure_top = { id: 9999, card: card.card, charged: false };
     const players = game.view.players.map((p, i) => (i === 0 ? { ...p, treasure_top } : p));
     store.setState({ game: { ...game, view: { ...game.view, players } } });
     return document.querySelector('[data-zone="shop-slot-0"] .card')?.getAttribute('aria-label') ?? '';
@@ -1067,6 +963,9 @@ test('a bigger interface scale grows the table on a big window', async ({ browse
   const slotWidth = async (scale: number) => {
     const pages = await startGame(browser, ['Ann', 'Bob'], { viewport, url: `${appURL()}&scale=${String(scale)}` });
     const page = pages[0];
+    if (!page) {
+      throw new Error('no pages');
+    }
     const board = await page.locator('.board').boundingBox();
     expect(board).not.toBeNull();
     expect((board?.x ?? -1) >= 0 && (board?.y ?? -1) >= 0).toBe(true);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PromptKind, Purpose } from './actions';
-import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer, startChoice, startWaits } from './choice';
+import { backDelays, choiceRow, choosers, confirmFirst, dealDelays, dealPose, othersLook, pickToggle, plainAnswer, startChoice, startWaits } from './choice';
 import { feel } from './feel';
 import { t } from './i18n';
-import type { GameView } from './protocol';
+import { Deck, type GameView } from './protocol';
 
 describe('plainAnswer', () => {
   // 19.303: an optional replacement's answers are take (0), then
@@ -65,6 +65,22 @@ describe('dealPose', () => {
   });
 });
 
+describe('othersLook (20.18)', () => {
+  const view = (look?: { deck?: number; count?: number }) => ({ waiting: { kind: PromptKind.choose, player: 1, look } }) as unknown as GameView;
+
+  it('counts the cards of the deck another player looks at', () => {
+    expect(othersLook(view({ deck: Deck.loot, count: 5 }), 0, 'loot')).toBe(5);
+    // Go leaves out a zero: the treasure deck.
+    expect(othersLook(view({ count: 2 }), 0, 'treasure')).toBe(2);
+  });
+
+  it('is 0 for another deck, for the one who looks, and with no look', () => {
+    expect(othersLook(view({ deck: Deck.loot, count: 5 }), 0, 'monster')).toBe(0);
+    expect(othersLook(view({ deck: Deck.loot, count: 5 }), 1, 'loot')).toBe(0);
+    expect(othersLook(view(), 0, 'treasure')).toBe(0);
+  });
+});
+
 describe('start-of-game choices (20.22)', () => {
   const start = { kind: PromptKind.choose, player: 0, purpose: Purpose.startingItem, players: [0, 2] };
   const view = { waiting: start } as unknown as GameView;
@@ -91,9 +107,5 @@ describe('start-of-game choices (20.22)', () => {
     expect(startWaits(view, 2, name)).toEqual([]);
     expect(startWaits({ ...view, over: true }, 1, name)).toEqual([]);
     expect(startWaits({ waiting: { kind: PromptKind.choose, player: 0, purpose: Purpose.target } } as unknown as GameView, 1, name)).toEqual([]);
-  });
-
-  it('keeps the picked card under its player zone', () => {
-    expect(keptZone(2)).toBe('choice-kept-2');
   });
 });

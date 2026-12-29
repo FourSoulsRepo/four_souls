@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { endTurnLook, IntentKind, PromptKind, Purpose, type EndTurnLook, type TurnActions as Allowed } from '../actions';
+import { endTurnLook, IntentKind, PromptKind, Purpose, type TurnActions as Allowed } from '../actions';
 import { createEndTurnCue } from '../endTurnCue';
 import { feel } from '../feel';
 import { t } from '../i18n';
@@ -8,8 +8,8 @@ import { useKey } from '../keys';
 import type { Intent, Prompt } from '../protocol';
 import { playSound } from '../sounds';
 import { useApp } from '../store';
-import './Actions.css';
-import './Overlays.css';
+import { Ask } from './Overlay';
+import './TurnActions.css';
 
 interface Props {
   allowed: Allowed;
@@ -108,7 +108,7 @@ export function TurnActions({ allowed, disabled, step, waiting, you, left, must 
           <button
             key={tool.kind}
             type="button"
-            className={`turn-action${lit ? ' lit' : ''}${down ? ' down' : ''}${tool.must ? ' must' : ''}`}
+            className={`turn-action${down ? ' down' : ''}${tool.must ? ' must' : ''}`}
             data-tour={tool.kind === IntentKind.purchase ? 'buy' : 'attack'}
             aria-label={tool.choosing ? tool.choosingLabel : tool.label}
             aria-pressed={down}
@@ -155,21 +155,8 @@ interface EndProps {
   turn: number;
 }
 
-// lookClass is each look's classes (20.10): grey "Their turn", yellow,
-// and green with its halo once nothing is left.
-function lookClass(look: EndTurnLook): string {
-  switch (look) {
-    case 'waiting':
-      return 'theirs';
-    case 'turn':
-      return 'own';
-    case 'done':
-      return 'own idle';
-  }
-}
-
 // EndTurn is the one big End turn button at the board's right edge
-// (15.20, H-04). Its three looks (20.10, endTurnLook): grey "Their
+// (15.20, H-04). Its three looks (20.10, endTurnLook): disabled "Their
 // turn" otherwise (H-19), yellow on own turn, green with a breathing
 // halo once nothing is left to do (H-20). Then, 1.5 s later, the cue
 // plays once per turn, unless a play became possible (endTurnCue.ts).
@@ -182,7 +169,6 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   const act = useApp((s) => s.act);
   const showWhy = useApp((s) => s.showWhy);
   const ask = useApp((s) => !s.settings.no_end_turn_ask) && !idle;
-  const off = useApp((s) => s.settings.animation === 'off');
   const [pressed, setPressed] = useState(-1);
   // asking is the step the question was asked at; a new update drops it.
   const [asking, setAsking] = useState(-1);
@@ -214,7 +200,7 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
   };
   useKey('e', press);
   const label = own ? t('turn.end') : t('turn.theirs');
-  const state = lookClass(look);
+  const idleClass = look === 'done' ? ' idle' : '';
   const why = own && !lit && !disabled ? reason : undefined;
   const { breath, low, hover, hoverTime, hoverCurve } = feel.endTurn;
   const glow = {
@@ -223,14 +209,14 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
     '--end-turn-hover': String(hover),
     '--end-turn-hover-time': `${String(hoverTime)}s`,
     '--end-turn-hover-curve': hoverCurve,
-  } as CSSProperties;
+  };
   return (
     <>
       {/* The slot draws the idle glow behind the button (19.76). */}
-      <span className={`end-turn-slot ${state}${off ? ' still' : ''}`} style={glow} data-tour="end-turn">
+      <span className={`end-turn-slot${idleClass}`} style={glow} data-tour="end-turn">
         <button
           type="button"
-          className={`end-turn ${state}${pressed === step ? ' down' : ''}`}
+          className={`end-turn${idleClass}${pressed === step ? ' down' : ''}`}
           data-look={look}
           title={own ? `${t('turn.end_tip')}${why ? ` · ${why}` : ''}` : t('turn.theirs')}
           aria-disabled={why ? true : undefined}
@@ -266,50 +252,30 @@ export function EndTurn({ allowed, own, disabled, step, turn }: EndProps) {
 // outside keeps playing.
 function EndTurnQuestion({ left, end, cancel }: { left: string[]; end: () => void; cancel: () => void }) {
   return (
-    <div
-      className="overlay end-turn-question"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('turn.ask_title')}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          cancel();
-        }
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          cancel();
-        } else if (e.key.toLowerCase() === 'e' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          end();
-        }
-      }}
+    <Ask
+      label={t('turn.ask_title')}
+      className="end-turn-question"
+      title={t('turn.ask_title')}
+      keys={{ escape: cancel, e: end }}
+      outside={cancel}
+      buttons={[
+        { text: t('turn.end'), look: 'primary', focus: true, act: end },
+        { text: t('turn.keep_playing'), act: cancel },
+      ]}
     >
-      <div className="overlay-box">
-        <h2>{t('turn.ask_title')}</h2>
-        {left.length > 0 ? (
-          <>
-            <p className="muted">{t('turn.ask_left')}</p>
-            <ul className="end-turn-left">
-              {left.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="muted">{t('turn.ask_play')}</p>
-        )}
-        <div className="overlay-buttons">
-          <button type="button" className="primary" autoFocus onClick={end}>
-            {t('turn.end')}
-          </button>
-          <button type="button" onClick={cancel}>
-            {t('turn.keep_playing')}
-          </button>
-        </div>
-      </div>
-    </div>
+      {left.length > 0 ? (
+        <>
+          <p className="muted">{t('turn.ask_left')}</p>
+          <ul className="end-turn-left">
+            {left.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="muted">{t('turn.ask_play')}</p>
+      )}
+    </Ask>
   );
 }
 

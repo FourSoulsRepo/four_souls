@@ -13,7 +13,7 @@ const steps = 1300;
 // did (19.138).
 async function run(page: Page, base: number, add: number): Promise<Sample[]> {
   await page.setContent('<ul id="list"></ul>');
-  await page.evaluate(([b, n]) => {
+  await page.evaluate(({ base: b, add: n }) => {
     const list = document.getElementById('list') as HTMLElement;
     for (let i = 0; i < b; i++) {
       list.append(document.createElement('li'));
@@ -30,7 +30,7 @@ async function run(page: Page, base: number, add: number): Promise<Sample[]> {
       }
       return sum;
     };
-  }, [base, add]);
+  }, { base, add });
   const cdp = await page.context().newCDPSession(page);
   await openMetrics(cdp);
   const samples = [await sample(page, cdp, 0)];
@@ -55,6 +55,10 @@ async function run(page: Page, base: number, add: number): Promise<Sample[]> {
 
 test.describe('long-game check', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'script time comes from Chromium DevTools');
+  // The growing page is all script: 15 s of the default 30 on a quiet
+  // Mac, more than 30 beside other work. The limits here are on its
+  // growth, not on this time.
+  test.setTimeout(120_000);
 
   test('a page whose list grows each step fails the check', async ({ page }) => {
     const m = measured('Grow', await run(page, 0, 4));
@@ -69,6 +73,25 @@ test.describe('long-game check', () => {
     console.log(describe(m));
     expect(overLimits(m, 'test game, seed 1')).toEqual([]);
   });
+});
+
+// played is a game's samples whose script time per step is cost(step) ms.
+function played(end: number, cost: (step: number) => number): Sample[] {
+  const samples: Sample[] = [{ step: 0, script: 0, elements: 700, sounds: 0 }];
+  for (let step = sampleEvery; step <= end; step += sampleEvery) {
+    const script = (samples.at(-1)?.script ?? 0) + (cost(step) * sampleEvery) / 1000;
+    samples.push({ step, script, elements: 700, sounds: 0 });
+  }
+  return samples;
+}
+
+// 19.319: the costs are those of a measured game, 1.6 ms a step and
+// 4.3 in its busy stretch.
+test('a game that ends in a busy stretch passes, one that slows to its end fails', () => {
+  const busy = measured('Busy', played(7200, (step) => (step > 6700 ? 4.3 : 1.6)));
+  expect(overLimits(busy, 'g')).toEqual([]);
+  const slows = measured('Slows', played(7200, (step) => 1.6 * (1 + (2 * step) / 7200)));
+  expect(overLimits(slows, 'g')).toEqual([expect.stringMatching(/^Slows: script growth late \/ early [\d.]+, limit 2; g$/)]);
 });
 
 test('each limit names the page, the value and the game', () => {

@@ -1568,25 +1568,75 @@
     "text": "Then you pick the next card",
     "note": "Choice dialog, under an option (which card applies first): the player picks again after it."
   },
+  "choice.outcome.again_other": {
+    "text": "Then {player} picks the next card",
+    "note": "Choice dialog, under an option (which card applies first): another player orders their own cards next. player: a name."
+  },
   "choice.outcome.cents": {
     "text": "You gain {n}¢",
     "note": "Choice dialog, under an option: what picking it gives. n: cents."
+  },
+  "choice.outcome.cents_other": {
+    "text": "{player} gains {n}¢",
+    "note": "Choice dialog, under an option (which card applies first): another player gains cents too (Equality). player: a name; n: cents."
   },
   "choice.outcome.damage": {
     "text": "You take {n} damage",
     "note": "Choice dialog, under an option (which card changes damage first): the damage then taken. n: the damage, 0 or more."
   },
+  "choice.outcome.discard": {
+    "text": "{card} goes to discard",
+    "note": "Choice dialog, under an option (which card applies first): the card is put into its discard pile."
+  },
   "choice.outcome.level_up": {
     "text": "{card} levels up by {n}",
     "note": "Choice dialog, under an option: the card (e.g. Bum-Bo!) gets n counters."
+  },
+  "choice.outcome.loot": {
+    "text": "You loot {n}",
+    "note": "Choice dialog, under an option (which card applies first): the player loots. n: how many loot cards."
+  },
+  "choice.outcome.loot_other": {
+    "text": "{player} loots {n}",
+    "note": "Choice dialog, under an option (which card applies first): another player loots. player: a name; n: how many loot cards."
   },
   "choice.outcome.nothing": {
     "text": "Nothing happens",
     "note": "Choice dialog, under an option that gives nothing."
   },
+  "choice.outcome.or": {
+    "text": "Or: {take}",
+    "note": "Choice dialog, under an option (which card applies first): the other way it can go, after the lines of the first: the player may take an optional effect instead. take: that answer's words, e.g. 'Put 2 counters on the loot present'."
+  },
+  "choice.outcome.or_other": {
+    "text": "Or {player}: {take}",
+    "note": "Choice dialog, under an option (which card applies first): as choice.outcome.or, when another player is asked. player: a name; take: the answer's words."
+  },
   "choice.outcome.roll_cents": {
     "text": "{card} rolls for {n}¢",
     "note": "Choice dialog, under an option: the card (e.g. Poker Chip) rolls to double or lose the n cents."
+  },
+  "choice.outcome.soul": {
+    "text": "You gain the soul of {card}",
+    "note": "Choice dialog, under an option (which card applies first): the player gains a dead monster's soul."
+  },
+  "choice.outcome.soul_other": {
+    "text": "{player} gains the soul of {card}",
+    "note": "Choice dialog, under an option (which card applies first): another player gains a dead monster's soul. player: a name."
+  },
+  "choice.outcome.treasure": {
+    "text": {
+      "one": "You gain {n} treasure",
+      "other": "You gain {n} treasures"
+    },
+    "note": "Choice dialog, under an option (which card applies first): the player gains treasure cards. n: how many."
+  },
+  "choice.outcome.treasure_other": {
+    "text": {
+      "one": "{player} gains {n} treasure",
+      "other": "{player} gains {n} treasures"
+    },
+    "note": "Choice dialog, under an option (which card applies first): another player gains treasure cards. player: a name; n: how many."
   },
   "choice.outcome.unused": {
     "text": "{card} does nothing",
@@ -1636,6 +1686,10 @@
     "text": "Choose what to buy",
     "note": "Choice dialog title after Buy."
   },
+  "choice.title.recharge": {
+    "text": "Choose an item to recharge",
+    "note": "Choice dialog title: a curse lets the player recharge only some items at the turn's start."
+  },
   "choice.title.replacement": {
     "text": "Choose which card applies first",
     "note": "Choice dialog title: several cards change the same event; the player orders them."
@@ -1659,6 +1713,30 @@
   "choice.viewing": {
     "text": "Viewing the board",
     "note": "Screen-reader name of the bar that stands for a hidden choice."
+  },
+  "crash.log": {
+    "text": "The app keeps no log file and sends nothing. The error is below. On macOS and Linux, the terminal you started the app from shows more.",
+    "note": "Crash screen: where the error's details are, above the error itself (technical, in English)."
+  },
+  "crash.menu": {
+    "text": "Main menu",
+    "note": "Crash screen: button that leaves the game, if any, and opens the main menu."
+  },
+  "crash.table": {
+    "text": "Back to the table",
+    "note": "Crash screen: button that draws the game table again."
+  },
+  "crash.text": {
+    "text": "The app could not draw this screen.",
+    "note": "Crash screen: the line under the title."
+  },
+  "crash.title": {
+    "text": "Something went wrong",
+    "note": "Crash screen: the title; an error in the app stopped a screen from showing."
+  },
+  "crash.waiting": {
+    "text": "Waiting for the table…",
+    "note": "Crash screen: after \"Back to the table\", until the game server sends the table again."
   },
   "deck.back.character": {
     "text": "character",
@@ -2630,6 +2708,10 @@
     "text": "a turn was skipped",
     "note": "After 'Nothing to undo since'."
   },
+  "history.becomes_soul": {
+    "text": "{card} becomes a soul",
+    "note": "History: a player's item turned into a soul where it lies (Lost Soul, The Chest). Nobody gained a soul."
+  },
   "history.bonus_soul.other": {
     "text": "{player} gains the bonus soul {card}",
     "note": "History: a player gained a bonus soul card."
@@ -3213,6 +3295,10 @@
     "text": "{player} puts the top monster card on the bottom",
     "note": "History: a player looked at the monster deck's top card and put it on the bottom. The card stays hidden."
   },
+  "history.top_bottom.room": {
+    "text": "{player} puts the top room card on the bottom",
+    "note": "History: a player looked at the room deck's top card and put it on the bottom. The card stays hidden."
+  },
   "history.top_bottom.treasure": {
     "text": "{player} puts the top treasure card on the bottom",
     "note": "History: a player looked at the treasure deck's top card and put it on the bottom. The card stays hidden."
@@ -3228,6 +3314,10 @@
   "history.top_kept.monster": {
     "text": "{player} keeps the top monster card on top",
     "note": "History: a player looked at the monster deck's top card and left it there. The card stays hidden."
+  },
+  "history.top_kept.room": {
+    "text": "{player} keeps the top room card on top",
+    "note": "History: a player looked at the room deck's top card and left it there. The card stays hidden."
   },
   "history.top_kept.treasure": {
     "text": "{player} keeps the top treasure card on top",
@@ -3945,6 +4035,10 @@
     "text": "The host ended the game.",
     "note": "Server notice dialog text under 'The game ended': the host pressed End game."
   },
+  "notice.game_gone.text": {
+    "text": "The server no longer has this game.",
+    "note": "Server notice dialog text under 'The game ended': the app came back after a lost connection and the server has no seat for it."
+  },
   "notice.game_idle.idle": {
     "text": "Nobody played it for too long.",
     "note": "Server notice dialog text: the game sat idle."
@@ -3968,6 +4062,14 @@
   "notice.game_lost.title": {
     "text": "Sorry, the game ended",
     "note": "Server notice dialog title: an update ended the game."
+  },
+  "notice.kicked.text": {
+    "text": "You were away, and the others went on without you.",
+    "note": "Server notice dialog text under 'You were voted out of this game'."
+  },
+  "notice.kicked.title": {
+    "text": "You were voted out of this game",
+    "note": "Server notice dialog title: the player lost the connection, and the others voted to go on without them."
   },
   "notice.ok": {
     "text": "OK",
@@ -4810,6 +4912,14 @@
   "settings.scale": {
     "text": "Interface scale",
     "note": "Settings: label of the slider that makes the whole window bigger or smaller, from 75% to 200%; 100% is the default size."
+  },
+  "settings.scale_table": {
+    "text": "This window fits {n}% at this table. A larger window fits more.",
+    "note": "Settings in a game: under the interface scale slider, when the picked scale is too large for the window. The table then shows at n percent; the picked value stays saved."
+  },
+  "settings.scale_window": {
+    "text": "This window fits {two}% with 2 players and {four}% with 3 or 4. A larger window fits more.",
+    "note": "Settings on the main screen: under the interface scale slider, when the picked scale is too large for the window. two and four are percents: the largest scale of a table for 2 players, and for 3 or 4 players; the picked value stays saved."
   },
   "settings.speed.fast": {
     "text": "Fast",
@@ -5964,6 +6074,14 @@
     "text": "The answer shows once the rules engine has loaded.",
     "note": "Rules website, check page: a situation waits for the engine to finish loading."
   },
+  "site.crash.reload": {
+    "text": "Reload the page",
+    "note": "Rules website: button beside \"The page stopped working\"; it loads the page again."
+  },
+  "site.crash.text": {
+    "text": "The page stopped working: {error}",
+    "note": "Rules website: an error stopped the page from showing. error: the technical reason, in English."
+  },
   "site.footer.images": {
     "text": "Card images: English thumbnails",
     "note": "Rules website footer: this build has small English card pictures; cards show with their art."
@@ -5987,6 +6105,10 @@
   "site.load.no_decompression": {
     "text": "This browser cannot unpack the rules engine. Please update it or use another browser.",
     "note": "Rules website: the browser is too old (no DecompressionStream), so no situation can be checked."
+  },
+  "site.load.retry": {
+    "text": "Retry",
+    "note": "Rules website: button beside \"The rules engine did not load\"; it downloads the engine again."
   },
   "site.nav.build": {
     "text": "Build a situation",
@@ -7047,6 +7169,10 @@
   "turn_badge.step.recharge": {
     "text": "Recharge",
     "note": "Turn badge: the step where the player's cards recharge."
+  },
+  "turn_badge.step.room": {
+    "text": "Room",
+    "note": "Turn badge: the step near the turn's end where the player may discard a room."
   },
   "turn_badge.step.start": {
     "text": "Start of turn",

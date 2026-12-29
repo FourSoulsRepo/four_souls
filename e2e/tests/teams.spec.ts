@@ -20,10 +20,7 @@ interface Played {
 
 async function played(page: Page): Promise<Played> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats: { seat: number; bot_n?: number; name: string }[] | null; view: { teams?: number[] } } | null;
-    }
-    const g = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game;
+    const g = window.fourSouls.store.getState().game;
     return { seats: (g?.seats ?? []).map((s) => ({ seat: s.seat, bot_n: s.bot_n, name: s.name })), teams: g?.view.teams ?? [] };
   });
 }
@@ -157,11 +154,7 @@ test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async (
 // win included (R-WIN-07).
 async function end(page: Page, winners: number[]): Promise<void> {
   await page.evaluate((won) => {
-    interface S {
-      game: { step: number; events: unknown; view: { over?: boolean; winners?: number[] } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.inGame();
     const g = structuredClone(s.game);
     g.step += 1;
     g.events = won.map((w) => ({ kind: 'game_won', player: w }));

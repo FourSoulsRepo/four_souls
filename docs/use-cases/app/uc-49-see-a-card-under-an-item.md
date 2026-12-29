@@ -1,6 +1,6 @@
 # UC-49: See a card under an item
 
-**Module:** `pkg/rules_engine/view.go`, `frontend/src/components/PlayerArea.tsx`, `frontend/src/components/CardZoom.tsx`
+**Module:** `rules_engine/view.go` (engine repo), `frontend/src/components/PlayerArea.tsx`, `frontend/src/components/CardZoom.tsx`
 **Status:** Implemented
 **Actors:** Player, spectator, record viewer
 **Goal:** Everyone sees which card lies under an item

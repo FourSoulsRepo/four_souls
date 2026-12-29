@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cardName } from '../cards';
 import { SeatName } from '../components/BotIcon';
 import { Card } from '../components/Card';
 import { pickToggle } from '../choice';
@@ -18,7 +19,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
   const quit = useApp((s) => s.quit);
   const error = useApp((s) => s.error);
   const cards = useApp((s) => s.cards);
-  const name = (ref: string) => cards.get(ref)?.name ?? ref;
+  const name = (ref: string) => cardName(cards, ref);
   const [picked, setPicked] = useState<number | null>(null);
   const [sent, setSent] = useState(false);
   const offers = setup.offers ?? [];
@@ -39,7 +40,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
               <div key={c} className="pick-offer">
                 <button
                   type="button"
-                  className={`pick-card${picked === i ? ' picked' : ''}`}
+                  className={`card-button pick-card${picked === i ? ' picked' : ''}`}
                   aria-label={name(c)}
                   aria-pressed={picked === i}
                   data-testid={`offer-${c}`}
@@ -70,7 +71,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
       {!done && (
         <button
           type="button"
-          className="primary"
+          className="cut-button primary"
           disabled={!card}
           onClick={() => {
             if (!card) {
@@ -97,6 +98,7 @@ export function PickScreen({ setup }: { setup: Setup }) {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           void quit();
         }}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { Settings } from '../bridge';
 import { Die } from '../components/Die';
 import { diceChoices } from '../dice';
@@ -6,9 +6,10 @@ import { shownLanguage, t } from '../i18n';
 import { useEscape } from '../keys';
 import { languageName } from '../locale';
 import { matChoices, matLook, matOf } from '../mats';
-import type { Speed } from '../playback';
+import type { Speed } from '../pace';
 import { useApp } from '../store';
-import { maxScale, minScale } from '../uiScale';
+import { shapeOf } from '../table';
+import { maxScale, menuShape, minScale, scaleStep, windowFits } from '../uiScale';
 import './screens.css';
 
 function speedOf(v: string): Speed {
@@ -42,19 +43,22 @@ export function SettingsScreen() {
 export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () => void }) {
   const settings = useApp((s) => s.settings);
   const error = useApp((s) => s.error);
-  const save = useApp((s) => s.saveSettings);
+  const patchSettings = useApp((s) => s.patchSettings);
   const mats = useApp((s) => s.mats);
   // Card languages join the list when the cards load (16.10).
   const languages = useApp((s) => s.languages);
   const dice = useApp((s) => s.dice);
   const diceGroups = diceChoices(dice);
   const showDice = !inGame && diceGroups.length > 0;
-  const [form, setForm] = useState<Settings>(settings);
+  // edits are the fields changed here and not saved yet; the save sends
+  // only them, so it never brings back an old value of another field.
+  const [edits, setEdits] = useState<Partial<Settings>>({});
+  const form: Settings = { ...settings, ...edits };
   const [saved, setSaved] = useState(false);
   const preview = matLook(form.mat, mats);
   const diceImage = dice.find((d) => d.id === form.dice)?.image ?? '';
   const change = (s: Partial<Settings>) => {
-    setForm({ ...form, ...s });
+    setEdits({ ...edits, ...s });
     setSaved(false);
   };
 
@@ -64,10 +68,11 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
         className="panel"
         onSubmit={(e) => {
           e.preventDefault();
-          void save(form).then((ok) => {
+          void patchSettings(edits, { form: true }).then((ok) => {
             setSaved(ok);
             if (ok) {
-              setForm(useApp.getState().settings);
+              // An edit made during the save stays.
+              setEdits((now) => (now === edits ? {} : now));
             }
           });
         }}
@@ -157,7 +162,7 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
             type="range"
             min={minScale}
             max={maxScale}
-            step={5}
+            step={scaleStep}
             value={form.scale}
             onChange={(e) => {
               change({ scale: Number(e.target.value) });
@@ -165,6 +170,7 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
           />
           <span>{form.scale}%</span>
         </label>
+        <ScaleNote scale={form.scale} inGame={inGame} />
         {/* The looks sit on one line, above their previews (15.80). */}
         <div className="row">
           <label className="field">
@@ -212,18 +218,43 @@ export function SettingsForm({ inGame, onBack }: { inGame: boolean; onBack: () =
             ))}
           </div>
         )}
-        <button type="submit" className="primary">
+        <button type="submit" className="cut-button primary">
           {t('settings.save')}
         </button>
       </form>
       <p className="status" role="status">
         {error || (saved ? t('settings.saved') : '')}
       </p>
-      <button type="button" onClick={onBack}>
+      <button type="button" className="cut-button" onClick={onBack}>
         {t('settings.back')}
       </button>
     </>
   );
+}
+
+// ScaleNote says how large the interface can be in this window, when the
+// picked scale is over it (37.5): the table on screen's limit, or what
+// tables fit, off the table. It follows the window's size.
+function ScaleNote({ scale, inGame }: { scale: number; inGame: boolean }) {
+  const view = useApp((s) => (inGame ? s.game?.view : undefined));
+  const table = view && shapeOf(view);
+  const small = useSyncExternalStore(onResize, () => windowFits(table ?? menuShape));
+  const large = useSyncExternalStore(onResize, () => windowFits(table ?? { ...menuShape, players: 4 }));
+  if (scale <= large) {
+    return null;
+  }
+  return (
+    <p className="muted hint" role="note">
+      {table ? t('settings.scale_table', { n: small }) : t('settings.scale_window', { two: small, four: large })}
+    </p>
+  );
+}
+
+function onResize(changed: () => void): () => void {
+  window.addEventListener('resize', changed);
+  return () => {
+    window.removeEventListener('resize', changed);
+  };
 }
 
 // diceSet names a group of dice looks; Go sends Holy or Unholy. The

@@ -62,6 +62,27 @@ test('the question before ending the turn can be turned off (V-46)', async ({ pa
   await expect(ask).not.toBeChecked();
 });
 
+// The app saves settings by itself too, e.g. a server's name in Recent;
+// the form sends only what was changed in it (FR-13).
+test('the form keeps what the app saved while it was open (37.7)', async ({ page }) => {
+  await page.goto('/?fake&nosplash');
+  await page.getByRole('button', { name: tr('menu.settings') }).click();
+  const ask = page.getByLabel(tr('settings.end_turn_ask'));
+  await ask.uncheck();
+  const recent = [{ address: 'games.example.com', name: 'Basement' }];
+  await page.evaluate(async (list) => {
+    await window.fourSouls.store.getState().patchSettings({ recent: list });
+  }, recent);
+  await expect(ask).not.toBeChecked();
+  await page.getByRole('button', { name: tr('settings.save') }).click();
+  await expect(page.getByRole('status')).toHaveText(tr('settings.saved'));
+  const kept = await page.evaluate(() => {
+    const { settings } = window.fourSouls.store.getState();
+    return { recent: settings.recent, no_end_turn_ask: settings.no_end_turn_ask };
+  });
+  expect(kept).toEqual({ recent, no_end_turn_ask: true });
+});
+
 test('fullscreen and mat apply at once and survive a restart', async ({ page }) => {
   await page.goto('/?fake&nosplash');
   await page.getByRole('button', { name: tr('menu.settings') }).click();
@@ -272,6 +293,8 @@ test('the language follows the OS until one is picked', async ({ browser }) => {
 // Interface scale (ST-10, 18.18): the root font size, so every rem in
 // the window grows with it; it survives a restart.
 test('the interface scale applies at once and survives a restart', async ({ page }) => {
+  // Large enough for 150 %: a smaller window limits it (scale.spec.ts).
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/?fake&nosplash');
   await page.getByRole('button', { name: tr('menu.settings') }).click();
   const save = page.getByRole('button', { name: tr('settings.save') });
@@ -294,7 +317,8 @@ test('the interface scale applies at once and survives a restart', async ({ page
 // Settings in the game (ST-11, 18.19): the game menu opens the form over
 // the table; a saved mat and scale show at once, without leaving.
 test('the game menu changes the settings at the table', async ({ browser }) => {
-  const [ida] = await startGame(browser, ['Ida', 'Jon'], { url: `${appURL()}&mat=basement` });
+  // Large enough for 125 %: a smaller window limits it (scale.spec.ts).
+  const [ida] = await startGame(browser, ['Ida', 'Jon'], { url: `${appURL()}&mat=basement`, viewport: { width: 1440, height: 900 } });
   if (!ida) {
     throw new Error('no pages');
   }

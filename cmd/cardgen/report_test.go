@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,6 +16,16 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 	"github.com/FourSoulsRepo/rules_engine/cards"
 )
+
+// engineDir is the folder of the engine this repo builds with.
+func engineDir(t *testing.T) string {
+	t.Helper()
+	eng, err := findEngine(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return eng.dir
+}
 
 func TestCardStatus(t *testing.T) {
 	dir := t.TempDir()
@@ -44,15 +56,16 @@ func TestCardStatus(t *testing.T) {
 // TestReportIsCurrent fails when a card changed but the report was not
 // regenerated: go run ./cmd/cardgen -report
 func TestReportIsCurrent(t *testing.T) {
+	dir := engineDir(t)
 	db, err := carddb.Load(os.DirFS("../../pkg/card_db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := report(db, "../../pkg/rules_engine/cards")
+	want, err := report(db, filepath.Join(dir, cardsDir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(filepath.Join("../..", reportFile))
+	got, err := os.ReadFile(filepath.Join(dir, reportFile)) //nolint:gosec // the engine's own file
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,6 +194,7 @@ func TestRewardsMatchCardDB(t *testing.T) {
 // TestWebsiteSetsAreFinished: the rules website carries finished sets
 // only (ADR 026); a listed set must have no stub card left.
 func TestWebsiteSetsAreFinished(t *testing.T) {
+	dir := engineDir(t)
 	db, err := carddb.Load(os.DirFS("../../pkg/card_db"))
 	if err != nil {
 		t.Fatal(err)
@@ -193,7 +207,7 @@ func TestWebsiteSetsAreFinished(t *testing.T) {
 				continue
 			}
 			n++
-			st, err := cardStatus(filepath.Join("../../pkg/rules_engine/cards", code), ref)
+			st, err := cardStatus(filepath.Join(dir, cardsDir, code), ref)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -213,7 +227,7 @@ func TestReportFile(t *testing.T) {
 	dir := t.TempDir()
 	to := filepath.Join(dir, "status.md")
 	var out strings.Builder
-	err := run([]string{"-report", "-data", "../../pkg/card_db", "-out", "../../pkg/rules_engine/cards", "-report-file", to}, &out)
+	err := run(t.Context(), []string{"-report", "-data", "../../pkg/card_db", "-report-file", to}, &out, findEngine)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +238,71 @@ func TestReportFile(t *testing.T) {
 	if !strings.Contains(out.String(), to) {
 		t.Errorf("printed %q, want the file name", out.String())
 	}
-	if err := run(nil, &out); !errors.Is(err, errUsage) {
+	if err := run(t.Context(), nil, &out, findEngine); !errors.Is(err, errUsage) {
 		t.Errorf("no -set, no -report: %v, want errUsage", err)
+	}
+}
+
+// TestReadOnlyEngine: with the engine in Go's module cache, cardgen
+// stops before it writes there and says to link a clone; other target
+// folders still work (ADR 055, Decision 5).
+func TestReadOnlyEngine(t *testing.T) {
+	// A writable stand-in for the module cache: a write there would work,
+	// so the test sees it.
+	cached := t.TempDir()
+	find := func(context.Context) (engineFolder, error) {
+		return engineFolder{dir: cached, readOnly: true}, nil
+	}
+	const data = "../../pkg/card_db"
+	other := t.TempDir()
+	for _, args := range [][]string{
+		{"-set", "b2"},
+		{"-report"},
+		{"-set", "b2", "-report"},
+		{"-set", "b2", "-report-file", filepath.Join(other, "status.md")},
+		{"-report", "-out", other},
+		{"-set", "b2", "-report", "-out", other},
+	} {
+		err := run(t.Context(), append([]string{"-data", data}, args...), io.Discard, find)
+		if !errors.Is(err, errReadOnly) || !strings.Contains(err.Error(), "mise run engine-link") {
+			t.Errorf("%q: %v, want the hint to link a clone", args, err)
+		}
+	}
+	for _, dir := range []string{cached, other} {
+		if left, err := os.ReadDir(dir); err != nil || len(left) > 0 {
+			t.Errorf("%s: %d files written, %v; want none", dir, len(left), err)
+		}
+	}
+
+	for _, args := range [][]string{
+		{"-set", "b2", "-out", filepath.Join(other, "cards")},
+		{"-report", "-report-file", filepath.Join(other, "status.md")},
+	} {
+		if err := run(t.Context(), append([]string{"-data", data}, args...), io.Discard, find); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	for _, name := range []string{"cards/b2/set_gen.go", "status.md"} {
+		if _, err := os.Stat(filepath.Join(other, name)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// TestDefaultTargets: without -out and -report-file, cardgen writes into
+// the engine's folder.
+func TestDefaultTargets(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	find := func(context.Context) (engineFolder, error) { return engineFolder{dir: dir}, nil }
+	if err := run(t.Context(), []string{"-data", "../../pkg/card_db", "-set", "b2", "-report"}, io.Discard, find); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"cards/b2/set_gen.go", reportFile} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Error(err)
+		}
 	}
 }

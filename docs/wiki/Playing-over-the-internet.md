@@ -4,7 +4,7 @@ The game is built for a LAN: one player hosts, the others join by address (ADR 0
 
 1. **A virtual LAN** — every player installs the same free tool; the game then sees a LAN. Easiest; nothing to configure on routers.
 2. **Port forwarding** — the host opens the game's port on their router.
-3. **A dedicated server** — one player rents a small server and runs the game server there for everyone. See [Dedicated server on a VPS](Dedicated-server-on-a-VPS).
+3. **A dedicated server** — one player rents a small server and runs the game server there for everyone. See [Dedicated server on a VPS](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Dedicated-server-on-a-VPS.md).
 
 The game uses one TCP port, **4774** by default.
 

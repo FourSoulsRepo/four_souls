@@ -3,14 +3,15 @@
 // engine replays them on each change (fourSouls.stack), so the page
 // never decides a rule. Each move is a history entry: the browser's
 // back button and the page's Back both drop the last move.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import example from '../../../internal/website/testdata/stacked-bomb-and-lucky-foot.json?raw';
 import { abilityWords, say, t } from '../i18n';
 import { Suggestions } from './buildParts';
 import { cardLookup } from './buildUtil';
-import type { ActionKind } from './draft';
+import type { ActionKind } from './draft/model';
 import { abilitiesOf, stackOf, type Loaded, type StackAnswer, type StackEvent, type StackItem, type StackMoveResult, type StackState } from './engine';
 import { thumbnailURL } from './images';
+import { useLinkData } from './linkData';
 import { MoveEditor, type MovePatch } from './MoveEditor';
 import { rulesHash, stackHash } from './route';
 import { decodeStackData, encodeStackData, fromStart, hasSeed, newSeed, stackDataOf, withMove, withoutLast, withSeed, type Move, type StackData } from './stackLink';
@@ -23,58 +24,48 @@ interface Props {
   // data is the link's <data>; '' for none.
   data: string;
   loaded: Loaded | undefined;
+  // loading is false once the engine is ready or its load failed.
+  loading: boolean;
 }
 
-// Decoded is the link's data once read: for the route's data, the
-// stack data (with a seed added), or that the link is broken.
-type Decoded = { for: string; stack: StackData } | { for: string; bad: true };
-
-export function StackView({ lang, data, loaded }: Props) {
-  const [decoded, setDecoded] = useState<Decoded>();
+export function StackView({ lang, data, loaded, loading }: Props) {
+  // stack is the link's stack data, with a seed; undefined for none.
+  const [stack, setStack] = useState<StackData>();
+  const [badLink, setBadLink] = useState(false);
   const [moveError, setMoveError] = useState('');
 
-  useEffect(() => {
-    if (data === '') {
-      return;
-    }
-    let live = true;
-    decodeStackData(data).then(
-      (d) => {
-        if (!live) {
-          return;
-        }
-        // Without a seed each run would deal other decks and dice; the
-        // page adds one and the link keeps it (ADR 039, 1.4).
-        const seeded = withSeed(d, newSeed());
-        setDecoded({ for: data, stack: seeded });
-        if (!hasSeed(d)) {
-          void encodeStackData(seeded).then((next) => {
-            if (live) {
-              window.history.replaceState(null, '', stackHash(lang, next));
-            }
-          });
-        }
-      },
-      () => {
-        if (live) {
-          setDecoded({ for: data, bad: true });
-        }
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [data, lang]);
+  const show = (next: StackData | undefined, bad = false) => {
+    setStack(next);
+    setBadLink(bad);
+    setMoveError('');
+  };
+  const hashOf = (d: string) => stackHash(lang, d);
+  const writeLink = useLinkData({
+    data,
+    decode: async (d) => (d === '' ? undefined : decodeStackData(d)),
+    show: (d) => {
+      // Without a seed each run would deal other decks and dice; the
+      // page adds one and the link keeps it (ADR 039, 1.4).
+      const seeded = d && withSeed(d, newSeed());
+      show(seeded);
+      if (d && seeded && !hasSeed(d)) {
+        void writeLink(encodeStackData(seeded), hashOf);
+      }
+    },
+    broken: () => {
+      show(undefined, true);
+    },
+  });
 
-  const current = decoded?.for === data ? decoded : undefined;
-  const stack = current && 'stack' in current ? current.stack : undefined;
   const result = useMemo(() => (loaded && stack ? stackOf(loaded.engine, JSON.stringify(stack)) : undefined), [loaded, stack]);
 
   // go opens stack data as a new history entry.
   const go = (next: StackData) => {
-    setMoveError('');
-    void encodeStackData(next).then((d) => {
-      window.location.hash = stackHash(lang, d);
+    const seeded = withSeed(next, newSeed());
+    void writeLink(encodeStackData(seeded), hashOf, 'push').then((d) => {
+      if (d !== undefined) {
+        show(seeded);
+      }
     });
   };
   // move adds a move, unless the engine can't make it: then the page
@@ -115,8 +106,8 @@ export function StackView({ lang, data, loaded }: Props) {
   return (
     <div className="stack-view">
       <p className="intro">{t('site.stack.intro')}</p>
-      {current && 'bad' in current && <p className="note warn">{t('site.stack.bad_link')}</p>}
-      {stack && !result && <p className="note">{t('site.stack.waiting')}</p>}
+      {badLink && <p className="note warn">{t('site.stack.bad_link')}</p>}
+      {stack && loading && <p className="note">{t('site.stack.waiting')}</p>}
       {stack && result && 'error' in result && (
         <section className="answer error" aria-live="polite">
           <h2>{t('site.stack.error')}</h2>

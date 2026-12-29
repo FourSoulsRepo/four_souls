@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { setKeyGate } from '../keys';
+import { useWindow, windowOver } from '../modal';
 import { useApp } from '../store';
 import { asksAction, canNext, current, ids, isLast, keyAllowed, ringIds, type Run, type Step } from '../tutorial/guide';
 import { bubbleAt, clipPath, grow, merge, pad, union, type Rect, type Side } from '../tutorial/spotlight';
@@ -62,18 +63,18 @@ function measure(step: Step, bubble: HTMLElement | null, bar: HTMLElement | null
 
 const same = (a: Layout | null, b: Layout) => a !== null && JSON.stringify(a) === JSON.stringify(b);
 
-// inGuide: the event comes from the bubble or the corner bar, or from
-// a window over the tutorial layer (the End turn question, the game
-// menu): their own keys and buttons work.
+// inGuide: the event comes from the bubble or the corner bar: their own
+// buttons work.
 function inGuide(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('.tutorial-bubble, .tutorial-bar, .overlay') !== null;
+  return target instanceof Element && target.closest('.tutorial-bubble, .tutorial-bar') !== null;
 }
 
 // Guide draws the tutorial step over the table (ADR 043, Decision 5):
 // the dim with the step's elements cut out, a ring on the target, the
 // text bubble with Next, and the corner bar with Skip tutorial and Exit
 // (30.9). Only an action step's cut-outs take the pointer; a text
-// step's only show. Keys outside the step's own hotkeys stop here.
+// step's only show. Keys outside the step's own hotkeys stop here;
+// Enter presses Next (37.4).
 // While a die rolls on the table the bubble hides, so the throw reads
 // clear (30.9); it comes back when the die's effect ends. On a
 // hideAfterRoll step it stays hidden until the step ends.
@@ -85,7 +86,7 @@ export function Guide({ run }: { run: Run }) {
   const guideSkip = useApp((s) => s.guideSkip);
   const guideExit = useApp((s) => s.guideExit);
   // rolling: a die's effect plays on the table: a throw, or a roll
-  // that changes (playback.ts, kind dice).
+  // that changes (effects.ts, kind dice).
   const rolling = useApp((s) => s.playing?.effect.kind === 'dice');
   // rolledOn: the hideAfterRoll step a die has rolled on; set while
   // rendering, as React's "adjust state on a change" pattern.
@@ -96,6 +97,10 @@ export function Guide({ run }: { run: Run }) {
   const hidden = rolling || (step.hideAfterRoll === true && rolledOn === step.id);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useWindow(rootRef, 'tutorial', { blocks: false });
+  // nextReady: Next shows and may be pressed.
+  const nextReady = !action && !hidden && canNext(run);
   const [layout, setLayout] = useState<Layout | null>(null);
 
   // The elements move and resize (a card arrives, the window changes):
@@ -114,14 +119,18 @@ export function Guide({ run }: { run: Run }) {
   }, [step]);
 
   // Keys: the step's hotkeys reach the table; the bubble's and a window
-  // over it keep theirs; the rest stop before the table sees them.
+  // over it (the End turn question, the game menu) keep theirs; the rest
+  // stop before the table sees them. Enter is Next.
   useEffect(() => {
-    const allowed = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || inGuide(e.target) || keyAllowed(step, e.key);
+    const allowed = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || inGuide(e.target) || windowOver('tutorial') || keyAllowed(step, e.key);
     setKeyGate(allowed);
     const stop = (e: KeyboardEvent) => {
       if (!allowed(e)) {
         e.preventDefault();
         e.stopPropagation();
+        if (e.type === 'keydown' && e.key === 'Enter' && !e.repeat && nextReady) {
+          guideNext();
+        }
       }
     };
     window.addEventListener('keydown', stop, true);
@@ -131,7 +140,7 @@ export function Guide({ run }: { run: Run }) {
       window.removeEventListener('keydown', stop, true);
       window.removeEventListener('keyup', stop, true);
     };
-  }, [step]);
+  }, [step, nextReady, guideNext]);
 
   // A pressed bubble or bar button keeps no focus: Space then reaches
   // the next step's hotkey, not the button.
@@ -145,7 +154,7 @@ export function Guide({ run }: { run: Run }) {
   const clip = layout ? clipPath(layout.w, layout.h, layout.holes) : undefined;
   const n = run.index + 1;
   return (
-    <div className={`tutorial${action ? ' tutorial-action' : ''}${hidden ? ' tutorial-rolling' : ''}`} data-step={step.id}>
+    <div ref={rootRef} className={`tutorial${action ? ' tutorial-action' : ''}${hidden ? ' tutorial-rolling' : ''}`} data-step={step.id}>
       <div className="tutorial-shade" style={{ clipPath: clip }} />
       {/* The pointer passes only through an action step's cut-outs. */}
       <div className="tutorial-catch" data-testid="tutorial-catch" style={action ? { clipPath: clip } : undefined} />
@@ -176,7 +185,7 @@ export function Guide({ run }: { run: Run }) {
         {!action && (
           <div className="tutorial-buttons">
             {/* A hold step's Next works once the app has done it (30.9). */}
-            <button type="button" className="tutorial-next primary" onClick={guideNext} disabled={!canNext(run)}>
+            <button type="button" className="cut-button tutorial-next primary" onClick={guideNext} disabled={!canNext(run)}>
               {last ? t('tutorial.finish') : t('tutorial.next')}
             </button>
           </div>
@@ -186,12 +195,13 @@ export function Guide({ run }: { run: Run }) {
           bubble they were taken for the step's own buttons. */}
       <div ref={barRef} className="tutorial-bar" role="toolbar" aria-label={t('tutorial.bar')}>
         {!last && (
-          <button type="button" onClick={guideSkip}>
+          <button type="button" className="cut-button" onClick={guideSkip}>
             {t('tutorial.skip')}
           </button>
         )}
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             void guideExit();
           }}

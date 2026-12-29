@@ -102,6 +102,10 @@ func appendView(b []byte, v engine.GameView) []byte {
 	if v.RandomAttack { // 19.311: never sent before
 		b = append(b, `,"random_attack":true`...)
 	}
+	if v.Owed != nil {
+		b = append(b, `,"owed":`...)
+		b = appendOwed(b, *v.Owed)
+	}
 	if v.FirstRoll != nil {
 		b = appendMarshaled(b, `,"first_roll":`, v.FirstRoll)
 	}
@@ -109,6 +113,23 @@ func appendView(b []byte, v engine.GameView) []byte {
 		b = appendMarshaled(b, `,"challenge":`, v.Challenge)
 	}
 	return append(b, '}')
+}
+
+// appendOwed writes the owed attack as encoding/json writes it (37.26).
+func appendOwed(b []byte, o engine.OwedView) []byte {
+	mark := len(b)
+	if len(o.Targets) > 0 {
+		b = append(b, `,"targets":`...)
+		b = appendIntList(b, o.Targets)
+	}
+	if o.Deck {
+		b = append(b, `,"deck":true`...)
+	}
+	b = appendIntIfSet(b, "left", o.Left)
+	if o.Random {
+		b = append(b, `,"random":true`...)
+	}
+	return closeOptional(b, mark)
 }
 
 // appendPlayer writes a player view as encoding/json writes it.

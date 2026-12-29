@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { t } from '../i18n';
+import { useHere } from '../here';
+import { dateText, t } from '../i18n';
 import { useEscape } from '../keys';
 import { canCreate, challengeText, lanRows, rollbackText, serverLabel, teamsText, upText } from '../lobby';
 import { protocolVersion } from '../protocol';
@@ -36,7 +37,7 @@ function LanConnect() {
   const joinServer = useApp((s) => s.joinServer);
   const hostSaved = useApp((s) => s.hostSaved);
   const saveNickname = useApp((s) => s.saveNickname);
-  const saveSettings = useApp((s) => s.saveSettings);
+  const patchSettings = useApp((s) => s.patchSettings);
   const show = useApp((s) => s.show);
   const quit = useApp((s) => s.quit);
   const connected = useApp((s) => s.connected);
@@ -45,6 +46,7 @@ function LanConnect() {
   const [address, setAddress] = useState(settings.lan_address);
   const [passwords, setPasswords] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const here = useHere();
   const wait = busy || joining;
   const lan = useApp((s) => s.lan);
   const rows = lanRows(lan.found, protocolVersion, settings.rejoin);
@@ -65,11 +67,12 @@ function LanConnect() {
     setBusy(true);
     void (async () => {
       if (await saveNickname(nickname)) {
-        const s = useApp.getState().settings;
-        if (opts.typed && s.lan_address !== to.trim()) {
-          await saveSettings({ ...s, lan_address: to });
+        if (opts.typed) {
+          await patchSettings((s) => (s.lan_address === to.trim() ? null : { lan_address: to }), { form: true });
         }
-        await joinServer(to, { recent: false, token: opts.rejoin ? s.rejoin.token : undefined, join: opts.join });
+        if (here()) {
+          await joinServer(to, { recent: false, token: opts.rejoin ? useApp.getState().settings.rejoin.token : undefined, join: opts.join });
+        }
       }
       setBusy(false);
     })();
@@ -82,7 +85,7 @@ function LanConnect() {
       <div className="row">
         <button
           type="button"
-          className="primary"
+          className="cut-button primary"
           onClick={() => {
             show('host');
           }}
@@ -91,11 +94,12 @@ function LanConnect() {
         </button>
         <button
           type="button"
+          className="cut-button"
           disabled={wait}
           onClick={() => {
             setBusy(true);
             void (async () => {
-              if (await saveNickname(nickname)) {
+              if ((await saveNickname(nickname)) && here()) {
                 await hostSaved();
               }
               setBusy(false);
@@ -138,7 +142,7 @@ function LanConnect() {
               )}
               <button
                 type="button"
-                className={r.rejoin ? 'primary' : undefined}
+                className={`cut-button${r.rejoin ? ' primary' : ''}`}
                 disabled={wait || !r.joinable}
                 onClick={() => {
                   go(r.address, r.rejoin ? { rejoin: true } : { join: { game: r.game, password: passwords[r.key] } });
@@ -166,7 +170,7 @@ function LanConnect() {
               }}
             />
           </label>
-          <button type="submit" disabled={wait}>
+          <button type="submit" className="cut-button" disabled={wait}>
             {t('lobby.connect')}
           </button>
         </form>
@@ -174,7 +178,7 @@ function LanConnect() {
       <p className="status" role="status">
         {error}
       </p>
-      <button type="button" onClick={back}>
+      <button type="button" className="cut-button" onClick={back}>
         {t('lobby.back')}
       </button>
     </div>
@@ -217,6 +221,7 @@ function OnlineConnect() {
   const [nickname, setNickname] = useState(settings.nickname);
   const [address, setAddress] = useState(settings.recent[0]?.address ?? '');
   const [busy, setBusy] = useState(false);
+  const here = useHere();
   useEscape(() => {
     show('menu');
   });
@@ -227,7 +232,7 @@ function OnlineConnect() {
   const go = (to: string) => {
     setBusy(true);
     void (async () => {
-      if (await saveNickname(nickname)) {
+      if ((await saveNickname(nickname)) && here()) {
         await joinServer(to);
       }
       setBusy(false);
@@ -263,7 +268,7 @@ function OnlineConnect() {
             }}
           />
         </label>
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="cut-button primary" disabled={busy}>
           {t('lobby.connect')}
         </button>
         {settings.recent.length > 0 && (
@@ -278,6 +283,7 @@ function OnlineConnect() {
                   <li key={r.address}>
                     <button
                       type="button"
+                      className="cut-button"
                       title={r.address}
                       disabled={busy}
                       onClick={() => {
@@ -292,7 +298,7 @@ function OnlineConnect() {
                     </span>
                     <button
                       type="button"
-                      className="forget"
+                      className="cut-button forget"
                       aria-label={t('lobby.online.forget_label', { server: serverLabel(r) })}
                       title={t('lobby.online.forget')}
                       disabled={busy}
@@ -314,6 +320,7 @@ function OnlineConnect() {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           show('menu');
         }}
@@ -374,6 +381,7 @@ function GameList() {
               )}
               <button
                 type="button"
+                className="cut-button"
                 disabled={g.started || g.taken >= g.seats}
                 onClick={() => {
                   joinGame(g.id, passwords[g.id]);
@@ -387,7 +395,7 @@ function GameList() {
         {create && (
           <button
             type="button"
-            className="primary"
+            className="cut-button primary"
             onClick={() => {
               show('host');
             }}
@@ -403,10 +411,11 @@ function GameList() {
             {lobby.saves.map((s) => (
               <li key={s.id}>
                 <span>
-                  {(s.seats ?? []).join(', ')} · {new Date(s.saved).toLocaleString()}
+                  {(s.seats ?? []).join(', ')} · {dateText(s.saved)}
                 </span>
                 <button
                   type="button"
+                  className="cut-button"
                   onClick={() => {
                     loadSave(s.id);
                   }}
@@ -423,6 +432,7 @@ function GameList() {
       </p>
       <button
         type="button"
+        className="cut-button"
         onClick={() => {
           void quit('join');
         }}

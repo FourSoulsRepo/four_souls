@@ -3,6 +3,7 @@
 // stack panel repeats it; while the player picks a target, the cards
 // that answer glow and the rest dim.
 import type { Browser, Locator, Page } from '@playwright/test';
+import type { Intent } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { saveAndContinue } from './saves';
@@ -29,35 +30,13 @@ interface Ask {
 async function ask(page: Page, a: Ask, step: number): Promise<{ monster: number; character: number }> {
   return page.evaluate(
     ({ a, step }) => {
-      interface Card {
-        id: number;
-        card: string;
-      }
-      interface S {
-        game: {
-          view: {
-            players: { character: Card; hand?: Card[] }[];
-            monsters: { top?: Card }[];
-            waiting: unknown;
-            stack: unknown;
-            options?: unknown;
-            ordering?: unknown;
-            passed?: number[];
-            responding?: number[];
-          };
-          allowed: unknown[];
-        };
-        lobby: { table: { you: number } };
-        receive: (env: unknown) => void;
-      }
-      const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
-      const s = store.getState();
+      const s = window.fourSouls.atTable();
       const game = structuredClone(s.game);
       const you = s.lobby.table.you;
       const v = game.view;
       const asker = a.mine ? you : 1 - you;
       const hand = v.players[you]?.hand ?? [];
-      const monster = v.monsters.find((m) => m.top)?.top ?? { id: 0, card: '' };
+      const monster = v.monsters?.find((m) => m.top)?.top ?? { id: 0, card: '' };
       const character = v.players[you]?.character.id ?? 0;
       v.waiting = { ...a.waiting, player: asker, options: [{ key: 'ask.card', args: { card: { card: monster.card } } }] };
       v.stack = a.stack
@@ -68,7 +47,7 @@ async function ask(page: Page, a: Ask, step: number): Promise<{ monster: number;
       v.options = [{ object: monster.id, player: 0 }];
       v.ordering = hand.slice(0, 2);
       const ids = hand.map((c) => c.id);
-      const answers: Record<string, unknown[]> = {
+      const answers: Record<Ask['answer'], Intent[]> = {
         none: [],
         pass: [{ player: you, kind: 0 }],
         choose: [{ player: you, kind: 4, choice: 0 }],
@@ -76,7 +55,7 @@ async function ask(page: Page, a: Ask, step: number): Promise<{ monster: number;
         order: [{ player: you, kind: 8, objects: ids.slice(0, 2) }],
         throw: [{ player: you, kind: 9 }],
       };
-      game.allowed = a.mine ? (answers[a.answer] ?? []) : [];
+      game.allowed = a.mine ? answers[a.answer] : [];
       s.receive({ type: 'update', data: { ...game, step, events: [] } });
       return { monster: monster.id, character };
     },
@@ -97,12 +76,8 @@ async function dimmed(l: Locator): Promise<boolean> {
 // nameOf is the page's own nickname, from the seats of its update.
 async function nameOf(page: Page): Promise<string> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats: { seat: number; name: string }[] };
-      lobby: { table: { you: number } };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
-    return s.game.seats.find((x) => x.seat === s.lobby.table.you)?.name ?? '';
+    const s = window.fourSouls.atTable();
+    return (s.game.seats ?? []).find((x) => x.seat === s.lobby.table.you)?.name ?? '';
   });
 }
 
@@ -193,10 +168,7 @@ test('answers glow and the rest dims while the player picks (15.28)', async ({ b
   await expect.poll(() => dimmed(card(active, character))).toBe(false);
   await active.evaluate(
     ({ monster, character }) => {
-      interface S {
-        setAiming: (a: unknown) => void;
-      }
-      const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+      const store = window.fourSouls.store;
       store.getState().setAiming({ source: character, targets: [{ object: monster, player: 0 }] });
     },
     { monster, character },
@@ -318,12 +290,7 @@ test('a word answer is a plain button, not a card (19.42)', async ({ browser }) 
   // P.H.D.'s question as the server sends it: word options, no card
   // (before 16.4 the word "no" was also the ref of No!).
   await lyra.evaluate(() => {
-    interface S {
-      game: { step: number; view: { waiting: unknown }; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.phd.change_your_roll' }, options: [{ key: 'ask.plus_one' }, { key: 'ask.minus_one' }, { key: 'ask.no' }] };

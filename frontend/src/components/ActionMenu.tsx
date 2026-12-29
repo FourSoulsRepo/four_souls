@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Action } from '../actions';
+import { cardName } from '../cards';
 import { abilityWords, t } from '../i18n';
-import { useEscape } from '../keys';
+import { useWindow } from '../modal';
 import { useApp } from '../store';
+import { findZone, objectZone } from '../zones';
 import { CardDialog, type CardLine } from './CardDialog';
-import './Actions.css';
+import './ActionMenu.css';
 
 // ActionMenu lists what the selected card can do, next to the card
 // (7.7). A card with two or more abilities opens the ability dialog
@@ -27,17 +29,20 @@ export function ActionMenu({ actions }: { actions: Map<number, Action[]> }) {
 
 function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
-  useEscape(onClose);
+  const ref = useRef<HTMLDivElement>(null);
+  useWindow(ref, 'menu', { keys: { escape: onClose } });
   // Place the menu above the card, read once when it opens.
   const [at] = useState(() => {
-    const r = document.querySelector(`[data-zone="obj-${String(id)}"]`)?.getBoundingClientRect();
+    const r = findZone(objectZone(id))?.getBoundingClientRect();
     return r ? { left: r.left + r.width / 2, top: r.top } : { left: window.innerWidth / 2, top: window.innerHeight / 2 };
   });
   return (
     <div className="action-backdrop" onClick={onClose}>
       <div
+        ref={ref}
         className="action-menu"
         role="menu"
+        tabIndex={-1}
         data-tour="action-menu"
         style={{ left: at.left, top: at.top }}
         onClick={(e) => {
@@ -48,6 +53,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
           <button
             key={a.label}
             type="button"
+            className="flat-button"
             role="menuitem"
             onClick={() => {
               act(a.intent);
@@ -56,7 +62,7 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
             {a.label}
           </button>
         ))}
-        <button type="button" role="menuitem" onClick={onClose}>
+        <button type="button" className="flat-button" role="menuitem" onClick={onClose}>
           {t('actions.cancel')}
         </button>
       </div>
@@ -69,11 +75,10 @@ function Menu({ id, list, onClose }: { id: number; list: Action[]; onClose: () =
 // on the list, greyed, so the card reads in full.
 function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onClose: () => void }) {
   const act = useApp((s) => s.act);
-  useEscape(onClose);
   const card = useApp((s) =>
     s.game?.view.players.flatMap((p) => [p.character, ...(p.in_play ?? [])]).find((c) => c.id === id),
   );
-  const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
+  const name = useApp((s) => (card ? cardName(s.cards, card.card) : ''));
   // An empty line is not an ability the player uses.
   const lines = (card?.abilities ?? []).flatMap((text, i): CardLine[] => {
     if (text === '') {
@@ -95,7 +100,8 @@ function AbilityDialog({ id, list, onClose }: { id: number; list: Action[]; onCl
       label={t('actions.use_card', { card: name })}
       lines={lines}
       onCancel={onClose}
-      backdrop="action-backdrop ability-backdrop"
+      layer="menu"
+      keys={{ escape: onClose }}
     />
   );
 }

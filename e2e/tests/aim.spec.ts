@@ -16,20 +16,6 @@ const fast = () => `${appURL()}&anim=off`;
 
 test.setTimeout(120_000);
 
-interface Store {
-  getState: () => {
-    game: { step: number; events: { kind: string; object?: number; card?: string }[] | null; view: { stack: StackItem[] | null } } | null;
-    lobby: { table: { game: string } | null };
-    sent: number | null;
-  };
-  subscribe: (f: (s: ReturnType<Store['getState']>) => void) => void;
-}
-
-interface StackItem {
-  card?: string;
-  targets?: { object?: number }[];
-}
-
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
   await activePage(pages, click);
@@ -37,7 +23,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   const active = await activePage(pages, click);
   // Damage events are kept as they show, update by update.
   await active.evaluate(() => {
-    const w = window as unknown as { fourSouls: { store: Store }; damaged: number[] };
+    const w = window as unknown as Window & { damaged: number[] };
     w.damaged = [];
     let step = -1;
     w.fourSouls.store.subscribe((s) => {
@@ -62,7 +48,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   // What was sent and at which step, to see that nothing goes out.
   const sent = () =>
     active.evaluate(() => {
-      const s = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store.getState();
+      const s = window.fourSouls.store.getState();
       return { sent: s.sent, step: s.game?.step };
     });
   const before = await sent();
@@ -157,7 +143,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   await expect
     .poll(() =>
       active.evaluate((obj) => {
-        const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+        const store = window.fourSouls.store;
         return (store.getState().game?.view.stack ?? []).some((it) => it.card === 'bomb' && it.targets?.[0]?.object === obj);
       }, id),
     )
@@ -170,7 +156,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
 // stackCards lists the cards on the page's stack.
 function stackCards(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     return (store.getState().game?.view.stack ?? []).map((it) => it.card ?? '');
   });
 }
@@ -214,7 +200,7 @@ test('a loot card with no target dragged onto the board plays', async ({ browser
 
   // Played loot is kept as it shows: the stack may resolve at once.
   await active.evaluate(() => {
-    const w = window as unknown as { fourSouls: { store: Store }; played: string[] };
+    const w = window as unknown as Window & { played: string[] };
     w.played = [];
     let step = -1;
     w.fourSouls.store.subscribe((s) => {
@@ -488,7 +474,7 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   await other.mouse.move(o.x, o.y, { steps: 4 });
   await active.waitForTimeout(500);
   const shown = await active.evaluate(() => {
-    const s = (window as unknown as { fourSouls: { store: { getState: () => { presence: object } } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return Object.keys(s.presence).length;
   });
   expect(shown).toBe(0);

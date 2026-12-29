@@ -1,7 +1,7 @@
 /* The replay bar (10.2, ADR 031, 4): the record's controls, bottom
    left of the table, where no seat sits with 2 to 4 players. It wears
    the game's own look (10.7, 4.8): a dark .panel board, the parchment
-   buttons of style.css, the ink select of screens.css. */
+   buttons of looks.css, the ink select of screens.css. */
 
 .panel.replay-bar {
   position: fixed;
@@ -21,9 +21,10 @@
   gap: 0.5rem;
 }
 
-/* Every button of the bar: smaller than a menu's, same parchment.
-   .panel makes it win over style.css whatever the order. */
-.panel.replay-bar button {
+/* Every button of the bar: smaller than a menu's, same parchment;
+   they all lean the same way. */
+.replay-bar .cut-button {
+  --tilt: -0.6deg;
   padding: 0.25rem 0.75rem 0.125rem;
   font-size: 0.9375rem;
   line-height: 1.25;
@@ -36,7 +37,7 @@
   fill: currentcolor;
 }
 
-.replay-bar button.replay-icon-button {
+.replay-bar .replay-icon-button {
   display: grid;
   place-items: center;
   width: 2.375rem;
@@ -45,14 +46,14 @@
 }
 
 /* Play is the main action: the gold of End turn. */
-.replay-bar button.replay-play {
+.replay-bar .replay-play {
+  --tilt: 0.8deg;
+  --face: var(--gold);
   width: 2.75rem;
-  background: var(--gold);
-  rotate: 0.8deg;
 }
 
-.replay-bar button.replay-icon-button:first-child {
-  rotate: 0.6deg;
+.replay-bar .replay-icon-button:first-child {
+  --tilt: 0.6deg;
 }
 
 /* "Step i / n · Turn t" in the game's letters, gold like a title. */
@@ -61,19 +62,19 @@
   font-family: var(--font-game);
   font-size: 1.0625rem;
   letter-spacing: 0.03em;
-  color: #f7de8f;
+  color: var(--title);
 }
 
 /* Hide (4.9): a small slip at the top right of the bar. */
-.replay-bar button.replay-hide,
-.replay-bar button.replay-show {
+.replay-bar .replay-hide,
+.replay-bar .replay-show {
+  --depth: 0.125rem;
   display: grid;
   place-items: center;
   width: 1.875rem;
   height: 1.625rem;
   padding: 0;
   border-width: 0.125rem;
-  box-shadow: 0 0.125rem 0 var(--ink);
 }
 
 /* Hidden, only the button to show it again stays, in the same corner. */
@@ -85,13 +86,12 @@
   box-shadow: none;
 }
 
-.replay-bar button.replay-show {
+.replay-bar .replay-show {
+  --depth: 0.1875rem;
+  --soft: 0 0.25rem 0.75rem rgb(0 0 0 / 50%);
   width: 2.75rem;
   height: 2.125rem;
   border-width: 0.1875rem;
-  box-shadow:
-    0 0.1875rem 0 var(--ink),
-    0 0.25rem 0.75rem rgb(0 0 0 / 50%);
 }
 
 /* The speeds are one segmented slip: the parts share a frame, and the
@@ -106,42 +106,44 @@
   rotate: -0.6deg;
 }
 
-.replay-bar .replay-speeds button {
+.replay-speeds button {
+  /* A part of the slip: it lights up and darkens, but stays in line. */
+  --lift: 0rem;
+  --press: 0rem;
   min-width: 2.375rem;
   height: 1.625rem;
   padding: 0.125rem 0.375rem 0;
   border: none;
-  border-radius: 0;
+  font-family: var(--font-game);
   font-size: 0.875rem;
-  letter-spacing: 0;
-  color: rgb(29 18 10 / 70%);
+  font-weight: 400;
+  line-height: 1.25;
+  color: rgb(var(--ink-rgb) / 70%);
   background: var(--paper);
-  box-shadow: none;
-  rotate: none;
 }
 
-.replay-bar .replay-speeds button + button {
+.replay-speeds button + button {
   border-left: 0.125rem solid var(--ink);
 }
 
-.replay-bar .replay-speeds button:enabled:hover {
-  translate: none;
-  color: var(--ink);
-  box-shadow: inset 0 0 0.625rem rgb(255 210 122 / 90%);
-}
-
-.replay-bar .replay-speeds button:enabled:active {
-  translate: none;
-  box-shadow: inset 0 0.125rem 0 rgb(29 18 10 / 35%);
-}
-
-.replay-bar .replay-speeds button[aria-pressed='true'] {
+.replay-speeds button[aria-pressed='true'] {
+  --soft: inset 0 0.125rem 0 rgb(var(--ink-rgb) / 25%);
   color: var(--ink);
   background: var(--gold);
-  box-shadow: inset 0 0.125rem 0 rgb(29 18 10 / 25%);
 }
 
-.replay-bar .replay-speeds button:focus-visible {
+.replay-speeds button:hover {
+  --soft: inset 0 0 0.625rem rgb(var(--amber-rgb) / 90%);
+  color: var(--ink);
+}
+
+.replay-speeds button:active {
+  --soft: inset 0 0.125rem 0 rgb(var(--ink-rgb) / 35%);
+}
+
+/* Inside: the slip cuts off what is around it. */
+.replay-speeds button:focus-visible {
+  --ring: inset 0 0 0 0.3125rem var(--ink);
   outline-offset: -0.25rem;
 }
 
@@ -155,15 +157,15 @@
 }
 
 /* Show hands (10.3): a toggle at the right; gold while pressed. */
-.replay-bar button.replay-hands {
+.replay-hands {
   flex: none;
 }
 
-.replay-bar button.replay-hands[aria-pressed='true'] {
-  background: var(--gold);
+.replay-hands[aria-pressed='true'] {
+  --face: var(--gold);
 }
 
-.replay-bar button.replay-leave {
+.replay-leave {
   flex: 1;
 }
 
@@ -187,7 +189,7 @@
   border: 0.125rem solid var(--ink);
   border-radius: 0.375rem;
   background:
-    linear-gradient(to right, #e4a63a 0, #f7de8f var(--fill), rgb(0 0 0 / 45%) var(--fill));
+    linear-gradient(to right, var(--gold-deep) 0, var(--title) var(--fill), rgb(0 0 0 / 45%) var(--fill));
   box-shadow: 0 0.125rem 0 var(--ink);
 }
 
@@ -208,7 +210,7 @@
   border: 0.125rem solid var(--ink);
   border-radius: 0.375rem;
   background:
-    linear-gradient(to right, #e4a63a 0, #f7de8f var(--fill), rgb(0 0 0 / 45%) var(--fill));
+    linear-gradient(to right, var(--gold-deep) 0, var(--title) var(--fill), rgb(0 0 0 / 45%) var(--fill));
 }
 
 .replay-slider::-moz-range-thumb {
@@ -223,7 +225,7 @@
 .replay-slider:hover::-webkit-slider-thumb {
   box-shadow:
     0 0.125rem 0 var(--ink),
-    0 0 0.75rem rgb(255 210 122 / 85%);
+    0 0 0.75rem rgb(var(--amber-rgb) / 85%);
 }
 
 .replay-slider:focus-visible {
@@ -231,7 +233,7 @@
 }
 
 .replay-slider:focus-visible::-webkit-slider-thumb {
-  outline: 0.1875rem solid #f7de8f;
+  outline: 0.1875rem solid var(--title);
   outline-offset: 0.0625rem;
 }
 

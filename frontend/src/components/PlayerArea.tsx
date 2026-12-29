@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { cardName } from '../cards';
 import { fanPose, type FanPose } from '../feel';
 import { t } from '../i18n';
 import { counterColor, fearOf, playerCounters } from '../counters';
@@ -7,15 +8,17 @@ import { useApp } from '../store';
 import type { LinePart } from '../stack';
 import { copiesOf, isCurse, isSoul, playerColor, soulCards, soulSlots, zeroSouls, type Position } from '../table';
 import { teamName } from '../teams';
-import { Card, useZoom, type CardSize } from './Card';
+import { Card, type CardSize } from './Card';
 import { Count, useCount, useFlip } from './Count';
 import { HandCard, useHandGap } from './HandCard';
 import type { Interact } from './Interact';
 import { HiddenHand, RevealedHand } from './Pile';
 import { BotText, PlayerName } from './BotIcon';
 import { Part } from './StackPanel';
-import './Table.css';
+import { useZoom } from './useZoom';
+import './PlayerArea.css';
 import { rem } from '../uiScale';
+import { handZone, objectZone, playerZone } from '../zones';
 
 interface Props {
   player: PlayerView;
@@ -73,6 +76,7 @@ export function PlayerArea({ you, position, tools, give, watched, ...rest }: Pro
 function OpponentArea({ player, name, position, active, asked, winSouls, ui, doing, kicked, deckAttacks = 0, nextAttack, team = null, mate = false }: Omit<Props, 'you' | 'tools' | 'give'>) {
   const size: CardSize = position === 'left' || position === 'right' ? 'small' : 'table';
   const pick = ui.player(player.id);
+  const stats = useStats(player, t('zoom.effects_on', { player: name }));
   const spent = useSpent();
   const { character } = player;
   const items = (player.in_play ?? []).filter((c) => !isSoul(c) && !isCurse(c));
@@ -80,7 +84,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
     <section
       className={`player player-${position} opponent${active ? ' active' : ''}${player.dead ? ' dead' : ''}${kicked ? ' kicked' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       aria-label={name}
-      data-zone={`player-${String(player.id)}`}
+      data-zone={playerZone(player.id)}
       data-tour="opponent"
     >
       {player.hand ? (
@@ -114,7 +118,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
           {active && <Allowance player={player} deck={deckAttacks} />}
           {active && nextAttack && <NextAttack line={nextAttack} />}
           {pick.onClick && (
-            <button type="button" className="player-pick" onClick={pick.onClick}>
+            <button type="button" className="flat-button small player-pick" onClick={pick.onClick}>
               <BotText text={t('table.choose', { player: name })} />
             </button>
           )}
@@ -130,7 +134,7 @@ function OpponentArea({ player, name, position, active, asked, winSouls, ui, doi
           counters={character.counters}
           fear={fearOf(player.counters)}
           copies={copiesOf(character)}
-          stats={statsOf(player, t('zoom.effects_on', { player: name }))}
+          stats={stats}
           objectId={character.id}
           player={player.id}
           {...ui.character(player.id, character.id)}
@@ -199,6 +203,7 @@ function OwnCents({ cents }: { cents: number }) {
 function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watched, deckAttacks = 0, nextAttack, team = null }: Omit<Props, 'you' | 'position'>) {
   const label = watched ? name : t('table.own_name', { player: name });
   const pick = ui.player(player.id);
+  const stats = useStats(player, watched ? t('zoom.effects_on', { player: name }) : t('zoom.effects_you'));
   const hand = player.hand ?? [];
   // A replay with hands hidden (10.3) sends no hand: its backs fan out.
   const backs = player.hand ? 0 : player.hand_size;
@@ -211,7 +216,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
     <section
       className={`player player-bottom own${active ? ' active' : ''}${player.dead ? ' dead' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
       aria-label={label}
-      data-zone={`player-${String(player.id)}`}
+      data-zone={playerZone(player.id)}
     >
       <div className="own-left">
         <Curses player={player} label={t('table.your_curses')} size="table" ui={ui} />
@@ -236,7 +241,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           )}
           {active && nextAttack && <NextAttack line={nextAttack} />}
           {pick.onClick && (
-            <button type="button" className="player-pick" onClick={pick.onClick}>
+            <button type="button" className="flat-button small player-pick" onClick={pick.onClick}>
               {t('table.choose', { player: label })}
             </button>
           )}
@@ -253,7 +258,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
           counters={character.counters}
           fear={fearOf(player.counters)}
           copies={copiesOf(character)}
-          stats={statsOf(player, watched ? t('zoom.effects_on', { player: name }) : t('zoom.effects_you'))}
+          stats={stats}
           objectId={character.id}
           player={player.id}
           tour="character"
@@ -270,7 +275,7 @@ function OwnArea({ player, name, active, asked, winSouls, ui, tools, give, watch
         className="hand"
         role="group"
         aria-label={t('table.your_hand')}
-        data-zone={`hand-${String(player.id)}`}
+        data-zone={handZone(player.id)}
         data-tour="hand"
         style={fan(hand.length + backs)}
       >
@@ -299,7 +304,7 @@ function PlayerCounters({ player }: { player: PlayerView }) {
   return (
     <span className="player-counters">
       {list.map((c) => (
-        <span key={c.name} className="player-counter" role="img" aria-label={c.title} title={c.title} style={{ '--fill': counterColor(c.name) } as CSSProperties}>
+        <span key={c.name} className="player-counter" role="img" aria-label={c.title} title={c.title} style={{ '--fill': counterColor(c.name) }}>
           <span className="player-counter-dot" aria-hidden="true" />
           <Count value={c.count} />
           <span className="player-counter-word" aria-hidden="true">
@@ -348,15 +353,17 @@ function Souls({ player, winSouls, ui, tour = false }: { player: PlayerView; win
 function SoulCrystal({ filled, zero = false, card, own, ui }: { filled: boolean; zero?: boolean; card?: CardView; own: boolean; ui: Interact }) {
   const soul = card && !own ? card : undefined;
   const pick = soul ? ui.object(soul.id) : {};
-  const zoom = useZoom(card?.card, card !== undefined);
-  const name = useApp((s) => (card ? (s.cards.get(card.card)?.name ?? card.card) : ''));
+  const zoom = useZoom(card?.card);
+  const name = useApp((s) => (card ? cardName(s.cards, card.card) : ''));
   const ref = useRef<HTMLSpanElement>(null);
   useFlip(ref, filled ? 1 : 0);
+  // As a card a flight took away (Card.tsx).
+  const lifted = useApp((s) => soul !== undefined && s.lifted.includes(soul.id));
   return (
     <span
       ref={ref}
-      className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
-      data-zone={soul ? `obj-${String(soul.id)}` : undefined}
+      className={`soul-slot${filled ? ' filled' : ''}${zero ? ' zero' : ''}${lifted ? ' flown' : ''}${pick.highlight ? ` hl-${pick.highlight}` : ''}`}
+      data-zone={soul ? objectZone(soul.id) : undefined}
       role={pick.onClick ? 'button' : card ? 'img' : undefined}
       aria-label={card ? t('table.soul', { card: name }) : undefined}
       // An empty title hides the row's tooltip: the zoom shows instead.
@@ -416,11 +423,12 @@ function NextAttack({ line }: { line: string }) {
   return <span className="player-allowance player-next-attack">{t('table.next_attack', { line })}</span>;
 }
 
-// statsOf is a character's live stats, its print and their sources
+// useStats is a character's live stats, its print and their sources
 // (15.92, V-41). effectsOn titles the zoom's list of the hidden effects
-// on the player (18.32, 18.34).
-function statsOf(player: PlayerView, effectsOn: string) {
-  return { hp: player.hp, atk: player.atk, printed_hp: player.printed_hp, printed_atk: player.printed_atk, sources: player.sources, effectsOn };
+// on the player (18.32, 18.34). The same object while none of them
+// changes, so the card is not drawn for it.
+function useStats({ hp, atk, printed_hp, printed_atk, sources }: PlayerView, effectsOn: string) {
+  return useMemo(() => ({ hp, atk, printed_hp, printed_atk, sources, effectsOn }), [hp, atk, printed_hp, printed_atk, sources, effectsOn]);
 }
 
 // NO_UNDER is a card with no cards under it; a shared value, so it is
@@ -437,7 +445,7 @@ function cardsRow(kind: string, cards: CardView[]): { className: string; style?:
   if (n === 0) {
     return { className: `player-cards ${kind}` };
   }
-  return { className: `player-cards ${kind} has-under`, style: { '--under-n': n } as CSSProperties };
+  return { className: `player-cards ${kind} has-under`, style: { '--under-n': n } };
 }
 
 // PlayCard is a character or item in play; owner's dice look draws the
@@ -451,7 +459,7 @@ function cardsRow(kind: string, cards: CardView[]): { className: string; style?:
 function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; size: CardSize; ui: Interact }) {
   const spent = useSpent();
   const under = card.under ?? NO_UNDER;
-  const name = useApp((s) => s.cards.get(card.card)?.name ?? card.card);
+  const name = useApp((s) => cardName(s.cards, card.card));
   return (
     <div className={`card-holder${under.length > 0 ? ' has-under' : ''}`}>
       {under.length > 0 && (
@@ -459,7 +467,7 @@ function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; si
           {under.map((c, i) => (
             // The cards under a card keep their order: the first lies lowest.
             // eslint-disable-next-line @eslint-react/no-array-index-key
-            <div key={i} className="card-under-peek" style={{ '--under-place': under.length - i } as CSSProperties}>
+            <div key={i} className="card-under-peek" style={{ '--under-place': under.length - i }}>
               <Card cardRef={c} size={size} />
             </div>
           ))}
@@ -486,7 +494,7 @@ function PlayCard({ card, owner, size, ui }: { card: CardView; owner: number; si
 // fanStyle turns and drops a card back by its place in the fan, as
 // HandCard does a hand card.
 function fanStyle(pose: FanPose): CSSProperties {
-  return { '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) } as CSSProperties;
+  return { '--fan-angle': `${String(pose.angle)}deg`, '--fan-drop': rem(pose.drop) };
 }
 
 // fan spaces a hand of n cards: more overlap the more cards there are,
@@ -494,7 +502,7 @@ function fanStyle(pose: FanPose): CSSProperties {
 // own (fanPose, 20.5).
 function fan(n: number): CSSProperties {
   const overlap = n <= 3 ? 20 : Math.min(64, 20 + (n - 3) * 7);
-  return { '--fan-overlap': rem(overlap) } as CSSProperties;
+  return { '--fan-overlap': rem(overlap) };
 }
 
 // TeamMark is a player's team in a 2 vs 2 game (ADR 040, item 8.3):

@@ -11,8 +11,8 @@
 
 1. The situation payload exists since 4.11 (LR-04, LR-07).
    1. The sandbox and the rules website read it.
-   2. `pkg/rules_engine/testdata/situations/` holds 6 test files.
-2. Card tests are Go: about 930 tests in `pkg/rules_engine/cards/`.
+   2. The engine's `testdata/situations/` holds 6 test files.
+2. Card tests are Go: about 930 tests in the engine's `cards/`.
    1. They build tables from `engine.SituationSetup` already.
    2. About 380 are one action and a plain state check.
 3. New tests stayed in Go because the format is too narrow.
@@ -68,7 +68,7 @@ Use option 1.
    2. Its Go test is deleted in the same change.
    3. A Go test with simple and complicated checks may split.
    4. Each part then keeps the checks it can say.
-5. File layout, relative to `pkg/rules_engine/`:
+5. File layout, relative to the engine repo:
    1. One card: `cards/<set>/testdata/situations/<card>/<case>.json`.
    2. Several cards of one set: `cards/<set>/testdata/situations/interactions/`.
    3. Cards of several sets: `cards/testdata/situations/interactions/`.
@@ -87,7 +87,7 @@ Use option 1.
    3. Each item names one basis for the expected values.
 9. `source` forms
    1. `card <ref>`: the card's own text.
-   2. `R-<TOPIC>-<NN>`: our rule text, `pkg/rules_engine/docs/rules/`.
+   2. `R-<TOPIC>-<NN>`: our rule text, `docs/rules/` in the engine repo.
    3. `Q-<NN>`: a resolved question in `open-questions.md`.
    4. `R-07 #<N>`: an old ruling re-checked in `open-questions.md`.
    5. An `https://` link: a ruling outside the repo.
@@ -141,7 +141,7 @@ Use option 1.
    1. `enginetest.RunSituations` runs a set's tree in its `go test`.
    2. One subtest per file, named by its path in the tree.
    3. `enginetest.RunRuleSituations` runs the engine's topic tree.
-   4. Rule and question IDs come from package `docs` (`pkg/rules_engine/docs`).
+   4. Rule and question IDs come from package `docs` of the engine.
    5. Only tests import it; the wasm build stays the same.
    6. It reads a test file strictly: an unknown field fails (24.3).
    7. A payload outside a tree is read as before.

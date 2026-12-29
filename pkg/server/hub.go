@@ -30,6 +30,8 @@ import (
 type Conn interface {
 	Send(msg []byte) bool
 	Close()
+	// Finish sends what is queued, then closes, without waiting.
+	Finish()
 }
 
 // localConn is a Conn that knows whether its client runs on this
@@ -453,7 +455,7 @@ func (h *Hub) hello(c *Client, env protocol.Envelope) {
 	}
 	if code := protocol.CheckVersion(m.Protocol); code != "" {
 		c.fail(env.ID, code, errProtocol.Msg(engine.N("app", m.Protocol), engine.N("server", protocol.Version)))
-		c.conn.Close()
+		c.conn.Finish()
 		return
 	}
 	name, ok := protocol.CleanName(m.Name)

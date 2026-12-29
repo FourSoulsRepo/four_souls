@@ -1,6 +1,6 @@
 # 47. The rules engine in its own repo
 
-* **Status:** Accepted
+* **Status:** Superseded by [055](055-engine-as-go-module.md)
 * **Date:** 2026-12-23
 * **Authors:** @HardDie
 

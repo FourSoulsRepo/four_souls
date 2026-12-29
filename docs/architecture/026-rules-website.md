@@ -20,7 +20,7 @@
    1. `cmd/website` builds for `js/wasm`; it exports only the version.
    2. `engine.RunSituation` answers a payload, with a rule ID.
    3. A refusal carries `Say`: a message key with values (ADR 021).
-   4. Rules text: 12 Markdown files in `pkg/rules_engine/docs/rules/`.
+   4. Rules text: 12 Markdown files in `docs/rules/` of the engine repo.
    5. `frontend/` has `t()`, the locale loader and the card component.
    6. `bindings/assets/cards.go` builds `CardInfo` from card_db for the app.
 4. Size, measured 2026-11-06, every set, `-ldflags "-s -w"`:
@@ -99,7 +99,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. A test in `cmd/cardgen` fails if a listed set has a stub card.
    3. A set joins the list when step 14 finishes it.
 5. Rules text
-   1. Vite imports `pkg/rules_engine/docs/rules/*.md` as text.
+   1. Vite imports `.cache/engine/docs/rules/*.md` as text (ADR 055).
    2. The renderer knows headings, numbered lists, bold, italics, links and tables.
    3. A `**R-XXX-NN**` at the start of a list item is an anchor.
    4. Any other `R-XXX-NN` in the text links to that anchor.
@@ -116,7 +116,7 @@ Use options 1, 3, 5, 7, 9 and 12.
    2. Above 2000 characters, the page warns that some chats cut links.
    3. Copying the payload itself always works.
 8. Russian rules text
-   1. Folder: `pkg/rules_engine/docs/rules/ru/`, same file names.
+   1. Folder: `docs/rules/ru/` in the engine repo, same file names.
    2. Each Russian rule keeps its English ID.
    3. A missing rule shows the English text, marked (LO-06).
    4. `ru/source.json`: per rule ID, a hash of the English text it translates.

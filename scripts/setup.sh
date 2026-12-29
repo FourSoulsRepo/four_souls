@@ -3,9 +3,9 @@
 #
 #   scripts/setup.sh [--profile translator|developer] [--check] [--yes]
 #
-# translator: git, the rules engine submodule, mise with Go (the e2e
-#   test server) and Node, the npm deps of frontend/ and e2e/,
-#   Playwright's Chromium and WebKit with their system libraries.
+# translator: git, mise with Go (the e2e test server) and Node, the npm
+#   deps of frontend/ and e2e/, Playwright's Chromium and WebKit with
+#   their system libraries.
 #   Enough for the i18n, frontend, screenshots tasks.
 # developer (default): all of that, plus every other mise tool (Wails
 #   CLI, golangci-lint, shellcheck), and the C toolchain with GTK and
@@ -17,8 +17,8 @@
 # (Playwright). mise installs the tools into its own folder, without
 # sudo. macOS gets mise from Homebrew; Linux from its installer into
 # ~/.local/bin, and system packages from apt or dnf. Every command is
-# printed before it runs; sudo only after a yes. Of the submodules only
-# the public rules engine is fetched; the private card images never.
+# printed before it runs; sudo only after a yes. The private card images
+# submodule is never fetched.
 # Bash 3.2 compatible: macOS ships that one.
 set -euo pipefail
 
@@ -152,14 +152,29 @@ check_git() {
 	fi
 }
 
-# The rules engine is a submodule (ADR 047); every Go build needs it.
+# The rules engine is a Go module; both go.mod pin it (ADR 055). Go
+# fetches it, so nothing is installed here.
 check_engine() {
-	if [ -f "$root/pkg/rules_engine/go.mod" ]; then
-		row "rules engine" "$(git -C "$root/pkg/rules_engine" rev-parse --short HEAD 2> /dev/null || echo present)" submodule OK
+	local v
+	if v=$("$root/scripts/engine-version.sh" 2> /dev/null); then
+		row "rules engine" "$v" pinned OK
 	else
-		row "rules engine" - submodule "missing: pkg/rules_engine/go.mod"
-		hint "the rules engine submodule: git submodule update --init pkg/rules_engine"
-		need engine
+		row "rules engine" - pinned "wrong: run scripts/engine-version.sh"
+	fi
+}
+
+# A linked clone of the engine is used instead of that version. Not an
+# error, but the gates before a commit run without it.
+check_engine_link() {
+	local state
+	if ! mx go version > /dev/null 2>&1; then
+		return
+	fi
+	if ! state=$(mx "$root/scripts/engine-link.sh" state 2> /dev/null); then
+		row "engine link" - - "wrong: run mise run engine-unlink"
+	elif [ -n "$state" ]; then
+		row "engine link" linked "not linked" "see the notes" optional
+		hint "$state"
 	fi
 }
 
@@ -363,6 +378,7 @@ check_all() {
 	check_mise
 	check_tools
 	check_go_floor
+	check_engine_link
 	check_npm frontend frontend-deps
 	check_npm e2e e2e-deps
 	check_playwright
@@ -471,7 +487,6 @@ describe() {
 		*) echo "mise from its installer (https://mise.run) into $mise_dir" ;;
 		esac
 		;;
-	engine) echo "git submodule update --init pkg/rules_engine: the rules engine (never the private card images)" ;;
 	trust) echo "mise trust mise.toml: let mise read this repo's tools and tasks" ;;
 	tools) echo "mise install $(profile_tools): the tools of mise.toml, into mise's own folder" ;;
 	frontend-deps) echo "npm ci in frontend/" ;;
@@ -516,7 +531,6 @@ install_step() {
 		*) install_mise ;;
 		esac
 		;;
-	engine) run git -C "$root" submodule update --init pkg/rules_engine ;;
 	trust) run mise trust "$root/mise.toml" ;;
 	tools)
 		# shellcheck disable=SC2046
@@ -566,7 +580,7 @@ fi
 
 # The order matters: mise before its tools, Node before npm.
 plan=
-for step in xcode packages engine mise trust tools frontend-deps e2e-deps browsers browser-libs; do
+for step in xcode packages mise trust tools frontend-deps e2e-deps browsers browser-libs; do
 	case " $todo " in *" $step "*) plan="$plan $step" ;; esac
 done
 # Linux: curl fetches the mise installer.

@@ -8,12 +8,13 @@ import { iconCard, partsOf, playedCard, stackCard, stackIcon, stackParts, stackR
 import { useApp, type Zoom } from '../store';
 import { playerColor } from '../table';
 import { boxOf } from '../zoom';
+import { playedZone, stackPanelZone, stackSourceZone } from '../zones';
 import { BotText, PlayerName } from './BotIcon';
 import { Card } from './Card';
 import { Die } from './Die';
 import { Row, Rows } from './Rows';
 import { skullPath } from './marks';
-import './Actions.css';
+import './StackPanel.css';
 
 interface Props {
   view: GameView;
@@ -36,7 +37,8 @@ interface Props {
 // open attack or buy is a row on top (15.91), as is a declared end of
 // turn (19.74). Rows fade in and out and
 // slide (15.51). An empty stack says so (S-09). Pass glows when it
-// answers the prompt.
+// answers the prompt. Under the header the panel scrolls when the board
+// has no room for all of it (37.5).
 export function StackPanel({ view, you, names, pass, disabled, prompt, answer, watched }: Props) {
   const act = useApp((s) => s.act);
   const rows = stackRows(view, names);
@@ -50,14 +52,14 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
   };
   useKey(' ', press);
   return (
-    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone="stack" data-tour="stack">
+    <aside className={`stack${empty ? ' stack-empty' : ''}`} aria-label={t('stack.title')} data-zone={stackPanelZone} data-tour="stack">
       <header>
         <h2>{t('stack.title')}</h2>
         <LastRollDie names={names} />
         {!watched && (
           <button
             type="button"
-            className={`stack-pass${lit && answer ? ' answer' : ''}`}
+            className={`cut-button round stack-pass${lit && answer ? ' answer' : ''}`}
             data-tour="pass"
             title={t('stack.pass_tip')}
             disabled={!lit}
@@ -67,34 +69,36 @@ export function StackPanel({ view, you, names, pass, disabled, prompt, answer, w
           </button>
         )}
       </header>
-      {view.first_roll ? (
-        <FirstRollList roll={view.first_roll} names={names} />
-      ) : empty ? (
-        <p className="stack-nothing">{t('stack.empty')}</p>
-      ) : (
-        <ol>
-          <Rows>
-            {rows.map((r) =>
-              'declared' in r ? <DeclaredRow key={r.key} parts={r.declared} odds={r.odds} help={r.help} /> : <StackRow key={r.key} it={r.item} view={view} names={names} />,
-            )}
-          </Rows>
-        </ol>
-      )}
-      {prompt && (
-        <p className="stack-wait" aria-label={t('stack.waiting_label')}>
-          <BotText text={prompt} />
-        </p>
-      )}
-      {wait.responding.length > 0 && (
-        <p className="stack-wait" aria-label={t('stack.waiting_label')}>
-          <BotText text={t('stack.waiting', { players: wait.responding.join(', ') })} />
-        </p>
-      )}
-      {wait.passed.length > 0 && (
-        <p className="stack-wait stack-passed" aria-label={t('stack.passed_label')}>
-          <BotText text={t('stack.passed', { players: wait.passed.join(', ') })} />
-        </p>
-      )}
+      <div className="stack-body">
+        {view.first_roll ? (
+          <FirstRollList roll={view.first_roll} names={names} />
+        ) : empty ? (
+          <p className="stack-nothing">{t('stack.empty')}</p>
+        ) : (
+          <ol>
+            <Rows>
+              {rows.map((r) =>
+                'declared' in r ? <DeclaredRow key={r.key} parts={r.declared} odds={r.odds} help={r.help} /> : <StackRow key={r.key} it={r.item} view={view} names={names} />,
+              )}
+            </Rows>
+          </ol>
+        )}
+        {prompt && (
+          <p className="stack-wait" aria-label={t('stack.waiting_label')}>
+            <BotText text={prompt} />
+          </p>
+        )}
+        {wait.responding.length > 0 && (
+          <p className="stack-wait" aria-label={t('stack.waiting_label')}>
+            <BotText text={t('stack.waiting', { players: wait.responding.join(', ') })} />
+          </p>
+        )}
+        {wait.passed.length > 0 && (
+          <p className="stack-wait stack-passed" aria-label={t('stack.passed_label')}>
+            <BotText text={t('stack.passed', { players: wait.passed.join(', ') })} />
+          </p>
+        )}
+      </div>
     </aside>
   );
 }
@@ -145,7 +149,7 @@ export function PlayedCard({ view, you, names }: { view: GameView; you: number; 
     <figure
       className="played"
       aria-label={t('stack.played_label', { player: who, card: names.card(it.card) })}
-      data-zone={`played-${String(it.source)}`}
+      data-zone={playedZone(it.source)}
       data-tour="played"
       style={leaving ? { visibility: 'hidden' } : undefined}
     >
@@ -188,7 +192,7 @@ function StackRow({ it, view, names }: { it: StackItem; view: GameView; names: N
     <Row
       className={`stack-row stack-${stackIcon(it)}${aimed ? ' hl-aim' : ''}${hidden ? ' flown' : ''}`}
       // Damage from this item's source flies from here (15.37).
-      data-zone={it.source ? `stack-src-${String(it.source)}` : undefined}
+      data-zone={it.source ? stackSourceZone(it.source) : undefined}
       // A dragged card may aim at this item (15.25).
       data-stack={it.id}
       aria-label={parts.map((p) => p.text).join('')}

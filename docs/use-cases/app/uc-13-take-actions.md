@@ -87,6 +87,10 @@
   * E.g. "→ Bum-Bo! levels up by 11".
   * A card whose effect then does nothing says so.
   * With three or more cards: "Then you pick the next card".
+  * Another player's share names them: "→ Bo gains 10¢" (Equality, 37.26).
+  * Another player's own order: "Then Bo picks the next card".
+  * An optional effect shows both answers (the Krampus challenge, 37.26).
+    * "→ You loot 2", then "→ Or: Put 2 counters on the loot present".
 * **5d. Order of triggers (19.19):** two of a player's abilities trigger at once.
   * The title: "Choose which goes on the stack first; it resolves last".
   * Each option is the ability's card, with its name and ability text.
@@ -176,12 +180,18 @@
   * It follows the pointer, button up; it grows a little; a grab sounds.
   * A drag past 8 px picks it up too.
   * A held card passes over other cards without zooming them.
+  * A fast flick off the card drags it too (37.3).
+  * With no button down, a hover never picks a card up (37.3).
 * **2k. Over the board (20.20):** the held card's glow turns gold.
   * It turns green again off the board; no zone lights up.
   * A release or a click on the board plays it.
   * A click on a button there, e.g. End turn, puts it back.
 * **2l. Put back (20.20):** a release or click off the board, a right click, or Esc.
   * The card flies home into the fan in 0.5 s; nothing is sent.
+  * Grabbed on its way home, it follows the pointer again (37.3).
+  * A right click works during a drag too, button still down (37.24).
+  * Picking up another card puts the held one back (37.24).
+  * While a card aims, no other card is picked up (37.24).
 * **2m. Played (20.20):** the card stays where it was let go until the server answers.
   * Then it shrinks into its stack row in 0.4 s; the hand closes the gap.
   * Refused: it flies home; the reason shows (2c) and a refusal sounds.
@@ -239,6 +249,11 @@
   * Options: "remove a counter", "remove a gold counter"; Cancel for a cost.
   * It asks only while the choice matters; else the counters just go.
   * Cancel takes the ability back; nothing is paid.
+* **5u. A key while a window is open (37.4):** Space, A, B and E do nothing on the table.
+  * It holds for every dialog, menu and choice, wherever the player clicked last.
+  * In the End turn question, E confirms (V-46).
+  * Tab moves among the window's own buttons.
+  * Behind "View board" the keys work again.
 
 ## Postconditions
 

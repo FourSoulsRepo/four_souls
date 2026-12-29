@@ -41,6 +41,9 @@
   * With no answer to the tutorial offer yet: that offer (UC-55).
 * **5b. A click on a link:** Only 4a; the notice stays.
 * **5c. A key held from before the notice showed:** Its repeats do not skip.
+* **8c. The menu draws slowly, as without a GPU:** The sky stops where it is (37.20).
+  * After four seconds in a row under 45 frames a second.
+  * It stays still until the app starts again.
 
 ## Postconditions
 

@@ -41,7 +41,15 @@
 * **2a. The browser lacks `DecompressionStream`:** the page says to update it.
 * **2b. The engine does not load:** the page shows why.
   * The rules page still works; it needs no engine.
+  * Retry loads the engine again; the page keeps its text and link.
 * **7a. The link names a rule the site lacks:** the page says so.
+* **1c. The player types while the engine loads:** the text stays.
+* **3b. The link unpacks to more than 1 MB:** it counts as broken.
+* **3c. The next check or link:** the note about a broken link goes.
+* **5d. The player edits the text after Copy link:** the shown link goes.
+* **7b. The player clicks a rule link again:** the page scrolls there again.
+* **7c. The browser's back button:** the rules page returns to the reading place.
+* **7d. The menu's "Check a situation":** an empty check page opens.
 
 ## Postconditions
 

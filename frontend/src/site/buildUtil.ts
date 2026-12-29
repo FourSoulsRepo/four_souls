@@ -3,7 +3,7 @@
 // names, and option labels.
 import { inLanguage } from '../cards';
 import { language, t } from '../i18n';
-import { cardCounts, holderOf, seatCards, seatOf, stackCards, stackOf, tableCards, type CopiesOf, type Draft } from './draft';
+import { cardCounts, holderOf, seatCards, seatOf, stackCards, stackOf, tableCards, type CopiesOf, type Draft } from './draft/model';
 import { monsterHPs, seatHPs, type Loaded, type SiteCard } from './engine';
 
 // whole reads a number field: a whole number from min to max, else
@@ -56,8 +56,15 @@ export function countMonsterHP(loaded: Loaded, payload: string): { hp?: number[]
   }
 }
 
-// cardLookup finds a card by ref and names it in the shown language.
-export function cardLookup(cards: readonly SiteCard[]): { byRef: Map<string, SiteCard>; nameOf: (ref: string) => string } {
+// CardLookup finds a card by its ref: the card, its name in the shown
+// language (an unknown card's is its ref) and its copies in its set.
+export interface CardLookup {
+  byRef: Map<string, SiteCard>;
+  nameOf: (ref: string) => string;
+  copiesOf: CopiesOf;
+}
+
+export function cardLookup(cards: readonly SiteCard[]): CardLookup {
   const byRef = new Map(cards.map((c) => [c.ref, c]));
   return {
     byRef,
@@ -65,7 +72,13 @@ export function cardLookup(cards: readonly SiteCard[]): { byRef: Map<string, Sit
       const card = byRef.get(ref);
       return card ? inLanguage(card, language()).name : ref;
     },
+    copiesOf: (ref) => byRef.get(ref)?.copies ?? 1,
   };
+}
+
+// seatOption names a seat in a list of the page: its number and character.
+export function seatOption(d: Draft, seat: number, nameOf: CardLookup['nameOf']): string {
+  return t('site.build.cards.seat_option', { n: seat + 1, character: nameOf(seatOf(d, seat).character ?? '') });
 }
 
 // playerLabel is a seat's option label: "player 2 (maggy)" (wiki

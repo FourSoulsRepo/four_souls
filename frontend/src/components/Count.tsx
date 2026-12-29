@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { countTimes, feel } from '../feel';
-import { useApp, viewScale } from '../store';
-import { still } from './lunge';
+import { calmAt, viewScale } from '../motionPref';
+import { useApp } from '../store';
 
 // useCount is a number that counts to value one step at a time (20.11,
 // ADR 027 "Counters"): a change of N plays as N steps, 0.2 s apart, or
@@ -51,7 +51,7 @@ export function useFlip(el: RefObject<HTMLElement | null>, key: number): void {
     const up = key > lastRef.current;
     lastRef.current = key;
     const node = el.current;
-    if (!node || scale === 0 || still()) {
+    if (!node || calmAt(scale)) {
       return;
     }
     const { flip, turn, flipCurve } = feel.count;

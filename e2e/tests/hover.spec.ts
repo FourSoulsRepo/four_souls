@@ -3,6 +3,7 @@
 // (H-13); any other card zooms right beside itself (F-16, T-27). Keyword
 // tips stand beside the zoom.
 import type { Locator, Page } from '@playwright/test';
+import type { CardView } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { appURL } from './server';
@@ -192,15 +193,7 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
   // Copies of the own hand stand in for a hand of 12; only the screen
   // changes, nobody acts on it.
   await page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-    }
-    interface S {
-      game: { view: { players: { id: number; hand?: Card[]; hand_size: number }[] } } | null;
-    }
-    const { store } = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } } })
-      .fourSouls;
+    const { store } = window.fourSouls;
     const { game } = store.getState();
     if (!game) {
       throw new Error('no game');
@@ -210,7 +203,7 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
       if (!own?.length) {
         return p;
       }
-      const hand = Array.from({ length: 12 }, (_, i) => ({ ...own[i % own.length], id: 9000 + i }) as Card);
+      const hand = Array.from({ length: 12 }, (_, i) => ({ ...own[i % own.length], id: 9000 + i }) as CardView);
       return { ...p, hand, hand_size: hand.length };
     });
     store.setState({ game: { ...game, view: { ...game.view, players } } });

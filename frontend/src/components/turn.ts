@@ -4,11 +4,12 @@
 // while the banner still shows. It is visual only: it takes no pointer
 // and locks nothing; the buttons below stay live. The viewer's own turn
 // plays the turn-start sound as it shows (20.17).
-import { feel } from '../feel';
+import { curves, feel } from '../feel';
 import { botLead, namePieces, type SeatMark } from '../lobby';
+import { reducedMotion } from '../motionPref';
 import { playSound } from '../sounds';
 import { botLook, botPaths } from './BotIcon';
-import { layer, still } from './lunge';
+import { later, layer } from './lunge';
 
 // turnFrames are the banner's keyframes over its life: it fades in as
 // it grows to full size, punches down a little, holds, then shrinks and
@@ -20,7 +21,7 @@ export function turnFrames(calm: boolean): Keyframe[] {
   return [
     { offset: 0, transform: k(from), opacity: 0, easing: curve },
     { offset: grow / total, transform: k(1), opacity: 1, easing: curve },
-    { offset: (grow + punchTime) / total, transform: k(punch), opacity: 1, easing: 'linear' },
+    { offset: (grow + punchTime) / total, transform: k(punch), opacity: 1, easing: curves.linear },
     { offset: hide / total, transform: k(punch), opacity: 1, easing: curve },
     { offset: 1, transform: k(from), opacity: 0 },
   ];
@@ -76,11 +77,11 @@ export function turnBanner(text: string, marks: readonly SeatMark[], own: boolea
   }
   const { hide, out, wait } = feel.turn;
   // anim: turn-banner
-  const a = label.animate(turnFrames(still()), { duration: (hide + out) * 1000 * scale, fill: 'forwards', id: 'turn-banner' });
+  const a = label.animate(turnFrames(reducedMotion()), { duration: (hide + out) * 1000 * scale, fill: 'forwards', id: 'turn-banner' });
   const end = () => {
     box.remove();
   };
   a.onfinish = end;
   a.oncancel = end;
-  window.setTimeout(done, wait * 1000 * scale);
+  later(done, wait * 1000 * scale);
 }

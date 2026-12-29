@@ -12,12 +12,12 @@
 
 **Server admins**
 
-* [Dedicated server on a VPS](Dedicated-server-on-a-VPS)
-* [Server as a systemd service](Server-as-a-systemd-service)
-* [Server in Docker](Server-in-Docker)
-* [Server with Docker Compose and Caddy](Server-with-Docker-Compose-and-Caddy)
-* [Server from a local build](Server-from-a-local-build)
-* [Load test](Load-test)
+* [Dedicated server on a VPS](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Dedicated-server-on-a-VPS.md)
+* [Server as a systemd service](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Server-as-a-systemd-service.md)
+* [Server in Docker](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Server-in-Docker.md)
+* [Server with Docker Compose and Caddy](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Server-with-Docker-Compose-and-Caddy.md)
+* [Server from a local build](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Server-from-a-local-build.md)
+* [Load test](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Load-test.md)
 
 **Translators**
 
@@ -47,7 +47,7 @@
 * [Website wasm](Website-wasm)
 * [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md)
 * [Fuzz and sequence tests](Fuzz-and-sequence-tests)
-* [Bots](Bots)
-* [Server](Server)
+* [Bots](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Bots.md)
+* [Server](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Server.md)
 * [Banned cards](Banned-cards)
 * [Test timings](Test-timings)

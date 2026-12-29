@@ -481,7 +481,7 @@ func (r *Room) attach(c *Client, token, dice string) {
 	i := r.seatOf(token)
 	if i < 0 || r.seats[i].kicked {
 		c.fail(0, protocol.ErrNotSeated, errNoSeat.Msg())
-		c.conn.Close()
+		c.conn.Finish()
 		return
 	}
 	if old := r.seats[i].client; old != nil && old != c {

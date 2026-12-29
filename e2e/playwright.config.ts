@@ -7,14 +7,30 @@
 // LOCALE=qps runs the pages in that language (16.2).
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { sitePort, serverPorts } from './tests/ports';
+import { smallSet } from './small';
+import { appPort, serverPorts, sitePort } from './tests/ports';
 
-const port = 5199;
+const port = appPort;
 const dev = process.env.E2E_DEV === '1';
+// CI's machine is slower, and only what it uploads is left of a failure.
+const ci = !!process.env.CI;
+// E2E_SMALL=1 (mise run e2e-small): only the specs of small.ts.
+const small = process.env.E2E_SMALL === '1';
+const gone = smallSet.filter((f) => !existsSync(new URL(`tests/${f}`, import.meta.url)));
+if (gone.length > 0) {
+  throw new Error(`e2e/small.ts names specs that do not exist: ${gone.join(', ')}`);
+}
 const siteBuilt = existsSync(new URL('../frontend/dist-site/index.html', import.meta.url));
 
 export default defineConfig({
   testDir: 'tests',
+  ...(small ? { testMatch: smallSet.map((f) => `**/${f}`) } : {}),
+  // Twice the default 30 s and 5 s on CI; never a retry: a test that
+  // passes the second time still failed (CLAUDE.md 5.16).
+  timeout: ci ? 60_000 : 30_000,
+  expect: { timeout: ci ? 10_000 : 5_000 },
+  retries: 0,
+  forbidOnly: ci,
   fullyParallel: true,
   // Each test opens two to four pages; they close when it ends (19.38).
   // Five since its flaky tests were fixed (19.38 sweep, 19.14 – 19.51);
@@ -26,6 +42,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     // Same size as the window in main.go.
     viewport: { width: 1024, height: 768 },
+    // What happened in a failed test, for CI's artifact.
+    trace: ci ? 'retain-on-failure' : 'off',
   },
   // Chromium, and WebKit as the nearest check for Linux's WebKitGTK and
   // macOS's WKWebView (7.12).
@@ -72,6 +90,9 @@ export default defineConfig({
       command: `rm -rf .cache/e2e/${String(p)} && FOUR_SOULS_CARDS=pkg/card_db go run ./pkg/server/cmd/server -test_seeds -test_tutorials -max_games 0 -kick_seconds 2 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
       cwd: '..',
       port: p,
+      // go run compiles the server first; from an empty cache on CI that
+      // takes longer than the default minute.
+      timeout: 300_000,
       reuseExistingServer: false,
     })),
   ],

@@ -1,0 +1,91 @@
+/* What another player's arrow or pointer is over (T-10, T-21): a red
+   frame outside the card, so it shows with any glow. */
+.card[data-presence~='at'],
+.hidden-back[data-presence~='at'] .card,
+.pile[data-presence~='at'] .card,
+.stack-row[data-presence~='at'] {
+  outline: 0.1875rem solid var(--aim);
+  outline-offset: 0.125rem;
+  box-shadow: 0 0 1rem 0.1875rem rgb(var(--aim-rgb) / 75%);
+}
+
+/* A hidden hand card another player aims with: its back lifts out of
+   the fan, toward the board (T-09, T-22). */
+.hidden-back[data-presence~='from'] {
+  translate: 0 -1.75rem;
+  /* anim: hand-fan, others-hold */
+  transition: transform var(--feel-fan) var(--feel-fan-curve), translate var(--feel-fan) var(--feel-fan-curve);
+}
+
+.player-top .hidden-back[data-presence~='from'] {
+  translate: 0 1.75rem;
+}
+
+/* What another player hovers on their turn (20.13, ADR 027 "Other
+   players live"): a glow in their color, set as --presence-color by
+   Presence.tsx. Red stays for what an arrow is over. */
+.card[data-presence~='hover'],
+.pile[data-presence~='hover'] .card,
+.stack-row[data-presence~='hover'] {
+  outline: 0.125rem solid var(--presence-color);
+  outline-offset: 0.125rem;
+  box-shadow: 0 0 0.875rem 0.25rem var(--presence-color);
+}
+
+/* A back another player hovers, drags or aims with comes over their
+   own character and items, which it would slide under. */
+.hidden-back[data-presence] {
+  z-index: var(--z-other-hand);
+}
+
+/* A hand card they hover lifts a little toward the table; its back
+   stays a back. Times from feel.others, set on .hidden-hand. */
+.hidden-back[data-presence~='hover'] {
+  translate: 0 calc(-1 * var(--others-hover-lift));
+  /* anim: hand-fan, others-hold */
+  transition: transform var(--feel-fan) var(--feel-fan-curve), translate var(--others-hover) var(--others-hover-curve);
+}
+
+.player-top .hidden-back[data-presence~='hover'] {
+  translate: 0 var(--others-hover-lift);
+}
+
+/* A hand card they drag floats out of the hand and grows, then sways
+   slowly until it is played or put back. It sways about the fan's own
+   pivot, so it swings like a held card. */
+.hidden-back[data-presence~='held'] {
+  translate: 0 calc(-1 * var(--others-hold-lift));
+  scale: var(--others-hold-grow);
+  /* anim: hand-fan, others-hold */
+  transition:
+    transform var(--feel-fan) var(--feel-fan-curve),
+    translate var(--others-hold) var(--others-hold-curve),
+    scale var(--others-hold) var(--others-hold-curve);
+  /* anim: others-hold */
+  animation: others-sway var(--others-sway-period) var(--others-sway-curve) var(--others-hold) infinite;
+}
+
+.player-top .hidden-back[data-presence~='held'] {
+  translate: 0 var(--others-hold-lift);
+}
+
+/* anim: others-hold */
+@keyframes others-sway {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+
+  25% {
+    rotate: var(--others-sway);
+  }
+
+  75% {
+    rotate: calc(-1 * var(--others-sway));
+  }
+}
+
+:root[data-calm] .hidden-hand .hidden-back {
+  transition: none;
+  animation: none;
+}

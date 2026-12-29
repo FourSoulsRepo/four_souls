@@ -1,2 +1,4 @@
+github.com/FourSoulsRepo/rules_engine v0.5.21 h1:ctDovcfehe58Dd7t+jpW9h+WvyYNP+kJ32oQiGU43hU=
+github.com/FourSoulsRepo/rules_engine v0.5.21/go.mod h1:F53E/do2gdJRHj+GhuPBCFV2c3jdrcBMPoJsdPm7X34=
 github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg=
 github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=

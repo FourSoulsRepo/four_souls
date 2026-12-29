@@ -10,12 +10,12 @@ import { unprintedWords } from './unprinted';
 export type Key = keyof typeof en;
 
 const english = textOf(en);
-const files = import.meta.glob<Record<string, Text>>('./locales/*.json', { eager: true, import: 'default' });
+const files = import.meta.glob<Record<string, Text>>(['./locales/*.json', '!./locales/server-keys.json'], { eager: true, import: 'default' });
 
 const locales = new Map<string, Locale>([['en', english]]);
 for (const [path, table] of Object.entries(files)) {
-  // Other files sit there too: server keys (16.4); the glossary is a
-  // folder, which the pattern skips (16.7). A language is a code.
+  // The pattern skips the glossary, a folder (16.7), and the server keys
+  // (16.4), which must not ship (FR-32). A language is a code.
   const lang = languageOfFile(path.split('/').pop() ?? '');
   if (lang) {
     locales.set(lang, localeOf(table));
@@ -66,6 +66,22 @@ export function setCardLanguages(langs: readonly string[]): readonly string[] {
 // language is the language t() uses now.
 export function language(): string {
   return current;
+}
+
+// written is the language Intl writes in: the app's, never the system's; one
+// Intl does not know, as the test language, is written as English.
+const written = () => [current, 'en'];
+
+// dateText is a time (Unix ms) as a date with hours and minutes, in the
+// app's language (FR-109); '' for none.
+export function dateText(ms: number): string {
+  return ms > 0 ? new Intl.DateTimeFormat(written(), { dateStyle: 'medium', timeStyle: 'short' }).format(ms) : '';
+}
+
+// decimalText is a number with one decimal, in the app's language: 12.5
+// or 12,5.
+export function decimalText(n: number): string {
+  return new Intl.NumberFormat(written(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(n);
 }
 
 // wordKeys are the server lines whose text is an ability's own words.

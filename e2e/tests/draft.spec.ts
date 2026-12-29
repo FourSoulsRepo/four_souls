@@ -16,11 +16,7 @@ interface Pick {
 
 async function offersOf(page: Page): Promise<Pick> {
   return page.evaluate(() => {
-    interface S {
-      lobby: { setup: { offers?: string[]; items?: string[] } | null };
-      cards: Map<string, { name: string }>;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const offers = s.lobby.setup?.offers ?? [];
     const items = s.lobby.setup?.items ?? [];
     const names: Record<string, string> = {};
@@ -86,6 +82,13 @@ test('a draft offers each player characters with their starting items', async ({
           }
         }
         if (i === 0) {
+          // The cards lie straight, with no button look of their own, as
+          // the start-of-game cards do (step 37, question 14): every color of
+          // the shadow all buttons have is see-through (37.30).
+          const looks = await page.locator('.pick-card').evaluateAll((els) =>
+            els.map((el) => `${getComputedStyle(el).rotate} ${[...new Set(getComputedStyle(el).boxShadow.match(/rgba?\([^)]*\)/g))].join()}`),
+          );
+          expect(looks).toEqual(offers.map(() => 'none rgba(0, 0, 0, 0)'));
           await shot(page, 'draft-pick');
         }
       }

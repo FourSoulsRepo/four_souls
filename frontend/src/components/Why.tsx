@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
+import { feel } from '../feel';
 import { useApp } from '../store';
-
-// How long a reason stays, in milliseconds.
-const whyMs = 2500;
+import './Aim.css';
 
 // WhyNote shows the reason of the last refused click where the player
 // clicked (15.29, F-18): a wrong aim (15.33), or a card or turn action
@@ -15,7 +14,7 @@ export function WhyNote() {
     if (!why) {
       return;
     }
-    const t = setTimeout(endWhy, whyMs);
+    const t = setTimeout(endWhy, feel.why.time * 1000);
     return () => {
       clearTimeout(t);
     };

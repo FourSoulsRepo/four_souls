@@ -17,6 +17,9 @@ type CardInfo struct {
 	Ref  string `json:"ref"` // as in the engine's views, e.g. "the_d6"
 	Set  string `json:"set"`
 	Type string `json:"type"` // e.g. "Eternal Treasure Card"
+	// Kind is the pile the card belongs to (carddb.Kind.Pile), "" for
+	// none; the client works nothing out from Type (FR-74).
+	Kind string `json:"kind"`
 	Name string `json:"name"` // English; the client shows Names in its language
 	// Names holds the name in every language the card data has, English
 	// too (LO-02); Translators the names credited per language (CD-06).
@@ -81,9 +84,10 @@ func List(fsys fs.FS, langs []carddb.Lang) ([]CardInfo, error) {
 // build is what the frontend shows of one card or back face.
 func build(fsys fs.FS, langs []carddb.Lang, c carddb.Card) CardInfo {
 	en := c.Text[carddb.English]
+	kind, _ := carddb.KindOf(c.Type)
 	// Lists are never nil, so the frontend never gets null.
 	info := CardInfo{
-		Ref: c.Ref().String(), Set: c.Set, Type: c.Type, Name: en.Name, Front: c.Front,
+		Ref: c.Ref().String(), Set: c.Set, Type: c.Type, Kind: kind.Pile(), Name: en.Name, Front: c.Front,
 		Effects:   append([]string{}, en.Effects...),
 		Footnotes: append([]carddb.Footnote{}, en.Footnotes...),
 		Stats:     append([]carddb.Stat{}, c.Stats...),

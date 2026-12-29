@@ -111,10 +111,7 @@ test('a refused action shows the reason', async ({ browser }) => {
     throw new Error('no other page');
   }
   await other.evaluate(() => {
-    interface S {
-      act: (i: { player: number; kind: number }) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     store.getState().act({ player: 0, kind: 1 });
   });
   await expect(other.getByRole('region', { name: tr('actions.label') }).getByRole('status')).toContainText(/\(R-[A-Z]+-\d+\)/);
@@ -124,12 +121,7 @@ test('a refused action shows the reason', async ({ browser }) => {
 // or none while the page may not act.
 async function allowedKinds(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { step: number; allowed?: { kind: number }[] | null } | null;
-      behind: boolean;
-      sent: number | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const ready = s.game !== null && !s.behind && s.sent !== s.game.step;
     return ready ? (s.game?.allowed ?? []).map((a) => a.kind) : [];
   });
@@ -216,12 +208,8 @@ async function recordActs(page: Page): Promise<void> {
     interface I {
       kind: number;
     }
-    interface S {
-      act: (i: I) => void;
-    }
-    const w = window as unknown as {
+    const w = window as unknown as Window & {
       acts: I[];
-      fourSouls: { store: { getState: () => S; setState: (s: Partial<S>) => void } };
     };
     const { store } = w.fourSouls;
     const act = store.getState().act;
@@ -363,7 +351,7 @@ test('idle End turn glows softly and breathes, no ring (H-20, 19.76)', async ({ 
   // box. The halo is a gradient behind the button that breathes.
   expect(look.shadow).not.toMatch(/rgba?\((\d+), (2\d\d), /);
   expect(look.halo).toMatch(/^radial-gradient/);
-  expect(look.breath).toBe('end-turn-glow');
+  expect(look.breath).toBe('breathe');
   await active.mouse.move(600, 300);
   await shot(active, 'end-turn-idle');
 });
@@ -372,16 +360,11 @@ test('idle End turn glows softly and breathes, no ring (H-20, 19.76)', async ({ 
 // player 'you' is the page's seat, 'other' the next one.
 async function feed(page: Page, events: Record<string, unknown>[]) {
   await page.evaluate((events) => {
-    interface S {
-      game: { step: number; events: unknown };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const g = structuredClone(s.game);
     g.step += 1;
-    g.events = events.map((e) => ({ ...e, player: e.player === 'you' ? you : 1 - you }));
+    g.events = events.map((e) => ({ kind: '', ...e, player: e.player === 'you' ? you : 1 - you }));
     s.receive({ type: 'update', data: g });
   }, events);
 }
@@ -417,12 +400,7 @@ test('a look at hands groups the cards by whose hand they are (19.71)', async ({
   // XXI. The World, as the server sends it to the looker: each other
   // hand's cards, with by naming the hand's owner (seat plus 1).
   const [first, second] = await pip.evaluate(() => {
-    interface S {
-      game: { step: number; events: unknown; seats?: { seat: number; name: string }[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const seats = (s.game.seats ?? []).filter((x) => x.seat !== you);
     const look = (seat: number, object: number, card: string) => ({ kind: 'looked_at', player: you, object, card, private: true, by: seat + 1 });
@@ -465,12 +443,7 @@ test('a "look, you may put it on the bottom" question shows the card (19.11)', a
   // Cain's Eye at the start of the turn, as the server sends it to the
   // chooser: the question names the deck top and the view holds it.
   await opal.evaluate(() => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const dime = { card: { card: 'a_dime' } };
@@ -501,13 +474,8 @@ test('"put them back in any order" shows each card in its place (19.16)', async 
   // chooser. act is caught, so the test reads the intent it would send.
   const title = tr('ask.put_back');
   await olaf.evaluate(() => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const refs = ['a_dime', 'a_penny', 'bomb'];
@@ -558,13 +526,8 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
   // prompt as the server sends it to the chooser. act is caught.
   const title = tr('prompt.replacement_cents', { n: 10 });
   await ugo.evaluate(() => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
@@ -601,6 +564,51 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
   expect(sent).toMatchObject({ kind: 4, choice: 0 });
 });
 
+// Equality: "instead each player gains that much ¢"; Counterfeit Penny
+// is the chooser's. Lucky Toe: "instead loot that much +1"; the Krampus
+// rule: "you may instead forego the reward … and put counters on the
+// present" (R-KRAMPUS-07). The outcomes are the engine's (its
+// outcome_view_test.go files).
+test('two "instead" effects: who gains, and both answers of an optional one (37.26)', async ({ browser }) => {
+  const [ugo] = await startGame(browser, ['Ugo', 'Wren'], { url: fast() });
+  if (!ugo) {
+    throw new Error('no pages');
+  }
+  // ask shows an order prompt as the server sends it to the chooser.
+  const ask = (cards: [string, string], outcomes: [object, object]) =>
+    ugo.evaluate(
+      ({ cards, outcomes }) => {
+        const s = window.fourSouls.atTable();
+        const game = structuredClone(s.game);
+        const you = s.lobby.table.you;
+        const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
+        game.view.waiting = { kind: 4, player: you, purpose: 0, options: cards.map(card), text: { key: 'prompt.replacement' } };
+        game.view.options = outcomes.map((outcome, i) => ({ object: 901 + i, player: -1, outcome }));
+        game.allowed = [0, 1].map((choice) => ({ player: you, kind: 4, choice }));
+        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+      },
+      { cards, outcomes },
+    );
+  const dialog = ugo.getByRole('dialog', { name: tr('prompt.replacement') });
+  const lines = (card: string) => dialog.locator('.choice-option').filter({ has: ugo.getByRole('button', { name: cardName(card), exact: true }) }).getByRole('list', { name: tr('choice.result') }).getByRole('listitem');
+  const you = await ugo.evaluate(() => window.fourSouls.atTable().lobby.table.you);
+  const cents = (player: number, amount: number) => ({ kind: 0, player, amount });
+  await ask(['counterfeit_penny', 'equality'], [{ actions: [cents(you, 11), cents(1 - you, 11)] }, { actions: [cents(you, 11), cents(1 - you, 10)] }]);
+  await expect(lines('equality')).toHaveText([`→ ${tr('choice.outcome.cents', { n: 11 })}`, `→ ${tr('choice.outcome.cents_other', { player: 'Wren', n: 10 })}`]);
+  await expect(lines('counterfeit_penny')).toHaveText([`→ ${tr('choice.outcome.cents', { n: 11 })}`, `→ ${tr('choice.outcome.cents_other', { player: 'Wren', n: 11 })}`]);
+  await shot(ugo, 'instead-equality');
+
+  const rule = 'how_the_krampus_stole_christmas_norm';
+  const put = 'card.how_the_krampus_stole_christmas.put_loot';
+  const offer = (n: number) => [{ player: you, take: { key: put, args: { n } } }];
+  const declined = { actions: [{ kind: 2, player: you, amount: 2 }] };
+  await ask(['lucky_toe', rule], [{ offers: offer(2), declined }, { unused: ['lucky_toe'], offers: offer(1), declined }]);
+  const loot = `→ ${tr('choice.outcome.loot', { n: 2 })}`;
+  await expect(lines('lucky_toe')).toHaveText([loot, `→ ${tr('choice.outcome.or', { take: tr(put, { n: 2 }) })}`]);
+  await expect(lines(rule)).toHaveText([loot, `→ ${tr('choice.outcome.or', { take: tr(put, { n: 1 }) })}`]);
+  await shot(ugo, 'instead-optional');
+});
+
 test('damage order: each card says the damage then taken (19.286)', async ({ browser }) => {
   const [ugo] = await startGame(browser, ['Ugo', 'Wren'], { url: fast() });
   if (!ugo) {
@@ -612,13 +620,8 @@ test('damage order: each card says the damage then taken (19.286)', async ({ bro
   // first prevents 1, then Dry Baby has nothing to cut: 1. act is caught.
   const title = tr('prompt.replacement_damage', { n: 2 });
   await ugo.evaluate(() => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
@@ -657,13 +660,8 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
   // Cain's Eye and Golden Horseshoe trigger at the start of the turn;
   // the order prompt as the server sends it to the chooser. act is caught.
   await quill.evaluate(() => {
-    interface S {
-      game: { step: number; view: Record<string, unknown>; allowed: unknown[] };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (s: object) => void } } }).fourSouls.store;
-    const s = store.getState();
+    const store = window.fourSouls.store;
+    const s = window.fourSouls.atTable();
     const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = {
@@ -710,13 +708,9 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
 // window.rolls: the values the engine drew.
 async function recordRolls(page: Page): Promise<void> {
   await page.evaluate(() => {
-    interface S {
-      game: { step: number; events: { kind: string; amount?: number }[] | null } | null;
-    }
-    const w = window as unknown as {
+    const w = window as unknown as Window & {
       rolls: number[];
       finals: number[];
-      fourSouls: { store: { subscribe: (f: (s: S, old: S) => void) => void } };
     };
     w.rolls = [];
     w.finals = [];
@@ -813,10 +807,7 @@ test("every screen draws a roll with the roller's dice look (15.6)", async ({ br
   // Both said hello with the default look; each seat lists it.
   for (const page of pages) {
     const looks = await page.evaluate(() => {
-      interface S {
-        game: { seats: { dice?: string }[] | null } | null;
-      }
-      const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+      const s = window.fourSouls.store.getState();
       return s.game?.seats?.map((x) => x.dice);
     });
     expect(looks).toEqual(['tear', 'tear']);
@@ -850,11 +841,7 @@ test("every screen draws a roll with the roller's dice look (15.6)", async ({ br
 // nameOf is the page's own nickname, from the seats of its update.
 async function nameOf(page: Page): Promise<string | undefined> {
   return page.evaluate(() => {
-    interface S {
-      game: { seats: { seat: number; name: string }[] | null } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.game?.seats?.find((x) => x.seat === s.lobby.table?.you)?.name;
   });
 }

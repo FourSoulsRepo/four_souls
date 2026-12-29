@@ -1,0 +1,82 @@
+/* The app's colors and letters, each defined once (37.21, FR-55). A
+   color used three times or more is a token here: tokens.test.ts fails
+   on a copy, also with another alpha. Black and white shades stay plain.
+   A color that is also used see-through has its channels in a token of
+   its own, --<name>-rgb, for rgb(var(--<name>-rgb) / 50%). */
+
+:root {
+  --bg: #1b2636;
+  --fg: #f2f2f2;
+  --muted: #9aa5b5;
+  --accent: #c0392b;
+  --panel: #243248;
+
+  /* The cut-out look: ink outlines and letters on parchment. */
+  --ink-rgb: 29 18 10;
+  --ink: rgb(var(--ink-rgb));
+  --paper-deep: #e1cc9b;
+  --paper:
+    radial-gradient(ellipse at 20% 15%, rgb(255 255 255 / 45%), transparent 50%),
+    linear-gradient(#f6ecd2, var(--paper-deep));
+  /* Inputs, checkboxes and small paper marks. */
+  --slip: #fbf4e2;
+  /* A die, a skull, a pale badge. */
+  --bone-rgb: 243 234 210;
+  --bone: rgb(var(--bone-rgb));
+
+  /* Gold: titles, field names and focus rings; under them the main
+     action's face, from title gold to its deep end. */
+  --title-rgb: 247 222 143;
+  --title: rgb(var(--title-rgb));
+  --gold-deep: #e4a63a;
+  --gold:
+    radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 55%), transparent 45%),
+    linear-gradient(var(--title), var(--gold-deep));
+  /* The Give buttons' face. */
+  --cream: linear-gradient(#ffe7a8, #e3b75a);
+  /* Amber: cents, times, headings in the zoom, a hovered button's glow. */
+  --amber-rgb: 255 210 122;
+  --amber: rgb(var(--amber-rgb));
+  /* The attack's badge and the changed rewards on a card. */
+  --badge-gold: #f0b83a;
+  /* A hit's starburst. */
+  --burst: #ffd23f;
+
+  /* Dark boards: panels, dialogs and bars (dusk); the boxes on the
+     table and in the zoom (night). */
+  --dusk-rgb: 20 28 40;
+  --night-rgb: 10 16 24;
+  /* The quiet text on an ink panel. */
+  --sand-rgb: 201 191 166;
+  --sand: rgb(var(--sand-rgb));
+
+  /* What a glow means: you may act, pick this, aim at this. The bright
+     ones are the card under the pointer or the arrow. */
+  --act-rgb: 245 197 66;
+  --act: rgb(var(--act-rgb));
+  --pick-rgb: 79 195 247;
+  --pick: rgb(var(--pick-rgb));
+  --pick-bright: #b3e9ff;
+  --aim-rgb: 255 75 62;
+  --aim: rgb(var(--aim-rgb));
+  --aim-bright: #ff8f7f;
+  /* The aiming arrow itself. */
+  --arrow: #e53228;
+  /* A fight's frame, and an attack that is owed. */
+  --fight-rgb: 229 57 53;
+  --fight: rgb(var(--fight-rgb));
+  /* Rollback words in the history, and team B. */
+  --ice-rgb: 143 211 255;
+  --ice: rgb(var(--ice-rgb));
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu,
+    Cantarell, "Helvetica Neue", sans-serif;
+  /* The game's hand-drawn letters (15.20, fonts.ts): font-souls for
+     Latin, the Russian card font for Cyrillic, else the system font. */
+  --font-game: "Four Souls Title", "Four Souls Cyrillic", var(--font-ui);
+  /* Card text in dialogs (15.24): font-souls Body, then the same stack. */
+  --font-card: "Four Souls Body", "Four Souls Cyrillic", var(--font-ui);
+  /* Titles on the menu screens (15.40): the Russian card font, which
+     has mixed case for Latin and Cyrillic alike. */
+  --font-title: "Four Souls Cyrillic", var(--font-ui);
+}

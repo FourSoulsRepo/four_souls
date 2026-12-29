@@ -31,7 +31,7 @@ function tutorialServer(page: Page): Promise<boolean> {
 
 // connected: the store's socket to a server is open.
 function connected(page: Page): Promise<boolean> {
-  return page.evaluate(() => (window as unknown as { fourSouls: { store: { getState: () => { connected: boolean } } } }).fourSouls.store.getState().connected);
+  return page.evaluate(() => window.fourSouls.store.getState().connected);
 }
 
 // atTutorialTable waits for the tutorial table with its first step:

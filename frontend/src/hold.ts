@@ -1,7 +1,10 @@
 // Playing a card from the own hand (20.20, ADR 027 "Playing from the
 // hand"): the plain decisions, with no page. HandCard.tsx runs them.
 import { feel } from './feel';
+import { Deck, type GameView } from './protocol';
+import { playerOf } from './table';
 import { px } from './uiScale';
+import { discardZone, objectZone } from './zones';
 
 // dragged: a press moved far enough to pick the card up.
 export function dragged(dx: number, dy: number): boolean {
@@ -90,4 +93,21 @@ export function into(card: Rect, natural: { w: number; h: number }, row: Rect | 
   const cx = row ? row.x + row.w / 2 : card.x + card.w / 2;
   const cy = row ? row.y + row.h / 2 : card.y + card.h / 2;
   return { from, to, dx: cx - (natural.w * to) / 2 - card.x, dy: cy - (natural.h * to) / 2 - card.y };
+}
+
+// landsOn is where a played card lies in the view that first shows it out
+// of the hand of you, when it went to the card itself: its place on the
+// table (a trinket), or the top of the loot discard (it resolved at
+// once). null while it is on the stack, whose row is not the card, or
+// when no view tells. Its flight there brings it (hand-play, FR-44).
+export function landsOn(card: { id: number; card: string }, before: GameView, after: GameView, you: number): { to: string; object: number } | null {
+  const held = (v: GameView) => (playerOf(v, you)?.hand ?? []).some((c) => c.id === card.id);
+  if (!held(before) || held(after) || (after.stack ?? []).some((it) => it.card === card.card)) {
+    return null;
+  }
+  if (after.players.some((p) => (p.in_play ?? []).some((c) => c.id === card.id))) {
+    return { to: objectZone(card.id), object: card.id };
+  }
+  const top = after.discards[Deck.loot];
+  return top?.card === card.card ? { to: discardZone('loot'), object: top.id } : null;
 }

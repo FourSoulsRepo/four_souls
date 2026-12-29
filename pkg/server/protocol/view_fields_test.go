@@ -17,7 +17,8 @@ import (
 // of the game update (TS-07, 22.4): each JSON field the server sends in
 // an Update, the view, events and prompts included, is declared in
 // frontend/src/protocol.ts. viewFields.test.ts then checks that the
-// client reads each one. Lobby messages are out of scope.
+// client reads each one. The server's other messages are checked too
+// (FR-82), but not that the client reads each of their fields.
 func TestViewFieldsInProtocolTS(t *testing.T) {
 	const path = "../../../frontend/src/protocol.ts"
 	src, err := os.ReadFile(path)
@@ -28,12 +29,25 @@ func TestViewFieldsInProtocolTS(t *testing.T) {
 		t.Fatal(err)
 	}
 	ts := tsInterfaces(string(src))
-	root, ok := ts["Update"]
-	if !ok {
-		t.Fatal("protocol.ts has no interface Update")
-	}
 	w := fieldWalk{ts: ts, seen: map[reflect.Type]bool{}}
-	w.walk(reflect.TypeFor[Update](), tsMembers(root), "Update")
+	for name, typ := range map[string]reflect.Type{
+		"Update":        reflect.TypeFor[Update](),
+		"Welcome":       reflect.TypeFor[Welcome](),
+		"ProtocolError": reflect.TypeFor[Error](),
+		"Games":         reflect.TypeFor[Games](),
+		"Table":         reflect.TypeFor[Table](),
+		"Setup":         reflect.TypeFor[Setup](),
+		"Explained":     reflect.TypeFor[Explained](),
+		"Saved":         reflect.TypeFor[Saved](),
+		"Presence":      reflect.TypeFor[Presence](),
+		"Notice":        reflect.TypeFor[Notice](),
+	} {
+		root, ok := ts[name]
+		if !ok {
+			t.Fatalf("protocol.ts has no interface %s", name)
+		}
+		w.walk(typ, tsMembers(root), name)
+	}
 	if len(w.missing) > 0 {
 		t.Errorf("protocol.ts lacks fields the server sends; add them (an unread one goes on the list in viewFields.test.ts):\n%s", strings.Join(w.missing, "\n"))
 	}

@@ -1,13 +1,8 @@
 /* Overlays over the table (7.11): connection lost, paused, game over. */
 
 .overlay {
-  position: fixed;
-  inset: 0;
+  --dim: 55%;
   z-index: var(--z-overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 55%);
 }
 
 /* The game menu, its end question and its settings (19.230): the player
@@ -22,32 +17,21 @@
   z-index: var(--z-close-ask);
 }
 
-/* It takes focus for its Esc (19.252); the box shows it is open. */
-.overlay.game-menu-overlay:focus {
+/* An open window takes the focus (37.4); its box shows it is open. */
+:is([role="dialog"], [role="menu"]):focus {
   outline: none;
 }
 
+/* An ink panel (looks.css) in the middle of the window. */
 .overlay-box {
+  --panel-shadow: 0 0.625rem 2.5rem rgb(0 0 0 / 60%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
   max-width: 28.75rem;
   padding: 1.25rem 1.625rem;
-  /* The ink frame of the menu panels (15.40). */
-  --fg: #f2f2f2;
-  --muted: #c9bfa6;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
   text-align: center;
-  color: var(--fg);
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(247 222 143 / 8%), transparent 60%),
-    rgb(20 28 40 / 96%);
-  box-shadow:
-    inset 0 0 0 1px rgb(247 222 143 / 18%),
-    0 0.25rem 0 var(--ink),
-    0 0.625rem 2.5rem rgb(0 0 0 / 60%);
 }
 
 .overlay-box h2 {
@@ -82,8 +66,9 @@
   margin-top: 0.375rem;
 }
 
+/* The vote's picked answer; the focus ring goes around it. */
 .overlay-buttons button.chosen {
-  outline: 0.125rem solid #4fc3f7;
+  --soft: 0 0 0 0.125rem var(--pick);
 }
 
 .overlay-votes {
@@ -122,8 +107,8 @@
   border: 0.125rem solid var(--ink);
   border-radius: 0.625rem;
   font-size: 0.875rem;
-  color: #f2f2f2;
-  background: rgb(20 28 40 / 92%);
+  color: var(--fg);
+  background: rgb(var(--dusk-rgb) / 92%);
   transform: translateX(-50%);
   pointer-events: none;
 }

@@ -123,6 +123,9 @@ type Result struct {
 	ReducedMotion bool `json:"reducedMotion"`
 	// Sounds lists the sound types the webview can play.
 	Sounds []string `json:"sounds"`
+	// BoardTrap: the board's cell (container-type) traps the history
+	// strip's layers, so cards may cover it (FR-60, ADR 015).
+	BoardTrap bool `json:"boardTrap"`
 }
 
 // SlowMs is a frame that missed two refreshes of a 60 Hz screen.

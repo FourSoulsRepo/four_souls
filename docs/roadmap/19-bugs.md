@@ -37,11 +37,11 @@ This step never closes; new reports are appended.
 | B  | Events and view: data never sent         | Engine     | 19.2, 19.9, 19.11, 19.39, 19.67, 19.71, 19.72, 19.73, 19.90, 19.106, 19.173, 19.174, 19.175, 19.176, 19.178, 19.188, 19.192, 19.193, 19.232, 19.244, 19.301, 19.302 | 22 |
 | C  | Card data: wrong values in `card_db`     | Card data  | 19.24, 19.45, 19.224, 19.281, 19.292                   | 5     |
 | D  | View data sent, never drawn              | Client     | 19.5, 19.29, 19.30, 19.74, 19.111, 19.147, 19.157, 19.180, 19.181, 19.182, 19.183, 19.184, 19.185, 19.186, 19.187, 19.269, 19.305 | 17 |
-| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306 | 17 |
-| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230 | 14 |
+| E  | Playback, animations, history            | Client     | 19.1, 19.3, 19.4, 19.6, 19.13, 19.41, 19.52, 19.54, 19.69, 19.130, 19.134, 19.136, 19.138, 19.139, 19.141, 19.191, 19.306, 19.315, 19.317 | 19 |
+| F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316 | 15 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295 | 54 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319 | 56 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310 | 42 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -69,13 +69,13 @@ This step never closes; new reports are appended.
 | AI | Lobby and game: one client in both       | Server     | 19.313                                                 | 1     |
 | AJ | Stopped owner: its queue still takes work | Server    | 19.314                                                 | 1     |
 
-Totals by system (289 items):
+Totals by system (293 items):
 
 | System    | Groups  | Count |
 |-----------|---------|-------|
 | Engine    | A, B, T, U, W, AA | 90 |
 | Card data | C       | 3     |
-| Client    | D–G, O, P, S, V, Y, AC | 62 |
+| Client    | D–G, O, P, S, V, Y, AC | 64 |
 | Server    | H, N, AD, AE, AG, AI, AJ | 12 |
 | e2e       | I, J    | 91    |
 | Release   | K       | 6     |
@@ -4260,6 +4260,12 @@ Totals by system (289 items):
    9. That test fails without the fix: chromium blocks past about 1000.
    10. Docs: ADR 027 "Sounds" 10.14–10.17, Client.md, Animations.md.
    11. `games.spec.ts` prints its problems on a timeout too.
+   12. 5.5 is revised in 37.20 (owner, 2026-12-28): one-shots use Web Audio.
+       1. Reason: each play asked Go for its file again and held a player.
+       2. Now a file is decoded once and plays from memory; no player is held.
+       3. 5.1 and 5.2 are gone with it; the limit of 16 stays (`feel.mix.atOnce`).
+       4. Autoplay: a click or key wakes the mixer; a late sound is dropped.
+       5. First play: 5 ms in Chromium, 9 ms in WebKit, as fast as before.
 6. Rerun with seed 83175 (2026-11-08)
    1. The server's deal is random: the games differ from the report's.
    2. 2 players: passed, 29 turns.
@@ -5830,7 +5836,7 @@ Totals by system (289 items):
    1. Find what blocked the WebKit pages for about 25 s.
    2. Check: `table.spec.ts`, webkit, 5 workers, 10 repeats.
 
-### [ ] 19.190 A presence message is sent on a socket still connecting
+### [x] 19.190 A presence message is sent on a socket still connecting
 
 1. Goal: the client never sends on a socket that is not open.
 2. Report (22.7 `make e2e`, 2026-11-17)
@@ -5850,6 +5856,11 @@ Totals by system (289 items):
    1. A test: `send` while connecting throws nothing.
    2. Decide: drop presence then, or queue lobby messages.
    3. Check every `send` caller for the same race.
+5. Fixed (2026-12-28, 37.2):
+   1. `send` writes only on an open socket; else it drops the message.
+   2. That covers every caller, so none was changed.
+   3. A lost move is freed by the next welcome (19.86).
+   4. Test: `net.test.ts`, "send writes only on an open socket".
 
 ### [x] 19.191 Animation clash: a card seen on the deck, then revealed into a slot
 
@@ -10201,3 +10212,116 @@ Totals by system (289 items):
    2. `Hub.send`: no result; a request left in a stopped queue is dropped, as meant.
    3. `Server.Shutdown`'s restart warning: same select; a stopped hub costs at most `restartWarning` (300 ms) once; left.
    4. `mailbox.put`: a closed flag, not a select; fine.
+
+### [x] 19.315 A held reveal ends 2.5 s late in WebKit
+
+1. Goal: playback goes on as soon as a revealed card has shown.
+2. Report (the 37.15 subagent, 2026-12-28)
+   1. `playback.spec.ts` "a deck attack places the monster in its slot" failed once, in WebKit.
+   2. The dice came after 4.6 s; the reveal ended by the store's time limit, 4.0 s, not 1.5 s.
+   3. Chromium is right. The macOS and Linux apps draw with WebKit.
+   4. Evidence: `.cache/e2e-evidence/37.15/`.
+3. Cause (measured)
+   1. The reveal ended by Motion's `onAnimationComplete`.
+   2. A held card moves for the first quarter, then stays still.
+   3. WebKit then gives the end late, or not until something else draws.
+   4. The animation itself is "finished" on time; only its event is late.
+   5. The same keyframe shape on a plain page ends on time, so it needs the app's page.
+      1. Why there was not found; the fix does not depend on it.
+4. Fixed (2026-12-28): the reveal ends by a timer, as draws, lunges and hits do.
+5. Places checked: every effect Motion ends.
+   1. `fly`, from the middle too, `place`, `popup`, `banner`, both dice: on time.
+   2. `steal` and `give`: on time.
+   3. The other player's big card ends by no event: playback goes on by a timer.
+6. Test: `motion.spec.ts` "every effect ends when its motion does".
+   1. On the old code it fails in WebKit for the held reveal only (2.2 s).
+
+### [x] 19.316 e2e: a guest's page never reaches the Online screen, once, WebKit
+
+1. Goal: know why a page gets stuck, then fix it.
+2. Report (main session, 2026-12-28, full run after 37.11 and 37.13)
+   1. `table.spec.ts:307`, WebKit only: 909 passed, 1 failed.
+   2. `startGame` waited 28 s for the guest's nickname field.
+   3. The host's page was fine; tests beside it took about 4 s.
+   4. Rerun of the test: 18 of 18 passed.
+   5. The same path alone, 6 at a time, 212 times in WebKit: never stuck.
+   6. Evidence: `.cache/e2e-evidence/37.11/full1/` (not in git).
+3. Cause: not found yet.
+   1. The evidence has the host's page only, so nobody saw the guest's.
+   2. Like 19.280 and 19.310, both older than step 37: one WebKit page, a full run.
+4. Tasks:
+   1. [x] A failed test keeps what every page shows (`fixtures.ts`, `pages/`).
+   2. At the next such failure, read the stuck page's file.
+5. Seen again (the 37.24 subagent, 2026-12-28), WebKit: 237 passed, 1 failed.
+   1. `controls.spec.ts:163` waited 150 s for "Start Controls", after the click on Learn.
+   2. It was still at the menu, before any table.
+   3. The page's file is lost: the next run started before it was copied (CLAUDE.md 5.19).
+6. Cause found (main session, 2026-12-28): the app, not the test.
+   1. The main menu's Play group hid its buttons with `overflow: hidden` as it opened.
+   2. Such a box still scrolls to a button a script or the keyboard goes to.
+   3. As it grew it slid back, up to 146 px, and the button left the pointer.
+   4. Pressed on "Learn to play", released 1 ms later between two buttons: no click.
+   5. Caught once in 480 openings in WebKit, with the pointer's events logged.
+   6. A player meets it with Tab right after Play; the mouse alone does not scroll.
+   7. It fits both reports: the click in the open group, then still the menu.
+      1. Their own evidence is gone, so that it was this is not proven.
+7. Fix: `overflow: clip`, which does not scroll (`MainMenu.css`).
+   1. 1440 openings in WebKit: no click lost.
+   2. Test: `shell.spec.ts`; it fails in both browsers on the old rule.
+8. Same mechanism elsewhere (CLAUDE.md 5.26): every `overflow: hidden` checked.
+   1. No other box changes its height with buttons inside.
+   2. The table, with each window open: the focus on every button scrolls nothing.
+9. 19.280 and 19.310 are not this: they stop at a loaded game, not in the menu.
+
+### [x] 19.317 The Lost Soul's sound does not hold the next effect
+
+1. Goal: the soul sound holds a beat, as 18.14 agreed.
+2. Report (the 37.16 subagent, 2026-12-28)
+   1. The `sound` effect ended after 0.6 ms, not 0.6 s.
+3. Cause: `Effects.tsx` gave `setTimeout` seconds, not milliseconds; so since 18.14.
+4. Fixed (2026-12-28): `* 1000`.
+5. Places checked: every `setTimeout` of an effect with a time from `feel.ts`; the others are right.
+6. Test: `motion.spec.ts` "every effect ends when its motion does", "a sound alone".
+   1. On the old code: 0.8 ms.
+
+### [x] 19.318 e2e: two playback tests read single frames of short motions
+
+1. Goal: both pass on a loaded machine.
+2. Report (the 37.22 subagent, 2026-12-28; WebKit, load average 30 to 40)
+   1. "a dead soul monster flies…" (19.73): the 0.45 s flight fell between two checks.
+      1. In 8 repeats it failed once on the old code and once on the new.
+   2. "another player's loot card rises…" (15.74): it reads the last frame of a 0.4 s move.
+      1. With slow frames that frame is up to 40 px off; the limit is 40.
+   3. Evidence: `.cache/e2e-evidence/37.22/` (not in git).
+3. Cause: the tests; no fault of the app was seen.
+4. Tasks:
+   1. Read the motion's own end (its keyframes), not the last frame seen.
+   2. Watch for the flight inside the page, not from outside.
+5. Done (main session, 2026-12-28), tests only.
+   1. Both dead monster tests wait for the effects the page itself recorded (`flown`).
+   2. The loot card's test plays at the "slow" speed.
+      1. Its last frame is then closer to the end.
+      2. Its motion has no keyframes to read: Motion draws it frame by frame.
+   3. 60 of 60 passed with 10 workers, load average 25.
+
+### [x] 19.319 e2e: a whole game fails the slow-down check when it ends in a busy stretch
+
+1. Goal: the check fails a page that slows with the game, and only that.
+2. Report (the 37.29 check, 2026-12-29; `mise run e2e-games`, 4 players)
+   1. "script growth late / early 2.28, limit 2" on one page of four.
+   2. 1.6 ms a step early, 3.6 late; the game itself finished.
+   3. Evidence: the match record in `.cache/e2e-games/` (not in git).
+3. Cause: the check (22.9), most likely; the failed game's own readings were not kept.
+   1. Two more games were read every 100 steps: today's code, and the code before step 37.
+   2. No page slowed with the game's length: 0.9 to 1.3 times at the end.
+   3. Both had stretches of a few hundred steps at up to 3 times the cost, which passed.
+   4. The late window was the last 300 steps, so such a stretch filled it.
+   5. Those 8 pages cut at each possible end: 31 of 584 fail, up to 3.06 times.
+4. Fix: the late window is the last third of the game, at least 300 steps.
+   1. The same cuts: 0 of 584 fail, the highest 1.89.
+   2. A planted growth to 3 times is caught in 92% of the cuts, before 96%; to 5 times in all.
+   3. The limit stays 2.
+5. Also: a game logged a seed that was not its deal's.
+   1. The deal used `seed: 0`, so the logged seed could not repeat it.
+   2. Now each game draws one seed for the deal and the moves.
+6. Test: `growth.spec.ts`, a busy end passes and a steady growth fails.

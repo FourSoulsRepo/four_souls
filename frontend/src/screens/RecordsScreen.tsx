@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BotText } from '../components/BotIcon';
-import { deleteRecord, exportRecord, listRecords, openRecord, pickRecordFile, type RecordEntry } from '../bridge';
+import { closeRecord, deleteRecord, exportRecord, listRecords, openRecord, pickRecordFile, type RecordEntry } from '../bridge';
+import { useHere } from '../here';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
 import { entryLine, recordTitle } from '../records';
-import { messageOf, useApp } from '../store';
+import { messageOf } from '../messageOf';
+import { useApp } from '../store';
 import './screens.css';
 
 // RecordsScreen manages saved matches (M-01, UC-44): the records
@@ -17,6 +19,8 @@ export function RecordsScreen() {
   const [asking, setAsking] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+
+  const here = useHere();
 
   const load = useCallback(
     () =>
@@ -48,16 +52,24 @@ export function RecordsScreen() {
     }
   };
 
-  const watch = (path: string) =>
-    run(async () => {
-      await watchRecord(await openRecord(path));
-    });
+  // open puts the record on the table, unless the player left while it
+  // was read (FR-05); Go then lets its steps go (GR-61).
+  const open = async (path: string) => {
+    const summary = await openRecord(path);
+    if (here()) {
+      await watchRecord(summary);
+    } else {
+      await closeRecord(summary.handle);
+    }
+  };
+
+  const watch = (path: string) => run(() => open(path));
 
   const openFile = () =>
     run(async () => {
       const path = await pickRecordFile();
       if (path) {
-        await watchRecord(await openRecord(path));
+        await open(path);
       }
     });
 
@@ -102,6 +114,7 @@ export function RecordsScreen() {
                       <span>{t('records.delete_ask')}</span>
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         onClick={() => {
                           void remove(r.path);
@@ -111,7 +124,7 @@ export function RecordsScreen() {
                       </button>
                       <button
                         type="button"
-                        className="primary"
+                        className="cut-button primary"
                         onClick={() => {
                           setAsking('');
                         }}
@@ -124,7 +137,7 @@ export function RecordsScreen() {
                       {r.why === '' && (
                         <button
                           type="button"
-                          className="primary"
+                          className="cut-button primary"
                           disabled={busy}
                           aria-label={t('records.watch_label', { name })}
                           onClick={() => {
@@ -136,6 +149,7 @@ export function RecordsScreen() {
                       )}
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         aria-label={t('records.export_label', { name })}
                         onClick={() => {
@@ -146,6 +160,7 @@ export function RecordsScreen() {
                       </button>
                       <button
                         type="button"
+                        className="cut-button"
                         disabled={busy}
                         aria-label={t('records.delete_label', { name })}
                         onClick={() => {
@@ -168,6 +183,7 @@ export function RecordsScreen() {
       <div className="row">
         <button
           type="button"
+          className="cut-button"
           disabled={busy}
           onClick={() => {
             void openFile();
@@ -177,6 +193,7 @@ export function RecordsScreen() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('menu');
           }}

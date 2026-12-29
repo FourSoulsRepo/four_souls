@@ -81,6 +81,14 @@ Use options 1, 3, 5 and 10.
    6. A client that misses a step number sends `resync` and gets a fresh `update`.
    7. `update` and `setup` carry `you`: the client's game seat (19.254).
       1. Random seats and the 2 vs 2 order move it from the lobby seat.
+   8. The client also sends `resync` to a silent server (37.28).
+      1. After 5 s without an answer to a move, or 30 s of silence.
+      2. At once after a sleep, a new network, or as the window shows again.
+      3. Any message is an answer; none in 10 s means a dead connection.
+      4. The client then closes it and reconnects with its token.
+      5. The server's pings cannot tell: a browser hides them from the page.
+      6. Outside a running game it sends `list`, which is always answered.
+      7. So a server must answer both within 10 s.
 5. Compatibility
    1. The view, event and intent JSON is part of the protocol.
    2. Enum values are numbers and only ever appended, never reordered.
@@ -162,6 +170,19 @@ Use options 1, 3, 5 and 10.
        3. Another seat's drop stops the waiting seat's clock; it goes on after the pause.
        4. Each answering seat has its own clock; `update` shows a seat its own deadline.
        5. Only a step starts a fresh timer.
+   44. `view.owed`: the attack the active player must still make (37.26).
+       1. `targets`, `deck`, `left`, `random`; everyone gets it.
+       2. The engine builds it from the checks that refuse the end of the turn.
+       3. Empty: a duty that can't be met now, such as a guarded boss.
+       4. None: no duty; or an older server, and the client reads `turn` as before.
+   45. An option's `outcome` names both answers of an optional effect (37.26).
+       1. `offers`: who is asked, and the answer that takes it; `declined`: the outcome without it.
+       2. The older fields still take each offer.
+       3. `again_by`: another player orders the rest.
+   46. `card_revealed` with the text `outside the game`: no deck gave the card (37.26).
+       1. `source` is the card it was under, if any.
+       2. On `discarded` the same text: no pile took it (37.9).
+   47. 44 to 46 only add fields and a text; the version stays 7.
 9. Playing over the internet, until a relay exists
    1. A virtual LAN (Tailscale, ZeroTier, Hamachi, Radmin VPN), or port forwarding.
    2. Or a dedicated server on a rented VPS.

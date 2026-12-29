@@ -48,15 +48,27 @@ function ends(page: Page, sel: string): Promise<{ from: Box; to: Box }> {
 // characterOf finds a seat's character card on a page.
 async function characterOf(page: Page, seat: 'you' | 'other'): Promise<Locator> {
   const id = await page.evaluate((who) => {
-    interface S {
-      game: { view: { players: { character: { id: number } }[] } } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     const you = s.lobby.table?.you ?? 0;
     return s.game?.view.players[who === 'you' ? you : 1 - you]?.character.id ?? 0;
   }, seat);
   return page.locator(`[data-zone="obj-${String(id)}"]`).first();
+}
+
+// timeRest makes the page note, at the next card zoom, how long after
+// the pointer's last move it came, in ms.
+async function timeRest(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    let moved = performance.now();
+    window.addEventListener('pointermove', () => (moved = performance.now()), true);
+    const seen = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="card-zoom"]')) {
+        seen.disconnect();
+        document.documentElement.dataset.rested = String(performance.now() - moved);
+      }
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 test('the own arrow bows up, marches, hides the pointer, and zooms a card only at rest (20.23)', async ({ browser }) => {
@@ -115,14 +127,16 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
 
   // Over a valid target: the ring, and its glow brightens.
   const m = await middle(monster);
+  await timeRest(active);
   await active.mouse.move(m.x, m.y, { steps: 8 });
   await expect(arrow).toHaveClass(/\bon\b/);
   await expect(monster).toHaveAttribute('data-aim-over', '');
-  // No zoom while it has just come, even past the table's usual wait...
-  await active.waitForTimeout(500);
-  await expect(zoom).toHaveCount(0);
-  // ...but once it rests still, the card zooms; the head stays in view.
+  // No zoom while it has just come, but once it rests still for 0.8 s
+  // (feel.zoom.rest) the card zooms; the head stays in view. The page
+  // times it itself: a busy machine may look long after (37.15).
   await expect(zoom).toBeVisible();
+  const rested = await active.evaluate(() => Number(document.documentElement.dataset.rested));
+  expect(rested).toBeGreaterThan(780);
   await shot(active, 'arrow-rest-zoom');
   const head = await active.locator('.aim-head').boundingBox();
   const body = await active.locator('.card-zoom-body').boundingBox();
@@ -195,10 +209,7 @@ test("an attack's pick aims an arrow from the character; the other player sees i
   await expect
     .poll(() =>
       active.evaluate(() => {
-        interface S {
-          game: { view: { attack?: { target?: number } } } | null;
-        }
-        return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view.attack?.target ?? 0;
+        return window.fourSouls.store.getState().game?.view.attack?.target ?? 0;
       }),
     )
     .toBe(id);
@@ -232,12 +243,7 @@ test("another player's arrow glides out from its source and lingers when they st
   // The other seat aims from its character at the monster, as the
   // server relays it; the head is read two frames later.
   const early = await page.evaluate(async (obj) => {
-    interface S {
-      game: { view: { players: { character: { id: number } }[] } };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const other = 1 - s.lobby.table.you;
     const from = s.game.view.players[other]?.character.id ?? 0;
     s.receive({ type: 'presence', data: { seat: other, from: { object: from }, at: { object: obj } } });
@@ -262,11 +268,7 @@ test("another player's arrow glides out from its source and lingers when they st
 
   // They stop: the arrow stays a moment, then goes.
   const kept = await page.evaluate(async () => {
-    interface S {
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     s.receive({ type: 'presence', data: { seat: 1 - s.lobby.table.you } });
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await wait(100);

@@ -1,6 +1,6 @@
 # UC-53: Give ¢ to another player
 
-**Module:** `pkg/rules_engine/gift.go`, `frontend/src/components/GiveCents.tsx`
+**Module:** `rules_engine/gift.go` (engine repo), `frontend/src/components/GiveCents.tsx`
 **Status:** Implemented
 **Actors:** Giver, receiver
 **Goal:** The receiver gets the ¢ the giver offered, only if they accept

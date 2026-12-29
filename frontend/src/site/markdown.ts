@@ -24,9 +24,6 @@ export type Block =
   | { kind: 'list'; ordered: boolean; start: number; items: Item[] }
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] };
 
-// ruleId matches a rule ID anywhere in text: R-STACK-03.
-export const ruleId = /R-[A-Z]+-\d+/;
-
 const itemLine = /^( *)(?:(\d+)\.|[-*]) +(.*)$/;
 const headingLine = /^(#{1,6}) +(.*)$/;
 const tableLine = /^\s*\|.*\|\s*$/;
@@ -44,7 +41,8 @@ export function parseMarkdown(src: string): Block[] {
     }
     const h = headingLine.exec(line);
     if (h) {
-      blocks.push({ kind: 'heading', level: h[1].length, text: parseInline(h[2]) });
+      const [, hashes = '', text = ''] = h;
+      blocks.push({ kind: 'heading', level: hashes.length, text: parseInline(text) });
       i++;
       continue;
     }
@@ -83,6 +81,7 @@ function indentOf(line: string): number {
 
 // parseList reads the list that starts at line i, with its nested lists:
 // an item indented deeper than its list belongs to the item above.
+// eslint-disable-next-line complexity -- one loop over a list's lines; its cases share the item being read
 function parseList(lines: string[], start: number): { list: Block & { kind: 'list' }; next: number } {
   const first = itemLine.exec(lines.at(start) ?? '');
   const indent = (first?.[1] ?? '').length;
@@ -116,7 +115,7 @@ function parseList(lines: string[], start: number): { list: Block & { kind: 'lis
     const at = indentOf(line);
     if (m && at === indent) {
       close();
-      current = { item: { text: [], children: [] }, words: [m[3]] };
+      current = { item: { text: [], children: [] }, words: [m[3] ?? ''] };
       i++;
     } else if (m && at > indent && current) {
       const sub = parseList(lines, i);
@@ -158,10 +157,10 @@ function table(rows: string[]): Block {
 // Inline marks, tried at each position in this order. A word mark
 // only starts a word: "XR-A-1" holds no rule ID.
 const marks: { re: RegExp; word?: true; make: (m: RegExpExecArray) => Inline }[] = [
-  { re: /^\*\*(.+?)\*\*/, make: (m) => ({ kind: 'bold', children: parseInline(m[1]) }) },
-  { re: /^\*(?!\s)(.+?)\*/, make: (m) => ({ kind: 'em', children: parseInline(m[1]) }) },
-  { re: /^`([^`]+)`/, make: (m) => ({ kind: 'code', text: m[1] }) },
-  { re: /^\[([^\]]+)\]\(([^)\s]+)\)/, make: (m) => ({ kind: 'link', href: m[2], children: parseInline(m[1]) }) },
+  { re: /^\*\*(.+?)\*\*/, make: ([, text = '']) => ({ kind: 'bold', children: parseInline(text) }) },
+  { re: /^\*(?!\s)(.+?)\*/, make: ([, text = '']) => ({ kind: 'em', children: parseInline(text) }) },
+  { re: /^`([^`]+)`/, make: ([, text = '']) => ({ kind: 'code', text }) },
+  { re: /^\[([^\]]+)\]\(([^)\s]+)\)/, make: ([, text = '', href = '']) => ({ kind: 'link', href, children: parseInline(text) }) },
   { re: /^R-[A-Z]+-\d+\b/, word: true, make: (m) => ({ kind: 'rule', id: m[0] }) },
 ];
 

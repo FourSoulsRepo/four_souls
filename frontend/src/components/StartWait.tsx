@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
 import { startWaits } from '../choice';
 import { feel } from '../feel';
 import { t } from '../i18n';
 import type { GameView } from '../protocol';
-import { useApp, viewScale } from '../store';
 import { BotText } from './BotIcon';
-import { still } from './lunge';
+import { useGrowIn } from './growIn';
 import './Throw.css';
 
 // StartWait tells everyone else who makes a start-of-game choice now,
@@ -14,20 +12,9 @@ import './Throw.css';
 // grows in as it shows.
 export function StartWait({ view, you, name }: { view: GameView; you: number; name: (p: number) => string }) {
   const lines = startWaits(view, you, name);
-  const ref = useRef<HTMLDivElement>(null);
   const shown = lines.length > 0;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!shown || !el || still()) {
-      return;
-    }
-    const s = feel.start;
-    // anim: start-wait
-    const a = el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: s.wait * 1000 * viewScale(useApp.getState()), easing: s.waitCurve });
-    return () => {
-      a.cancel();
-    };
-  }, [shown]);
+  // anim: start-wait
+  const ref = useGrowIn<HTMLDivElement>(shown, feel.start.wait, feel.start.waitCurve);
   if (!shown) {
     return null;
   }

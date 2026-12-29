@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/FourSoulsRepo/four_souls/internal/enginedir"
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
@@ -137,7 +138,11 @@ func TestStackErrors(t *testing.T) {
 // rules text (an anchor **R-XXX-NN**), and every kind is an engine
 // event kind (the engine's testdata/event_kinds.txt).
 func TestEventRulesExist(t *testing.T) {
-	dir := filepath.Join("..", "..", "pkg", "rules_engine", "docs", "rules")
+	eng, err := enginedir.Dir(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(eng, "docs", "rules")
 	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no rules files in %s: %v", dir, err)
@@ -153,7 +158,7 @@ func TestEventRulesExist(t *testing.T) {
 			rules[m[1]] = true
 		}
 	}
-	kinds, err := os.ReadFile(filepath.Join("..", "..", "pkg", "rules_engine", "testdata", "event_kinds.txt"))
+	kinds, err := os.ReadFile(filepath.Join(eng, "testdata", "event_kinds.txt")) //nolint:gosec // the engine's own file
 	if err != nil {
 		t.Fatal(err)
 	}

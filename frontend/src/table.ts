@@ -1,7 +1,8 @@
-// Where each player sits on screen (V-02). Pure, so it is tested
-// without a browser.
+// Where each player sits on screen (V-02), and what lies at a seat.
+// Pure, so it is tested without a browser.
 
-import { Role, type CardView, type PlayerView } from './protocol';
+import { Role, type CardView, type GameView, type PlayerView } from './protocol';
+import type { Shape } from './uiScale';
 
 export type Position = 'bottom' | 'left' | 'top' | 'right';
 
@@ -25,6 +26,16 @@ export function seatPositions(players: number, you: number): Placed[] {
   return positions.map((position, i) => ({ position, player: (you + i) % players }));
 }
 
+// playerOf is the player at a seat; none for nobody (-1).
+export function playerOf(view: GameView, id: number): PlayerView | undefined {
+  return view.players.find((p) => p.id === id);
+}
+
+// shapeOf is what takes room on this game's table (uiScale.ts).
+export function shapeOf(view: GameView): Shape {
+  return { players: view.players.length, rooms: (view.rooms ?? []).length > 0, challenge: !!view.challenge };
+}
+
 // Each seat's own color: names on the stack (S-03) and the dot by a
 // player's name. Red is left for targets.
 const playerColors = ['#5ab0ff', '#5fd47a', '#c48cff', '#ff9a3c'];
@@ -45,14 +56,18 @@ export function soulSlots(souls: number, winSouls = 0): boolean[] {
   return Array.from({ length: Math.max(target, souls) }, (_, i) => i < souls);
 }
 
-// isSoul: a card in play that is one of its owner's souls; it shows
-// as crystals, not in the items row (V-43).
+// noCopies is one list for every card that copies nothing, so a card is
+// not drawn for a new one (37.19).
+const noCopies: string[] = [];
+
 // copiesOf lists the cards whose abilities c uses by copying them, in
 // the order gained; each gets a copy mark (19.106, 19.157).
 export function copiesOf(c: CardView): string[] {
-  return c.copy ? [c.copy, ...(c.more_copies ?? [])] : [];
+  return c.copy ? [c.copy, ...(c.more_copies ?? [])] : noCopies;
 }
 
+// isSoul: a card in play that is one of its owner's souls; it shows
+// as crystals, not in the items row (V-43).
 export function isSoul(c: CardView): boolean {
   return c.role === Role.soul;
 }

@@ -1,0 +1,172 @@
+/* The hand box is shorter than its cards: they hang past the bottom
+   edge, where the table clips them (H-03). The box stays on screen. */
+.own .hand {
+  grid-area: hand;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0;
+  height: 6.5rem;
+  padding: 0.75rem 0 0;
+  overflow: visible;
+}
+
+/* The fan (20.5, ADR 027 "Hand"): from 4 cards each card turns about
+   its middle by its place and drops a little toward the ends; 1–3
+   lie straight. --fan-angle and --fan-drop are set per card
+   (fanPose), the overlap on .hand. */
+.own .hand-card {
+  transform: translateY(var(--fan-drop)) rotate(var(--fan-angle));
+}
+
+.own .hand-card + .hand-card {
+  margin-left: calc(var(--fan-overlap) * -1);
+}
+
+/* A hovered card comes to the front of the fan; its zoom rises from it
+   (15.27, H-13). */
+.own .hand-card:hover:not(.dragging, .stopped) {
+  z-index: var(--z-hand);
+}
+
+/* A playable hand card glows green; the rest stay plain (15.27, H-12).
+   Like Hearthstone's: no hard ring. A thin light rim on the card's
+   edge, light falling inward over the art, and behind the card a soft
+   aura in layers, bright near the edge and fading out. The aura
+   breathes slowly; only its opacity moves. */
+.own .hand .card.hl-act {
+  box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 40%);
+}
+
+.own .hand .card.hl-act::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(236 255 222 / 55%),
+    inset 0 0 0.5rem 1px rgb(150 255 110 / 30%);
+  content: "";
+  pointer-events: none;
+}
+
+/* The aura sits on the card's inner box (.drag-tilt), so it tilts with
+   a dragged card (20.6). */
+.own .hand-card.usable > .drag-tilt {
+  position: relative;
+  isolation: isolate;
+}
+
+.own .hand-card.usable > .drag-tilt::before,
+.own .hand-card.usable > .drag-tilt::after {
+  position: absolute;
+  inset: -1px;
+  z-index: -1; /* layer: local */
+  border-radius: 0.375rem;
+  content: "";
+  pointer-events: none;
+}
+
+/* The steady part: a crisp light edge and a tight bright halo. */
+.own .hand-card.usable > .drag-tilt::before {
+  box-shadow:
+    0 0 1px 1px rgb(220 255 190 / 75%),
+    0 0 0.3125rem 1px rgb(110 255 70 / 80%),
+    0 0 0.75rem 0.1875rem rgb(60 210 45 / 50%);
+}
+
+/* The breathing part: the wide, soft falloff. */
+.own .hand-card.usable > .drag-tilt::after {
+  box-shadow:
+    0 0 1.375rem 0.375rem rgb(50 200 45 / 40%),
+    0 0 2.75rem 0.875rem rgb(25 150 35 / 22%);
+  --breathe-low: 0.45;
+  /* anim: hand-glow */
+  animation: breathe var(--feel-hand-glow) var(--feel-glow-curve) infinite alternate;
+}
+
+/* Dragging a hand card to play it (7.7); only transform changes. */
+.hand-card {
+  flex: none;
+  /* anim: hand-fan */
+  transition: transform var(--feel-fan) var(--feel-fan-curve);
+}
+
+.hand-card.playable {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* A card just drawn takes no pointer until it has landed (20.7). */
+.hand-card.landing {
+  pointer-events: none;
+}
+
+.hand-card.dragging {
+  position: relative;
+  z-index: var(--z-drag);
+  cursor: grabbing;
+  transition: none;
+}
+
+/* A card that aims stays in the fan, lifted, while its arrow points
+   (15.25). A tapped card lifts the same way, and so does one played
+   from there while it waits for the server (20.20). */
+.own .hand-card.aiming,
+.own .hand-card.lifted {
+  z-index: var(--z-hand);
+  transform: translateY(-2.5rem) scale(1.08);
+}
+
+/* Playing from the hand (20.20, HandCard.tsx). A card picked up by a
+   click follows the pointer, which clicks through it. One that aims
+   stops at the board's edge; a played one waits where it was let go,
+   out of the pointer's way. Going home it flies over its neighbours;
+   its tween is the only motion then. */
+.hand-card.held.dragging,
+.hand-card.waiting {
+  pointer-events: none;
+}
+
+.own .hand-card.stopped,
+.hand-card.waiting {
+  position: relative;
+  z-index: var(--z-drag);
+  transition: none;
+}
+
+.hand-card.returning {
+  position: relative;
+  z-index: var(--z-hand);
+  transition: none;
+}
+
+/* Over the board the held card's glow turns gold and brighter: it
+   plays there. No zone lights up (ADR 027 "Playing from the hand" 4). */
+.own .hand-card.usable.over > .drag-tilt::before {
+  box-shadow:
+    0 0 1px 1px rgb(255 245 200 / 90%),
+    0 0 0.375rem 0.125rem rgb(255 210 80 / 90%),
+    0 0 0.875rem 0.25rem rgb(245 175 40 / 60%);
+}
+
+.own .hand-card.usable.over > .drag-tilt::after {
+  box-shadow:
+    0 0 1.625rem 0.5rem rgb(250 195 50 / 50%),
+    0 0 3.25rem 1rem rgb(220 145 30 / 28%);
+}
+
+/* A played card shrinking into its stack row (DropLayer), drawn at
+   the hand card's size and scaled from its top left corner. */
+.hand-drop {
+  position: fixed;
+  z-index: var(--z-drag);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+:root[data-calm] .hand-card {
+  transition: none;
+}
+
+:root[data-calm] .own .hand-card.usable > .drag-tilt::after {
+  animation: none;
+}

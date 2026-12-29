@@ -1,6 +1,6 @@
 # Releases
 
-A version tag builds every platform and makes a **draft** GitHub release (`.github/workflows/release.yml`). Nothing is public until the owner publishes the draft.
+A version tag builds every platform, runs the full UI test suite and makes a **draft** GitHub release (`.github/workflows/release.yml`). The draft appears only when the builds and the tests pass. Nothing is public until the owner publishes it.
 
 ## Make a release
 
@@ -16,12 +16,22 @@ A tag with a suffix, like `v0.1.0-test`, is a trial: its draft is marked as a pr
 
 The version shown in the app's main menu is the tag without the `v`.
 
+## The UI tests decide
+
+Job `e2e` runs `mise run e2e` once for Chromium and once for WebKit, on Linux, next to the builds (37.11, owner 2026-12-28). Job `release` needs both, so a failed test means no draft.
+
+1. Download the failed job's artifact `e2e-<browser>-<attempt>`: traces, match records, timings ([Frontend tests](Frontend-tests#what-ci-runs)). It stays 7 days.
+2. Find the cause. Never press "Re-run failed jobs" to see if it passes.
+3. A fix is a commit on `main`. Delete the tag, then tag the new commit and push the tag again; there was no release, so nobody has the old one.
+
+The builds' artifacts are named `release-…`; job `release` takes only those, so a failed run's evidence never gets into a release.
+
 ## Versions
 
 * **App:** semantic versions, from the tag (`v1.2.3` → `1.2.3`). Minor for new features, patch for fixes; 1.0.0 is for the owner to call.
-* **Rules engine:** `rulesengine.Version` in `pkg/rules_engine/version.go` (the engine submodule), bumped with every change to rules behavior. Saved games only load on the same engine version (N-11).
+* **Rules engine:** `rulesengine.Version` in `version.go` of the engine repo, bumped with every change to rules behavior. Saved games only load on the same engine version (N-11).
 * The release notes start with both: **App 1.2.3 · Rules engine 0.4.1**, then the changelog section (`cmd/relnotes`). A tag that is not a version, or a release without its changelog section, fails before anything is built.
-* The engine tags itself: its repo ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)) tags `vX.Y.Z` on its own `main` when a new `Version` reaches it (ADR 047). A game release no longer tags `rules_engine/vX.Y.Z`; it reads the version from the submodule.
+* The engine tags itself: its repo ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)) tags `vX.Y.Z` on its own `main` when a new `Version` reaches it. A game release tags only the game: its engine is the one `go.mod` pins (ADR 055), and the release notes read `Version` from that.
 
 ## What it builds
 
@@ -71,13 +81,13 @@ The rules website is not part of a release for now: every push to `main` deploys
 
 ## Server setups
 
-`deploy/` holds the operator setups (ADR 018): the systemd unit, the Dockerfile, and compose with Caddy. The Dockerfile downloads the server of the latest release, so a release needs no change there. A release must be published as a full release, not a pre-release, or `releases/latest` skips it.
+`pkg/server/deploy/` holds the operator setups (ADR 018): the systemd unit, the Dockerfile, and compose with Caddy. The Dockerfile downloads the server of the latest release, so a release needs no change there. A release must be published as a full release, not a pre-release, or `releases/latest` skips it.
 
-The base images are pinned and bumped by hand: `ARG ALPINE=` in `deploy/docker/Dockerfile` and `image: caddy:…` in `deploy/docker/docker-compose.yml`. Pick a tag at least two weeks old, then check both files once: `docker build` and `docker compose up -d --build` with `DOMAIN=localhost` in `.env` (`curl -k https://localhost/healthz` answers `ok`). Operators get the new pins by downloading the files again, as their wiki pages say.
+The base images are pinned and bumped by hand: `ARG ALPINE=` in `pkg/server/deploy/docker/Dockerfile` and `image: caddy:…` in `pkg/server/deploy/docker/docker-compose.yml`. Pick a tag at least two weeks old, then check both files once: `docker build` and `docker compose up -d --build` with `DOMAIN=localhost` in `.env` (`curl -k https://localhost/healthz` answers `ok`). Operators get the new pins by downloading the files again, as their wiki pages say.
 
 ## Server image
 
-Publishing a release (not the draft) starts `.github/workflows/server-image.yml`. It downloads the release's two Linux server archives, checks them against `SHA256SUMS.txt`, checks the binary's `-version`, and builds `deploy/docker/Dockerfile` with its download stage replaced by the unpacked archive (`--build-context download=…`): no Go build, the image holds the release's own binary. One build per CPU (`amd64`, `arm64`, the latter under QEMU), each pushed by digest, then one multi-arch tag over both: `ghcr.io/foursoulsrepo/four-souls-server:<version>`, and `:latest` unless it is a pre-release. Last, it runs the image's `-version`.
+Publishing a release (not the draft) starts `.github/workflows/server-image.yml`. It downloads the release's two Linux server archives, checks them against `SHA256SUMS.txt`, checks the binary's `-version`, and builds `pkg/server/deploy/docker/Dockerfile` with its download stage replaced by the unpacked archive (`--build-context download=…`): no Go build, the image holds the release's own binary. One build per CPU (`amd64`, `arm64`, the latter under QEMU), each pushed by digest, then one multi-arch tag over both: `ghcr.io/foursoulsrepo/four-souls-server:<version>`, and `:latest` unless it is a pre-release. Last, it runs the image's `-version`.
 
 * It pushes with the workflow's own `GITHUB_TOKEN` (`packages: write`); no secret.
 * A new GHCR package starts private: after the first push, set `four-souls-server` to public once (organization → Packages → package settings), and link it to this repository if GitHub has not.

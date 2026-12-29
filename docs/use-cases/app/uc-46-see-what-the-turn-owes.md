@@ -45,6 +45,11 @@
   * A boss that died is dropped; with none left, the line goes.
   * Friendly Ball and Lust for Blood! name their one target the same way.
   * The top boss dies first: the boss under it comes up and is named.
+* **3g. The attack can't be made now (37.26):** no frame, no line, no red button.
+  * A guarded Pilfering Krampus, or Stoney, which can't be attacked.
+  * Ann has no attack left, or can't pay for one.
+  * She may end the turn; the marks come back once she can attack it.
+  * Records from before 37.26 keep the marks they had.
 
 ## Postconditions
 

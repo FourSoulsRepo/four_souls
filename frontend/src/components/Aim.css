@@ -1,0 +1,148 @@
+/* The aiming arrow (15.32, 20.23, Aim.tsx), after the reference's
+   (ADR 027 "Target arrow"): long red dashes along a curve, each placed
+   and marched by Aim.tsx with transform and opacity only, and a big
+   head whose tip is at the pointer. On a valid target a ring with
+   cross ticks marks the tip. A little see-through, drawn over
+   everything, outlined so it reads on red art, and never hit by the
+   pointer. Sizes from feel.aim. */
+.aim-arrow {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-aim);
+  pointer-events: none;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0.125rem 0.1875rem rgb(0 0 0 / 70%));
+}
+
+.aim-chain,
+.aim-dash,
+.aim-head,
+.aim-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.aim-dash > div {
+  width: var(--aim-dash);
+  height: var(--aim-wide);
+  margin: calc(var(--aim-wide) / -2) 0 0 calc(var(--aim-dash) / -2);
+  box-sizing: border-box;
+  border: 0.125rem solid #6e0d08;
+  border-radius: 0.3125rem;
+  background: linear-gradient(to bottom, #ff7a63, var(--arrow) 40%, #a8170f);
+}
+
+.aim-head {
+  width: 3rem;
+  height: 3.75rem;
+  margin-top: -1.875rem;
+  margin-left: -3rem;
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 24% 50%);
+  transform-origin: 3rem 50%;
+  background: linear-gradient(to bottom, #ff7a63, var(--arrow) 40%, #a8170f);
+}
+
+.aim-ring > div {
+  position: absolute;
+  top: -2.125rem;
+  left: -2.125rem;
+  width: 4.25rem;
+  height: 4.25rem;
+  box-sizing: border-box;
+  border: 0.375rem solid var(--arrow);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(1.5);
+  /* anim: aim-ring */
+  transition:
+    opacity var(--aim-ring),
+    transform var(--aim-ring);
+}
+
+/* The cross ticks: two bars, see-through in the middle. */
+.aim-ring > div::before,
+.aim-ring > div::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5.5rem;
+  height: 0.3125rem;
+  margin: -0.1562rem 0 0 -2.75rem;
+  background: linear-gradient(
+    to right,
+    var(--arrow) 0 1.125rem,
+    transparent 1.125rem calc(100% - 1.125rem),
+    var(--arrow) calc(100% - 1.125rem)
+  );
+}
+
+.aim-ring > div::after {
+  transform: rotate(90deg);
+}
+
+.aim-arrow.on .aim-ring > div {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Another player's arrow (15.36, Presence.tsx): the same arrow, under
+   the windows and a little fainter than the own one; no ring (20.23). */
+.aim-arrow.others {
+  z-index: var(--z-presence);
+  opacity: 0.7;
+}
+
+/* While the own arrow aims with a mouse, its head is the pointer: the
+   system one hides everywhere (20.23, ADR 027 "Target arrow" 6.3). */
+html.aim-cursor,
+html.aim-cursor * {
+  cursor: none !important;
+}
+
+:root[data-calm] .aim-ring > div {
+  transition: none;
+}
+
+/* Why a wrong click is no target (15.33, T-05): a short note just
+   above the pointer, over everything; it fades out near the end of its
+   time. The pointer passes through it. */
+.aim-why {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-aim-why);
+  pointer-events: none;
+}
+
+.aim-why > div {
+  position: absolute;
+  bottom: 0.875rem;
+  left: 0;
+  width: max-content;
+  max-width: 16.25rem;
+  padding: 0.375rem 0.75rem;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+  background: rgb(60 10 10 / 92%);
+  border: 1px solid #e0473c;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 60%);
+  /* anim: aim-why */
+  animation: aim-why var(--feel-why) var(--feel-why-curve) forwards;
+}
+
+/* anim: aim-why */
+@keyframes aim-why {
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

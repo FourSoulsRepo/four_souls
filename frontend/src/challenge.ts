@@ -12,7 +12,7 @@ export function monsterRows(view: GameView): SlotView[] {
 }
 
 // presentKind names a present's kind on its card: "¢", "Loot".
-export function presentKind(kind: string): string {
+function presentKind(kind: string): string {
   switch (kind) {
     case 'loot':
       return t('challenge.present.loot');

@@ -2,12 +2,16 @@
 // draft makes, read-only; the engine's answer to it; links to copy; and
 // Run, which opens the check view with this payload. An engine error
 // links to the step its field belongs to (errorStep).
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { t } from '../i18n';
-import { buildPayload, type Draft, type StepId } from './draft';
+import { CopyLink, useCopy } from './CopyLink';
+import type { Draft } from './draft/model';
+import { buildPayload } from './draft/payload';
+import type { StepId } from './draft/steps';
 import { checkPayload, type Loaded } from './engine';
 import { errorStep } from './errorStep';
-import { encodePayload, linkWarnAt } from './link';
+import { Expectation } from './Expectation';
+import { encodePayload } from './link';
 import { buildHash, checkHash, linkOf, rulesHash } from './route';
 
 interface Props {
@@ -16,34 +20,21 @@ interface Props {
   // encoded is the draft's data, for the constructor link.
   encoded: string;
   loaded: Loaded | undefined;
+  // loading is false once the engine is ready or its load failed.
+  loading: boolean;
   // go opens a step of the wizard.
   go: (step: StepId) => void;
   // stepName names a step.
   stepName: (step: StepId) => string;
 }
 
-export function ReviewStep({ lang, draft, encoded, loaded, go, stepName }: Props) {
+export function ReviewStep({ lang, draft, encoded, loaded, loading, go, stepName }: Props) {
   const payload = useMemo(() => buildPayload(draft), [draft]);
   // compact is what the links carry; shown is what the page shows.
   const compact = JSON.stringify(payload);
   const shown = JSON.stringify(payload, null, 2);
   const checked = useMemo(() => (loaded ? checkPayload(loaded.engine, compact) : undefined), [loaded, compact]);
-  const [status, setStatus] = useState('');
-  const [link, setLink] = useState('');
-
-  const copy = async (what: string, done: string) => {
-    try {
-      await navigator.clipboard.writeText(what);
-      setStatus(done);
-    } catch {
-      setStatus(t('site.check.copy_failed'));
-    }
-  };
-  // copyLink shows a link in the field, then copies it.
-  const copyLink = async (url: string, done: string) => {
-    setLink(url);
-    await copy(url, done);
-  };
+  const { copied, copy, copyLink } = useCopy();
   const checkLink = async () => linkOf(checkHash(lang, await encodePayload(compact)));
   const step = checked && 'error' in checked ? errorStep(checked.error) : undefined;
 
@@ -76,25 +67,8 @@ export function ReviewStep({ lang, draft, encoded, loaded, go, stepName }: Props
           {t('site.build.review.copy_build')}
         </button>
       </div>
-      {status !== '' && (
-        <p className="note" role="status">
-          {status}
-        </p>
-      )}
-      {link !== '' && (
-        <div className="link">
-          <input
-            readOnly
-            value={link}
-            aria-label={t('site.build.review.link')}
-            onFocus={(e) => {
-              e.target.select();
-            }}
-          />
-          {link.length > linkWarnAt && <p className="note warn">{t('site.check.long_link', { n: link.length })}</p>}
-        </div>
-      )}
-      {!checked && <p className="note">{t('site.build.loading')}</p>}
+      <CopyLink copied={copied} label={t('site.build.review.link')} />
+      {loading && <p className="note">{t('site.build.loading')}</p>}
       {checked && 'error' in checked && (
         <section className="answer error" aria-live="polite">
           <h3>{t('site.check.error')}</h3>
@@ -129,18 +103,7 @@ export function ReviewStep({ lang, draft, encoded, loaded, go, stepName }: Props
               </a>
             </p>
           )}
-          {checked.answer.matches !== undefined && (
-            <div className={checked.answer.matches ? 'expect ok' : 'expect no'}>
-              <p>{checked.answer.matches ? t('site.check.matches') : t('site.check.mismatch')}</p>
-              {(checked.answer.mismatch ?? []).length > 0 && (
-                <ul>
-                  {(checked.answer.mismatch ?? []).map((m) => (
-                    <li key={m}>{m}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          <Expectation answer={checked.answer} />
           <p className="hint">{t('site.build.review.run_hint')}</p>
         </section>
       )}

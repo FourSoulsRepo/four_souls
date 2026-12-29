@@ -19,6 +19,7 @@ cmd/stampcheck/        prints version.App: the app and site builds check their -
 internal/assets/       app files, embedded or read from disk
 internal/cardinfo/     card display info from card_db, for app and website
 internal/diag/         --diagnose: system report, probe runs, frame rates (ADR 035)
+internal/enginedir/    finds the rules engine's folder with go list, for cardgen and tests (ADR 055)
 internal/instance/     one slot per running app copy
 internal/msgerr/       player messages out of the bindings (ADR 021)
 internal/replay/       reads a record's live steps and views for the replay player, no engine (ADR 031)
@@ -45,19 +46,19 @@ pkg/server/cmd/server/         dedicated server (no UI)
 pkg/server/cmd/server_load/    load test: plays whole games against a running server
 pkg/server/cmd/bot_arena/      bot arena: whole games between bot levels (mise run bots)
 pkg/server/cmd/bot_values/     measures the bots' card values (mise run bot-values)
-pkg/rules_engine/      submodule of FourSoulsRepo/rules_engine: the rules engine (package rulesengine, ADR 047)
-pkg/rules_engine/cards/  card sets: one package per set, one file per card
+pkg/server/deploy/             server setups: systemd unit, Dockerfile, compose with Caddy
+pkg/server/docs/wiki/          the server's wiki: admin guides, Server, Bots, Load test
 pkg/card_db/           Go module: card display data; images/ is a private submodule
 pkg/record/            Go module: match record format
 frontend/              React + TypeScript (Vite)
 e2e/                   Playwright UI tests and screenshots
 frontend/src/bridge/   the only code that talks to Wails
+frontend/src/store/    the parts of the one store (Client wiki, "The store")
 frontend/src/site/     the rules website's page: a second Vite entry (site.html)
 docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
-deploy/                server setups: systemd unit, Dockerfile, compose with Caddy
 .github/               CI, release workflow, shared build and card images actions
-scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp
+scripts/               setup.sh installs mise and the system packages; timed.sh logs run times; tag-packages.sh lists what a build tag changes; check-stamp.sh checks the -X version stamp; engine-files.sh copies the engine files the frontend and e2e read into .cache/engine; engine-version.sh prints the pinned engine version; engine-link.sh and engine-bump.sh link a local engine clone and move the pin
 ```
 
 ## Go modules
@@ -66,7 +67,7 @@ Every folder under `pkg/` is its own Go module with its own `go.mod`, so it can 
 
 The server is the module `github.com/FourSoulsRepo/server` in `pkg/server` (ADR 054). The app imports it to host games in its own process (`bindings/host`); the server never imports the app. Its public packages are only what the app or the tools import: the root `server`, `protocol`, `lan`, `legal`, `version`, `tracing` and `atomicfile`; the rest is `pkg/server/internal/`. It builds and tests alone (`cd pkg/server && GOWORK=off go test ./...`): its tests that read the frontend or `release/` skip when those files are missing. The card data reaches it from `carddb.Locate` or from the app (`Config.App.Cards`), never from a path guessed from the working folder (GR-85).
 
-The rules engine has moved: `pkg/rules_engine` is a git submodule of the public [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) (ADR 047). Init it with `git submodule update --init pkg/rules_engine` ([Developer setup](Developer-setup)). The engine's own `CLAUDE.md` and rules apply inside it: a linear history, rebase only. Its tests, lint, fuzz targets and random-game sims run there, with its own mise tasks and CI; this repo's tasks only build it.
+The rules engine has its own public repo, [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine): the root `go.mod` and `pkg/server/go.mod` pin one version of it (ADR 055). Its card sets are in `cards/`, one package per set. The engine's own `CLAUDE.md` and rules apply there: a linear history, rebase only. Its tests, lint, fuzz targets and random-game sims run there, with its own mise tasks and CI; this repo's tasks only build it. To change it, clone it next to this repo and link it ([Developer setup](Developer-setup#work-on-the-modules-side-by-side)).
 
 The module path prefix is `github.com/FourSoulsRepo`. The rules engine is imported under the alias `engine`:
 
@@ -82,7 +83,7 @@ Rules enforced by the linter (see [Linters](Linters)):
 
 ## Frontend bridge
 
-`frontend/src/bridge/index.ts` wraps the generated Wails bindings (`frontend/wailsjs/`). Screens import from the bridge only; ESLint rejects any other import of `wailsjs`. A move to Wails v3, or a browser build for the web client, replaces the bridge and nothing else.
+`frontend/src/bridge/index.ts` wraps the generated Wails bindings (`frontend/wailsjs/`). Screens import from the bridge only; ESLint rejects any other import of `wailsjs`, but the fake bridge's types. A move to Wails v3, or a browser build for the web client, replaces the bridge and nothing else.
 
 The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the locale files and the plain helpers with the app, but has no Wails: ESLint rejects any import of the bridge or the store from `src/site/` ([Website wasm](Website-wasm)).
 
@@ -96,11 +97,14 @@ The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the
 | `mise run lint` | golangci-lint in every game module, plus embed mode |
 | `mise run wasm` | builds the website for `js/wasm` (the engine repo builds the engine itself) |
 | `mise run site` | the rules website: `site.wasm.gz` into `.cache/site/` (size budget, Node smoke test), then the page into `frontend/dist-site/` ([Website wasm](Website-wasm)) |
-| `mise run frontend` | typecheck, lint and Vitest for the frontend |
+| `mise run frontend` | typecheck, lint and Vitest for the frontend; typecheck and lint for `e2e/` |
 | `mise run e2e` | `mise run site`, then Playwright UI tests (the app and the rules website) |
+| `mise run e2e-small` | the small UI test set CI runs on every push (`e2e/small.ts`, Chromium) |
 | `mise run internal` | play-test app with card images; `PLATFORM=windows/amd64` |
 | `mise run screenshots` | `mise run e2e`, saving UI screenshots into `.cache/screenshots/` |
 | `mise run doctor` | checks the tools each task needs ([Developer setup](Developer-setup)) |
+| `mise run engine-link`, `engine-unlink` | build with a local engine clone; back to the pinned version |
+| `mise run engine-bump` | pins the newest engine, or `REF=<commit or tag>`, in both `go.mod` |
 | `mise run sims` | the bot memory's long stress test (`TestMemoryStress`), then random hub and room sequences |
 | `mise run fuzz-game` | each of the game's fuzz targets for `FUZZTIME` ([Fuzz and sequence tests](Fuzz-and-sequence-tests)) |
 

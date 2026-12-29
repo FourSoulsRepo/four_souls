@@ -39,11 +39,11 @@ Use options 2, 5 and 7.
    1. Renaming it later is one search-and-replace.
 2. Modules
    1. `.`: the app, module `github.com/FourSoulsRepo/four_souls`.
-   2. `pkg/rules_engine`: package `rulesengine`, imported as `engine`.
-      1. A git submodule of `FourSoulsRepo/rules_engine` (ADR 047).
+   2. The rules engine: package `rulesengine`, imported as `engine`.
+      1. Its own repo, `FourSoulsRepo/rules_engine`; `go.mod` pins it (ADR 055).
    3. `pkg/card_db`: package `carddb`.
    4. `pkg/record`: package `record`.
-   5. `go.work` joins them; the app also has `replace` lines.
+   5. `go.work` joins those in this repo; the app also has `replace` lines.
    6. `pkg/server`: the server, module `github.com/FourSoulsRepo/server` (ADR 054).
 3. Packages in the app module
    1. `pkg/server/protocol`: network messages, in the server module.

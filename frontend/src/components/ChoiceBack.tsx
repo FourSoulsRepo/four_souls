@@ -1,34 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
 import type { Kind } from '../cards';
 import { backDelays } from '../choice';
-import { feel } from '../feel';
-import { useApp } from '../store';
-import { tuckClip, tuckPose, tuckSide, tuckTime } from '../tuck';
+import { curves, feel } from '../feel';
+import { useApp, type Flight, type Kept } from '../store';
+import { centerOf, sample } from '../pose';
+import { tuckClip, tuckFrames, tuckPose, tuckSide, tuckTime } from '../tuck';
+import { deckZone, findZone } from '../zones';
 import { Card } from './Card';
 
 // A choice's cards fly back onto their deck after the pick (20.18, ADR
 // 027 "Choosing cards" 12.10): copies of them leave the window's places
 // and land on the deck, turning face down. The first card of the list
 // flies first and lies on top of the rest. Cards that go to the bottom
-// fly beside the deck and slide under it instead (19.147).
-
-interface Flight {
-  key: number;
-  deck: Kind;
-  scale: number;
-  cards: { card: string; box: DOMRect }[];
-  // under: the cards from this place on go to the bottom.
-  under: number;
-}
-
-const useFlight = create<{ flight: Flight | null }>(() => ({ flight: null }));
+// fly beside the deck and slide under it instead (19.147). The flight
+// and the kept card are in the store, so they go with their game (37.6).
 
 let next = 0;
 
 // deckBox is a deck's pile on the board, or null when it is not drawn.
 export function deckBox(kind: Kind): DOMRect | null {
-  const el = document.querySelector(`[data-zone="deck-${kind}"]`);
+  const el = findZone(deckZone(kind));
   return (el?.querySelector('.card') ?? el)?.getBoundingClientRect() ?? null;
 }
 
@@ -38,33 +29,20 @@ export function deckBox(kind: Kind): DOMRect | null {
 // Eden's but the kept one (19.147).
 export function flyBack(cards: { card: string; box: DOMRect }[], deck: Kind, scale: number, under = cards.length): void {
   next++;
-  useFlight.setState({ flight: { key: next, deck, scale, cards, under } });
+  useApp.setState({ flight: { key: next, deck, scale, cards, under } });
 }
-
-// Kept is a start-of-game pick after Confirm (20.22): the card waits
-// at its place in the window, under zone, until playback flies it to
-// its player from there. step is the update it was picked in.
-interface Kept {
-  key: number;
-  card: string;
-  box: DOMRect;
-  zone: string;
-  step: number;
-}
-
-const useKept = create<{ kept: Kept | null }>(() => ({ kept: null }));
 
 // keepCard holds a picked card at its place for its flight (20.22).
 export function keepCard(k: Omit<Kept, 'key'>): void {
   next++;
-  useKept.setState({ kept: { ...k, key: next } });
+  useApp.setState({ kept: { ...k, key: next } });
 }
 
 // ChoiceBack draws the cards flying back, while they fly, and a kept
 // card while it waits for its flight.
 export function ChoiceBack() {
-  const flight = useFlight((s) => s.flight);
-  const kept = useKept((s) => s.kept);
+  const flight = useApp((s) => s.flight);
+  const kept = useApp((s) => s.kept);
   return (
     <>
       {flight && <Flying key={flight.key} flight={flight} />}
@@ -89,8 +67,8 @@ function Held({ kept }: { kept: Kept }) {
   }
   useEffect(() => {
     const end = () => {
-      if (useKept.getState().kept?.key === kept.key) {
-        useKept.setState({ kept: null });
+      if (useApp.getState().kept?.key === kept.key) {
+        useApp.setState({ kept: null });
       }
     };
     if ((seen && !flying) || drawn) {
@@ -119,14 +97,12 @@ function Held({ kept }: { kept: Kept }) {
 // underFrames are a bottomed card's keyframes (19.147): from its box in
 // the window out beside the deck over choice.back, then under it.
 function underFrames(box: DOMRect, deck: DOMRect): Keyframe[] {
-  const from = { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, rotate: 0 };
-  const pile = { x: deck.left + deck.width / 2, y: deck.top + deck.height / 2, w: deck.width, rotate: 0 };
+  const from = { ...centerOf(box), w: box.width, rotate: 0 };
+  const pile = { ...centerOf(deck), w: deck.width, rotate: 0 };
   const side = tuckSide(pile, window.innerWidth);
   const out = feel.choice.back;
-  const time = tuckTime(true, out);
-  const n = Math.max(2, Math.ceil(time * 60));
-  return Array.from({ length: n + 1 }, (_, j) => {
-    const p = tuckPose((time * j) / n, from, pile, true, side, out);
+  return sample(tuckTime(true, out), tuckFrames, (t) => {
+    const p = tuckPose(t, from, pile, true, side, out);
     const move = `translate(${(p.x - from.x).toFixed(1)}px, ${(p.y - from.y).toFixed(1)}px) scale(${(p.w / Math.max(box.width, 1)).toFixed(4)})`;
     return { transform: move, clipPath: tuckClip(p.hide, side), opacity: p.opacity };
   });
@@ -138,8 +114,8 @@ function Flying({ flight }: { flight: Flight }) {
     const root = ref.current;
     const deck = deckBox(flight.deck);
     const end = () => {
-      if (useFlight.getState().flight?.key === flight.key) {
-        useFlight.setState({ flight: null });
+      if (useApp.getState().flight?.key === flight.key) {
+        useApp.setState({ flight: null });
       }
     };
     if (!root || !deck) {
@@ -153,14 +129,15 @@ function Flying({ flight }: { flight: Flight }) {
       if (!el) {
         return [];
       }
-      const dx = deck.left + deck.width / 2 - (box.left + box.width / 2);
-      const dy = deck.top + deck.height / 2 - (box.top + box.height / 2);
+      const [pile, place] = [centerOf(deck), centerOf(box)];
+      const dx = pile.x - place.x;
+      const dy = pile.y - place.y;
       const s = deck.width / Math.max(box.width, 1);
       const timing = { duration: c.back * flight.scale * 1000, delay: (delays.at(i) ?? 0) * flight.scale * 1000, easing: c.backCurve, fill: 'both' } as const;
       const move =
         i >= flight.under
           ? // anim: tuck
-            el.animate(underFrames(box, deck), { ...timing, duration: tuckTime(true, c.back) * flight.scale * 1000, easing: 'linear' })
+            el.animate(underFrames(box, deck), { ...timing, duration: tuckTime(true, c.back) * flight.scale * 1000, easing: curves.linear })
           : // anim: choice-back
             el.animate([{ transform: 'none' }, { transform: `translate(${String(dx)}px, ${String(dy)}px) scale(${String(s)})` }], timing);
       return [

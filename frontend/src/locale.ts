@@ -175,21 +175,37 @@ export function requiredForms(lang: string): Intl.LDMLPluralRule[] {
 }
 
 // formExamples gives each required form the first numbers that pick
-// it, so a translator sees what the form is for: one: "1, 21, 31".
+// it, so a translator sees what the form is for: one: "1, 21, 31". They
+// are kept per language: every line of a file asks for them (FR-93).
 export function formExamples(lang: string): Partial<Record<Intl.LDMLPluralRule, string>> {
+  let forms = formsOf.get(lang);
+  if (!forms) {
+    forms = countForms(lang);
+    formsOf.set(lang, forms);
+  }
+  return forms;
+}
+
+const formsOf = new Map<string, Partial<Record<Intl.LDMLPluralRule, string>>>();
+
+function countForms(lang: string): Partial<Record<Intl.LDMLPluralRule, string>> {
   const rules = new Intl.PluralRules(pluralLang(lang));
   const found = new Map<Intl.LDMLPluralRule, number[]>();
   for (let n = 0; n <= 1000; n++) {
     const form = rules.select(n);
-    found.set(form, [...(found.get(form) ?? []), n]);
+    const first = found.get(form) ?? [];
+    // Five are enough; every line of a file is checked with these.
+    if (first.length < 5) {
+      found.set(form, [...first, n]);
+    }
   }
-  return Object.fromEntries(pluralForms.filter((f) => found.has(f)).map((f) => [f, (found.get(f) ?? []).slice(0, 5).join(', ')]));
+  return Object.fromEntries(pluralForms.filter((f) => found.has(f)).map((f) => [f, (found.get(f) ?? []).join(', ')]));
 }
 
 // placeholdersOf lists a line's {names}, of all its forms together.
 export function placeholdersOf(text: Text): string[] {
   const all = typeof text === 'string' ? [text] : Object.values(text);
-  return [...new Set(all.flatMap((t) => Array.from(t.matchAll(/\{(\w+)\}/g), (m) => m[1])))].sort();
+  return [...new Set(all.flatMap((t) => Array.from(t.matchAll(/\{(\w+)\}/g), ([, name = '']) => name)))].sort();
 }
 
 // Problem is what is wrong with one line of a language file.
@@ -205,8 +221,7 @@ export interface Gap {
 // lineGap is what is wrong with one translated line, or nothing; all
 // also asks for every required plural form (LOCALE=xx mise run i18n).
 // value is as read from JSON, so any shape may come.
-export function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
-  const needed = requiredForms(lang);
+function lineGap(english: Text, value: unknown, lang: string, all: boolean): Omit<Gap, 'key'> | undefined {
   if (typeof english === 'string') {
     if (typeof value !== 'string') {
       return { problem: 'shape', detail: holdsNote(value) ?? 'English is one text, so this must be one text too' };
@@ -215,6 +230,7 @@ export function lineGap(english: Text, value: unknown, lang: string, all: boolea
       return { problem: 'missing', detail: 'empty text' };
     }
   } else {
+    const needed = requiredForms(lang);
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return { problem: 'shape', detail: `a plural line: give one text per form: ${needed.join(', ')}` };
     }

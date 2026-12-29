@@ -5,10 +5,7 @@ import type { Page } from '@playwright/test';
 // viewer's own. The game's seats keep the looks sent in hello.
 export async function giveLooks(page: Page, own: string): Promise<Record<string, string>> {
   return page.evaluate((own) => {
-    interface S {
-      settings: { dice: string };
-    }
-    const store = (window as unknown as { fourSouls: { store: { getState: () => S; setState: (p: object) => void } } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const paint = (color: string) => {
       const c = document.createElement('canvas');
       c.width = c.height = 96;
@@ -21,7 +18,7 @@ export async function giveLooks(page: Page, own: string): Promise<Record<string,
     };
     const images = { tear: paint('#b33'), gold: paint('#db3') };
     store.setState({
-      dice: Object.entries(images).map(([id, image]) => ({ id, name: id, image })),
+      dice: Object.entries(images).map(([id, image]) => ({ id, name: id, set: 'Holy', image })),
       settings: { ...store.getState().settings, dice: own },
     });
     return images;

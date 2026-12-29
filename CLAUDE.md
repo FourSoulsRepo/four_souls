@@ -5,7 +5,7 @@
    2. Network play, 2–4 players.
    3. Wails v2: Go backend, React + TypeScript frontend.
 2. Stage
-   1. Steps 1–8, 16, 17, 20, 22, 27, 28, 29, 30, 32, 33, 34 and 35 done; 15 paused.
+   1. Steps 1–8, 16, 17, 20, 22, 27, 28, 29, 30, 32, 33, 34, 35 and 37 done; 15 paused.
    2. Ideas live in `docs/ideas.md`.
    3. Roadmap: `docs/roadmap.md`; detailed steps in `docs/roadmap/`.
    4. Decisions: `docs/architecture/` (see `INDEX.md`).
@@ -16,7 +16,7 @@
    4. `docs/use-cases/`: user-visible scenarios.
    5. `docs/wiki/`: package notes.
    6. `pkg/server/cmd/server`, `cmd/website`: server and wasm website entry points.
-   7. `pkg/rules_engine`, `pkg/card_db`, `pkg/record`, `pkg/server`: own Go modules (ADR 054).
+   7. `pkg/card_db`, `pkg/record`, `pkg/server`: own Go modules (ADR 054).
    8. `internal/`: app-only packages (assets, settings, update, …).
        1. Protocol, version, legal: public packages of `pkg/server`.
    9. `frontend/src/bridge/`: the only code that imports Wails.
@@ -26,15 +26,20 @@
    13. `e2e/`: Playwright UI tests; also makes screenshots.
    14. Wiki groups: players, server admins, translators, developers.
    15. A new wiki page goes into one group in `Home.md` and `_Sidebar.md`.
-   16. `deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
+   16. `pkg/server/deploy/`: server setups: systemd, Docker, compose with Caddy (ADR 018).
    17. `scripts/`: `setup.sh` installs mise and the system packages.
    18. `pkg/server/cmd/server_load`: load test against a running server (wiki Load-test).
    19. `bindings/`: Wails bindings, one package per domain (ADR 030).
-   20. `pkg/rules_engine`: submodule of `FourSoulsRepo/rules_engine` (ADR 047).
+   20. Rules engine: Go module `FourSoulsRepo/rules_engine`, pinned in `go.mod` (ADR 055).
        1. Its own `CLAUDE.md` and rules apply inside it.
        2. Its history is linear: rebase, then `--ff-only`.
-       3. Init: `git submodule update --init pkg/rules_engine`.
+       3. Both `go.mod` pin one version; `mise run lint` checks it.
        4. Never `--recurse-submodules`: it tries the private images.
+   21. Server wiki: `pkg/server/docs/wiki/` (ADR 054).
+       1. Server admin pages, `Server`, `Bots`, `Load-test`.
+       2. It has its own `Home.md`, `_Sidebar.md` and `images/`.
+       3. A link between the two wikis is a full GitHub URL.
+       4. The game's `Home.md` and `_Sidebar.md` list its pages too.
 4. Commands
    1. `mise run dev` (`wails dev -m`): run with hot reload.
    2. `wails build -m`: release binary to `build/bin/`.
@@ -45,14 +50,15 @@
    7. Linter setup and versions: `docs/wiki/Linters.md`.
    8. `mise run screenshots`: UI PNGs in `.cache/screenshots/` (not tracked).
    9. Use it to check UI changes; a real-window screenshot shows nothing.
-   10. `go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
-       1. It writes into the submodule; that is an engine commit (5.27).
-   11. `go run ./cmd/cardgen -report`: card status report; rerun after card work.
+   10. `mise exec -- go run ./cmd/cardgen -set b2`: engine card stubs from card_db.
+       1. It writes into the linked engine clone; that is an engine commit (5.27).
+       2. Unlinked, it stops: `mise run engine-link` first.
+   11. `mise exec -- go run ./cmd/cardgen -report`: card status report; rerun after card work.
    12. `mise tasks` lists every task; variables are env vars: `TAGS=… mise run test`.
-   13. `mise run fuzz`, `fuzz-sets`, `sims`: long engine checks, run in `pkg/rules_engine`.
+   13. `mise run fuzz`, `fuzz-sets`, `sims`: long engine checks, run in the engine clone.
        1. Details: https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md.
        2. The game's own `mise run sims`: only the bot memory stress.
-       3. Engine checks: `mise run check` in `pkg/rules_engine`.
+       3. Engine checks: `mise run check` in the engine clone.
    14. `mise run frontend`: typecheck, lint, Vitest.
    15. `mise run e2e`: Playwright UI tests in `e2e/`.
    16. Frontend testing rules: `docs/wiki/Frontend-tests.md`.
@@ -79,14 +85,14 @@
        2. Details: `docs/wiki/Website-wasm.md` (ADR 026).
        3. Then the page: `frontend/dist-site/`; `mise run e2e` runs it first.
    26. `mise run bots`: whole games between bot levels; prints wins (slow).
-       1. Details: `docs/wiki/Bots.md` (ADR 033).
+       1. Details: `pkg/server/docs/wiki/Bots.md` (ADR 033).
    27. `mise run bot-values`: measures the bots' card values into `pkg/server/internal/bot/values.json`.
        1. Run it after adding cards: `BOT_VALUES=-missing` measures only the new ones.
        2. Never edit the file by hand; `TestValuesFile` fails while a card is missing.
    28. `FourSouls --diagnose`: webview report and frame rates (ADR 035).
        1. Details: `docs/wiki/Diagnostics.md`.
    29. Situation files: card tests as JSON (ADR 034).
-       1. Run from `pkg/rules_engine`.
+       1. Run from the engine clone, `../rules_engine`.
        2. One set: `go test ./cards/r -run TestSituations`.
        3. One card: `-run 'TestSituations/^ibs$/'`.
        4. One file: `-run 'TestSituations/^ibs$/^<case>$'`.
@@ -105,6 +111,24 @@
        1. `scripts/setup.sh` installs mise; mise installs Go, Node and the rest.
        2. CI runs the same tasks (`.github/actions/tools`).
        3. Never `{{` or `{#` in a task script: mise reads it as a template.
+   33. `mise run engine-link`: build with the engine clone `../rules_engine` (ADR 055).
+       1. `mise run engine-unlink`: back to the pin.
+       2. `mise run engine-bump`: pin engine `main`, or `REF=<commit or tag>`.
+       3. `mise run doctor` says which engine is in use.
+       4. Plain `go` ignores the link; use `mise exec -- go …`.
+       5. Gates before a commit run unlinked.
+       6. Details: `docs/wiki/Developer-setup.md` (Work on the modules side by side).
+   34. `mise exec -- go test . -run TestContract -update`: Go's values for the client.
+       1. Run it when `TestContract` says `frontend/src/contract.json` is stale.
+       2. Then `mise run frontend` names each value the client lacks.
+       3. Details: `docs/wiki/Frontend-tests.md` (Every value from Go is known).
+   35. `mise run e2e-small`: the UI tests CI runs on every push (37.11).
+       1. Chromium only; the list is `e2e/small.ts`.
+       2. It never replaces the full `mise run e2e` in a gate (5.10).
+       3. A release runs the full suite; without a pass there is no draft.
+   36. `mise run frontend` typechecks and lints `e2e/` too.
+       1. `window.fourSouls` has the app's types (`e2e/tests/app.ts`).
+       2. Never write a shape of the store by hand in a test.
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.
@@ -195,10 +219,10 @@
        4. E.g. a copy mark drawn for players but not monsters (19.157).
        5. Fix them all in the same change.
        6. The bug entry lists every component checked.
-   27. An engine change takes two repos, in order (ADR 047, Decision 6).
-       1. Commit it in `pkg/rules_engine` on a branch; `mise run check` there.
+   27. An engine change takes two repos, in order (ADR 055, Decision 6).
+       1. Link; commit it in the engine clone on a branch; `mise run check` there.
        2. Rebase onto engine `main`, merge `--ff-only`, push.
-       3. Then commit the submodule bump in the game repo.
+       3. Then unlink, `mise run engine-bump`, run the gates, commit in the game repo.
        4. Never bump to an engine commit that is not pushed.
        5. Push only with the owner's go-ahead.
 6. Licenses

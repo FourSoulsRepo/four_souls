@@ -1,24 +1,28 @@
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
 import { diceDelays, diceImage } from '../dice';
 import { seatMarks } from '../lobby';
 import { drawTime, otherPose, ownPose, type DrawPath, type DrawPose } from '../draw';
-import { bezier, feel } from '../feel';
+import { bezier, curves, feel } from '../feel';
 import { t } from '../i18n';
-import type { Effect } from '../playback';
+import { reducedMotion } from '../motionPref';
+import type { Effect } from '../effects';
+import { centerOf, sample, type Point } from '../pose';
 import { playSound, type Sound } from '../sounds';
 import { useApp, type Big, type Playing } from '../store';
 import { BotText } from './BotIcon';
+import { calmFade } from './calm';
 import { Card } from './Card';
 import { Die, DieCube } from './Die';
 import { playerColor } from '../table';
 import { Coin } from './PlayerArea';
 import './Effects.css';
-import { lunge, still } from './lunge';
-import { hits, skulls } from './marks';
+import { lunge } from './lunge';
+import { fade, hits, skulls } from './marks';
 import { turnBanner } from './turn';
 import { Tuck } from './Tuck';
 import { px, rem } from '../uiScale';
+import { findZone, firstZone, parseZone, zoneBox, zoneCenter } from '../zones';
 
 // The size of a table card, for flying cards, in screen px (ST-10).
 const cardW = () => px(80);
@@ -29,35 +33,12 @@ const zoomH = () => (zoomW() * 112) / 80;
 // The width of a hand card (size-hand).
 const handW = () => px(100);
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-// zoneRect finds the first zone on screen (data-zone) and its box. The
-// large played card's zone is its caption too; its card is used (15.74).
-function zoneRect(zones: string[]): DOMRect | null {
-  for (const z of zones) {
-    const el = document.querySelector(`[data-zone="${CSS.escape(z)}"]`);
-    if (el) {
-      const card = z.startsWith('played-') ? el.querySelector('.card') : null;
-      return (card ?? el).getBoundingClientRect();
-    }
-  }
-  return null;
-}
-
-// zoneCenter finds the first zone on screen (data-zone) and its centre.
-function zoneCenter(zones: string[]): Point | null {
-  const r = zoneRect(zones);
-  return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
 // playedWidth is the width of the large played card, or of a choice's
 // kept card (20.22), when it is the first of the zones on screen, else 0.
 function playedWidth(zones: string[]): number {
-  const z = zones.find((z) => document.querySelector(`[data-zone="${CSS.escape(z)}"]`));
-  return z?.startsWith('played-') || z?.startsWith('choice-kept-') ? (zoneRect([z])?.width ?? 0) : 0;
+  const z = zones.find((z) => findZone(z));
+  const kind = z && parseZone(z)?.kind;
+  return z && (kind === 'played' || kind === 'kept') ? (zoneBox([z])?.width ?? 0) : 0;
 }
 
 // middle is the centre of the window, where large cards show.
@@ -102,6 +83,7 @@ export function Effects() {
   );
 }
 
+// eslint-disable-next-line complexity -- one flat switch over the effect kinds
 function Effect({ playing }: { playing: Playing }) {
   const { effect, scale, done } = playing;
   // A die is drawn in its roller's look (15.6).
@@ -110,12 +92,11 @@ function Effect({ playing }: { playing: Playing }) {
   const seats = useApp((s) => s.game?.seats);
   const marks = seatMarks(seats);
   const duration = (seconds: number) => seconds * scale;
+  // calm: what flies, turns or grows fades in place instead (37.16).
+  const [calm] = useState(reducedMotion);
   switch (effect.kind) {
     case 'fly':
     case 'place':
-      if (effect.middle && effect.card) {
-        return <FlyFromMiddle to={effect.to} card={effect.card} playing={playing} stay={effect.kind === 'place'} />;
-      }
       return (
         <Fly
           from={effect.from}
@@ -124,8 +105,9 @@ function Effect({ playing }: { playing: Playing }) {
           back={effect.back}
           playing={playing}
           stay={effect.kind === 'place'}
-          sound={effect.kind === 'fly' ? effect.sound : undefined}
-          start={effect.kind === 'fly' && effect.start === true}
+          large={effect.middle}
+          sound={effect.kind === 'fly' && !effect.middle ? effect.sound : undefined}
+          start={effect.kind === 'fly' && effect.start}
         />
       );
     case 'tuck':
@@ -133,9 +115,9 @@ function Effect({ playing }: { playing: Playing }) {
     case 'draw':
       return <Draw from={effect.from} to={effect.to} card={effect.card} own={effect.own} pace={effect.pace} playing={playing} />;
     case 'steal':
-      return <Steal from={effect.from} to={effect.to} amount={effect.amount} playing={playing} />;
+      return <CentsFlight {...effect} look={feel.steal} text={t('effect.stolen', { n: effect.amount })} playing={playing} />;
     case 'give':
-      return <Give from={effect.from} to={effect.to} amount={effect.amount} playing={playing} />;
+      return <CentsFlight {...effect} look={feel.give} text={`+${String(effect.amount)}¢`} playing={playing} />;
     case 'popup':
       return <Popup at={effect.at} text={effect.text} tone={effect.tone} playing={playing} />;
     case 'dice':
@@ -154,7 +136,12 @@ function Effect({ playing }: { playing: Playing }) {
         />
       );
     case 'banner':
-      return (
+      return calm ? (
+        // anim: banner
+        <CalmFade className="effect-center effect-banner" seconds={duration(effect.long ? feel.banner.long : feel.banner.time)} done={done}>
+          <BotText text={effect.text} />
+        </CalmFade>
+      ) : (
         // anim: banner
         <motion.div
           className="effect-center effect-banner"
@@ -179,7 +166,14 @@ function Effect({ playing }: { playing: Playing }) {
         />
       );
     case 'reveal':
-      return <Reveal card={effect.card} deck={effect.deck} hold={effect.hold ?? false} playing={playing} />;
+      return calm ? (
+        // anim: reveal
+        <CalmFade className="effect-center" seconds={duration(feel.reveal.time)} stays={effect.hold ?? false} done={done}>
+          <Card cardRef={effect.card} size="zoom" />
+        </CalmFade>
+      ) : (
+        <Reveal card={effect.card} deck={effect.deck} hold={effect.hold ?? false} playing={playing} />
+      );
     case 'played':
       // Playback goes on feel.played.wait after it shows; it stays (20.9).
       return (
@@ -218,6 +212,21 @@ function Effect({ playing }: { playing: Playing }) {
           }}
         />
       );
+    case 'leave':
+      return (
+        <Layered
+          playing={playing}
+          start={(done) => {
+            const show = fade(effect.at, scale, done);
+            const stop = useApp.subscribe((s, old) => {
+              if (s.game !== old.game) {
+                stop();
+                show();
+              }
+            });
+          }}
+        />
+      );
     case 'sound':
       // Nothing moves: the sound plays and a short beat holds the rest (18.14).
       return (
@@ -225,7 +234,7 @@ function Effect({ playing }: { playing: Playing }) {
           playing={playing}
           start={(done) => {
             playSound(effect.sound);
-            window.setTimeout(done, duration(0.6));
+            window.setTimeout(done, duration(feel.sound.time) * 1000);
           }}
         />
       );
@@ -257,6 +266,46 @@ function useSkip(skip: boolean, done: () => void) {
   }, [skip, done]);
 }
 
+// useEnd ends an effect after seconds. A timer, not Motion's
+// onAnimationComplete: when the last pose is still, WebKit tells of the
+// end late or never (19.315).
+function useEnd(seconds: number, done: () => void) {
+  const end = useEffectEvent(done);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      end();
+    }, seconds * 1000);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [seconds]);
+}
+
+// CalmFade shows its children where they are for seconds, after delay,
+// then calls done: they fade in and out, or stay (calm.ts, 37.16).
+function CalmFade({
+  seconds,
+  delay = 0,
+  stays = false,
+  done,
+  ...box
+}: { seconds: number; delay?: number; stays?: boolean; done?: (() => void) | undefined } & ComponentProps<'div'>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // anim: fly, reveal, banner, popup, dice, roll-shot
+    const a = ref.current && calmFade(ref.current, seconds, { delay, stays });
+    return () => {
+      a?.cancel();
+    };
+  }, [seconds, delay, stays]);
+  useEnd(delay + seconds, () => done?.());
+  return <div ref={ref} {...box} />;
+}
+
+// Fly moves a card from one zone to another, at a table card's size. A
+// card a held reveal left large in the middle starts there and shrinks
+// to that size on its way (15.73). With less motion the card fades in
+// where it lands, and stays until its place shows it.
 function Fly({
   from,
   to,
@@ -264,6 +313,7 @@ function Fly({
   back,
   playing,
   stay = false,
+  large = false,
   sound,
   start = false,
 }: {
@@ -274,15 +324,18 @@ function Fly({
   playing: Playing;
   // stay leaves the card where it landed until the next view (19.3).
   stay?: boolean;
+  // large: the card starts large in the middle.
+  large?: boolean | undefined;
   // sound plays once as the card leaves (18.7).
   sound?: Sound;
   // start: a starting item, at the start-of-game screen's pace (20.22).
-  start?: boolean;
+  start?: boolean | undefined;
 }) {
   // Read the zones once, when the effect starts. A card leaving the
   // large played card starts at its size (15.74).
-  const [path] = useState(() => ({ a: zoneCenter(from), b: zoneCenter(to), grow: playedWidth(from) / cardW() }));
+  const [path] = useState(() => ({ a: large ? middle() : zoneCenter(from), b: zoneCenter(to), grow: playedWidth(from) / cardW() }));
   useSkip(!path.a || !path.b, playing.done);
+  const [calm] = useState(reducedMotion);
   const flies = Boolean(path.a && path.b);
   // A timer, so StrictMode's second mount does not play it twice.
   useEffect(() => {
@@ -299,23 +352,41 @@ function Fly({
   if (!path.a || !path.b) {
     return null;
   }
-  const end = { x: path.b.x - cardW() / 2, y: path.b.y - cardH() / 2 };
+  const { a, b } = path;
   const land = () => {
     if (stay && card) {
-      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, ...end }] }));
+      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, x: b.x - cardW() / 2, y: b.y - cardH() / 2 }] }));
     }
     playing.done();
   };
+  if (calm) {
+    return (
+      // anim: fly
+      <CalmFade
+        className="effect-fly"
+        style={{ transform: `translate(${String(b.x - cardW() / 2)}px, ${String(b.y - cardH() / 2)}px)` }}
+        seconds={feel.calm.fly * playing.scale}
+        stays
+        done={land}
+      >
+        <Card cardRef={card} back={back} size="table" />
+      </CalmFade>
+    );
+  }
+  // The card's own size; it ends at a table card's.
+  const [w, h] = large ? [zoomW(), zoomH()] : [cardW(), cardH()];
+  const { fly, start: s } = feel;
+  const [time, curve] = large ? [fly.fromMiddle, fly.curve] : start ? [s.keep, s.keepCurve] : [fly.time, fly.curve];
   return (
     // anim: fly
     <motion.div
       className="effect-fly"
-      initial={{ x: path.a.x - cardW() / 2, y: path.a.y - cardH() / 2, scale: path.grow || 0.9 }}
-      animate={{ ...end, scale: 1 }}
-      transition={{ duration: (start ? feel.start.keep : feel.fly.time) * playing.scale, ease: bezier(start ? feel.start.keepCurve : feel.fly.curve) }}
+      initial={{ x: a.x - w / 2, y: a.y - h / 2, scale: large ? 1 : path.grow || 0.9 }}
+      animate={{ x: b.x - w / 2, y: b.y - h / 2, scale: cardW() / w }}
+      transition={{ duration: time * playing.scale, ease: bezier(curve) }}
       onAnimationComplete={land}
     >
-      <Card cardRef={card} back={back} size="table" />
+      <Card cardRef={card} back={back} size={large ? 'zoom' : 'table'} />
     </motion.div>
   );
 }
@@ -338,12 +409,10 @@ function drawKeys(own: boolean, path: DrawPath, calm: boolean, open: boolean): {
     const at = ownPose(feel.draw.show, path);
     return [0, 0.1, 0.85, 1].map((o, i) => drawFrame(at, o, i === 1 || i === 2 ? 1 : 0));
   }
-  const time = drawTime(own);
   const pose = own ? ownPose : otherPose;
-  const n = Math.ceil(time * drawFrames);
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const at = pose((time * i) / n, path);
-    return drawFrame(open ? { ...at, turn: 0 } : at, i / n);
+  return sample(drawTime(own), drawFrames, (t, offset) => {
+    const at = pose(t, path);
+    return drawFrame(open ? { ...at, turn: 0 } : at, offset);
   });
 }
 
@@ -372,9 +441,9 @@ function Draw({
 }) {
   const moveRef = useRef<HTMLDivElement>(null);
   const turnRef = useRef<HTMLDivElement>(null);
-  const [calm] = useState(still);
+  const [calm] = useState(reducedMotion);
   const [path] = useState((): DrawPath | null => {
-    const deck = zoneRect(from);
+    const deck = zoneBox(from);
     const hand = zoneCenter(to);
     if (!deck || !hand) {
       return null;
@@ -382,7 +451,7 @@ function Draw({
     const d = feel.draw;
     const deckScale = deck.width / zoomW();
     return {
-      deck: { x: deck.left + deck.width / 2, y: deck.top + deck.height / 2 },
+      deck: centerOf(deck),
       deckScale,
       ...(own ? { show: { x: window.innerWidth * d.spotX, y: window.innerHeight * d.spotY } } : {}),
       showScale: px(d.spot) / zoomW(),
@@ -452,14 +521,18 @@ function Draw({
 // else it shrinks back onto the deck, where the card stays.
 function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; hold: boolean; playing: Playing }) {
   const [from] = useState(() => {
-    const r = zoneRect(deck);
+    const r = zoneBox(deck);
     const m = middle();
-    return r && { x: r.left + r.width / 2 - m.x, y: r.top + r.height / 2 - m.y, scale: Math.min(1, r.width / zoomW()) };
+    const c = r && centerOf(r);
+    return c && { x: c.x - m.x, y: c.y - m.y, scale: Math.min(1, r.width / zoomW()) };
   });
   // Without the deck on screen, the card fades in and out in the middle.
   const off = from ?? { x: 0, y: 0, scale: 0.8 };
   const fade = from ? 1 : 0;
   const end = hold ? { x: 0, y: 0, scale: 1, opacity: 1 } : { ...off, opacity: 0 };
+  // A held card ends in a still pose.
+  const time = feel.reveal.time * playing.scale;
+  useEnd(time, playing.done);
   return (
     // anim: reveal
     <motion.div
@@ -471,8 +544,7 @@ function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; h
         scale: [off.scale, 1, 1, end.scale, end.scale],
         opacity: [fade, 1, 1, hold ? 1 : fade, end.opacity],
       }}
-      transition={{ duration: 1.5 * playing.scale, times: [0, 0.25, 0.75, 0.95, 1], ease: 'easeInOut' }}
-      onAnimationComplete={playing.done}
+      transition={{ duration: time, times: [...feel.reveal.times], ease: bezier(feel.reveal.curve) }}
     >
       <Card cardRef={card} size="zoom" />
     </motion.div>
@@ -482,12 +554,12 @@ function Reveal({ card, deck, hold, playing }: { card: string; deck: string[]; h
 // cardOffset is where a zone's card is, from the middle, and the scale
 // that makes a large card its size; null when the zone is not drawn.
 function cardOffset(zones: string[], width: (r: DOMRect) => number): { x: number; y: number; scale: number } | null {
-  const r = zoneRect(zones);
+  const r = zoneBox(zones);
   if (!r) {
     return null;
   }
-  const m = middle();
-  return { x: r.left + r.width / 2 - m.x, y: r.top + r.height / 2 - m.y, scale: Math.min(1, width(r) / zoomW()) };
+  const [c, m] = [centerOf(r), middle()];
+  return { x: c.x - m.x, y: c.y - m.y, scale: Math.min(1, width(r) / zoomW()) };
 }
 
 // showPlayed shows another player's card large (20.9): it plays
@@ -505,7 +577,7 @@ function showPlayed(effect: Extract<Effect, { kind: 'played' }>, key: number, sc
 function BigPlayed({ big }: { big: Big }) {
   const { key, card, who, from, to, scale } = big;
   const { rise, stay, leave, riseCurve, leaveCurve } = feel.played;
-  const [calm] = useState(still);
+  const [calm] = useState(reducedMotion);
   const [a] = useState(() => (calm ? null : cardOffset(from, cardW)));
   // b is where it leaves to, found as it leaves: the stack panel is
   // drawn by then. undefined while it stays; null fades it in place.
@@ -554,65 +626,61 @@ function BigPlayed({ big }: { big: Big }) {
   );
 }
 
-// FlyFromMiddle moves a card a held reveal left large in the middle to
-// its place, shrinking to a table card on the way (15.73).
-function FlyFromMiddle({ to, card, playing, stay }: { to: string[]; card: string; playing: Playing; stay: boolean }) {
-  const [path] = useState(() => ({ a: middle(), b: zoneCenter(to) }));
-  useSkip(!path.b, playing.done);
-  if (!path.b) {
-    return null;
-  }
-  const b = path.b;
-  const land = () => {
-    if (stay) {
-      useApp.setState((s) => ({ placed: [...s.placed, { key: playing.key, card, x: b.x - cardW() / 2, y: b.y - cardH() / 2 }] }));
-    }
-    playing.done();
-  };
-  return (
-    // anim: fly
-    <motion.div
-      className="effect-fly"
-      initial={{ x: path.a.x - zoomW() / 2, y: path.a.y - zoomH() / 2, scale: 1 }}
-      animate={{ x: b.x - zoomW() / 2, y: b.y - zoomH() / 2, scale: cardW() / zoomW() }}
-      transition={{ duration: feel.fly.fromMiddle * playing.scale, ease: bezier(feel.fly.curve) }}
-      onAnimationComplete={land}
-    >
-      <Card cardRef={card} size="zoom" />
-    </motion.div>
-  );
-}
-
-function Popup({ at, text, tone, playing }: { at: string[]; text: string; tone: string; playing: Playing }) {
+function Popup({ at, text, tone, playing }: { at: string[]; text: string; tone: 'good' | 'bad'; playing: Playing }) {
   const [point] = useState(() => zoneCenter(at));
   useSkip(!point, playing.done);
-  if (!point) {
-    return null;
+  return point && <FloatText at={point} text={text} tone={tone} time={feel.popup.time * playing.scale} done={playing.done} />;
+}
+
+// FloatText is a short text that shows at a point, rises and fades over
+// time. With late it waits first: it starts at, is in at and fades from
+// these parts of time. With less motion it does not rise.
+function FloatText({
+  at,
+  text,
+  tone,
+  time,
+  late,
+  done,
+}: {
+  at: Point;
+  text: string;
+  tone: 'good' | 'bad';
+  time: number;
+  late?: [starts: number, shown: number, fades: number];
+  done?: () => void;
+}) {
+  const [calm] = useState(reducedMotion);
+  if (calm) {
+    const delay = time * (late?.[0] ?? 0);
+    return (
+      // anim: popup
+      <CalmFade className={`effect-popup effect-${tone}`} style={{ left: at.x, top: at.y }} seconds={time - delay} delay={delay} done={done}>
+        {text}
+      </CalmFade>
+    );
   }
+  const wait = late ? [0] : [];
   return (
     // anim: popup
     <motion.div
       className={`effect-popup effect-${tone}`}
-      style={{ left: point.x, top: point.y }}
+      style={{ left: at.x, top: at.y }}
       initial={{ opacity: 0, y: 0 }}
-      animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-      transition={{ duration: 0.8 * playing.scale }}
-      onAnimationComplete={playing.done}
+      animate={{ opacity: [...wait, 0, 1, 1, 0], y: [...wait, 0, -12, -24, -32] }}
+      transition={{ duration: time, ...(late ? { times: [0, ...late, 1] } : {}) }}
+      onAnimationComplete={done}
     >
       {text}
     </motion.div>
   );
 }
 
-// When a changed roll's die is in, its shot lands, and its face turns,
-// as parts of the effect (15.76).
-const dieIn = 0.15;
-const shotLands = 0.4;
-const faceTurns = 0.47;
-
 // ChangedDie shows a roll change (15.76): the die spins in with its old
 // value, a shot flies to it from the card that changes it, and it turns
-// to the new value. Without an old value it shows the new one only.
+// to the new value. Without an old value it shows the new one only. With
+// less motion the die fades in and out where it is and its face changes
+// at the same time; the shot glows on the card and does not fly.
 function ChangedDie({
   value,
   old,
@@ -630,50 +698,65 @@ function ChangedDie({
   image: string;
   playing: Playing;
 }) {
-  const total = 1.8 * playing.scale;
+  const d = feel.die;
+  const total = d.time * playing.scale;
+  const fly = total * d.shot;
+  const shotIn = d.in / d.shot;
   const [face, setFace] = useState(old ?? value);
+  const [calm] = useState(reducedMotion);
   const dieRef = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState<{ a: Point; b: Point } | null>(null);
   useEffect(() => {
     const el = dieRef.current;
     const a = source ? zoneCenter(source) : null;
-    if (el && a) {
-      const r = el.getBoundingClientRect();
-      setShot({ a, b: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
+    if (a) {
+      setShot({ a, b: el ? centerOf(el.getBoundingClientRect()) : a });
     }
     const turn = window.setTimeout(() => {
       setFace(value);
-    }, faceTurns * total * 1000);
+    }, feel.die.face * total * 1000);
     return () => {
       window.clearTimeout(turn);
     };
   }, [source, value, total]);
+  const die = <Die value={face} image={image} />;
   return (
     <>
       <div className="effect-center">
-        {/* anim: dice */}
-        <motion.div
-          ref={dieRef}
-          initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
-          transition={{
-            opacity: { duration: total, times: [0, dieIn, 0.88, 1] },
-            scale: { duration: total, times: [0, dieIn, shotLands, faceTurns, 0.55, 1] },
-            rotate: { duration: total, times: [0, dieIn, shotLands, 0.55, 1] },
-          }}
-          onAnimationComplete={playing.done}
-          data-testid="changed-die"
-          data-face={face}
-        >
-          <Die value={face} image={image} />
-        </motion.div>
+        {calm ? (
+          // anim: dice
+          <CalmFade seconds={total} done={playing.done} data-testid="changed-die" data-face={face}>
+            {die}
+          </CalmFade>
+        ) : (
+          // anim: dice
+          <motion.div
+            ref={dieRef}
+            initial={{ opacity: 0, scale: 0.4, rotate: -180 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 1.15, 1, 1], rotate: [-180, 0, 0, 360, 360] }}
+            transition={{
+              opacity: { duration: total, times: [0, d.in, d.fade, 1] },
+              scale: { duration: total, times: [0, d.in, d.shot, d.face, d.still, 1] },
+              rotate: { duration: total, times: [0, d.in, d.shot, d.still, 1] },
+            }}
+            onAnimationComplete={playing.done}
+            data-testid="changed-die"
+            data-face={face}
+          >
+            {die}
+          </motion.div>
+        )}
         {label && (
           <div className="effect-label" style={{ color: playerColor(player) }}>
             <BotText text={label} />
           </div>
         )}
       </div>
-      {shot && (
+      {shot && calm && (
+        // anim: roll-shot
+        <CalmFade className="effect-shot effect-shot-roll" style={{ left: shot.a.x, top: shot.a.y }} seconds={fly} data-testid="roll-shot" />
+      )}
+      {shot && !calm && (
         // anim: roll-shot
         <motion.div
           className="effect-shot effect-shot-roll"
@@ -681,10 +764,10 @@ function ChangedDie({
           initial={{ x: 0, y: 0, scale: 0.4, opacity: 0 }}
           animate={{ x: [0, 0, shot.b.x - shot.a.x], y: [0, 0, shot.b.y - shot.a.y], scale: [0.4, 1, 1.2], opacity: [0, 1, 1, 0] }}
           transition={{
-            duration: total * shotLands,
-            times: [0, dieIn / shotLands, 1],
-            ease: 'easeIn',
-            opacity: { duration: total * shotLands, times: [0, dieIn / shotLands, 0.95, 1] },
+            duration: fly,
+            times: [0, shotIn, 1],
+            ease: bezier(d.shotCurve),
+            opacity: { duration: fly, times: [0, shotIn, d.shotFade, 1] },
           }}
           data-testid="roll-shot"
         />
@@ -696,142 +779,84 @@ function ChangedDie({
 // coinAt is the coin counter of a player's zone, else the zone's
 // centre (15.75).
 function coinAt(zones: string[]): Point | null {
-  for (const z of zones) {
-    const el = document.querySelector(`[data-zone="${CSS.escape(z)}"]`);
-    if (el) {
-      const r = (el.querySelector('.coin') ?? el).getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }
-  }
-  return null;
+  const el = firstZone(zones);
+  return el && centerOf((el.querySelector('.coin') ?? el).getBoundingClientRect());
 }
 
-// Steal shows cents changing hands (15.75): "−N¢" rises on the victim's
-// coins as a coin leaves them, and "+N¢ stolen" rises on the thief's
-// when it lands.
-function Steal({ from, to, amount, playing }: { from: string[]; to: string[]; amount: number; playing: Playing }) {
+// CentsFlight shows cents changing hands, taken (15.75) or given (28.4,
+// ADR 041): "−N¢" rises on the payer's coins, up to look.coins coins fly
+// from them one after another, and the receiver's text rises as the last
+// one lands. Both coin counters are found the same way, the own big one
+// and an opponent's small one (coinAt). With less motion no coin flies:
+// the two texts tell who lost the cents and who got them.
+function CentsFlight({
+  from,
+  to,
+  amount,
+  look,
+  text,
+  playing,
+}: {
+  from: string[];
+  to: string[];
+  amount: number;
+  look: typeof feel.steal | typeof feel.give;
+  text: string;
+  playing: Playing;
+}) {
   const [path] = useState(() => ({ a: coinAt(from), b: coinAt(to) }));
+  const [calm] = useState(reducedMotion);
   useSkip(!path.a || !path.b, playing.done);
   if (!path.a || !path.b) {
     return null;
   }
   const { a, b } = path;
-  const total = 1.5 * playing.scale;
-  // The coin flies in the first part; the thief's text follows.
-  const fly = 0.45;
-  return (
-    <>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-bad"
-        style={{ left: a.x, top: a.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-        transition={{ duration: 0.8 * playing.scale }}
-      >
-        −{amount}¢
-      </motion.div>
-      {/* anim: coin-shot */}
-      <motion.div
-        className="effect-coin"
-        style={{ left: a.x, top: a.y }}
-        initial={{ x: 0, y: 0, scale: 1, opacity: 0 }}
-        animate={{ x: [0, (b.x - a.x) / 2, b.x - a.x], y: [0, (b.y - a.y) / 2 - 40, b.y - a.y], scale: [1, 1.6, 1], opacity: [1, 1, 0] }}
-        transition={{ duration: total * fly, ease: 'easeInOut', opacity: { duration: total * fly, times: [0, 0.9, 1] } }}
-        data-testid="coin-shot"
-      >
-        <Coin />
-      </motion.div>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-good"
-        style={{ left: b.x, top: b.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 0, 1, 1, 0], y: [0, 0, -12, -24, -32] }}
-        transition={{ duration: total, times: [0, fly, fly + 0.1, 0.85, 1] }}
-        onAnimationComplete={playing.done}
-      >
-        {t('effect.stolen', { n: amount })}
-      </motion.div>
-    </>
-  );
-}
-
-// Give shows cents given to another player (28.4, ADR 041): "−N¢"
-// rises on the giver's coins, up to feel.give.coins coins fly one after
-// another to the receiver's, and "+N¢" rises there as the last lands.
-// Both coin counters are found the same way, the own big one and an
-// opponent's small one (coinAt).
-function Give({ from, to, amount, playing }: { from: string[]; to: string[]; amount: number; playing: Playing }) {
-  const [path] = useState(() => ({ a: coinAt(from), b: coinAt(to) }));
-  useSkip(!path.a || !path.b, playing.done);
-  if (!path.a || !path.b) {
-    return null;
-  }
-  const { a, b } = path;
-  const { time, coins, gap, fly, lift, curve } = feel.give;
+  const { scale, done } = playing;
+  const { time, coins, gap, fly, lift, grow, coinFade, textIn, textFade, curve } = look;
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
   const n = Math.min(amount, coins);
-  const total = time * playing.scale;
-  // The receiver's text shows as the last coin lands.
-  const landed = Math.min(0.9, ((n - 1) * gap + fly) / time);
+  // The last coin lands at this part of the time.
+  const landed = Math.min(textFade, ((n - 1) * gap + fly) / time);
   return (
     <>
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-bad"
-        style={{ left: a.x, top: a.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 1, 1, 0], y: [0, -12, -24, -32] }}
-        transition={{ duration: 0.8 * playing.scale }}
-      >
-        −{amount}¢
-      </motion.div>
-      {Array.from({ length: n }, (_, i) => (
-        // anim: gift-coins
-        <motion.div
-          // A coin's place in the row never changes.
-          key={i}
-          className="effect-coin"
-          style={{ left: a.x, top: a.y }}
-          initial={{ x: 0, y: 0, scale: 1, opacity: 0 }}
-          animate={{ x: [0, (b.x - a.x) / 2, b.x - a.x], y: [0, (b.y - a.y) / 2 - lift, b.y - a.y], scale: [1, 1.5, 1], opacity: [1, 1, 0] }}
-          transition={{ duration: fly * playing.scale, delay: i * gap * playing.scale, ease: bezier(curve), opacity: { duration: fly * playing.scale, delay: i * gap * playing.scale, times: [0, 0.9, 1] } }}
-          data-testid="gift-coin"
-        >
-          <Coin />
-        </motion.div>
-      ))}
-      {/* anim: popup */}
-      <motion.div
-        className="effect-popup effect-good"
-        style={{ left: b.x, top: b.y }}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: [0, 0, 1, 1, 0], y: [0, 0, -12, -24, -32] }}
-        transition={{ duration: total, times: [0, landed, landed + 0.05, 0.9, 1] }}
-        onAnimationComplete={playing.done}
-      >
-        +{amount}¢
-      </motion.div>
+      <FloatText at={a} text={`−${String(amount)}¢`} tone="bad" time={feel.popup.time * scale} />
+      {Array.from({ length: calm ? 0 : n }, (_, i) => {
+        const timing = { duration: fly * scale, delay: i * gap * scale };
+        return (
+          // anim: cents-flight
+          <motion.div
+            // A coin's place in the row never changes.
+            key={i}
+            className="effect-coin"
+            style={{ left: a.x, top: a.y }}
+            initial={{ x: 0, y: 0, scale: 1, opacity: 0 }}
+            animate={{ x: [0, dx / 2, dx], y: [0, dy / 2 - lift, dy], scale: [1, grow, 1], opacity: [1, 1, 0] }}
+            transition={{ ...timing, ease: bezier(curve), opacity: { ...timing, times: [0, coinFade, 1] } }}
+            data-testid="cents-coin"
+          >
+            <Coin />
+          </motion.div>
+        );
+      })}
+      <FloatText at={b} text={text} tone="good" time={time * scale} late={[landed, landed + textIn, textFade]} done={done} />
     </>
   );
 }
 
-// The normal length of a throw, in ms.
-const throwMs = 1600;
 // When the die lands, bounces and lands again, as parts of the throw.
-const landings = [0.28, 0.5] as const;
+const landings = feel.throw.lands;
 
 // fall is the thrown die's path (15.62, V-17): it falls from above the
 // screen, bounces twice, lies still, then fades.
 const fall: Keyframe[] = [
-  { offset: 0, transform: 'translateY(-60vh)', opacity: 0, easing: 'ease-in' },
-  { offset: 0.05, opacity: 1, easing: 'ease-in' },
-  { offset: landings[0], transform: 'translateY(0)', easing: 'ease-out' },
-  { offset: 0.39, transform: `translateY(${rem(-70)})`, easing: 'ease-in' },
-  { offset: landings[1], transform: 'translateY(0)', easing: 'ease-out' },
-  { offset: 0.56, transform: `translateY(${rem(-16)})`, easing: 'ease-in' },
-  { offset: 0.62, transform: 'translateY(0)' },
-  { offset: 0.88, transform: 'translateY(0)', opacity: 1 },
+  { offset: 0, transform: 'translateY(-60vh)', opacity: 0, easing: curves.easeIn },
+  { offset: 0.05, opacity: 1, easing: curves.easeIn },
+  { offset: landings[0], transform: 'translateY(0)', easing: curves.easeOut },
+  { offset: 0.39, transform: `translateY(${rem(-70)})`, easing: curves.easeIn },
+  { offset: landings[1], transform: 'translateY(0)', easing: curves.easeOut },
+  { offset: 0.56, transform: `translateY(${rem(-16)})`, easing: curves.easeIn },
+  { offset: feel.throw.still, transform: 'translateY(0)' },
+  { offset: feel.throw.fade, transform: 'translateY(0)', opacity: 1 },
   { offset: 1, transform: 'translateY(0)', opacity: 0 },
 ];
 
@@ -840,21 +865,21 @@ const fall: Keyframe[] = [
 // two sides showing (15.82).
 const rest = 'rotateX(-58deg) rotateY(-28deg) rotateZ(0deg)';
 const tumble: Keyframe[] = [
-  { offset: 0, transform: 'rotateX(740deg) rotateY(-560deg) rotateZ(150deg)', easing: 'linear' },
-  { offset: landings[0], transform: 'rotateX(200deg) rotateY(-170deg) rotateZ(40deg)', easing: 'ease-out' },
-  { offset: landings[1], transform: 'rotateX(-30deg) rotateY(-55deg) rotateZ(8deg)', easing: 'ease-out' },
-  { offset: 0.62, transform: rest },
+  { offset: 0, transform: 'rotateX(740deg) rotateY(-560deg) rotateZ(150deg)', easing: curves.linear },
+  { offset: landings[0], transform: 'rotateX(200deg) rotateY(-170deg) rotateZ(40deg)', easing: curves.easeOut },
+  { offset: landings[1], transform: 'rotateX(-30deg) rotateY(-55deg) rotateZ(8deg)', easing: curves.easeOut },
+  { offset: feel.throw.still, transform: rest },
   { offset: 1, transform: rest },
 ];
 
 // shadow is the die's shadow on the table: small and faint while the
 // die is high, full where it lands.
 const shadow: Keyframe[] = [
-  { offset: 0, transform: 'scale(0.3)', opacity: 0, easing: 'ease-in' },
-  { offset: landings[0], transform: 'scale(1)', opacity: 0.6, easing: 'ease-out' },
-  { offset: 0.39, transform: 'scale(0.75)', opacity: 0.35, easing: 'ease-in' },
+  { offset: 0, transform: 'scale(0.3)', opacity: 0, easing: curves.easeIn },
+  { offset: landings[0], transform: 'scale(1)', opacity: 0.6, easing: curves.easeOut },
+  { offset: 0.39, transform: 'scale(0.75)', opacity: 0.35, easing: curves.easeIn },
   { offset: landings[1], transform: 'scale(1)', opacity: 0.6 },
-  { offset: 0.88, transform: 'scale(1)', opacity: 0.6 },
+  { offset: feel.throw.fade, transform: 'scale(1)', opacity: 0.6 },
   { offset: 1, transform: 'scale(1)', opacity: 0 },
 ];
 
@@ -862,10 +887,20 @@ const shadow: Keyframe[] = [
 const labelIn: Keyframe[] = [
   { offset: 0, opacity: 0 },
   { offset: landings[0], opacity: 0 },
-  { offset: 0.4, opacity: 1 },
-  { offset: 0.88, opacity: 1 },
+  { offset: feel.throw.label, opacity: 1 },
+  { offset: feel.throw.fade, opacity: 1 },
   { offset: 1, opacity: 0 },
 ];
+
+// lieStill lays a spot's die and shadow as they lie after a throw.
+function lieStill(spot: Element): void {
+  const set = (part: string, name: string, value: string) => {
+    spot.querySelector<HTMLElement>(part)?.style.setProperty(name, value);
+  };
+  set('.effect-thrown', 'opacity', '1');
+  set('.die-cube', 'transform', rest);
+  set('.effect-thrown-shadow', 'opacity', '0.6');
+}
 
 // ThrownDie throws a fresh roll's die: a cube falls, bounces and tumbles
 // to the engine's value (15.62, 15.69), and clatters as it first lands.
@@ -873,7 +908,8 @@ const labelIn: Keyframe[] = [
 // gaps, and each die clatters as it lands (19.39). Its label says the value all
 // along, so the result never differs from the engine. Web Animations on
 // transform and opacity only (ADR 002); scale follows the animation
-// speed (ST-05).
+// speed (ST-05). With less motion each die fades in where it lands, at
+// rest, and is there in full as it clatters.
 function ThrownDie({ values, label, image, playing }: { values: number[]; label: string; image: string; playing: Playing }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -882,19 +918,29 @@ function ThrownDie({ values, label, image, playing }: { values: number[]; label:
   useEffect(() => {
     const spots = [...(rowRef.current?.children ?? [])];
     const delays = diceDelays(spots.length);
-    const ms = throwMs * scale;
+    const ms = feel.throw.time * 1000 * scale;
     const start = performance.now();
+    const calm = reducedMotion();
     const parts: (Animation | undefined)[] = [];
     spots.forEach((spot, i) => {
       const delay = (delays.at(i) ?? 0) * ms;
       const timing = { duration: ms, delay, fill: 'both' } as const;
-      // anim: dice-throw
-      const a = spot.querySelector('.effect-thrown')?.animate(fall, timing);
+      if (calm) {
+        lieStill(spot);
+      }
+      const a = calm
+        ? // anim: dice-throw
+          calmFade(spot, ms / 1000, { delay: delay / 1000, enter: (landings[0] * ms) / 1000 })
+        : // anim: dice-throw
+          spot.querySelector('.effect-thrown')?.animate(fall, timing);
       if (a && i === spots.length - 1) {
         a.onfinish = done;
       }
-      // anim: dice-throw
-      parts.push(a, spot.querySelector('.die-cube')?.animate(tumble, timing), spot.querySelector('.effect-thrown-shadow')?.animate(shadow, timing));
+      parts.push(a);
+      if (!calm) {
+        // anim: dice-throw
+        parts.push(spot.querySelector('.die-cube')?.animate(tumble, timing), spot.querySelector('.effect-thrown-shadow')?.animate(shadow, timing));
+      }
     });
     // anim: dice-throw
     parts.push(wordsRef.current?.animate(labelIn, { duration: ms, fill: 'forwards' }));

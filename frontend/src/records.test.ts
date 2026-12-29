@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RecordEntry } from './bridge';
-import { dateText, entryLine, recordTitle, resultText, whyText } from './records';
+import { dateText } from './i18n';
+import { entryLine, recordTitle, resultText, whyText } from './records';
 
 const entry: RecordEntry = {
   path: '/r/g1.fsrec',
@@ -28,7 +29,6 @@ describe('records', () => {
   });
 
   it('names a record by its start and players, else its file', () => {
-    expect(dateText(0)).toBe('');
     expect(recordTitle(entry)).toContain('Ann, Bo');
     expect(recordTitle(entry)).toContain(dateText(entry.started));
     expect(recordTitle({ ...entry, started: 0, players: [] })).toBe('g1.fsrec');

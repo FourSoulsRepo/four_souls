@@ -22,10 +22,7 @@ function rollRow(page: Page, name: string) {
 // recordBanners keeps the text of every banner the page plays.
 async function recordBanners(page: Page): Promise<void> {
   await page.evaluate(() => {
-    interface S {
-      playing: { key: number; effect: { kind: string; text?: string } } | null;
-    }
-    const w = window as unknown as { fourSouls: { store: { subscribe: (f: (s: S) => void) => void } }; banners: string[] };
+    const w = window as unknown as Window & { banners: string[] };
     w.banners = [];
     let last = 0;
     w.fourSouls.store.subscribe((s) => {

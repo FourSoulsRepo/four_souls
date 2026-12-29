@@ -31,7 +31,7 @@ export function LearnScreen() {
               </div>
               <button
                 type="button"
-                className="primary"
+                className="cut-button primary"
                 disabled={starting}
                 aria-label={t('learn.start_label', { name: tut.name() })}
                 onClick={() => {
@@ -45,7 +45,7 @@ export function LearnScreen() {
         </ul>
       </section>
       <div className="row">
-        <button type="button" onClick={back}>
+        <button type="button" className="cut-button" onClick={back}>
           {t('learn.back')}
         </button>
       </div>

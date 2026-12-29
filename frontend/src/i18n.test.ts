@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import en from './locales/en.json';
-import { language, languages, setCardLanguages, setLanguage, shownLanguage, t } from './i18n';
+import { dateText, decimalText, language, languages, setCardLanguages, setLanguage, shownLanguage, t } from './i18n';
 
 afterEach(() => {
   setCardLanguages([]);
@@ -29,6 +29,29 @@ describe('t', () => {
     expect(language()).toBe('ru');
     expect(t('settings.save')).toBe('Сохранить');
     expect(t('lobby.join')).toBe('Войти');
+  });
+});
+
+// FR-109: the app's language, whatever the system's is. The expected
+// texts are how each language writes a date and a number (CLDR); the
+// clock's space differs between versions of its data.
+describe('dates and numbers', () => {
+  const at = new Date(2026, 10, 16, 15, 5).getTime();
+
+  it.each([
+    ['en', 'Nov 16, 2026, 3:05 PM', '12.5', '1024.0'],
+    ['ru', '16 нояб. 2026 г., 15:05', '12,5', '1024,0'],
+    // The test language is written as English.
+    ['qps', 'Nov 16, 2026, 3:05 PM', '12.5', '1024.0'],
+  ])('are in the language %s', (lang, date, decimal, large) => {
+    setLanguage(lang);
+    expect(dateText(at).replace(/\s/g, ' ')).toBe(date);
+    expect(decimalText(12.5)).toBe(decimal);
+    expect(decimalText(1024)).toBe(large);
+  });
+
+  it('gives no date for none', () => {
+    expect(dateText(0)).toBe('');
   });
 });
 
@@ -88,14 +111,14 @@ describe('en.json keys', () => {
   const used = new Set<string>();
   const computed: string[] = [];
   for (const [file, text] of Object.entries(sources)) {
-    for (const m of text.matchAll(/\bt\(\s*([^)\s,]*)/g)) {
+    for (const [, arg = ''] of text.matchAll(/\bt\(\s*([^)\s,]*)/g)) {
       // "t()" with nothing in it is a comment that names t.
-      if (m[1] === '') continue;
-      const literal = /^'([^']+)'$/.exec(m[1]);
+      if (arg === '') continue;
+      const literal = /^'([^']+)'$/.exec(arg);
       if (literal?.[1]) {
         used.add(literal[1]);
       } else {
-        computed.push(`${file}: t(${m[1]}`);
+        computed.push(`${file}: t(${arg}`);
       }
     }
   }

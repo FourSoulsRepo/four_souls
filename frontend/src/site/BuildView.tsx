@@ -4,12 +4,16 @@
 // Each step is a file of its own (PlayersStep.tsx and the rest).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n';
-import { countHP } from './buildUtil';
+import { cardLookup, countHP } from './buildUtil';
 import { CardsStep } from './CardsStep';
 import { CharactersStep } from './CharactersStep';
-import { decodeDraft, encodeDraft, stepOpen, stepProblem, steps, tablePayloadOnly, type CopiesOf, type Draft, type StepId } from './draft';
+import { decodeDraft, encodeDraft } from './draft/link';
+import type { Draft } from './draft/model';
+import { tablePayloadOnly } from './draft/payload';
+import { stepOpen, stepProblem, steps, type StepId } from './draft/steps';
 import type { Loaded } from './engine';
 import { GoalStep } from './GoalStep';
+import { useLinkData } from './linkData';
 import { PlayersStep } from './PlayersStep';
 import { ReviewStep } from './ReviewStep';
 import { buildHash } from './route';
@@ -44,82 +48,65 @@ interface Props {
   step: StepId;
   // data is the route's draft; '' for an empty draft.
   data: string;
-  // loaded is the engine, undefined while it loads.
+  // loaded is the engine, undefined until it has loaded.
   loaded: Loaded | undefined;
+  // loading is false once the engine is ready or its load failed.
+  loading: boolean;
 }
 
-export function BuildView({ lang, step, data, loaded }: Props) {
+export function BuildView({ lang, step, data, loaded, loading }: Props) {
   // draft is undefined until the route's data is read.
   const [draft, setDraft] = useState<Draft>();
   // encoded is the draft's data, for the breadcrumb links.
   const [encoded, setEncoded] = useState(data);
   const [badLink, setBadLink] = useState(false);
-  // written is the data this view last put into the address; a route
-  // with it needs no decoding. A new one (browser back, a pasted link)
-  // replaces the draft.
-  const writtenRef = useRef<string>(undefined);
-  // seq orders the encodings, so a slow one never undoes a later change.
-  const seqRef = useRef(0);
 
-  useEffect(() => {
-    if (data === writtenRef.current) {
-      return;
-    }
-    let live = true;
-    decodeDraft(data).then(
-      (d) => {
-        if (live) {
-          writtenRef.current = data;
-          setBadLink(false);
-          setDraft(d);
-          setEncoded(data);
-        }
-      },
-      () => {
-        if (live) {
-          writtenRef.current = data;
-          setBadLink(true);
-          setDraft({});
-          setEncoded('');
-        }
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [data]);
+  const writeLink = useLinkData({
+    data,
+    decode: decodeDraft,
+    show: (d, from) => {
+      setBadLink(false);
+      setDraft(d);
+      setEncoded(from);
+    },
+    broken: () => {
+      setBadLink(true);
+      setDraft({});
+      setEncoded('');
+    },
+  });
 
   // change keeps a new draft and puts it into this step's address.
   const change = (next: Draft) => {
+    setBadLink(false);
     setDraft(next);
-    const n = ++seqRef.current;
-    void encodeDraft(next).then((d) => {
-      if (n === seqRef.current) {
-        writtenRef.current = d;
+    void writeLink(encodeDraft(next), (d) => buildHash(lang, step, d)).then((d) => {
+      if (d !== undefined) {
         setEncoded(d);
-        window.history.replaceState(null, '', buildHash(lang, step, d));
       }
     });
   };
 
   // go opens another step as a new history entry, so browser back works.
   const go = (to: StepId) => {
-    if (!draft) {
-      return;
+    if (draft) {
+      void writeLink(encodeDraft(draft), (d) => buildHash(lang, to, d), 'push');
     }
-    void encodeDraft(draft).then((d) => {
-      writtenRef.current = d;
-      window.location.hash = buildHash(lang, to, d);
-    });
   };
 
-  const copiesOf = useMemo<CopiesOf | undefined>(() => {
-    if (!loaded) {
-      return undefined;
+  // Another step starts at its heading (FR-103); the first one shown
+  // leaves the page at its top.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownRef = useRef(step);
+  useEffect(() => {
+    if (shownRef.current !== step) {
+      shownRef.current = step;
+      headingRef.current?.focus({ preventScroll: true });
+      headingRef.current?.scrollIntoView({ block: 'start' });
     }
-    const copies = new Map(loaded.cards.map((c) => [c.ref, c.copies ?? 1]));
-    return (ref: string) => copies.get(ref) ?? 1;
-  }, [loaded]);
+  }, [step]);
+
+  const copiesOf = useMemo(() => (loaded ? cardLookup(loaded.cards).copiesOf : undefined), [loaded]);
 
   // hps are the seats' max HP as the engine counts them (fourSouls.hp),
   // so the breadcrumbs mark a living seat with damage at or above it.
@@ -174,10 +161,12 @@ export function BuildView({ lang, step, data, loaded }: Props) {
           })}
         </ol>
       </nav>
-      <h2>{stepName(step)}</h2>
+      <h2 ref={headingRef} tabIndex={-1}>
+        {stepName(step)}
+      </h2>
       {draft &&
         (stepOpen(step, draft) ? (
-          <StepBody step={step} draft={draft} change={change} loaded={loaded} lang={lang} encoded={encoded} go={go} />
+          <StepBody step={step} draft={draft} change={change} loaded={loaded} loading={loading} lang={lang} encoded={encoded} go={go} />
         ) : (
           <p className="note">{t('site.build.closed')}</p>
         ))}
@@ -215,28 +204,31 @@ interface StepProps {
   draft: Draft;
   change: (next: Draft) => void;
   loaded: Loaded | undefined;
+  loading: boolean;
   lang: string;
   encoded: string;
   go: (step: StepId) => void;
 }
 
-function StepBody({ step, draft, change, loaded, lang, encoded, go }: StepProps) {
+function StepBody({ step, draft, change, loaded, loading, lang, encoded, go }: StepProps) {
+  const waiting = loading ? <p className="note">{t('site.build.loading')}</p> : null;
   switch (step) {
     case 'players':
       return <PlayersStep draft={draft} change={change} />;
     case 'characters':
-      return loaded ? <CharactersStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
+      return loaded ? <CharactersStep draft={draft} change={change} loaded={loaded} /> : waiting;
     case 'stage':
       return <StageStep draft={draft} change={change} loaded={loaded} />;
     case 'cards':
-      return loaded ? <CardsStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
+      return loaded ? <CardsStep draft={draft} change={change} loaded={loaded} /> : waiting;
     case 'table':
-      return loaded ? <TableStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
+      return loaded ? <TableStep draft={draft} change={change} loaded={loaded} /> : waiting;
     case 'stack':
-      return loaded ? <StackStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
+      return loaded ? <StackStep draft={draft} change={change} loaded={loaded} /> : waiting;
     case 'goal':
-      return loaded ? <GoalStep draft={draft} change={change} loaded={loaded} /> : <p className="note">{t('site.build.loading')}</p>;
+      return loaded ? <GoalStep draft={draft} change={change} loaded={loaded} /> : waiting;
     case 'review':
-      return <ReviewStep lang={lang} draft={draft} encoded={encoded} loaded={loaded} go={go} stepName={stepName} />;
+      // The key: a copied link and its note belong to one draft.
+      return <ReviewStep key={encoded} lang={lang} draft={draft} encoded={encoded} loaded={loaded} loading={loading} go={go} stepName={stepName} />;
   }
 }

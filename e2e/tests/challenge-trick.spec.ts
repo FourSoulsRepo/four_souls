@@ -123,24 +123,7 @@ interface Seen {
 
 async function seenOf(page: Page): Promise<Seen> {
   return page.evaluate(() => {
-    interface Card {
-      id: number;
-      card: string;
-      flipped?: boolean;
-      counters?: { name?: string; count: number }[];
-      stats?: { dc: number; printed_dc: number; rewards?: unknown[] };
-    }
-    interface S {
-      game: {
-        view: {
-          players: { counters?: { name?: string; count: number }[]; character: { id: number } }[];
-          monsters?: { top?: Card }[];
-          bosses?: { top?: Card }[];
-          challenge?: { card: Card };
-        };
-      } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
+    const v = window.fourSouls.store.getState().game?.view;
     const boss = v?.bosses?.[0]?.top;
     return {
       tricks: boss?.counters?.find((c) => c.name === 'trick')?.count ?? 0,
@@ -492,11 +475,8 @@ test('the boss can be attacked once souls reach its trick counters; the challeng
 // for each player (18.29).
 async function takenOf(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: { players: { sources?: { stat: string; amount: number }[] }[] } } | null;
-    }
-    const v = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view;
-    return (v?.players ?? []).map((p) => (p.sources ?? []).filter((s) => s.stat === 'damage_taken').reduce((n, s) => n + s.amount, 0));
+    const v = window.fourSouls.store.getState().game?.view;
+    return (v?.players ?? []).map((p) => (p.sources ?? []).filter((s) => s.stat === 'damage_taken').reduce((n, s) => n + (s.amount ?? 0), 0));
   });
 }
 

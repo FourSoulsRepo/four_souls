@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { getVersions, quitApp, type Versions } from '../bridge';
+import { feel } from '../feel';
 import { t } from '../i18n';
 import { useEscape } from '../keys';
-import { scaleFor } from '../playback';
+import { motionScale, reducedMotion } from '../motionPref';
 import { useApp } from '../store';
 import './MainMenu.css';
 
@@ -15,7 +16,10 @@ export function MainMenu() {
   const openPath = useApp((s) => s.openPath);
   const open = useApp((s) => s.playOpen);
   const setOpen = useApp((s) => s.setPlayOpen);
-  const scale = useApp((s) => scaleFor(s.settings.animation, 0, 0));
+  const scale = useApp(motionScale);
+  // With less motion the Play group fades, and the buttons below it are
+  // at their place at once.
+  const tall = (height: number | string) => (reducedMotion() ? {} : { height });
 
   const rejoinable = useApp((s) => s.rejoinable);
   const rejoin = useApp((s) => s.rejoin);
@@ -52,6 +56,7 @@ export function MainMenu() {
       <nav className="menu-buttons" ref={nav} style={{ height }}>
         <button
           type="button"
+          className="cut-button"
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
@@ -67,14 +72,15 @@ export function MainMenu() {
               className="menu-group"
               role="group"
               aria-label={t('menu.play')}
-              initial={scale > 0 ? { height: 0, opacity: 0 } : false}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.18 * scale }}
+              initial={scale > 0 ? { ...tall(0), opacity: 0 } : false}
+              animate={{ ...tall('auto'), opacity: 1 }}
+              exit={{ ...tall(0), opacity: 0 }}
+              transition={{ duration: feel.menu.time * scale }}
             >
               <div className="menu-group-buttons">
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   openPath('lan');
                 }}
@@ -83,6 +89,7 @@ export function MainMenu() {
               </button>
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   openPath('online');
                 }}
@@ -91,6 +98,7 @@ export function MainMenu() {
               </button>
               <button
                 type="button"
+                className="cut-button"
                 onClick={() => {
                   show('learn');
                 }}
@@ -103,6 +111,7 @@ export function MainMenu() {
         </AnimatePresence>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('records');
           }}
@@ -111,6 +120,7 @@ export function MainMenu() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('settings');
           }}
@@ -119,13 +129,14 @@ export function MainMenu() {
         </button>
         <button
           type="button"
+          className="cut-button"
           onClick={() => {
             show('update');
           }}
         >
           {t('menu.update')}
         </button>
-        <button type="button" onClick={quitApp}>
+        <button type="button" className="cut-button" onClick={quitApp}>
           {t('menu.exit')}
         </button>
       </nav>
@@ -135,6 +146,7 @@ export function MainMenu() {
         <div className="menu-buttons menu-rejoin">
           <button
             type="button"
+            className="cut-button primary"
             onClick={() => {
               void rejoin();
             }}

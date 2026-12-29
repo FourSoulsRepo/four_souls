@@ -13,6 +13,7 @@ type countConn struct{ bytes atomic.Int64 }
 
 func (c *countConn) Send(msg []byte) bool { c.bytes.Add(int64(len(msg))); return true }
 func (c *countConn) Close()               {}
+func (c *countConn) Finish()              {}
 
 // BenchmarkListSaves is the lobby list with 200 saves in the folder
 // (GR-34): the 35.1 probe took 28 ms and 26.6 MB a call. 35.7 on an

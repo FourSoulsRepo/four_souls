@@ -62,6 +62,8 @@
 * **7c. The player clicks Skip tutorial:** The guide shows its last step.
 * **7d. A key or click outside the step:** Nothing happens; the step stays.
 * **7e. The server ends the game:** As steps 8 and 9.
+* **7f. The player presses Enter:** The same as Next or Finish, once it works (37.4).
+  * On a step that asks for an action, Enter does nothing.
 
 ## Postconditions
 

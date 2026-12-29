@@ -57,10 +57,7 @@ function giveRoom(save: RoomSave) {
 // cents is the player's cents on the page's latest view.
 function cents(page: Page, player: number): Promise<number> {
   return page.evaluate((player) => {
-    interface S {
-      game: { view: { players: { id: number; cents: number }[] } } | null;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     return s.game?.view.players.find((p) => p.id === player)?.cents ?? -1;
   }, player);
 }

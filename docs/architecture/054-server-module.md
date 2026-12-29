@@ -42,6 +42,7 @@ Use option 2.
 1. Module `github.com/FourSoulsRepo/server` in `pkg/server`.
    1. `go.work` joins it; the app has a `replace` line, as for the other modules.
    2. `pkg/server` never imports the app module or Wails (depguard).
+   3. The engine has no `replace` line: both `go.mod` pin one version (ADR 055).
 2. Public packages: only what the app or the tools import.
    1. `server` (root): `Start`, `Server`, `Config`, `DefaultConfig`.
    2. `protocol`, `lan`, `legal`, `version`, `tracing`.
@@ -68,6 +69,13 @@ Use option 2.
    1. A test checks that every depguard `files` glob matches a file (GR-82).
    2. It is `TestDepguardGlobs` in the app's root package.
 9. `release/SERVER-NOTICE` stays the server's notice; it lists only what the server links.
+10. Server wiki pages live in `pkg/server/docs/wiki/`.
+    1. Admin guides, `Server`, `Bots`, `Load-test`.
+    2. Links between it and the game's wiki are full GitHub URLs.
+    3. ADRs and use cases stay in the game's `docs/`.
+11. Server setups live in `pkg/server/deploy/` (ADR 018).
+    1. The files that pack a release stay in `release/`.
+    2. `server-image.yml` falls back to `deploy/docker` for older tags.
 
 ## Consequences
 

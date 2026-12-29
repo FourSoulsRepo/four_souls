@@ -8,6 +8,7 @@
 // take them as they are, motion takes bezier(curve).
 export const curves = {
   linear: 'linear',
+  ease: 'ease',
   easeIn: 'ease-in',
   easeOut: 'ease-out',
   easeInOut: 'ease-in-out',
@@ -26,8 +27,6 @@ export const curves = {
   // cubic-in-out: the board dims under a hovered history strip (20.21).
   cubicInOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
 } as const;
-
-export type Curve = keyof typeof curves;
 
 // keywords are CSS's named curves as cubic Béziers.
 const keywords = new Map<string, [number, number, number, number]>([
@@ -75,7 +74,7 @@ export interface Stop {
 
 // elasticStops is elastic-out as a keyframe list, since CSS has no
 // elastic curve: n straight steps, value 0 → 1 with the overshoot.
-export function elasticStops(n: number): Stop[] {
+function elasticStops(n: number): Stop[] {
   const stops: Stop[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -119,12 +118,38 @@ export const feel = {
     fade: 1,
     stack: 1,
   },
+  // calm: a motion with reduced motion (37.16, components/calm.ts). It
+  // fades in and out in place over fade each. fly is a card at the end
+  // of its way: longer than the flight, which the eye follows to the
+  // card. shot is the glow on a damage's source.
+  calm: {
+    fade: 0.2,
+    fly: 0.8,
+    shot: 0.6,
+  },
   // fly: a card from one zone to another (Effects.tsx); fromMiddle
   // from a held reveal, shrinking to a table card.
   fly: {
     time: 0.45,
     fromMiddle: 0.55,
     curve: curves.easeInOut,
+  },
+  // leave: a card that leaves the game fades in place (marks.ts, 37.9).
+  leave: {
+    time: 0.5,
+  },
+  // shot: a glowing shot from a damage source to its target (marks.ts,
+  // 15.37). It is at full size after grown, a part of its flight.
+  shot: {
+    time: 0.45,
+    grown: 0.15,
+    curve: curves.easeIn,
+  },
+  // skull: the big skull on a dying card (marks.ts). The card leaves at
+  // leave, a part of the skull's time, as the skull starts to fade.
+  skull: {
+    time: 1.1,
+    leave: 0.6,
   },
   // hit: a hit's size by its damage (20.3, ADR 027 principle 4).
   // Each list is by size, 1 to 3 (hitSize). burst is the starburst's
@@ -318,7 +343,7 @@ export const feel = {
     flipCurve: curves.expoOut,
   },
   // catchUp: a lagging client catches up by weight (20.12, ADR 027
-  // principle 7, catchUp in playback.ts). Thresholds count the updates
+  // principle 7, catchUp in pace.ts). Thresholds count the updates
   // still waiting. From dropMinor on, minor effects are dropped; from
   // shorten on, or with burst or more effects in one update, the rest
   // play at short of their time; from dropNormal on, only key effects
@@ -360,21 +385,18 @@ export const feel = {
   // sound never starts twice within gap seconds; a start that comes
   // sooner is dropped. While a key cue plays, every other sound goes
   // down to duck of its level over duckIn, linear; once the cue ends,
-  // it comes back over duckOut, linear. A cue counts as ended cueMax
-  // seconds after it starts at most, so a lost end never keeps the
-  // rest quiet. The mixer moves its gain every tick seconds. These are
-  // sound, not motion: the animation speed neither scales nor stops
-  // them. At most players files play at once (19.135): each holds a
-  // media player, which browsers cap per page; a new one past that
-  // ends the oldest.
+  // it comes back over duckOut, linear. These are sound, not motion: the
+  // animation speed neither scales nor stops them. At most atOnce sounds
+  // play at once (19.135); a new one past that ends the oldest. A sound
+  // that could only start late seconds after its moment, as its file is
+  // slow or the webview blocks it, is dropped.
   mix: {
     gap: 0.08,
     duck: 0.2,
     duckIn: 0.7,
     duckOut: 0.7,
-    cueMax: 5,
-    tick: 0.02,
-    players: 16,
+    atOnce: 16,
+    late: 0.5,
   },
   // timer: the response timer (20.15, ADR 027 principle 9, timer.ts,
   // ActionBar.tsx). It shows only in its last show seconds: the seconds
@@ -433,13 +455,13 @@ export const feel = {
   // cards" 14). A card kept on top drops onto the pile over drop. A card
   // put on the bottom slides out beside the pile over out, then back
   // under it over under, hidden where the pile covers it. Cards leave
-  // gap apart. The tag on the pile fades in over fade, stays, and fades
-  // out over fade; the whole effect lasts tag seconds.
+  // as dealt ones do (choice.first, choice.gap). The tag on the pile fades
+  // in over fade, stays, and fades out over fade; the whole effect lasts
+  // tag seconds.
   tuck: {
     drop: 0.5,
     out: 0.35,
     under: 0.4,
-    gap: 0.09,
     fade: 0.2,
     tag: 1.5,
     dropCurve: curves.expoOut,
@@ -506,6 +528,47 @@ export const feel = {
     dimOutCurve: curves.linear,
     fade: 1.2,
   },
+  // reveal: a card grows out of its deck, shows large, and goes back or
+  // is held (Effects.tsx, 15.73). times are its keyframes: at the deck,
+  // large, still large, back on the deck, gone.
+  reveal: {
+    time: 1.5,
+    times: [0, 0.25, 0.75, 0.95, 1],
+    curve: curves.easeInOut,
+  },
+  // popup: a short text that rises from a zone (Effects.tsx).
+  popup: {
+    time: 0.8,
+  },
+  // sound: an effect that only sounds holds the next one this long
+  // (18.14).
+  sound: {
+    time: 0.6,
+  },
+  // die: a changed roll's die (Effects.tsx, 15.76), its parts as parts
+  // of time. It is in at in; the shot lands at shot, where the die pops
+  // and turns; the new face shows at face; it is still from still on and
+  // fades from fade. The shot fades from shotFade of its own way.
+  die: {
+    time: 1.8,
+    in: 0.15,
+    shot: 0.4,
+    face: 0.47,
+    still: 0.55,
+    fade: 0.88,
+    shotFade: 0.95,
+    shotCurve: curves.easeIn,
+  },
+  // throw: a thrown die (Effects.tsx, 15.62), its parts as parts of
+  // time. It lands at each of lands; it lies still from still on; its
+  // label is in at label; all of it fades from fade.
+  throw: {
+    time: 1.6,
+    lands: [0.28, 0.5],
+    still: 0.62,
+    label: 0.4,
+    fade: 0.88,
+  },
   // banner: the text in the middle (Effects.tsx). times are its
   // opacity keyframes: in, held, out. A long one (start of game) stays
   // twice as long, with fades as long.
@@ -515,18 +578,140 @@ export const feel = {
     times: [0, 0.2, 0.8, 1],
     longTimes: [0, 0.1, 0.9, 1],
   },
-  // give: cents given to another player (28.4, ADR 041): up to coins
-  // coins leave the giver's counter gap seconds apart; each flies in
-  // fly seconds on an arc lift px high. The whole effect takes time.
+  // steal and give: cents taken from a player (15.75) and given to one
+  // (28.4, ADR 041), one motion in two looks (CentsFlight in
+  // Effects.tsx). Up to coins coins leave the payer's counter gap
+  // seconds apart; each flies in fly seconds on an arc lift px high,
+  // growing to grow at its top and fading from coinFade of its way. The
+  // whole effect takes time. The receiver's text shows over textIn as
+  // the last coin lands, and fades from textFade; both are parts of time.
+  steal: {
+    time: 1.5,
+    coins: 1,
+    gap: 0,
+    fly: 0.675,
+    lift: 40,
+    grow: 1.6,
+    coinFade: 0.9,
+    textIn: 0.1,
+    textFade: 0.85,
+    curve: curves.easeInOut,
+  },
   give: {
     time: 1.5,
     coins: 5,
     gap: 0.09,
     fly: 0.6,
     lift: 60,
+    grow: 1.5,
+    coinFade: 0.9,
+    textIn: 0.05,
+    textFade: 0.9,
     curve: curves.cubicInOut,
   },
+  // pop: a new table card grows in where it lies (Card.tsx).
+  pop: {
+    time: 0.25,
+  },
+  // flip: a two-sided card turns over (useCardFlip.ts, ADR 023): half of time
+  // turns the old face away with outCurve, half turns the new face in
+  // with inCurve.
+  flip: {
+    time: 0.5,
+    outCurve: curves.easeIn,
+    inCurve: curves.easeOut,
+  },
+  // icon: an effect icon on a card comes or goes (CardBadges.tsx, 15.93). One
+  // that waits for the next roll takes nextRoll.
+  icon: {
+    time: 0.6,
+    nextRoll: 0.35,
+  },
+  // row: a stack row fades in or out over fade; the others move to their
+  // place over move (Rows.tsx, 15.51).
+  row: {
+    fade: 0.2,
+    move: 0.25,
+  },
+  // menu: the main menu's Play group opens and closes (MainMenu.tsx).
+  menu: {
+    time: 0.18,
+  },
+  // sky: the menu's sky moves one tile in loop seconds (sky.ts, 15.42).
+  sky: {
+    loop: 120,
+  },
+  // why: the hint on a click that does nothing (Why.tsx, 15.29). It
+  // answers the pointer: the animation speed does not scale it.
+  why: {
+    time: 2.5,
+    curve: curves.linear,
+  },
+  // glow: the halos that breathe while something may be done, each way
+  // in its own time: a playable hand card, the prompt, the Throw button.
+  // End turn's is endTurn. The animation speed does not scale them.
+  glow: {
+    hand: 2.4,
+    prompt: 1.2,
+    throw: 1.1,
+    curve: curves.easeInOut,
+  },
+  // throwShake: the die in another roller's hand, one round trip (15.61).
+  throwShake: {
+    time: 0.5,
+    curve: curves.easeInOut,
+  },
+  // myMove: the board's halo once the game waits for the viewer (15.95):
+  // its pulse takes time after wait; the frame lights up over frame.
+  myMove: {
+    wait: 0.15,
+    time: 1.2,
+    frame: 0.2,
+    curve: curves.easeOut,
+  },
+  // fan: the cards of a hand turn to their new places in the fan.
+  fan: {
+    time: 0.15,
+    curve: curves.easeOut,
+  },
+  // dim: the cards that are no target darken while one is picked.
+  dim: {
+    time: 0.15,
+    curve: curves.ease,
+  },
 } as const;
+
+const seconds = (n: number) => `${String(n)}s`;
+
+// feelVars are the times and curves of the motions CSS runs by itself,
+// as the variables it reads. setFeelVars puts them on the page before
+// anything is drawn. Motions a component starts set their own.
+export const feelVars: Record<`--feel-${string}`, string> = {
+  '--feel-hand-glow': seconds(feel.glow.hand),
+  '--feel-prompt-glow': seconds(feel.glow.prompt),
+  '--feel-throw-glow': seconds(feel.glow.throw),
+  '--feel-glow-curve': feel.glow.curve,
+  '--feel-throw-shake': seconds(feel.throwShake.time),
+  '--feel-throw-shake-curve': feel.throwShake.curve,
+  '--feel-my-move': seconds(feel.myMove.time),
+  '--feel-my-move-wait': seconds(feel.myMove.wait),
+  '--feel-my-move-frame': seconds(feel.myMove.frame),
+  '--feel-my-move-curve': feel.myMove.curve,
+  '--feel-why': seconds(feel.why.time),
+  '--feel-why-curve': feel.why.curve,
+  '--feel-flip-out-curve': feel.flip.outCurve,
+  '--feel-flip-in-curve': feel.flip.inCurve,
+  '--feel-fan': seconds(feel.fan.time),
+  '--feel-fan-curve': feel.fan.curve,
+  '--feel-dim': seconds(feel.dim.time),
+  '--feel-dim-curve': feel.dim.curve,
+};
+
+export function setFeelVars(root: { style: Pick<CSSStyleDeclaration, 'setProperty'> }): void {
+  for (const [name, value] of Object.entries(feelVars)) {
+    root.style.setProperty(name, value);
+  }
+}
 
 export type HitSize = 1 | 2 | 3;
 

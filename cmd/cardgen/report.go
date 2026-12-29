@@ -117,7 +117,7 @@ func report(db *carddb.DB, root string) ([]byte, error) {
 				byType[c.Type] = &counts{}
 			}
 			byType[c.Type][st]++
-			kind := strings.TrimSuffix(kinds[c.Type], "Card")
+			kind := strings.TrimSuffix(engineKind(c.Type), "Card")
 			if byKind[kind] == nil {
 				byKind[kind] = &counts{}
 			}

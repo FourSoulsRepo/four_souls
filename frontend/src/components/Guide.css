@@ -39,9 +39,9 @@
 .tutorial-ring {
   position: absolute;
   box-sizing: border-box;
-  border: 0.1875rem solid #f7de8f;
+  border: 0.1875rem solid var(--title);
   border-radius: 0.5rem;
-  box-shadow: 0 0 0.75rem rgb(247 222 143 / 60%);
+  box-shadow: 0 0 0.75rem rgb(var(--title-rgb) / 60%);
 }
 
 .tutorial-bubble {
@@ -50,20 +50,15 @@
   max-width: 22rem;
   padding: 0.75rem 1rem;
   pointer-events: auto;
-  /* The ink frame of the menu panels (15.40), as .overlay-box. */
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
-  color: #f2f2f2;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(247 222 143 / 8%), transparent 60%),
-    rgb(20 28 40 / 97%);
+  /* An ink panel (looks.css) with a soft shadow only: the dim under it
+     is nearly black. */
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
 }
 
 .tutorial-count {
   margin: 0;
   font-size: 0.75rem;
-  color: #c9bfa6;
+  color: var(--muted);
 }
 
 .tutorial-text {
@@ -105,15 +100,15 @@
   order: 1;
 }
 
-/* The game's cut-out buttons (style.css), a size smaller for the
+/* The game's cut-out buttons (looks.css), a size smaller for the
    bubble; Next is the gold main action. */
-.tutorial-buttons button {
+.tutorial-buttons .cut-button {
   padding: 0.3125rem 0.875rem 0.1875rem;
   font-size: 0.9375rem;
 }
 
 /* The corner bar's buttons, smaller still: they are not the step's. */
-.tutorial-bar button {
+.tutorial-bar .cut-button {
   padding: 0.25rem 0.625rem 0.125rem;
   font-size: 0.8125rem;
 }

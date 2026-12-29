@@ -5,10 +5,11 @@
 // their places. After the pick the cards fly back to the deck. Times
 // are in seconds at normal speed (feel.choice); a pose is sampled at a
 // time, so one clock drives move, turn and size.
-import { cubicBezier } from 'motion/react';
 import { PromptKind, Purpose } from './actions';
-import { bezier, feel } from './feel';
+import { deckKinds, type Kind } from './cards';
+import { feel } from './feel';
 import { t } from './i18n';
+import { ease, liftArc, mix, part, type Point } from './pose';
 import type { GameView, Prompt } from './protocol';
 import type { Sound } from './sounds';
 import { px } from './uiScale';
@@ -30,17 +31,17 @@ export function choiceRow(n: number): Row {
   return { scale: step.scale, gap: step.gap, wrap: n > row };
 }
 
+// delays is when each of n cards leaves: the first at once, the second
+// first later, each next one gap after the one before.
+function delays(n: number, first: number, gap: number): number[] {
+  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : first + gap * (i - 1)));
+}
+
 // dealDelays is when each of n dealt cards leaves its deck, in seconds:
 // the first at once, the second feel.choice.first later, each next one
 // feel.choice.gap after the one before.
 export function dealDelays(n: number): number[] {
-  const { first, gap } = feel.choice;
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : first + gap * (i - 1)));
-}
-
-export interface Point {
-  x: number;
-  y: number;
+  return delays(n, feel.choice.first, feel.choice.gap);
 }
 
 // DealPose is a dealt card at one moment: its offset from its place in
@@ -53,12 +54,6 @@ export interface DealPose {
   turn: number;
 }
 
-const ease = (css: string) => cubicBezier(...bezier(css));
-
-function part(t: number, at: number, time: number): number {
-  return time <= 0 ? 1 : Math.min(1, Math.max(0, (t - at) / time));
-}
-
 // dealPose is a card dealt from a deck at offset `from` (the deck's
 // centre less the card's, in px) and scale `scale`, t seconds after it
 // leaves: on a curve that first rises toward feel.choice.lift px above
@@ -66,13 +61,10 @@ function part(t: number, at: number, time: number): number {
 export function dealPose(t: number, from: Point, scale: number): DealPose {
   const c = feel.choice;
   const u = ease(c.dealCurve)(part(t, 0, c.deal));
-  const v = 1 - u;
-  const lift = { x: from.x, y: from.y - px(c.lift) };
   const turn = ease(c.turnCurve)(part(t, c.turnAt, c.turn));
   return {
-    x: v * v * from.x + 2 * v * u * lift.x,
-    y: v * v * from.y + 2 * v * u * lift.y,
-    scale: scale + (1 - scale) * u,
+    ...liftArc(from, { x: 0, y: 0 }, u, px(c.lift)),
+    scale: mix(scale, 1, u),
     turn: 180 * (1 - turn),
   };
 }
@@ -81,8 +73,7 @@ export function dealPose(t: number, from: Point, scale: number): DealPose {
 // in seconds, by its place in `order`: the first at once, the rest
 // feel.choice.backFirst later and feel.choice.backGap apart.
 export function backDelays(n: number): number[] {
-  const { backFirst, backGap } = feel.choice;
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : backFirst + backGap * (i - 1)));
+  return delays(n, feel.choice.backFirst, feel.choice.backGap);
 }
 
 // Start-of-game choices (20.22, ADR 027 "Start of game"): the choice
@@ -117,6 +108,13 @@ export function pickToggle(picked: number | null, i: number): Toggle {
   return picked === i ? { picked: null, sound: 'choiceUnpick' } : { picked: i, sound: 'choicePick' };
 }
 
+// othersLook is how many top cards of a deck a player other than you
+// looks at now (20.18); 0 when nobody else does.
+export function othersLook(view: GameView, you: number, deck: Kind): number {
+  const { look, player } = view.waiting;
+  return look && deckKinds[look.deck ?? 0] === deck && player !== you ? (look.count ?? 0) : 0;
+}
+
 // choosers are all who may answer the prompt now: its players on
 // start-of-game choices (20.22), else its player.
 export function choosers(w: Prompt): number[] {
@@ -138,10 +136,4 @@ export function startWaits(view: GameView, you: number, name: (p: number) => str
   }
   const who = choosers(w);
   return who.includes(you) ? [] : who.map((p) => t('start.choosing', { player: name(p) }));
-}
-
-// keptZone is where a chooser's picked card waits for its flight to
-// them after Confirm (20.22): playback flies it from there.
-export function keptZone(player: number): string {
-  return `choice-kept-${String(player)}`;
 }

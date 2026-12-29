@@ -6,32 +6,22 @@
 import { useMemo, useState } from 'react';
 import { abilityWords, t } from '../i18n';
 import { ChoicesEditor, Suggestions } from './buildParts';
-import { cardLookup, labelSuggestions, takenNotes } from './buildUtil';
+import { cardLookup, labelSuggestions, seatOption, takenNotes } from './buildUtil';
 import { CardPicker } from './CardPicker';
+import { addStackItem, moveStackItem, removeStackItem, setStackItem } from './draft/edit';
 import {
   activeSeat,
-  addStackItem,
   maxRoll,
   minRoll,
-  moveStackItem,
   overCopies,
-  prioritySeats,
-  priorityHolder,
-  priorityVoid,
-  removeStackItem,
-  seatOf,
-  setStackItem,
   stackCards,
-  stackCardsOf,
-  stackGap,
   stackKinds,
   stackOf,
-  stackOwner,
   type Draft,
   type StackDraft,
-  type StackGap,
   type StackKind,
-} from './draft';
+} from './draft/model';
+import { prioritySeats, priorityHolder, priorityVoid, stackCardsOf, stackGap, stackOwner, type StackGap } from './draft/payload';
 import { abilitiesOf, type AbilityKind, type Loaded, type SiteCard } from './engine';
 import { zoneTypes } from './picker';
 
@@ -93,8 +83,7 @@ function abilityKindOf(k: StackKind): AbilityKind | undefined {
 const rollValues = Array.from({ length: maxRoll - minRoll + 1 }, (_, i) => minRoll + i);
 
 export function StackStep({ draft, change, loaded }: { draft: Draft; change: (next: Draft) => void; loaded: Loaded }) {
-  const { byRef, nameOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
-  const copiesOf = (ref: string) => byRef.get(ref)?.copies ?? 1;
+  const { byRef, nameOf, copiesOf } = useMemo(() => cardLookup(loaded.cards), [loaded]);
   // picking is the loot item whose card picker shows.
   const [picking, setPicking] = useState<number>();
   const count = draft.players ?? 0;
@@ -102,7 +91,7 @@ export function StackStep({ draft, change, loaded }: { draft: Draft; change: (ne
   const taken = takenNotes(draft, copiesOf);
   const onStack = stackCards(draft);
   const over = overCopies(draft, copiesOf).filter((ref) => onStack.includes(ref));
-  const seatName = (i: number) => t('site.build.cards.seat_option', { n: i + 1, character: nameOf(seatOf(draft, i).character ?? '') });
+  const seatName = (i: number) => seatOption(draft, i, nameOf);
   const set = (at: number, item: StackDraft) => {
     change(setStackItem(draft, at, item));
   };
@@ -120,6 +109,7 @@ export function StackStep({ draft, change, loaded }: { draft: Draft; change: (ne
           <p className="hint">{t('site.build.stack.empty')}</p>
         ) : (
           <ol className="stack-items" aria-label={t('site.build.stack.list')}>
+            {/* eslint-disable-next-line complexity -- markup: one form row, each field shown by the item's kind */}
             {items.map((item, at) => {
               const owner = stackOwner(draft, item);
               const gap = stackGap(draft, item);

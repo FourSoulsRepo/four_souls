@@ -52,6 +52,7 @@
   * Dice rolls show the result; cents, healing and damage pop up.
   * A new turn shows a banner; a revealed card shows large.
   * Then the table shows the update; new cards pop in.
+  * A card that leaves the game (The Clicker) fades in place (37.9).
 * **1c. Many updates at once:** effects play faster; a long queue skips them.
   * The table always ends on the latest update.
 * **1d. Animations off:** updates show at once.
@@ -338,6 +339,16 @@
   * Ann is the active player; no number, no "this turn".
   * The zoom lists it under "This turn".
   * It stays through that attack and goes once the attack ends.
+* **1am. Destroyed cards and lost ¢ (37.22):** each loss shows where it happens.
+  * A destroyed card flies to its discard pile (37.30).
+  * A bonus soul has no pile: it fades in place.
+  * Cards destroyed together fly one after another.
+  * Lost ¢ pop up in red on the player: "−3¢".
+  * A player who had no ¢ to lose shows nothing.
+* **1an. A curse finds its player (37.22):** it flies to the player who gains it.
+  * It leaves its monster slot; the slot shows empty meanwhile.
+  * Taken out of the deck (Black Candle): it flies from the monster deck.
+  * Passed on (Curse of the Soulless): it flies from its old holder.
 
 ## Postconditions
 

@@ -16,7 +16,7 @@ const cards = new Map(
     const texts = Object.fromEntries(
       Object.entries(c.text).flatMap(([lang, text]): [string, CardText][] => (text?.effects?.length ? [[lang, { effects: text.effects, footnotes: [] }]] : [])),
     );
-    return [c.id, { ref: c.id, set: 'b2', type: '', name: c.id, effects: [], footnotes: [], stats: [], rewards: [], image: '', texts }];
+    return [c.id, { ref: c.id, set: 'b2', type: '', kind: 'loot', name: c.id, effects: [], footnotes: [], stats: [], rewards: [], image: '', texts }];
   }),
 );
 

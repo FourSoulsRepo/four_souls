@@ -1,17 +1,20 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { language, t } from '../i18n';
 import { useApp, type Zoom, type ZoomEffects } from '../store';
 import { feel } from '../feel';
+import { isCalm } from '../motionPref';
 import { keyword, placeZoom, type Place } from '../zoom';
-import { outcomeGrid, type Outcome } from '../history';
+import type { Outcome } from '../history/entry';
+import { outcomeGrid } from '../history/strip';
 import { shownEffects } from '../stats';
 import { artistsOf, translatorsOf } from '../cards';
 import { counterColor } from '../counters';
 import type { CounterView } from '../protocol';
 import { BotText } from './BotIcon';
-import { Card, CardText } from './Card';
+import { Card } from './Card';
+import { CardText } from './CardFace';
 import { Ghost } from './Ghost';
-import { starPolygon, still } from './lunge';
+import { starPolygon } from './lunge';
 import { skullPath, swordsPath } from './marks';
 import { Part } from './StackPanel';
 import './Card.css';
@@ -29,6 +32,7 @@ import './Card.css';
 // outlined game letters like the reference's credit (ADR 027 "Credits"
 // 13). A two-sided card shows its other side beside it, smaller
 // (ADR 023); so does a card with cards under it, each of them (19.244).
+// eslint-disable-next-line complexity -- markup: a list of what may stand beside the card, each shown by one condition
 export function CardZoom() {
   const zoom = useApp((s) => s.zoom);
   const setZoom = useApp((s) => s.setZoom);
@@ -59,7 +63,7 @@ export function CardZoom() {
       return;
     }
     grownRef.current = zoom;
-    if (useApp.getState().settings.animation === 'off' || still()) {
+    if (isCalm(useApp.getState())) {
       return;
     }
     const { at } = zoom;
@@ -236,7 +240,7 @@ function Outcomes({ list, swords }: { list: Outcome[]; swords: boolean }) {
           <path d="M3 10h12V5l7 7-7 7v-5H3Z" />
         </svg>
       )}
-      <div className="card-zoom-results" style={{ '--cols': grid.columns, '--k': grid.scale } as CSSProperties}>
+      <div className="card-zoom-results" style={{ '--cols': grid.columns, '--k': grid.scale }}>
         {list.map((o, i) => (
           // A popout's results never change order, so the index is a stable key.
           // eslint-disable-next-line @eslint-react/no-array-index-key

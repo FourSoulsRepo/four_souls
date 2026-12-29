@@ -40,11 +40,7 @@ interface View {
 // view is the page's latest game view, and its own seat.
 function view(page: Page): Promise<{ view: View; you: number }> {
   return page.evaluate(() => {
-    interface S {
-      game: { view: View } | null;
-      lobby: { table: { you: number } | null };
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.store.getState();
     if (!s.game) {
       throw new Error('no game');
     }

@@ -6,8 +6,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { buildPayload, decodeDraft, encodeDraft, type Draft } from '../../frontend/src/site/draft';
-import { compact, encodePayload } from '../../frontend/src/site/link';
+import { decodeDraft, encodeDraft } from '../../frontend/src/site/draft/link';
+import type { Engine } from '../../frontend/src/site/engine';
+import type { Draft } from '../../frontend/src/site/draft/model';
+import { buildPayload } from '../../frontend/src/site/draft/payload';
+import { compact, encodePayload, maxLinkData } from '../../frontend/src/site/link';
 import { decodeStackData, encodeStackData, type StackData } from '../../frontend/src/site/stackLink';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
@@ -290,7 +293,7 @@ test('three characters make a payload the engine accepts; a removed starting ite
     },
   };
   const answer = await page.evaluate((p) => {
-    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    const engine = (globalThis as unknown as { fourSouls: Engine }).fourSouls;
     return JSON.parse(engine.check(p)) as { error?: string; matches?: boolean; mismatch?: string[] };
   }, JSON.stringify(payload));
   expect(answer.error).toBeUndefined();
@@ -324,6 +327,8 @@ test('with Russian in the link, a text card in the picker shows its Russian text
   await page.getByRole('button', { name: ru('site.build.next') }).click();
   const isaac = page.getByRole('region', { name: ru('site.build.characters.picker', { n: 1 }) }).getByRole('button', { name: 'Исаак', exact: true });
   await expect(isaac).toBeVisible();
+  // The build decides, not the deal: CI's site has no images, so it runs there.
+  // eslint-disable-next-line no-restricted-syntax -- the page says which build it is
   test.skip((await page.locator('.site-footer .images').textContent()) === ru('site.footer.images'), 'the site has card images: no text cards');
   await expect(isaac.locator('.text-card')).toContainText('Разыграй дополнительную карту добычи в этом ходу.');
 });
@@ -354,7 +359,7 @@ interface CheckAnswer {
 // checkIn runs fourSouls.check on a payload in the page.
 async function checkIn(page: Page, payload: unknown): Promise<CheckAnswer> {
   return page.evaluate((p) => {
-    const engine = (globalThis as unknown as { fourSouls: { check(payload: string): string } }).fourSouls;
+    const engine = (globalThis as unknown as { fourSouls: Engine }).fourSouls;
     return JSON.parse(engine.check(p)) as CheckAnswer;
   }, JSON.stringify(payload));
 }
@@ -611,8 +616,8 @@ test("each of the players' cards goes into the payload; the engine accepts it", 
 
   // Removing Boomerang drops its deactivated mark from the payload.
   await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Boomerang' }) }).click();
-  await expect.poll(async () => (await players())?.[0].deactivated).toBeUndefined();
-  expect((await draftOf(page)).seats?.[0].deactivated).toEqual(['boomerang']);
+  await expect.poll(async () => (await players())?.[0]?.deactivated).toBeUndefined();
+  expect((await draftOf(page)).seats?.[0]?.deactivated).toEqual(['boomerang']);
 });
 
 // Trinkets and HP from items (26.13): the items picker offers b2's
@@ -666,7 +671,7 @@ test('a trinket item makes a payload the engine accepts; an HP item raises the d
   // Without Breakfast the HP is 2 again; the damage drops to fit.
   await seat.getByRole('button', { name: en('site.build.items.remove', { card: 'Breakfast' }) }).click();
   await expect(damage.locator('option')).toHaveText(['0', '1']);
-  await expect.poll(async () => (await draftOf(page)).seats?.[0].damage).toBe(1);
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]?.damage).toBe(1);
 });
 
 test("the players' cards step fits a phone", async ({ browser }) => {
@@ -873,9 +878,10 @@ test('the table step fits a phone', async ({ browser }) => {
   await shot(page, 'site-build-table-phone');
 });
 
-// fileSituation reads a b2 situation test file (ADR 034).
+// fileSituation reads a b2 situation test file (ADR 034), from the copy
+// of the engine's files mise run e2e makes (ADR 055).
 function fileSituation(path: string): { title: string; setup: unknown; action: unknown; expect?: unknown } {
-  return JSON.parse(readFileSync(join(root, 'pkg', 'rules_engine', 'cards', 'b2', 'testdata', 'situations', path), 'utf8')) as {
+  return JSON.parse(readFileSync(join(root, '.cache', 'engine', 'cards', 'b2', 'testdata', 'situations', path), 'utf8')) as {
     title: string;
     setup: unknown;
     action: unknown;
@@ -890,7 +896,7 @@ interface FullAnswer extends CheckAnswer {
 
 // fullCheckIn runs fourSouls.check on a payload in the page.
 async function fullCheckIn(page: Page, payload: unknown): Promise<FullAnswer> {
-  return (await checkIn(page, payload)) as FullAnswer;
+  return checkIn(page, payload);
 }
 
 // The done-when of 26.9 (3.1, 3.2): a situation built from scratch, by
@@ -1375,4 +1381,268 @@ test('a move the engine cannot make stays out of the link; the stack view fits a
   await expect(page.getByRole('alert')).toContainText('left: no question is open');
   expect((await stackDataOfPage(page)).moves).toEqual([]);
   await expect(s.items).toHaveCount(3);
+
+  // Back to the example with its one move: the error was not about it.
+  await page.goBack();
+  await expect(s.act.getByRole('button', { name: '2', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+// Website behavior (37.8): one test per finding of the review.
+
+const penny = 'Can a non-active player play loot';
+const box = (page: Page) => page.getByRole('textbox', { name: en('site.check.payload') });
+const menu = (page: Page, key: string) => page.locator('.site-header nav').getByRole('link', { name: en(key), exact: true });
+
+test('text typed while the engine loads stays (FR-100)', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/site.wasm.gz', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`${site}#/en/check`);
+  await page.getByRole('button', { name: penny }).click();
+  await expect(page).toHaveURL(/#\/en\/check\/[A-Za-z0-9_-]+$/);
+  await box(page).fill('MY OWN TEXT');
+  release();
+  // The answer of the example: the engine is ready and has drawn.
+  await expectRefusal(page);
+  await expect(box(page)).toHaveValue('MY OWN TEXT');
+});
+
+test('the menu empties a wizard whose draft the page itself put into the address (FR-100)', async ({ page }) => {
+  await page.goto(`${site}#/en/build/players`);
+  await expect(page.locator('.version')).toBeVisible({ timeout: 30_000 });
+  const four = page.getByRole('radio', { name: en('site.build.players.option', { n: 4 }) });
+  await four.check();
+  await expect.poll(async () => (await draftOf(page)).players).toBe(4);
+  await menu(page, 'site.nav.build').click();
+  await expect(page).toHaveURL(/#\/en\/build\/players$/);
+  await expect(four).not.toBeChecked();
+});
+
+test('a failed load offers Retry, with no waiting note beside the error (FR-101)', async ({ page }) => {
+  let broken = true;
+  await page.route('**/site.wasm.gz', (route) => (broken ? route.abort() : route.continue()));
+  const alert = page.getByRole('alert');
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }];
+  const draft = await encodeDraft({ players: 2, seats });
+  // Every view that waits for the engine, and its note.
+  const views: [string, string][] = [
+    [await stackLink(stackExample), 'site.stack.waiting'],
+    ...['characters', 'cards', 'table', 'stack', 'goal', 'review'].map((step): [string, string] => [`${site}#/en/build/${step}/${draft}`, 'site.build.loading']),
+    [await checkLink('loot-needs-a-loot-play.json'), 'site.check.waiting'],
+  ];
+  for (const [url, note] of views) {
+    await page.goto(url);
+    await expect(alert).toBeVisible();
+    // The view has read its link: it shows what the link holds.
+    if (url.includes('/check/')) {
+      await expect(box(page)).toHaveValue(/a_penny/);
+    } else if (url.includes('/build/')) {
+      await expect(page.locator('.crumbs').getByRole('link')).toHaveCount(8);
+    }
+    await expect(page.getByText(en(note)), url).toHaveCount(0);
+  }
+  broken = false;
+  await alert.getByRole('button', { name: en('site.load.retry') }).click();
+  await expectRefusal(page);
+  await expect(alert).toHaveCount(0);
+});
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+test('a rule link always scrolls; Back returns to the reading place (FR-102)', async ({ page }) => {
+  await page.goto(`${site}#/en/rules`);
+  const topic = page.locator('.topics a').nth(6);
+  const rule = page.locator(`#rule-${(await topic.getAttribute('href'))?.split('/').pop() ?? ''}`);
+  await topic.click();
+  await expect(rule).toBeInViewport();
+
+  // The same link again, from the top.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await expect(rule).not.toBeInViewport();
+  await topic.click();
+  await expect(rule).toBeInViewport();
+
+  // Read on, then follow a rule link in the text and go back.
+  const ref = page.locator('.topic a.rule-ref').nth(20);
+  await ref.scrollIntoViewIfNeeded();
+  const reading = await scrollY(page);
+  await ref.click();
+  await expect.poll(() => scrollY(page)).not.toBe(reading);
+  await page.goBack();
+  await expect.poll(() => scrollY(page)).toBe(reading);
+
+  // Also from another view, whose page is much shorter. By address: the
+  // menu is at the top of the page, and going there moves the place.
+  await page.evaluate(() => {
+    window.location.hash = '#/en/check';
+  });
+  await expect(box(page)).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => scrollY(page)).toBe(reading);
+
+  // The menu's Rules link opens the page from the top.
+  await menu(page, 'site.nav.rules').click();
+  await expect.poll(() => scrollY(page)).toBe(0);
+});
+
+test('a wizard step starts at its heading (FR-103)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  const seats = [{ character: 'isaac' }, { character: 'maggy' }, { character: 'cain' }, { character: 'judas' }];
+  await page.goto(`${site}#/en/build/characters/${await encodeDraft({ players: 4, seats })}`);
+  await expect(page.locator('.version')).toBeVisible({ timeout: 30_000 });
+  // The first step shown leaves the page at its top.
+  expect(await scrollY(page)).toBe(0);
+  const startsAt = async (key: string) => {
+    const heading = page.getByRole('heading', { name: en(key), level: 2 });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  };
+  await page.getByRole('button', { name: en('site.build.next') }).click();
+  await startsAt('site.build.step.stage');
+  await page.getByRole('button', { name: en('site.build.back') }).click();
+  await startsAt('site.build.step.characters');
+});
+
+test('notes about an earlier situation go (FR-104)', async ({ page }) => {
+  const bad = page.getByText(en('site.check.bad_link'));
+  await page.goto(`${site}#/en/check/abc`);
+  await expect(bad).toBeVisible();
+  await page.getByRole('button', { name: penny }).click();
+  await expectRefusal(page);
+  await expect(bad).toHaveCount(0);
+
+  // A copied link belongs to the text it was made from.
+  const link = page.getByRole('textbox', { name: en('site.check.link') });
+  await page.getByRole('button', { name: en('site.check.copy_link') }).click();
+  await expect(link).toBeVisible();
+  await box(page).fill('{}');
+  await expect(link).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveCount(0);
+
+  // A broken link has no answer; the answer of the one before goes.
+  await page.goto(`${site}#/en/check/abc`);
+  await expect(bad).toBeVisible();
+  await expect(page.locator('.answer')).toHaveCount(0);
+
+  // The menu's Check link opens an empty check page.
+  await page.getByRole('button', { name: penny }).click();
+  await expectRefusal(page);
+  await expect(page).not.toHaveURL(/abc$/);
+  await menu(page, 'site.nav.check').click();
+  await expect(box(page)).toHaveValue('');
+  await expect(page.locator('.answer')).toHaveCount(0);
+
+  // The wizard says its link was broken until the first answer.
+  await page.goto(`${site}#/en/build/players/abc`);
+  const badBuild = page.getByText(en('site.build.bad_link'));
+  await expect(badBuild).toBeVisible();
+  await page.getByRole('radio', { name: en('site.build.players.option', { n: 2 }) }).check();
+  await expect(badBuild).toHaveCount(0);
+});
+
+test('a link that unpacks to more than 1 MB counts as broken (FR-105)', async ({ page }) => {
+  await page.goto(`${site}#/en/check/${await encodePayload(' '.repeat(maxLinkData + 1))}`);
+  await expect(page.getByText(en('site.check.bad_link'))).toBeVisible();
+  await expect(box(page)).toHaveValue('');
+});
+
+// contrast is the WCAG 2 contrast of an element's text on its own
+// background; both are plain rgb() colors.
+async function contrast(page: Page, selector: string): Promise<number> {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const light = (color: string) => {
+        const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map((n) => {
+          const v = Number(n) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(el);
+      const [a, b] = [light(style.color), light(style.backgroundColor)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+}
+
+test('filled buttons are readable in both themes; the page names the language it shows (FR-108)', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(`${site}#/en/build/players/${await encodeDraft({ players: 2 })}`);
+    await expect(page.locator('.crumbs a[aria-current="step"]')).toBeVisible();
+    // WCAG 2.2, 1.4.3: 4.5 to 1 for normal text.
+    for (const filled of ['button.primary', '.crumbs a[aria-current="step"]']) {
+      expect(await contrast(page, filled), `${filled}, ${colorScheme}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  const lang = () => page.evaluate(() => document.documentElement.lang);
+  await page.goto(`${site}#/ru/rules`);
+  await expect.poll(lang).toBe('ru');
+  // No language file for xx: the page shows English (or the browser's).
+  await page.goto(`${site}#/xx/rules`);
+  await expect(page.getByRole('heading', { name: en('site.rules.title'), level: 1 })).toBeVisible();
+  await expect.poll(lang).toBe('en');
+});
+
+// FR-107: two copies in one list are two rows, by their place. Remove
+// takes one card, as on the Players' cards step (26.7). No b2 item has
+// two copies, so only a link made by hand holds them.
+test('two copies of an item are two rows; Remove takes one (FR-107)', async ({ page }) => {
+  const twice: Draft = { players: 2, seats: [{ character: 'isaac', items: ['the_d6', 'the_d6', 'boomerang'], eternal: ['the_d6'] }, { character: 'maggy' }] };
+  await page.goto(`${site}#/en/build/characters/${await encodeDraft(twice)}`);
+  const items = page.getByRole('list', { name: en('site.build.items.title', { n: 1 }) });
+  const remove = items.getByRole('button', { name: en('site.build.items.remove', { card: 'The D6' }) });
+  await expect(items.getByRole('listitem')).toContainText(['The D6', 'The D6', 'Boomerang']);
+  await remove.first().click();
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'isaac', items: ['the_d6', 'boomerang'], eternal: ['the_d6'] });
+  await expect(items.getByRole('listitem')).toContainText(['The D6', 'Boomerang']);
+  await remove.click();
+  await expect.poll(async () => (await draftOf(page)).seats?.[0]).toEqual({ character: 'isaac', items: ['boomerang'] });
+  await expect(items.getByRole('listitem')).toContainText(['Boomerang']);
+});
+
+// The same mistake in the list of differences: a check written twice
+// gives the same line twice.
+test('no line of an earlier answer stays among the differences (FR-107)', async ({ page }) => {
+  const penny = JSON.parse(readFileSync(join(root, 'internal', 'website', 'testdata', 'penny-gives-a-cent.json'), 'utf8')) as object;
+  const expecting = (...cents: number[]) => JSON.stringify({ ...penny, expect: { allowed: true, after: cents.map((n) => ({ player: 0, cents: n })) } });
+  await page.goto(`${site}#/en/check/${await encodePayload(expecting(50, 50))}`);
+  const lines = page.locator('.expect').getByRole('listitem');
+  await expect(lines).toHaveCount(2);
+  await page.getByLabel(en('site.check.payload')).fill(expecting(60));
+  await page.getByRole('button', { name: en('site.check.run'), exact: true }).click();
+  // One check, so one difference.
+  await expect(lines.filter({ hasText: '60' })).toHaveCount(1);
+  await expect(lines).toHaveCount(1);
+});
+
+test('a page that cannot be drawn says so, and reloads (37.6, FR-11)', async ({ page }) => {
+  // The fault: the first load cannot listen to the address.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('broken')) {
+      return;
+    }
+    sessionStorage.setItem('broken', '1');
+    const listen = window.addEventListener.bind(window);
+    window.addEventListener = (type: string, ...rest: [EventListenerOrEventListenerObject]) => {
+      if (type === 'hashchange') {
+        throw new Error('injected');
+      }
+      listen(type, ...rest);
+    };
+  });
+  await page.goto(`${site}#/en/rules`);
+  await expect(page.getByRole('alert')).toContainText(en('site.crash.text', { error: 'Error: injected' }));
+  await page.getByRole('button', { name: en('site.crash.reload') }).click();
+  await expect(page.locator('.site-header nav')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Kind } from '../cards';
-import { dealDelays } from '../choice';
+import { dealDelays, othersLook } from '../choice';
 import { feel } from '../feel';
-import type { Playing } from '../store';
-import { raised, tuckClip, tuckPose, tuckSide, tuckTime, type Spot } from '../tuck';
+import { reducedMotion } from '../motionPref';
+import { centerOf, sample } from '../pose';
+import { seatOf, useApp, type Playing } from '../store';
+import { raised, tuckClip, tuckFrames, tuckPose, tuckSide, tuckTime, type Spot } from '../tuck';
 import { Card } from './Card';
 import { deckBox } from './ChoiceBack';
-import { still } from './lunge';
 import { px } from '../uiScale';
+import { deckZone, zoneSelector } from '../zones';
 
 // The size of a table card, which the moving cards are drawn at, in
 // screen px (ST-10).
@@ -20,8 +22,32 @@ const ms = (s: number) => s * 1000;
 // lookBacks are the backs another player's look holds over the deck
 // (Pile.tsx, 20.18): the last n of them, which this effect takes over.
 function lookBacks(deck: Kind, n: number): HTMLElement[] {
-  const all = [...document.querySelectorAll<HTMLElement>(`[data-zone="deck-${deck}"] .deck-look-back`)];
+  const all = [...document.querySelectorAll<HTMLElement>(`${zoneSelector(deckZone(deck))} .deck-look-back`)];
   return n > 0 ? all.slice(-n) : [];
+}
+
+// takeOver hides the backs this effect moves in their place. They stay
+// hidden while the look ends, and show again with the next view that
+// looks at the deck: React keeps the same elements for it (FR-45).
+function takeOver(deck: Kind, backs: HTMLElement[]): void {
+  const set = (visibility: string) => {
+    for (const b of backs) {
+      b.style.visibility = visibility;
+    }
+  };
+  set('hidden');
+  const stop = useApp.subscribe((s, old) => {
+    if (s.game === old.game) {
+      return;
+    }
+    const looks = s.game !== null && othersLook(s.game.view, seatOf(s), deck) > 0;
+    if (looks) {
+      set('');
+    }
+    if (looks || !backs.some((b) => b.isConnected)) {
+      stop();
+    }
+  });
 }
 
 // spotOf is an element's spot on the screen: its centre, its width
@@ -29,7 +55,7 @@ function lookBacks(deck: Kind, n: number): HTMLElement[] {
 function spotOf(el: HTMLElement): Spot {
   const r = el.getBoundingClientRect();
   const rotate = Number(/rotate\((-?[\d.]+)deg\)/.exec(el.style.transform)?.[1] ?? 0);
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth || r.width, rotate };
+  return { ...centerOf(r), w: el.offsetWidth || r.width, rotate };
 }
 
 // frame is a pose as a keyframe of a card drawn at table size.
@@ -47,10 +73,10 @@ export function Tuck({ deck, cards, tag, playing }: { deck: Kind; cards: { card?
   const ref = useRef<HTMLDivElement>(null);
   const [pile] = useState(() => {
     const r = deckBox(deck);
-    return r && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, rotate: 0 };
+    return r && { ...centerOf(r), w: r.width, rotate: 0 };
   });
   // Read once, when the effect starts, as the pile.
-  const [shown] = useState(() => (still() ? [] : cards.slice(0, most)));
+  const [shown] = useState(() => (reducedMotion() ? [] : cards.slice(0, most)));
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || !pile) {
@@ -63,19 +89,16 @@ export function Tuck({ deck, cards, tag, playing }: { deck: Kind; cards: { card?
     const backs = lookBacks(deck, shown.length);
     const delays = dealDelays(shown.length);
     const parts: Animation[] = [];
+    takeOver(deck, backs);
     shown.forEach((c, i) => {
       const el = root.querySelector<HTMLElement>(`[data-i="${String(i)}"]`);
       const back = backs.at(i - (shown.length - backs.length));
       const from = back ? spotOf(back) : raised(pile, i, shown.length);
-      if (back) {
-        back.style.visibility = 'hidden';
-      }
       if (!el) {
         return;
       }
       const time = tuckTime(c.bottom);
-      const n = Math.max(2, Math.ceil(time * 60));
-      const frames = Array.from({ length: n + 1 }, (_, j) => frame((time * j) / n, from, pile, c.bottom, side));
+      const frames = sample(time, tuckFrames, (t) => frame(t, from, pile, c.bottom, side));
       // anim: tuck
       parts.push(el.animate(frames, { duration: ms(time * scale), delay: ms((delays.at(i) ?? 0) * scale), fill: 'both' }));
     });

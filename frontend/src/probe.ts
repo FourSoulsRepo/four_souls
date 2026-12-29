@@ -2,7 +2,10 @@
 // the main menu over the drifting sky, counts its frames, and sends what
 // it saw to Go, which prints it for the report and quits.
 import { sendProbe, type ProbeResult } from './bridge';
+import { reducedMotion } from './motionPref';
+import { neverHoldSky } from './skyWatch';
 import { useApp } from './store';
+import { trapsLayers } from './traps';
 
 // settleMs lets the window, the images and the sky start; measureMs is
 // how long frames are counted (ADR 035, item 3.6).
@@ -91,21 +94,23 @@ function frameTimes(ms: number): Promise<number[]> {
 // runProbe waits for the settings and card data, shows the menu at the
 // normal animation speed (never saved), measures, and reports.
 export async function runProbe(loading: Promise<void>[]): Promise<void> {
+  neverHoldSky();
   await Promise.all(loading);
   useApp.setState((s) => ({ settings: { ...s.settings, animation: 'normal' } }));
   useApp.getState().show('menu');
   await wait(settleMs);
   const stats = frameStats(await frameTimes(measureMs));
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const less = reducedMotion();
   const result: ProbeResult = {
     ...stats,
     ...gpuNames(),
     pixelRatio: devicePixelRatio,
     width: innerWidth,
     height: innerHeight,
-    sky: useApp.getState().icons.sky.length === skyLayers && !reducedMotion,
-    reducedMotion,
+    sky: useApp.getState().icons.sky.length === skyLayers && !less,
+    reducedMotion: less,
     sounds: playable((type) => new Audio().canPlayType(type)),
+    boardTrap: trapsLayers('container-type: size'),
   };
   await sendProbe(result);
 }

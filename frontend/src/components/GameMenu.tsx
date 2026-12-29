@@ -1,8 +1,9 @@
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
+import { tableBlocked } from '../modal';
 import { SettingsForm } from '../screens/SettingsScreen';
 import { useApp } from '../store';
-import './Overlays.css';
+import { Ask, Overlay, type AskButton } from './Overlay';
 
 // GameMenu is the in-game menu: the host may save the game to continue
 // later (N-11), or end it for everyone after a confirm step (19.84);
@@ -17,32 +18,16 @@ export function GameMenu({ host }: { host: boolean }) {
   const [ending, setEnding] = useState(false);
   const [settings, setSettings] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  // Focus stays in the open menu, at every level: its keys are its own,
-  // and the table's (an aim's Esc, B, A, E) leave a dialog alone (19.252).
+  // Closed, the menu gives the focus back to its button, a new one.
+  const openedRef = useRef(false);
   useEffect(() => {
-    if (open && !boxRef.current?.contains(document.activeElement)) {
-      boxRef.current?.focus();
+    if (openedRef.current && !open && !tableBlocked()) {
+      buttonRef.current?.focus();
     }
-  }, [open, settings, ending]);
-  // up is Esc: the same as that level's Back or Cancel, nothing saved.
-  // It stops here: a card's action menu under it stays open.
-  const up = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || e.repeat) {
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    if (settings) {
-      setSettings(false);
-    } else if (ending) {
-      setEnding(false);
-    } else {
-      setOpen(false);
-    }
-  };
+    openedRef.current = open;
+  }, [open]);
   // The right column's seat name keeps clear of this button by its width
-  // (Table.css, --game-menu-width), which a translation changes (19.200).
+  // (PlayerArea.css, --game-menu-width), which a translation changes (19.200).
   // The last width stays while the menu is open.
   useLayoutEffect(() => {
     const b = buttonRef.current;
@@ -65,7 +50,7 @@ export function GameMenu({ host }: { host: boolean }) {
       <button
         ref={buttonRef}
         type="button"
-        className="game-menu-button"
+        className="cut-button game-menu-button"
         data-tour="game-menu"
         onClick={() => {
           setOpen(true);
@@ -75,106 +60,93 @@ export function GameMenu({ host }: { host: boolean }) {
       </button>
     );
   }
+  const close = () => {
+    setOpen(false);
+  };
+  // Esc is that level's Back or Cancel, nothing saved. Each level is a
+  // window of its own (key).
   if (settings) {
+    const back = () => {
+      setSettings(false);
+    };
     return (
-      <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('settings.title')}>
+      <Overlay key="settings" label={t('settings.title')} layer="game-menu" keys={{ escape: back }}>
         <div className="screen game-settings">
           <h2>{t('settings.title')}</h2>
-          <SettingsForm
-            inGame
-            onBack={() => {
-              setSettings(false);
-            }}
-          />
+          <SettingsForm inGame onBack={back} />
         </div>
-      </div>
+      </Overlay>
     );
   }
   if (ending) {
+    const back = () => {
+      setEnding(false);
+    };
     return (
-      <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('game_menu.label')}>
-        <div className="overlay-box">
-          <h2>{t('game_menu.end_title')}</h2>
-          <p className="muted">{t('game_menu.end_hint')}</p>
-          <div className="overlay-buttons">
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                setOpen(false);
-                setEnding(false);
-                endGame();
-              }}
-            >
-              {t('game_menu.end')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEnding(false);
-              }}
-            >
-              {t('game_menu.back')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <Ask
+        key="ending"
+        label={t('game_menu.label')}
+        layer="game-menu"
+        title={t('game_menu.end_title')}
+        keys={{ escape: back }}
+        buttons={[
+          {
+            text: t('game_menu.end'),
+            look: 'primary',
+            act: () => {
+              setOpen(false);
+              setEnding(false);
+              endGame();
+            },
+          },
+          { text: t('game_menu.back'), act: back },
+        ]}
+      >
+        <p className="muted">{t('game_menu.end_hint')}</p>
+      </Ask>
     );
   }
+  const hosts: AskButton[] = [
+    {
+      text: t('game_menu.save'),
+      look: 'primary',
+      act: () => {
+        setOpen(false);
+        saveGame();
+      },
+    },
+    {
+      text: t('game_menu.end'),
+      act: () => {
+        setEnding(true);
+      },
+    },
+  ];
   return (
-    <div ref={boxRef} className="overlay game-menu-overlay" role="dialog" tabIndex={-1} onKeyDown={up} aria-label={t('game_menu.label')}>
-      <div className="overlay-box">
-        <h2>{t('game_menu.title')}</h2>
-        {host && <p className="muted">{t('game_menu.save_hint')}</p>}
-        <div className="overlay-buttons">
-          {host && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                setOpen(false);
-                saveGame();
-              }}
-            >
-              {t('game_menu.save')}
-            </button>
-          )}
-          {host && (
-            <button
-              type="button"
-              onClick={() => {
-                setEnding(true);
-              }}
-            >
-              {t('game_menu.end')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setSettings(true);
-            }}
-          >
-            {t('game_menu.settings')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void quit();
-            }}
-          >
-            {t('game_menu.leave')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            {t('game_menu.cancel')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Ask
+      key="menu"
+      label={t('game_menu.label')}
+      layer="game-menu"
+      title={t('game_menu.title')}
+      keys={{ escape: close }}
+      buttons={[
+        ...(host ? hosts : []),
+        {
+          text: t('game_menu.settings'),
+          act: () => {
+            setSettings(true);
+          },
+        },
+        {
+          text: t('game_menu.leave'),
+          act: () => {
+            void quit();
+          },
+        },
+        { text: t('game_menu.cancel'), act: close },
+      ]}
+    >
+      {host && <p className="muted">{t('game_menu.save_hint')}</p>}
+    </Ask>
   );
 }

@@ -57,6 +57,10 @@
 * **3j. Interface scale (ST-10):** a slider from 75% to 200%, 100% by default.
   * Saved with the other settings; the whole window grows or shrinks at once.
   * An older settings file reads as 100%.
+  * A small window limits a scale over 100% to what fits (37.5).
+    * The limit depends on the window, the players and the board's kind.
+    * It follows the window's size; the saved value stays.
+    * A note under the slider then says what fits.
 * **1b. In a game (ST-11, 18.19):** **Menu**, then **Settings**, opens the form over the table.
   * Fields: fullscreen, End turn question, animations, volume, scale, game mat.
   * No nickname, language or dice there; the main screen keeps them.
@@ -78,6 +82,19 @@
   * A downgrade, then an upgrade, keeps the newer settings.
 * **4e. Saves at the same time (GR-52):** they run one at a time.
   * None fails; the file is always whole.
+  * Every save keeps the changes of the ones before it (37.7).
+  * E.g. a server's name saved while the form is open.
+* **3k. Animations Off (37.16):** nothing keeps moving on a waiting table.
+  * The glows that say "your move" stand still; they stay visible.
+  * A die that waits for another player's throw lies still.
+* **3l. The system asks for less motion (37.16):** no setting here; the app follows it.
+  * It applies at once, at any animation speed.
+  * Nothing travels, turns or grows; it fades in and out in place.
+  * A flown card shows where it lands; a die shows its result.
+  * A shot glows on its source; then the damage shows on the target.
+  * Stolen or given cents show as "−N¢" and "+N¢", with no coin.
+  * The order, the sounds and the texts are the same.
+  * The menu follows it too: the Play group fades.
 
 ## Postconditions
 

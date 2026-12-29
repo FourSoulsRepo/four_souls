@@ -1,10 +1,10 @@
 // What the player may do now, from the update's allowed intents (7.7).
 // Pure: the table only offers what the server allows.
-import type { Kind } from './cards';
+import { deckKinds, type Kind } from './cards';
 import { abilityWords, say, t } from './i18n';
 import type { Block, GameView, Intent, ModeView, Msg, MsgNames, OptionView, OutcomeView, Prompt, Update } from './protocol';
 
-// Engine enums, in Go's order (pkg/rules_engine/prompt.go, choice.go).
+// Engine enums, in Go's order (rules_engine/prompt.go, choice.go).
 export const IntentKind = {
   pass: 0,
   endTurn: 1,
@@ -22,7 +22,7 @@ export const IntentKind = {
 export const PromptKind = { none: 0, priority: 1, discard: 2, gameOver: 3, choose: 4, order: 5, throw: 6 } as const;
 
 // The engine actions an outcome shows, in Go's order (actions.go).
-export const ActionKind = { gainCents: 0, addCounters: 14, pushLingering: 20 } as const;
+export const ActionKind = { gainCents: 0, loot: 2, gainTreasure: 3, becomeSoul: 4, discardObject: 5, addCounters: 14, pushLingering: 20 } as const;
 
 // purposeTitle is a choice's title by its purpose, in Go's order, for
 // a prompt that comes without a question of its own.
@@ -54,6 +54,8 @@ function purposeTitle(purpose: number): string {
       return t('choice.title.curse');
     case 12:
       return t('choice.title.bottom');
+    case 13:
+      return t('choice.title.recharge'); // Curse of Fatigue
     default:
       return t('choice.title.choose');
   }
@@ -99,30 +101,54 @@ export interface Pile {
 }
 
 // outcomeLines says what an order of replacement effects gives, for the
-// chooser (19.17). name gives a card's title.
-export function outcomeLines(o: OutcomeView, name: (card: string) => string): string[] {
+// chooser you (19.17). With an optional one on the way (Krampus's forgo)
+// it says what declining it gives, then the answer that takes it (37.26).
+export function outcomeLines(o: OutcomeView, names: MsgNames, you: number): string[] {
+  if (!o.declined) {
+    return resultLines(o, names, you);
+  }
+  const offers = (o.offers ?? []).map((x) => {
+    const take = say(x.take, names);
+    return x.player === you ? t('choice.outcome.or', { take }) : t('choice.outcome.or_other', { player: names.player(x.player), take });
+  });
+  return [...resultLines(o.declined, names, you), ...offers];
+}
+
+// resultLines says one outcome. Equality gives every player a share, so
+// each action names who gains, when it is not the chooser (37.26).
+function resultLines(o: OutcomeView, names: MsgNames, you: number): string[] {
   if (o.again) {
-    return [t('choice.outcome.again')];
+    return [o.again_by === undefined ? t('choice.outcome.again') : t('choice.outcome.again_other', { player: names.player(o.again_by) })];
   }
   const lines: string[] = [];
   if (o.damage !== undefined) {
     lines.push(t('choice.outcome.damage', { n: o.damage })); // a damage order (19.286)
   }
   for (const a of o.actions ?? []) {
-    const card = name(a.card ?? '');
+    const card = names.card(a.card ?? '');
+    const n = a.amount;
+    const other = a.player === you ? undefined : names.player(a.player);
     if (a.kind === ActionKind.gainCents) {
-      lines.push(t('choice.outcome.cents', { n: a.amount }));
+      lines.push(other ? t('choice.outcome.cents_other', { player: other, n }) : t('choice.outcome.cents', { n }));
+    } else if (a.kind === ActionKind.gainTreasure) {
+      lines.push(other ? t('choice.outcome.treasure_other', { player: other, n }) : t('choice.outcome.treasure', { n })); // Damocles
+    } else if (a.kind === ActionKind.loot) {
+      lines.push(other ? t('choice.outcome.loot_other', { player: other, n }) : t('choice.outcome.loot', { n })); // Lucky Toe
+    } else if (a.kind === ActionKind.becomeSoul) {
+      lines.push(other ? t('choice.outcome.soul_other', { player: other, card }) : t('choice.outcome.soul', { card }));
+    } else if (a.kind === ActionKind.discardObject) {
+      lines.push(t('choice.outcome.discard', { card }));
     } else if (a.kind === ActionKind.addCounters) {
-      lines.push(t('choice.outcome.level_up', { card, n: a.amount })); // Bum-Bo!
+      lines.push(t('choice.outcome.level_up', { card, n })); // Bum-Bo!
     } else if (a.kind === ActionKind.pushLingering) {
-      lines.push(t('choice.outcome.roll_cents', { card, n: a.amount })); // Poker Chip
+      lines.push(t('choice.outcome.roll_cents', { card, n })); // Poker Chip
     }
   }
   if ((o.actions ?? []).length === 0 && o.damage === undefined) {
     lines.push(t('choice.outcome.nothing'));
   }
   for (const c of o.unused ?? []) {
-    lines.push(t('choice.outcome.unused', { card: name(c) }));
+    lines.push(t('choice.outcome.unused', { card: names.card(c) }));
   }
   return lines;
 }
@@ -201,6 +227,7 @@ const leftLabels = (): Map<number, string> =>
 
 // actionsFor lists the viewer's actions. names names the cards and
 // players in the server's lines (ADR 021).
+// eslint-disable-next-line complexity -- one flat pass over the kinds of allowed intents
 export function actionsFor(u: Update, names: MsgNames, explained: Block[] = []): Actions {
   const why = turnWhy(u.blocked ?? [], names);
   const out: Actions = {
@@ -376,16 +403,13 @@ function optionDice(m?: Msg): number | undefined {
   return typeof n === 'number' && n >= 1 && n <= 6 ? n : undefined;
 }
 
-// pileKinds are the engine's decks in Go's order (DeckKind), as the
-// option keys name them: "ask.deck.<kind>", "ask.discard.<kind>".
-const pileKinds: Kind[] = ['treasure', 'loot', 'monster', 'room'];
-
 // optionPile is the deck or discard pile an option is, if it is one
-// (20.26). discards are the view's discard tops, in deck order.
+// (20.26): "ask.deck.<kind>", "ask.discard.<kind>". discards are the
+// view's discard tops, in deck order.
 function optionPile(m: Msg | undefined, discards: GameView['discards'] | undefined): Pile | undefined {
   const match = /^ask\.(deck|discard)\.([a-z]+)$/.exec(m?.key ?? '');
-  const i = pileKinds.findIndex((k) => k === match?.[2]);
-  const kind = pileKinds.at(i);
+  const i = deckKinds.findIndex((k) => k === match?.[2]);
+  const kind = deckKinds.at(i);
   if (!match || i < 0 || !kind) {
     return undefined;
   }

@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { stepName, undoButton, type Entry, type Undo } from '../history';
+import { memo, useEffect, useRef } from 'react';
+import { drew } from '../draws';
+import type { Entry } from '../history/entry';
+import { stepName } from '../history/lines';
+import { undoButton, type Undo } from '../history/undo';
 import { t } from '../i18n';
 import type { GameView } from '../protocol';
 import { beforeStart, type Names } from '../stack';
@@ -32,7 +35,6 @@ export function TurnBadge({ view, names }: { view: GameView; names: Names }) {
 export function HistoryPanel({ hide, name }: { hide: () => void; name: (p: number) => string }) {
   const history = useApp((s) => s.history);
   const moves = useApp((s) => s.moves);
-  const setZoom = useApp((s) => s.setZoom);
   const game = useApp((s) => s.game);
   const waiting = useApp((s) => s.behind || s.sent === s.game?.step);
   const you = useApp(seatOf);
@@ -58,45 +60,55 @@ export function HistoryPanel({ hide, name }: { hide: () => void; name: (p: numbe
             {t('history.mode_soft')}
           </span>
         )}
-        <button type="button" onClick={hide}>
+        <button type="button" className="flat-button small" onClick={hide}>
           {t('history.hide')}
         </button>
       </header>
       {undo && <UndoButton undo={undo} disabled={waiting} />}
       <ol ref={listRef} className="selectable">
         {history.map((e) => (
-          <li
-            key={e.key}
-            className={rowClass(e)}
-            title={rowTitle(e)}
-            onPointerEnter={(ev) => {
-              if (e.card && ev.pointerType === 'mouse') {
-                setZoom({ ref: e.card, touch: false, at: boxOf(ev.currentTarget) });
-              }
-            }}
-            onPointerLeave={(ev) => {
-              if (e.card && ev.pointerType === 'mouse') {
-                setZoom(null);
-              }
-            }}
-            onClick={(ev) => {
-              if (e.card) {
-                setZoom({ ref: e.card, touch: true, at: boxOf(ev.currentTarget) });
-              }
-            }}
-          >
-            <span className="history-icon" aria-hidden="true">
-              {e.icon}
-            </span>
-            <span>
-              <BotText text={e.text} />
-            </span>
-          </li>
+          <HistoryRow key={e.key} entry={e} title={rowTitle(e)} />
         ))}
       </ol>
     </aside>
   );
 }
+
+// HistoryRow is one line of the history. A long game has over a thousand,
+// and an update adds a few: memo draws only those (37.19). title is a
+// prop, not made here, so a new language draws every row again.
+const HistoryRow = memo(function HistoryRow({ entry: e, title }: { entry: Entry; title: string }) {
+  drew('row');
+  const setZoom = useApp((s) => s.setZoom);
+  return (
+    <li
+      className={rowClass(e)}
+      title={title}
+      onPointerEnter={(ev) => {
+        if (e.card && ev.pointerType === 'mouse') {
+          setZoom({ ref: e.card, touch: false, at: boxOf(ev.currentTarget) });
+        }
+      }}
+      onPointerLeave={(ev) => {
+        if (e.card && ev.pointerType === 'mouse') {
+          setZoom(null);
+        }
+      }}
+      onClick={(ev) => {
+        if (e.card) {
+          setZoom({ ref: e.card, touch: true, at: boxOf(ev.currentTarget) });
+        }
+      }}
+    >
+      <span className="history-icon" aria-hidden="true">
+        {e.icon}
+      </span>
+      <span>
+        <BotText text={e.text} />
+      </span>
+    </li>
+  );
+});
 
 // UndoButton is the History's one Undo button (17.7, ADR 020): it
 // undoes the latest move, at once in Godmode, by a vote in Soft; the
@@ -111,6 +123,7 @@ function UndoButton({ undo, disabled }: { undo: Undo; disabled: boolean }) {
     <div className="history-undo">
       <button
         type="button"
+        className="flat-button small"
         title={undo.title}
         aria-disabled={why ? true : undefined}
         disabled={disabled && !why}

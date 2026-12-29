@@ -1,9 +1,10 @@
 // Presence (15.36, ADR 016): what this player points at goes to the
 // others, and what they point at shows here. Pure, except spotElement
 // and boardBox, which read the page.
-import type { Point } from './aim';
 import { feel } from './feel';
+import type { Point } from './pose';
 import { Deck, type Presence, type Spot } from './protocol';
+import { deckZone, findCharacter, findStackRow, findZone, handZone, objectZone, parseZone } from './zones';
 
 // What a sender may share (owner, 2026-10-20): an aim always; a hover
 // only on the sender's own turn, so a waiting table stays quiet. A
@@ -20,25 +21,23 @@ export interface Pointing {
 // spotOf turns a zone under the pointer into a spot. A card in the
 // player's own hand becomes its slot, never its object (A-16).
 export function spotOf(zone: string, hand: number[]): Spot | undefined {
-  const m = /^(obj|player|stack|deck)-(\w+)$/.exec(zone);
-  if (!m?.[2]) {
-    return undefined;
-  }
-  const n = Number(m[2]);
-  switch (m[1]) {
-    case 'obj':
-      return cardSpot(n, hand);
+  const z = parseZone(zone);
+  switch (z?.kind) {
+    case 'object':
+      return cardSpot(z.id, hand);
     case 'player':
-      return { player: n };
+      return { player: z.id };
     case 'stack':
-      return { stack_id: n };
+      return { stack_id: z.id };
+    case 'deck':
+      return z.deck in Deck ? { deck: Deck[z.deck as keyof typeof Deck] } : undefined;
     default:
-      return m[2] in Deck ? { deck: Deck[m[2] as keyof typeof Deck] } : undefined;
+      return undefined;
   }
 }
 
 // cardSpot is a card's spot: its hand slot, or the card itself.
-export function cardSpot(id: number, hand: number[]): Spot {
+function cardSpot(id: number, hand: number[]): Spot {
   const i = hand.indexOf(id);
   return i >= 0 ? { hand: i + 1 } : { object: id };
 }
@@ -210,20 +209,20 @@ export function spotElement(s: Spot | undefined, seat: number): Element | null {
     return null;
   }
   if (s.hand) {
-    const backs = document.querySelectorAll(`[data-zone="hand-${String(seat)}"] .hidden-back`);
-    return backs.item(backSlot(s.hand, backs.length));
+    const backs = findZone(handZone(seat))?.querySelectorAll('.hidden-back');
+    return backs?.item(backSlot(s.hand, backs.length)) ?? null;
   }
   if (s.player !== undefined) {
-    return document.querySelector(`[data-player="${String(s.player)}"]`);
+    return findCharacter(s.player);
   }
   if (s.stack_id) {
-    return document.querySelector(`[data-stack="${String(s.stack_id)}"]`);
+    return findStackRow(s.stack_id);
   }
   if (s.deck !== undefined) {
     const name = deckName(s.deck);
-    return name ? document.querySelector(`[data-zone="deck-${name}"]`) : null;
+    return name ? findZone(deckZone(name)) : null;
   }
-  return s.object ? document.querySelector(`[data-zone="obj-${String(s.object)}"]`) : null;
+  return s.object ? findZone(objectZone(s.object)) : null;
 }
 
 // board is the board frame's box on screen, if drawn.

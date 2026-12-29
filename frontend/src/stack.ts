@@ -5,6 +5,7 @@ import { say, t } from './i18n';
 import { seatNameOf } from './lobby';
 import type { GameView, Seat, StackItem } from './protocol';
 import { oddsLine, rollChanges, type Name } from './stats';
+import { playerOf } from './table';
 
 // beforeStart: turn 1 has not started. The start-of-game choices come
 // first (Eden), then the first-player roll (15.43, 19.142); nobody has
@@ -13,7 +14,7 @@ export function beforeStart(view: GameView): boolean {
   return view.first_roll !== undefined || view.turn.number < 1;
 }
 
-// Stack item kinds, in Go's order (pkg/rules_engine/stack.go).
+// Stack item kinds, in Go's order (rules_engine/stack.go).
 export const StackKind = {
   loot: 0,
   ability: 1,
@@ -26,7 +27,7 @@ export const StackKind = {
 } as const;
 
 // actionStep and endStep are turn steps, in Go's order
-// (pkg/rules_engine/turn.go).
+// (rules_engine/turn.go).
 const actionStep = 4;
 const endStep = 5;
 
@@ -96,7 +97,8 @@ export function partsOf(text: string, parts: Record<string, LinePart | LinePart[
 
 // stackParts says what one stack item is, in parts that keep who is who.
 // rolled, if given, stands for a roll's number: the history shows how a
-// change turned it into the result (history.ts).
+// change turned it into the result (history/lines.ts).
+// eslint-disable-next-line complexity -- one flat switch over the stack item kinds
 export function stackParts(it: StackItem, view: GameView, n: Names, rolled?: string): LinePart[] {
   const who: LinePart = { text: n.player(it.controller), role: 'player', player: it.controller };
   const card: LinePart = { text: it.card ? n.card(it.card) : '', role: 'card' };
@@ -260,12 +262,12 @@ export function helpLine(helpers: readonly number[] | undefined, share: readonly
 
 // attackOdds is the open attack's fight line, once aimed (15.94): what
 // the next roll needs and the ATK of a hit, with what changes them.
-export function attackOdds(view: GameView, n: Names): string | undefined {
+function attackOdds(view: GameView, n: Names): string | undefined {
   const odds = view.attack?.odds;
   if (!odds || view.over) {
     return undefined;
   }
-  const attacker = view.players.find((p) => p.id === view.turn.active);
+  const attacker = playerOf(view, view.turn.active);
   return oddsLine(odds, attacker?.printed_atk ?? odds.atk, sourceName(n));
 }
 

@@ -8,7 +8,7 @@
 // Time is counted in beats: a beat is one update, from its first effect
 // until the next update's effects start, so it covers the cards its view
 // mounts too.
-import type { Effect } from './playback';
+import type { Effect } from './effects';
 
 // arrive: the card comes to its place on the table. show: it shows
 // large in the middle of the screen.
@@ -119,7 +119,19 @@ export function claimEffect(e: Effect): boolean {
       return claim(e.card, 'show', 'reveal', { object: e.object });
     case 'played':
       return claim(e.card, 'show', 'played', { object: e.object });
-    default:
+    // These bring and show no card of their own.
+    case 'popup':
+    case 'dice':
+    case 'banner':
+    case 'turn':
+    case 'lunge':
+    case 'hits':
+    case 'steal':
+    case 'give':
+    case 'deaths':
+    case 'leave':
+    case 'sound':
+    case 'tuck':
       return true;
   }
 }
@@ -149,10 +161,13 @@ export function claimDeal(step: number, cards: { card: string; object?: number |
   return ok;
 }
 
-// forgetDeals forgets the deals of a left game: the next game counts its
-// steps from 0 again, and an old deal at the same step would keep its
-// cards from flying in (19.227).
-export function forgetDeals(): void {
+// forgetClaims forgets the claims and deals of a left game, or of the
+// steps a replay jumped from (37.6). The next game counts its steps from
+// 0 again, and an old deal at the same step would keep its cards from
+// flying in (19.227); a card shown again after a jump would clash with
+// its first show. The clashes found stay: the tests read them.
+export function forgetClaims(): void {
+  claims.clear();
   dealt.clear();
 }
 

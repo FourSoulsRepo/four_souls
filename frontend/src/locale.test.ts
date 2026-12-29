@@ -169,6 +169,8 @@ describe('requiredForms', () => {
 
   it('show the numbers each form is for', () => {
     expect(formExamples('ru')).toEqual({ one: '1, 21, 31, 41, 51', few: '2, 3, 4, 22, 23', many: '0, 5, 6, 7, 8' });
+    // Counted once: every line of a file asks for them (FR-93).
+    expect(formExamples('ru')).toBe(formExamples('ru'));
   });
 });
 
@@ -281,7 +283,7 @@ describe('todoOf', () => {
         detail: 'not translated: {"one":"{n} soul of {goal}","other":"{n} souls of {goal}"}',
       },
     ]);
-    expect(todo.areas.lobby[0]).toMatchObject({ key: 'lobby.wait', problem: 'placeholders', now: 'Ждём {host}' });
+    expect(todo.areas.lobby?.[0]).toMatchObject({ key: 'lobby.wait', problem: 'placeholders', now: 'Ждём {host}' });
     expect(todo.stray).toEqual([]);
   });
 

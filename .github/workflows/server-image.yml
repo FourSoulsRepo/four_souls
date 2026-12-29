@@ -5,8 +5,9 @@ name: Server image
 # It runs when the owner publishes the draft that release.yml made, so
 # the image never goes out before the release itself. The image holds
 # the very Linux binaries of the release's server archives, checked
-# against its SHA256SUMS.txt: no Go build here. deploy/docker/Dockerfile
-# builds it, with its download stage replaced by the unpacked archive.
+# against its SHA256SUMS.txt: no Go build here.
+# pkg/server/deploy/docker/Dockerfile builds it, with its download stage
+# replaced by the unpacked archive.
 # A pre-release gets its version tag only, never latest.
 # Rerun for a release by hand: Actions → Server image → Run, with its tag.
 on:
@@ -90,9 +91,12 @@ jobs:
           IMAGE: ${{ steps.release.outputs.image }}
           PRERELEASE: ${{ steps.release.outputs.prerelease }}
         run: |
+          # Tags from before the move (ADR 054) have it in deploy/docker.
+          context=pkg/server/deploy/docker
+          [ -d "$context" ] || context=deploy/docker
           digests=()
           for arch in amd64 arm64; do
-            docker buildx build deploy/docker \
+            docker buildx build "$context" \
               --platform "linux/$arch" \
               --build-context "download=dist/four-souls-server-linux-$arch" \
               --build-arg VERSION="$VERSION" \

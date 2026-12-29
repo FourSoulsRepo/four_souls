@@ -17,6 +17,9 @@ frontend/dist-e2e/
 coverage.out
 *.test
 
+# This machine's mise settings; engine-link writes GOWORK there (ADR 055)
+/mise.local.toml
+
 # OS files
 .DS_Store
 

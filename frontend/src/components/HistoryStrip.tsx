@@ -1,15 +1,16 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { feel } from '../feel';
-import { heldTiles, nearestTile, stripEntries, tileSize, type Entry } from '../history';
+import type { Entry } from '../history/entry';
+import { heldTiles, nearestTile, stripEntries, tileSize } from '../history/strip';
 import { t } from '../i18n';
 import type { GameView } from '../protocol';
 import { playSound } from '../sounds';
 import { stackBadge, stackCard, stackIcon, stackLine, type Names } from '../stack';
-import { useApp, viewScale, type Zoom } from '../store';
+import { calmAt, viewScale } from '../motionPref';
+import { useApp, type Zoom } from '../store';
 import { playerColor } from '../table';
 import { boxOf } from '../zoom';
 import { Card } from './Card';
-import { still } from './lunge';
 import { swordPath } from './marks';
 import { ItemIcon, itemZoom, SkullIcon } from './StackPanel';
 import './InfoPanels.css';
@@ -38,7 +39,6 @@ export function HistoryStrip({ view, names, open, toggle }: Props) {
   const history = useApp((s) => s.history);
   const setZoom = useApp((s) => s.setZoom);
   const scale = useApp(viewScale);
-  const off = useApp((s) => s.settings.animation === 'off');
   const live = useMemo(() => stripEntries(history), [history]);
   // held: the tiles as the pointer found them; null while it is away.
   const [held, setHeld] = useState<Entry[] | null>(null);
@@ -85,15 +85,15 @@ export function HistoryStrip({ view, names, open, toggle }: Props) {
   };
   const dim = {
     '--dim': String(feel.history.dim),
-    '--dim-in': `${String(off ? 0 : feel.history.dimIn)}s`,
+    '--dim-in': `${String(feel.history.dimIn)}s`,
     '--dim-in-curve': feel.history.dimInCurve,
-    '--dim-out': `${String(off ? 0 : feel.history.dimOut)}s`,
+    '--dim-out': `${String(feel.history.dimOut)}s`,
     '--dim-out-curve': feel.history.dimOutCurve,
-  } as CSSProperties;
+  };
   return (
     <>
       <div className={`strip-dim${held ? ' on' : ''}`} style={dim} aria-hidden="true" data-testid="strip-dim" />
-      <aside className="history-strip" aria-label={t('history.strip')} style={{ '--fade': String(feel.history.fade) } as CSSProperties}>
+      <aside className="history-strip" aria-label={t('history.strip')} style={{ '--fade': String(feel.history.fade) }}>
         <button
           type="button"
           className="history-toggle"
@@ -187,7 +187,7 @@ const StripItem = memo(
     return (
       <li
         className={`strip-item stack-${plain ? stackIcon(plain) : 'card'} strip-${size}${newTurn ? ' strip-turn' : ''}${entry.undone ? ' undone' : ''}${hovered ? ' hovered' : ''}${color ? ' owned' : ''}`}
-        style={color ? ({ '--owner': color } as CSSProperties) : undefined}
+        style={color ? { '--owner': color } : undefined}
         data-key={entry.key}
         aria-label={entry.undone ? t('history.undone', { line }) : line}
         title={entry.undone ? t('history.undone', { line: t('history.row', { n: entry.turn, line }) }) : t('history.row', { n: entry.turn, line })}
@@ -261,7 +261,7 @@ function useSlide(listRef: RefObject<HTMLOListElement | null>, tiles: Entry[], s
       return;
     }
     const running = movingRef.current;
-    if (scale <= 0 || still()) {
+    if (calmAt(scale)) {
       for (const a of running.values()) {
         a.cancel();
       }

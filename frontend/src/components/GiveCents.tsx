@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { giveIntent } from '../actions';
 import { t } from '../i18n';
-import { useEscape } from '../keys';
+import { useWindow } from '../modal';
 import type { Intent } from '../protocol';
 import { useApp } from '../store';
-import './Actions.css';
+import './ActionMenu.css';
+import './CardDialog.css';
+import './GiveCents.css';
 
 // GiveButton opens the Give ¢ dialog (28.4, ADR 041, item 7.2). It
 // stands by the own coins while the update allows an offer; while the
 // player may not act it stays, disabled, so it does not blink.
 export function GiveButton({ disabled, onOpen }: { disabled: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="give-cents" title={t('give.tip')} disabled={disabled} onClick={onOpen}>
+    <button type="button" className="cut-button give-cents" title={t('give.tip')} disabled={disabled} onClick={onOpen}>
       {t('give.button')}
     </button>
   );
@@ -24,7 +26,8 @@ export function GiveDialog({ offers, name, onClose }: { offers: Intent[]; name: 
   const act = useApp((s) => s.act);
   const [to, setTo] = useState(offers.at(0)?.choice ?? 0);
   const [amount, setAmount] = useState(1);
-  useEscape(onClose);
+  const ref = useRef<HTMLFormElement>(null);
+  useWindow(ref, 'menu', { keys: { escape: onClose } });
   const offer = offers.find((o) => (o.choice ?? 0) === to) ?? offers.at(0);
   if (!offer) {
     return null;
@@ -34,8 +37,11 @@ export function GiveDialog({ offers, name, onClose }: { offers: Intent[]; name: 
   return (
     <div className="action-backdrop ability-backdrop" onClick={onClose}>
       <form
+        ref={ref}
         className="ability-dialog give-dialog"
         role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         aria-label={t('give.title')}
         onClick={(e) => {
           e.stopPropagation();
@@ -101,10 +107,10 @@ export function GiveDialog({ offers, name, onClose }: { offers: Intent[]; name: 
         </div>
         <p className="give-hint">{t('give.hint', { player: name(to) })}</p>
         <div className="ability-buttons">
-          <button type="submit" className="give-confirm">
+          <button type="submit" className="cut-button round give-confirm">
             {t('give.confirm', { n, player: name(to) })}
           </button>
-          <button type="button" className="ability-cancel" onClick={onClose}>
+          <button type="button" className="cut-button round ability-cancel" onClick={onClose}>
             {t('actions.cancel')}
           </button>
         </div>

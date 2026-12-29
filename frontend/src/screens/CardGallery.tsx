@@ -1,9 +1,11 @@
 import { Card } from '../components/Card';
 import { useApp } from '../store';
 import './screens.css';
+import './CardGallery.css';
 
 // CardGallery shows every card in every size, for tests and screenshots
-// (dev server only: ?screen=cards).
+// (test hooks only: ?screen=cards). App.tsx loads it by itself, so a
+// release build has none of it (FR-37).
 export function CardGallery() {
   const cards = [...useApp((s) => s.cards).values()];
   return (

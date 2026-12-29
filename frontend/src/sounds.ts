@@ -19,10 +19,12 @@
 // One sound per moment (20.14): one sound never starts twice within
 // feel.mix.gap, and a key cue ducks every other sound while it plays.
 // Ducking is the mixer's gain on the rest, never a sound's own level.
-// A played file is an Audio element, and each holds a media player,
-// which browsers cap per page (19.135). An element gives its player
-// back as it ends or fails, and at most feel.mix.players play at once:
-// a new one past that ends the oldest.
+// Every sound plays from memory through one Web Audio mixer (37.20): a
+// file is read and decoded once, at its first play. So no sound holds a
+// media player, which browsers cap per page (19.135). At most
+// feel.mix.atOnce play at once: a new one past that ends the oldest.
+// A key cue leads to the master gain, the player's volume; all else goes
+// there through the rest's gain, which a key cue ducks.
 import type { Sounds } from './bridge';
 import { feel } from './feel';
 
@@ -33,25 +35,30 @@ let level = 1;
 
 let urls = new Map<Sound, string[]>();
 
-// loadSounds takes the sound URLs, a list per sound; an empty list is no file.
+// loadSounds takes the sound URLs, a list per sound; an empty list is no
+// file. With files, each click or key press wakes the mixer: a webview
+// lets a page start sound only from the player's own input.
 export function loadSounds(s: Sounds): void {
   urls = new Map(Object.entries(s) as [Sound, string[]][]);
+  if (typeof window !== 'undefined' && [...urls.values()].some((files) => files.length > 0)) {
+    window.addEventListener('pointerdown', out, true);
+    window.addEventListener('keydown', out, true);
+  }
 }
 
 // setSoundVolume sets the player's volume, in percent; 0 is mute.
 export function setSoundVolume(percent: number): void {
   level = percent / 100;
-  if (master) {
-    master.gain.value = level;
+  if (mixer) {
+    mixer.master.gain.value = level;
   }
-  mix();
 }
 
 // keyCues duck every other sound while they play (20.14, ADR 027
 // principle 8): the voice line, as the reference's voice ducks.
 const keyCues: ReadonlySet<Sound> = new Set<Sound>(['endTurnCue']);
 
-// clock is the mixer's time, in seconds.
+// clock is the page's time, in seconds.
 function clock(): number {
   return performance.now() / 1000;
 }
@@ -68,69 +75,23 @@ export function mayStart(last: number | undefined, now: number): boolean {
   return last === undefined || now - last >= feel.mix.gap - slack;
 }
 
-// Cue is a key cue that plays from start until end, by clock; end is
-// unset while it plays.
-export interface Cue {
-  start: number;
-  end?: number;
-}
+// listeners hear the file of each sound as it is asked for: test hooks.
+const listeners: ((url: string) => void)[] = [];
 
-// duckGain is the mixer's gain on every sound but the key cues at now
-// (20.14): each cue takes it down to feel.mix.duck over duckIn, linear,
-// and once it ends back up over duckOut, from wherever it got to, as
-// the reference does. Several cues: the lowest gain wins.
-export function duckGain(now: number, cues: readonly Cue[]): number {
-  const { duck, duckIn, duckOut } = feel.mix;
-  let gain = 1;
-  for (const c of cues) {
-    if (now < c.start) {
-      continue;
-    }
-    const down = (t: number) => 1 - (1 - duck) * Math.min(1, (t - c.start) / duckIn);
-    let g = down(now);
-    if (c.end !== undefined && now > c.end) {
-      const from = down(c.end);
-      g = from + (1 - from) * Math.min(1, (now - c.end) / duckOut);
-    }
-    gain = Math.min(gain, g);
-  }
-  return gain;
-}
-
-// cues are the key cues playing or still coming back; ducked are the
-// other sounds playing now.
-const cues: Cue[] = [];
-const ducked = new Set<HTMLAudioElement>();
-let ticker: ReturnType<typeof setInterval> | undefined;
-
-// mix sets the gain on the rest from the cues, and forgets the cues
-// whose duck is over.
-function mix(): void {
-  const now = clock();
-  const over = cues.filter((c) => c.end !== undefined && now - c.end >= feel.mix.duckOut - slack);
-  for (const c of over) {
-    cues.splice(cues.indexOf(c), 1);
-  }
-  const gain = duckGain(now, cues);
-  for (const a of ducked) {
-    a.volume = level * gain;
-  }
-  if (mixer && rest) {
-    rest.gain.setValueAtTime(gain, mixer.currentTime);
-  }
-  if (cues.length === 0 && ticker !== undefined) {
-    clearInterval(ticker);
-    ticker = undefined;
-  }
+// onSound calls hear with each played sound's file from now on, with or
+// without the file there; for tests (testHooks.ts).
+export function onSound(hear: (url: string) => void): void {
+  listeners.push(hear);
 }
 
 // playSound plays a sound once, one of its files at random; sounds may
 // overlap, but one sound never starts twice within feel.mix.gap. A
-// sound without a file, or one that fails to load or is blocked, stays
-// silent.
+// sound without a file, one that fails to load, or one that can only
+// start feel.mix.late after its moment stays silent: a sound the
+// webview blocks must not play at the next click.
 export function playSound(sound: Sound): void {
   const files = urls.get(sound) ?? [];
-  if (files.length === 0 || typeof Audio === 'undefined') {
+  if (files.length === 0) {
     return;
   }
   const now = clock();
@@ -139,136 +100,139 @@ export function playSound(sound: Sound): void {
   }
   started.set(sound, now);
   const url = files[Math.floor(Math.random() * files.length)] ?? '';
-  if (keyCues.has(sound)) {
-    cue(url, now);
+  if (__TEST_HOOKS__) {
+    for (const hear of listeners) {
+      hear(url);
+    }
+  }
+  const m = out();
+  if (!m) {
     return;
   }
-  const a = open(url, () => {
-    ducked.delete(a);
-  });
-  a.volume = level * duckGain(now, cues);
-  ducked.add(a);
-  a.play().catch(() => {
-    release(a);
-  });
+  void Promise.all([decode(m.ctx, url), m.ctx.state === 'running' ? undefined : m.ctx.resume()]).then(
+    ([buffer]) => {
+      if (buffer && clock() - now <= feel.mix.late) {
+        start(m, buffer, keyCues.has(sound));
+      }
+    },
+    () => undefined,
+  );
 }
 
-// live are the Audio elements that hold a media player now, oldest
-// first, each with what to do once it gives the player back (19.135).
-const live = new Map<HTMLAudioElement, () => void>();
+// live are the one-shots playing now, oldest first, each with what to
+// do once it is over.
+const live = new Map<AudioBufferSourceNode, () => void>();
 
-// open makes an Audio element for url, first ending the oldest while
-// feel.mix.players play. done runs once, as the element is released;
-// it is released as it ends or fails.
-function open(url: string, done: () => void): HTMLAudioElement {
+// start plays a decoded file, first ending the oldest while
+// feel.mix.atOnce play. A key cue ducks the rest until it is over.
+function start(m: Mixer, buffer: AudioBuffer, cue: boolean): void {
   for (const old of live.keys()) {
-    if (live.size < feel.mix.players) {
+    if (live.size < feel.mix.atOnce) {
       break;
     }
-    release(old);
+    end(old);
   }
-  const a = new Audio(url);
-  live.set(a, done);
-  const end = () => {
-    release(a);
+  const source = m.ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(cue ? m.master : m.rest);
+  source.onended = () => {
+    end(source);
   };
-  a.onended = end;
-  a.onerror = end;
-  return a;
+  live.set(source, cue ? duck(m) : () => undefined);
+  source.start();
 }
 
-// release stops an element and drops its file, so the browser frees
-// its media player now, not at some later garbage collection.
-function release(a: HTMLAudioElement): void {
-  const done = live.get(a);
+// end stops a one-shot and takes it off the mixer, so nothing keeps it.
+function end(source: AudioBufferSourceNode): void {
+  const done = live.get(source);
   if (!done) {
     return;
   }
-  live.delete(a);
-  a.onended = null;
-  a.onerror = null;
-  a.pause();
-  a.removeAttribute('src');
-  a.load();
+  live.delete(source);
+  source.onended = null;
+  source.stop();
+  source.disconnect();
   done();
 }
 
-// liveSounds is how many Audio elements hold a media player now.
+// liveSounds is how many one-shots play now.
 export function liveSounds(): number {
   return live.size;
 }
 
-// cue plays a key cue at full level and ducks the rest until it ends.
-// A cue that cannot play ducks nothing.
-function cue(url: string, now: number): void {
-  const c: Cue = { start: now };
-  cues.push(c);
-  const end = () => {
-    clearTimeout(longest);
-    c.end ??= Math.min(clock(), c.start + feel.mix.cueMax);
-  };
-  const longest = setTimeout(end, feel.mix.cueMax * 1000);
-  const a = open(url, end);
-  a.volume = level;
-  a.play().catch(() => {
-    clearTimeout(longest);
-    const i = cues.indexOf(c);
-    if (i >= 0) {
-      cues.splice(i, 1);
+// speaking is how many key cues play now.
+let speaking = 0;
+
+// duck takes the rest down to feel.mix.duck over duckIn, linear (20.14);
+// the function it returns ends the cue, and after the last one the rest
+// comes back over duckOut, from wherever it got to.
+function duck(m: Mixer): () => void {
+  speaking++;
+  ramp(m.ctx, m.rest.gain, feel.mix.duck, feel.mix.duckIn);
+  return () => {
+    speaking--;
+    if (speaking === 0) {
+      ramp(m.ctx, m.rest.gain, 1, feel.mix.duckOut);
     }
-    release(a);
-    mix();
-  });
-  ticker ??= setInterval(mix, feel.mix.tick * 1000);
-  mix();
+  };
 }
 
-// Loops (20.6): a sound that repeats until it is stopped, as a held
-// card's drag-bed and drag-air. They play through Web Audio, so the
-// loop has no gap, and a gain node per loop sets its level: a mixer
-// gain, never a per-file volume (ADR 022). A master gain is the
-// player's volume; the loops reach it through the rest's gain, which a
-// key cue ducks (20.14). The context is made at the first loop, inside
-// a drag, so the browser counts it as the player's own.
-let mixer: AudioContext | undefined;
-let master: GainNode | undefined;
-let rest: GainNode | undefined;
+// ramp moves a gain, linear, from where it is now to `to`.
+function ramp(ctx: AudioContext, gain: AudioParam, to: number, over: number): void {
+  const now = ctx.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(to, now + Math.max(over, 0.001));
+}
+
+// Mixer is the one audio context: the rest's gain leads to the master
+// gain, the player's volume.
+interface Mixer {
+  ctx: AudioContext;
+  master: GainNode;
+  rest: GainNode;
+}
+
+let mixer: Mixer | undefined;
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
 
-// out is the mixer, made at the first call: the rest's gain, which
-// leads to the master gain; undefined where the browser has no Web
-// Audio.
-function out(): { ctx: AudioContext; rest: GainNode } | undefined {
+// out is the mixer, made at the first call and woken when it sleeps;
+// undefined where the browser has no Web Audio.
+function out(): Mixer | undefined {
   if (typeof AudioContext === 'undefined') {
     return undefined;
   }
-  if (!mixer || !master || !rest) {
+  if (!mixer) {
     try {
-      mixer = new AudioContext();
-      master = mixer.createGain();
+      const ctx = new AudioContext();
+      const master = ctx.createGain();
       master.gain.value = level;
-      master.connect(mixer.destination);
-      rest = mixer.createGain();
-      rest.gain.value = duckGain(clock(), cues);
+      master.connect(ctx.destination);
+      const rest = ctx.createGain();
       rest.connect(master);
+      mixer = { ctx, master, rest };
     } catch {
       return undefined;
     }
   }
-  if (mixer.state === 'suspended') {
-    mixer.resume().catch(() => undefined);
+  if (mixer.ctx.state !== 'running') {
+    mixer.ctx.resume().catch(() => undefined);
   }
-  return { ctx: mixer, rest };
+  return mixer;
 }
 
-// decode loads and decodes a file once; a file that fails is null.
+// decode loads and decodes a file once; a file that fails is null, and
+// its next play tries again.
 function decode(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
   let p = decoded.get(url);
   if (!p) {
     p = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.statusText))))
       .then((b) => ctx.decodeAudioData(b))
-      .catch(() => null);
+      .catch(() => {
+        decoded.delete(url);
+        return null;
+      });
     decoded.set(url, p);
   }
   return p;
@@ -309,7 +273,9 @@ export function loopBounds(data: Float32Array, rate: number): { start: number; e
   return { start: start / rate, end: end / rate };
 }
 
-// Loop is a playing loop.
+// Loop is a playing loop (20.6): a sound that repeats until it is
+// stopped, as a held card's drag-bed and drag-air. A gain node per loop
+// sets its level: a mixer gain, never a per-file volume (ADR 022).
 export interface Loop {
   // set moves its mixer gain, 0 to 1, to gain over `over` seconds.
   set(gain: number, over: number): void;
@@ -349,17 +315,10 @@ export function playLoop(sound: Sound): Loop {
     source.connect(gain);
     source.start(0, start);
   });
-  const ramp = (to: number, over: number) => {
-    const now = ctx.currentTime;
-    const g = gain.gain;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(to, now + Math.max(over, 0.001));
-  };
   return {
     set: (to, over) => {
       if (!stopped) {
-        ramp(to, over);
+        ramp(ctx, gain.gain, to, over);
       }
     },
     stop: (over) => {
@@ -367,7 +326,7 @@ export function playLoop(sound: Sound): Loop {
         return;
       }
       stopped = true;
-      ramp(0, over);
+      ramp(ctx, gain.gain, 0, over);
       if (source) {
         const s = source;
         s.onended = () => {

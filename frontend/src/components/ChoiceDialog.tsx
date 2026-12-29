@@ -1,23 +1,29 @@
 import { createContext, use, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { discardIntent, modeLines, orderIntent, outcomeLines, type Actions, type Pile } from '../actions';
 import { claimDeal, dealKey } from '../animations';
-import { deckKinds, type Kind } from '../cards';
+import { cardName, deckKinds, type Kind } from '../cards';
 import { diceImage, optionDiceSeat } from '../dice';
-import { choiceRow, confirmFirst, dealDelays, dealPose, keptZone, pickToggle, plainAnswer } from '../choice';
+import { choiceRow, confirmFirst, dealDelays, dealPose, pickToggle, plainAnswer } from '../choice';
 import { feel } from '../feel';
-import { lookGroups, type Looked } from '../history';
+import { lookGroups, type Looked } from '../history/look';
 import { t } from '../i18n';
+import { useWindow } from '../modal';
+import { reducedMotion, viewScale } from '../motionPref';
+import { centerOf, sample } from '../pose';
 import type { CardView, ModeView } from '../protocol';
 import { playSound } from '../sounds';
-import { seatOf, useApp, viewScale } from '../store';
+import { seatNames } from '../stack';
+import { seatOf, useApp } from '../store';
 import { BotText } from './BotIcon';
 import { Card } from './Card';
 import { CardDialog } from './CardDialog';
 import { Die } from './Die';
 import { deckBox, flyBack, keepCard } from './ChoiceBack';
-import { still } from './lunge';
-import './Actions.css';
+import { growIn, useGrowIn } from './growIn';
+import './ChoiceDialog.css';
+import { playerOf } from '../table';
 import { rem } from '../uiScale';
+import { keptZone } from '../zones';
 
 // Entry is how a choice's cards come in (20.18, ADR 027 "Choosing
 // cards"): dealt from the deck they are looked at in, grown at their
@@ -49,11 +55,8 @@ function useLook(): Kind | undefined {
 
 const ms = (s: number) => s * 1000;
 
-// sample is a motion as WAAPI keyframes, one per frame of 1/30 s.
-function sample<T>(time: number, at: (t: number) => T): T[] {
-  const n = Math.max(2, Math.ceil(time * 30));
-  return Array.from({ length: n + 1 }, (_, i) => at((time * i) / n));
-}
+// dealFrames is how many poses a dealt card's keyframes take per second.
+const dealFrames = 30;
 
 // enter plays the cards' entry: each element marked data-deal, in
 // order. It returns a stop for the effect's cleanup.
@@ -62,16 +65,14 @@ function enter(root: HTMLElement, entry: Entry, deck: Kind | undefined, scale: n
   const c = feel.choice;
   const parts: (Animation | undefined)[] = [];
   const timers: number[] = [];
-  const grow = (el: HTMLElement) =>
-    // anim: choice-grow
-    el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: ms(c.grow * scale), easing: c.growCurve });
   if (back) {
     // anim: choice-grow
     parts.push(root.closest('.choice-backdrop')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(c.grow * scale), easing: c.growCurve }));
   }
   const box = entry === 'deal' && deck ? deckBox(deck) : null;
   if (entry === 'grow' || (entry === 'deal' && !box)) {
-    parts.push(...els.map(grow));
+    // anim: choice-grow
+    parts.push(...els.map((el) => growIn(el, c.grow * scale, c.growCurve)));
   } else if (entry === 'deal' && box) {
     const objectOf = (el: HTMLElement) => (el.dataset.object ? Number(el.dataset.object) : undefined);
     const may = claimDeal(
@@ -85,8 +86,9 @@ function enter(root: HTMLElement, entry: Entry, deck: Kind | undefined, scale: n
         return;
       }
       const r = el.getBoundingClientRect();
-      const from = { x: box.left + box.width / 2 - (r.left + r.width / 2), y: box.top + box.height / 2 - (r.top + r.height / 2) };
-      const poses = sample(c.deal, (tt) => dealPose(tt, from, box.width / Math.max(r.width, 1)));
+      const [pile, place] = [centerOf(box), centerOf(r)];
+      const from = { x: pile.x - place.x, y: pile.y - place.y };
+      const poses = sample(c.deal, dealFrames, (tt) => dealPose(tt, from, box.width / Math.max(r.width, 1)));
       const timing = { duration: ms(c.deal * scale), delay: ms((delays.at(i) ?? 0) * scale), fill: 'backwards' } as const;
       // anim: choice-deal
       parts.push(el.animate(poses.map((p) => ({ transform: `translate(${String(p.x)}px, ${String(p.y)}px) scale(${String(p.scale)})` })), timing));
@@ -136,7 +138,7 @@ function rowStyle(n: number): { className: string; style: CSSProperties } {
   const r = choiceRow(n);
   return {
     className: `choice-row${r.wrap ? ' wrap' : ''}`,
-    style: { '--choice-scale': r.scale, '--choice-gap': r.gap } as CSSProperties,
+    style: { '--choice-scale': r.scale, '--choice-gap': r.gap },
   };
 }
 
@@ -160,21 +162,23 @@ function rowStyle(n: number): { className: string; style: CSSProperties } {
 // and Confirm sends it. The kept card then flies to the player.
 export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions['choice']>; subject?: string | undefined }) {
   const act = useApp((s) => s.act);
-  const cardName = (ref: string) => useApp.getState().cards.get(ref)?.name ?? ref;
+  const nameOf = (ref: string) => cardName(useApp.getState().cards, ref);
   const look = useLook();
   const confirm = confirmFirst(choice.purpose);
   const [picked, setPicked] = useState<number | null>(null);
-  const character = useApp((s) => s.game?.view.players.find((p) => p.id === seatOf(s))?.character.card);
+  const character = useApp((s) => s.game ? playerOf(s.game.view, seatOf(s))?.character.card : undefined);
   const cards = choice.options.filter((o) => o.card ?? o.pile).length;
   const row = rowStyle(cards);
-  const banner = confirm ? <StartBanner caption={t('start.caption', { card: character ? cardName(character) : '' })} /> : undefined;
+  const you = useApp(seatOf);
+  const seats = useApp((s) => s.game?.seats);
+  const banner = confirm ? <StartBanner caption={t('start.caption', { card: character ? nameOf(character) : '' })} /> : undefined;
   const send = picked === null ? undefined : choice.options.find((o) => (o.intent.choice ?? 0) === picked)?.intent;
   return (
     <ChoiceFrame
       label={choice.title}
       banner={banner}
       className={confirm ? 'start' : ''}
-      style={confirm ? ({ '--pick-lift': rem(feel.start.lift) } as CSSProperties) : undefined}
+      style={confirm ? { '--pick-lift': rem(feel.start.lift) } : undefined}
       look={look}
       cards={cards > 0}
     >
@@ -190,7 +194,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
               <OptionCard
                 card={o.card}
                 object={o.target?.object}
-                name={cardName(o.card)}
+                name={nameOf(o.card)}
                 deck={look}
                 pick={() => {
                   act(o.intent);
@@ -225,7 +229,7 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             ) : (
               <button
                 type="button"
-                className={plainAnswer(choice.purpose, o.intent.choice ?? 0) ? 'choice-plain' : undefined}
+                className={`flat-button${plainAnswer(choice.purpose, o.intent.choice ?? 0) ? ' plain' : ''}`}
                 onClick={() => {
                   act(o.intent);
                 }}
@@ -236,8 +240,10 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
             {o.line && <p className="choice-line">{o.line}</p>}
             {o.outcome && (
               <ul className="choice-outcome" aria-label={t('choice.result')}>
-                {outcomeLines(o.outcome, cardName).map((l) => (
-                  <li key={l}>→ {l}</li>
+                {outcomeLines(o.outcome, seatNames(seats, nameOf), you).map((l) => (
+                  <li key={l}>
+                    → <BotText text={l} />
+                  </li>
                 ))}
               </ul>
             )}
@@ -262,19 +268,8 @@ export function ChoiceDialog({ choice, subject }: { choice: NonNullable<Actions[
 // StartBanner is the start-of-game screen's banner: a headline and a
 // caption over the cards (20.22). It grows in as the screen opens.
 function StartBanner({ caption }: { caption: string }) {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || still()) {
-      return;
-    }
-    const s = feel.start;
-    // anim: start-banner
-    const a = el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: ms(s.banner * viewScale(useApp.getState())), easing: s.bannerCurve });
-    return () => {
-      a.cancel();
-    };
-  }, []);
+  // anim: start-banner
+  const ref = useGrowIn<HTMLElement>(true, feel.start.banner, feel.start.bannerCurve);
   return (
     <header ref={ref} className="start-banner">
       <h2>{t('start.title')}</h2>
@@ -291,7 +286,7 @@ function Confirm({ send }: { send: (() => void) | undefined }) {
   return (
     <button
       type="button"
-      className="choice-confirm"
+      className="flat-button choice-confirm"
       disabled={!send}
       onClick={(e) => {
         const root = e.currentTarget.closest('.choice');
@@ -338,7 +333,7 @@ function OptionCard({
   return (
     <button
       type="button"
-      className={`choice-card${picked ? ' picked' : ''}`}
+      className={`card-button choice-card${picked ? ' picked' : ''}`}
       aria-label={name}
       aria-pressed={toggle ? picked : undefined}
       data-deal={card}
@@ -371,7 +366,7 @@ function OptionCard({
 function OptionDice({ value, name, pick }: { value: number; name: string; pick: () => void }) {
   const image = useApp((s) => diceImage(s.dice, s.game?.seats, optionDiceSeat(s.game?.view.waiting, seatOf(s))));
   return (
-    <button type="button" className="choice-dice" aria-label={name} onClick={pick}>
+    <button type="button" className="card-button choice-dice" aria-label={name} onClick={pick}>
       <Die value={value} image={image} label={name} />
     </button>
   );
@@ -385,7 +380,7 @@ function OptionPile({ pile, name, pick }: { pile: Pile; name: string; pick: () =
   return (
     <button
       type="button"
-      className="choice-card choice-pile"
+      className="card-button choice-card choice-pile"
       aria-label={name}
       data-deal={pile.top ?? `${pile.discard ? 'discard' : 'deck'}-${pile.kind}`}
       onClick={() => {
@@ -436,10 +431,13 @@ function ChoiceFrame({
   const waiting = useApp((s) => s.sent !== null);
   const step = useApp((s) => s.game?.step ?? 0);
   const you = useApp(seatOf);
-  const [scale] = useState(() => (still() ? 0 : viewScale(useApp.getState())));
+  const [scale] = useState(() => (reducedMotion() ? 0 : viewScale(useApp.getState())));
   const ref = useRef<HTMLDivElement>(null);
   const entry: Entry = scale === 0 || !cards ? 'none' : shows === 0 && look ? 'deal' : 'grow';
-  useEntry(ref, board || (flown && waiting), entry, look, scale, step, shows > 0);
+  const hidden = board || (flown && waiting);
+  // Hidden by "View board", it leaves the keys to the table.
+  useWindow(ref, 'choice', { on: !hidden });
+  useEntry(ref, hidden, entry, look, scale, step, shows > 0);
   const frame = useMemo<Frame>(() => ({
     deck: look,
     fly: (order, under) => {
@@ -516,10 +514,10 @@ function ChoiceFrame({
   return (
     <FrameContext value={frame}>
       <div className="choice-backdrop">
-        <div ref={ref} className={`choice${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-label={label}>
+        <div ref={ref} className={`choice${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
           {banner ?? <h2>{title ?? label}</h2>}
           {children}
-          <button type="button" className="choice-view" onClick={hide}>
+          <button type="button" className="flat-button plain" onClick={hide}>
             {t('choice.view_board')}
           </button>
         </div>
@@ -546,7 +544,7 @@ function Peek({ title, back }: { title: ReactNode; back: () => void }) {
   return (
     <div className="choice-peek" role="group" aria-label={t('choice.viewing')}>
       <span>{title}</span>
-      <button type="button" onClick={back}>
+      <button type="button" className="flat-button plain" onClick={back}>
         {t('choice.back')}
       </button>
     </div>
@@ -561,7 +559,7 @@ function Peek({ title, back }: { title: ReactNode; back: () => void }) {
 export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Actions['choice']>; card: string | undefined; modes: ModeView[] }) {
   const act = useApp((s) => s.act);
   const [board, setBoard] = useState(false);
-  const name = useApp((s) => (card ? (s.cards.get(card)?.name ?? card) : choice.title));
+  const name = useApp((s) => (card ? (cardName(s.cards, card)) : choice.title));
   if (board) {
     return (
       <Peek
@@ -594,11 +592,11 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
           act(cancel);
         }
       }}
-      backdrop="choice-backdrop"
+      layer="choice"
       buttons={
         <button
           type="button"
-          className="ability-view"
+          className="cut-button round ability-view"
           onClick={() => {
             setBoard(true);
           }}
@@ -613,8 +611,11 @@ export function ModeDialog({ choice, card, modes }: { choice: NonNullable<Action
 // LookDialog shows the cards an effect let this player look at,
 // Hearthstone-style (V-07), until they close it. Hand cards come in
 // one labelled row per hand, so the player sees whose they are (19.71).
+// Esc is its OK.
 export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number; name: (seat: number) => string }) {
   const endLook = useApp((s) => s.endLook);
+  const ref = useRef<HTMLDivElement>(null);
+  useWindow(ref, 'look', { keys: { escape: endLook } });
   const row = (cs: Looked[], key?: string) => (
     <div key={key} className="choice-options">
       {cs.map((c) => (
@@ -623,7 +624,7 @@ export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number;
     </div>
   );
   return (
-    <div className="choice look" role="dialog" aria-label={t('look.title')}>
+    <div ref={ref} className="choice look" role="dialog" aria-modal="true" aria-label={t('look.title')} tabIndex={-1}>
       <h2>{t('look.title')}</h2>
       {lookGroups(cards).map((g) => {
         if (g.owner === undefined) {
@@ -639,7 +640,7 @@ export function LookDialog({ cards, you, name }: { cards: Looked[]; you: number;
           </section>
         );
       })}
-      <button type="button" onClick={endLook}>
+      <button type="button" className="flat-button" onClick={endLook}>
         {t('look.ok')}
       </button>
     </div>
@@ -663,7 +664,7 @@ export function OrderDialog({ order, cards }: { order: NonNullable<Actions['orde
   const row = rowStyle(cards.length);
   const big = !choiceRow(cards.length).wrap;
   const size = big ? 'choice' : 'table';
-  const name = (ref: string) => useApp.getState().cards.get(ref)?.name ?? ref;
+  const name = (ref: string) => cardName(useApp.getState().cards, ref);
   return (
     <ChoiceFrame label={order.title} className={`order${big ? ' order-big' : ''}`} style={big ? row.style : undefined} look={look} cards>
       <p className="order-hint">{t('order.hint')}</p>
@@ -693,7 +694,7 @@ export function OrderDialog({ order, cards }: { order: NonNullable<Actions['orde
             <button
               key={c.id}
               type="button"
-              className="choice-card"
+              className="card-button choice-card"
               aria-label={name(c.card)}
               data-deal={c.card}
               data-object={c.id}
@@ -726,6 +727,7 @@ function PutBack({ disabled, send }: { disabled: boolean; send: () => void }) {
   return (
     <button
       type="button"
+      className="flat-button"
       disabled={disabled}
       onClick={(e) => {
         const root = e.currentTarget.closest('.choice');
@@ -772,6 +774,7 @@ export function DiscardDialog({
       </div>
       <button
         type="button"
+        className="flat-button"
         disabled={chosen.length !== discard.count}
         onClick={() => {
           act(discardIntent(discard.intent, chosen));

@@ -14,7 +14,9 @@
 
 .menu h1 {
   font-family: var(--font-title);
-  font-size: 3.5rem;
+  /* A short window shrinks it, so it and the open menu, 31rem, stay
+     inside (37.5, FR-61). Its margins shrink with it. */
+  font-size: clamp(1.25rem, calc((100vh - 31rem) / 2.6), 3.5rem);
   /* Bold for the system font; the game font has no bold face. */
   font-synthesis: none;
 }
@@ -49,8 +51,8 @@
   flex-shrink: 0;
 }
 
-/* The paper look is in style.css; menu buttons are just bigger. */
-.menu-buttons button {
+/* Cut-out buttons (looks.css), just bigger. */
+.menu-buttons .cut-button {
   padding: 0.6875rem 1.5rem 0.5625rem;
   font-size: 1.25rem;
   white-space: nowrap;
@@ -58,10 +60,11 @@
 
 /* The Play group (M-06): indented under Play. Its margins cancel the
    gaps and the room it keeps for the buttons' shadows, so it adds
-   nothing while it grows from 0. */
+   nothing while it grows from 0. clip, not hidden: a hidden box still
+   scrolls to a focused button, and moved them under the pointer (19.316). */
 .menu-group {
   margin: -0.75rem -1rem;
-  overflow: hidden;
+  overflow: clip;
   /* Nor does it widen the menu: the buttons keep their size. */
   contain: inline-size;
 }
@@ -75,12 +78,12 @@
 
 /* The group's tilts start the other way round: Play leans left, LAN
    right, and Learn to play leans with Records, never into it. */
-.menu-group-buttons button:nth-of-type(odd) {
-  rotate: 0.6deg;
+.menu-group-buttons .cut-button:nth-of-type(odd) {
+  --tilt: 0.6deg;
 }
 
-.menu-group-buttons button:nth-of-type(even) {
-  rotate: -0.6deg;
+.menu-group-buttons .cut-button:nth-of-type(even) {
+  --tilt: -0.6deg;
 }
 
 /* Rejoin (M-05): a gold button in the top corner, clear of the menu. */
@@ -92,8 +95,7 @@
   max-width: calc(100% - 2rem);
 }
 
-.menu-rejoin button {
-  background: var(--gold);
+.menu-rejoin .cut-button {
   white-space: normal;
 }
 

@@ -227,6 +227,22 @@ describe('fighters', () => {
 describe('forced attacks', () => {
   const must = (turn: Partial<GameView['turn']>): GameView => ({ ...view, turn: { ...view.turn, ...turn } });
 
+  // The engine says what is owed; the turn's fields are not read then
+  // (37.26). R-KRAMPUS-11: "can't be attacked" below 5 souls, so the
+  // guarded boss Monster Manual names is not owed ("if able").
+  it('draws the owed attack the server sends, not the turn (FR-78)', () => {
+    const guarded = must({ manual_attack: 9 });
+    expect(mustTargets(guarded)).toEqual([9]); // an old record: as it was
+    expect(forcedAttack({ ...guarded, owed: {} })).toBeNull();
+    expect(mustAttackLine({ ...guarded, owed: {} }, names)).toBeUndefined();
+    const free = { ...guarded, owed: { targets: [9] } };
+    expect(forcedAttack(free)).toEqual({ targets: [9], deck: false, left: 0, random: false });
+    expect(mustAttackTip(free, 0, names)).toBe('You must attack: GAPER');
+    expect(mustAttackLine({ ...view, owed: { deck: true, left: 2 } }, names)).toBe('You must attack: the monster deck (2 left)');
+    expect(forcedAttack({ ...view, owed: { random: true } })?.random).toBe(true);
+    expect(forcedAttack({ ...free, over: true })).toBeNull();
+  });
+
   it('marks the monster the player must attack and names it in the banner (19.180, 19.181)', () => {
     const v = must({ must_attack: 9, must_attacks: 2 });
     expect(forcedAttack(v)).toEqual({ targets: [9], deck: false, left: 2, random: false });
@@ -312,7 +328,7 @@ describe('forced attacks', () => {
     expect(forcedAttack(owe([{ top: { id: 9, card: 'gaper', charged: true } }]))).toBeNull();
     // Lust for Blood! names a character's card: "an additional attack
     // against them".
-    expect(mustTargets({ ...view, turn: { ...view.turn, must_attack_one_of_cards: [view.players[1].character.card] } })).toEqual([2]);
+    expect(mustTargets({ ...view, turn: { ...view.turn, must_attack_one_of_cards: ['cain'] } })).toEqual([2]);
   });
 
   // Several duties of a kind stay owed; the attacker picks the order
@@ -326,7 +342,7 @@ describe('forced attacks', () => {
     // Krampus and The Harbingers: both "must attack this".
     expect(mustTargets(owe({ must_attack: 9, must_attack_more: [11] }))).toEqual([9, 11]);
     // Friendly Ball on Widow, then Lust for Blood! on a player.
-    expect(mustTargets(owe({ must_attack_one_of_cards: ['widow'], must_attack_more_of: [[view.players[1].character.card]] }))).toEqual([12, 2]);
+    expect(mustTargets(owe({ must_attack_one_of_cards: ['widow'], must_attack_more_of: [['cain']] }))).toEqual([12, 2]);
     // Monster Manual twice: both, before any other duty (Q-76).
     expect(mustTargets(owe({ manual_attack: 12, manual_more: [9], must_attack: 11 }))).toEqual([12, 9]);
   });

@@ -7,7 +7,7 @@ import { fileLink, topics, topicsOf } from './rules';
 
 // The raw rules files, as rules.ts reads them, to count IDs by hand.
 const raw = import.meta.glob<string>(
-  ['../../../pkg/rules_engine/docs/rules/*.md', '!../../../pkg/rules_engine/docs/rules/README.md', '!../../../pkg/rules_engine/docs/rules/open-questions.md'],
+  ['../../../.cache/engine/docs/rules/*.md', '!../../../.cache/engine/docs/rules/README.md', '!../../../.cache/engine/docs/rules/open-questions.md'],
   { query: '?raw', import: 'default', eager: true },
 );
 

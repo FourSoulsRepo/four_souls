@@ -1,0 +1,234 @@
+/* The looks many places share, each drawn once (37.21): boards,
+   backdrops and buttons. It loads before every component's stylesheet,
+   which places and sizes its parts, and may change a look's variables.
+   How to add one: docs/wiki/Client.md, "Looks". */
+
+/* The ink panel: a dark board with an ink frame and a thin gold rim,
+   like the game's dialogs (15.40). --panel-shadow is its soft shadow. */
+.panel,
+.overlay-box,
+.tutorial-bubble {
+  --muted: var(--sand);
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.75rem 1rem 0.875rem 0.625rem / 0.625rem 0.875rem 1rem 0.75rem;
+  color: var(--fg);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(var(--title-rgb) / 8%), transparent 60%),
+    rgb(var(--dusk-rgb) / 96%);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--title-rgb) / 18%),
+    0 0.25rem 0 var(--ink),
+    var(--panel-shadow, 0 0.625rem 1.75rem rgb(0 0 0 / 45%));
+}
+
+/* The plate: a plain dark board for cards, which bring their own
+   frames. --plate is how solid it is. */
+.ability-dialog,
+.choice.look,
+.choice-peek {
+  border-radius: 0.625rem;
+  background: rgb(var(--dusk-rgb) / var(--plate, 92%));
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+}
+
+/* The backdrop: it dims the window by --dim and holds a dialog in the
+   middle. Each one names its own layer (Layers.md). */
+.overlay,
+.choice-backdrop,
+.ability-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / var(--dim));
+}
+
+/* Every button (37.30, owner): it rises off its ink shadow under the
+   pointer, sinks into it when pressed, and is grey and see-through when
+   disabled. The rules are the element's own, so a new button has them
+   with no class. A look or a place changes the variables, never the
+   rules (buttons.test.ts):
+   --depth: how far its shadow falls; --edge: the shadow's color;
+   --soft: a second, soft shadow; --glow: the light under the pointer;
+   --ring: ink under the gold focus ring, so it shows on a pale mat too. */
+button {
+  --lift: -0.125rem;
+  --press: 0.125rem;
+  --depth: 0rem;
+  --edge: var(--ink);
+  --soft: 0 0 #0000;
+  --glow: 0 0 #0000;
+  --ring: 0 0 #0000;
+  box-shadow: 0 var(--depth) 0 var(--edge), var(--soft), var(--ring);
+  cursor: pointer;
+  /* anim: pointer */
+  transition:
+    translate 80ms ease,
+    box-shadow 160ms ease;
+}
+
+button:enabled:not([aria-disabled="true"]):hover {
+  translate: 0 var(--lift);
+  box-shadow: 0 calc(var(--depth) - var(--lift)) 0 var(--edge), var(--soft), var(--glow), var(--ring);
+}
+
+/* An icon takes no pointer. As the button sinks, another part of its icon
+   comes under the pointer; WebKit takes that for a move and lets the
+   pressed look go (37.30). */
+button svg {
+  pointer-events: none;
+}
+
+/* .down: pressed, till the game answers (15.29). */
+button:is(:enabled:not([aria-disabled="true"]):active, .down) {
+  translate: 0 var(--press);
+  box-shadow: 0 max(0rem, var(--depth) - var(--press)) 0 var(--edge), var(--soft), var(--ring);
+}
+
+button:disabled {
+  filter: grayscale(0.8) brightness(0.75);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Not yet: a click on it says why (15.29), so it is only dim. */
+button[aria-disabled="true"] {
+  filter: saturate(0.55) brightness(0.8);
+  opacity: 0.8;
+  cursor: help;
+}
+
+/* The keyboard's place, on a button or a field: one gold ring, on the
+   menu screens and the table. */
+:focus-visible {
+  outline: 0.1875rem solid var(--title);
+  outline-offset: 0.125rem;
+}
+
+button:focus-visible {
+  --ring: 0 0 0 0.375rem var(--ink);
+}
+
+/* The cut-out button (15.24, 15.40): parchment with an ink outline, a
+   hard shadow and a slight tilt, in the game's letters. A place changes
+   the variables, its padding and its letter size, never the drawing:
+   .primary: the main action of a screen, in the gold of End turn;
+   .round: the rounder one of the table: card dialogs, Pass, Wait. */
+.cut-button {
+  --tilt: -0.6deg;
+  --face: var(--paper);
+  --depth: 0.1875rem;
+  --glow: 0 0 0.875rem rgb(var(--amber-rgb) / 75%);
+  padding: 0.4375rem 1.25rem 0.3125rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.875rem 1.125rem 1rem 0.75rem / 0.75rem 1rem 1.125rem 0.875rem;
+  font-family: var(--font-game);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--face);
+  rotate: var(--tilt);
+}
+
+/* Neighbors lean the other way. */
+.cut-button:nth-of-type(even) {
+  --tilt: 0.6deg;
+}
+
+.cut-button.primary {
+  --face: var(--gold);
+}
+
+.cut-button.round {
+  padding: 0.375rem 1.125rem 0.25rem;
+  border-radius: 1.25rem 1.625rem 1.375rem 1.125rem / 1.125rem 1.375rem 1.625rem 1.25rem;
+  font-size: 1.125rem;
+}
+
+/* Pass and Wait for my turn (15.20) lie on the table: their shadow is
+   soft too. */
+.cut-button:is(.stack-pass, .wait-turn) {
+  --soft: 0 0.375rem 0.625rem rgb(0 0 0 / 50%);
+  line-height: 1.1;
+}
+
+/* The glow behind a prompt the player answers, and behind Pass when
+   passing answers it; only its opacity moves. */
+.prompt-banner.mine,
+.stack-pass.answer {
+  position: relative;
+  isolation: isolate;
+}
+
+.prompt-banner.mine::before,
+.stack-pass.answer::before {
+  position: absolute;
+  inset: -0.1875rem;
+  z-index: -1; /* layer: local */
+  border-radius: inherit;
+  box-shadow: 0 0 1rem 0.375rem rgb(255 205 80 / 75%);
+  content: "";
+  --breathe-low: 0.35;
+  /* anim: prompt-glow */
+  animation: breathe var(--feel-prompt-glow) var(--feel-glow-curve) infinite alternate;
+  pointer-events: none;
+}
+
+:root[data-calm] .prompt-banner.mine::before,
+:root[data-calm] .stack-pass.answer::before {
+  animation: none;
+}
+
+/* The flat button of a choice, a card's menu and the history: a plain
+   box, in the card's letters.
+   .plain: no answer, or one that keeps the reward (15.29, 19.303);
+   .small: in a list or by a name, in the text's own letters. */
+.flat-button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.375rem;
+  font-family: var(--font-card);
+  font-size: 1rem;
+  color: var(--fg);
+  background: var(--accent);
+}
+
+.flat-button.plain {
+  border: 1px solid rgb(255 255 255 / 35%);
+  background: rgb(var(--dusk-rgb) / 85%);
+}
+
+.flat-button.small {
+  padding: 0.125rem 0.625rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+/* The card button: the card, or the die, is the button, with no look of
+   its own (20.18). Under the pointer, or picked, it rises by --rise and
+   its glow brightens. */
+.card-button {
+  --rise: 0.5rem;
+  --lift: calc(-1 * var(--rise));
+  --edge: transparent;
+  display: block;
+  padding: 0;
+  border: none;
+  /* The card's corners, for the focus ring. */
+  border-radius: 5% / 3.6%;
+  font-family: var(--font-card);
+  color: var(--fg);
+  background: none;
+  /* anim: pointer */
+  transition: translate 0.15s ease-out;
+}
+
+.card-button:is(:focus-visible, .picked) {
+  translate: 0 var(--lift);
+}
+
+.card-button:is(:hover, :focus-visible, .picked) .card.hl-pick {
+  box-shadow: 0 0 0 0.1875rem var(--pick-bright), 0 0 1.625rem 0.5rem rgb(var(--pick-rgb) / 95%);
+}

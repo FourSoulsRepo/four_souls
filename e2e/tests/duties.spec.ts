@@ -2,6 +2,7 @@
 // client read nowhere before (19.180 – 19.188). Each test feeds both
 // pages one update made from the real one, so the deal does not matter.
 import type { Page } from '@playwright/test';
+import type { GameView, StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { appURL } from './server';
@@ -24,18 +25,10 @@ interface Table {
 
 async function table(page: Page): Promise<Table> {
   return page.evaluate(() => {
-    interface Store {
-      getState: () => {
-        game: {
-          seats: { seat: number; name: string }[] | null;
-          view: { turn: { active: number }; players: { id: number }[]; monsters: { top?: { id: number; card: string } }[] };
-        } | null;
-      };
-    }
-    const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+    const store = window.fourSouls.store;
     const game = store.getState().game;
     const view = game?.view;
-    const top = view?.monsters.find((m) => m.top)?.top;
+    const top = view?.monsters?.find((m) => m.top)?.top;
     if (!view || !top) {
       throw new Error('no game');
     }
@@ -50,8 +43,8 @@ async function table(page: Page): Promise<Table> {
 // stack, the seats, and fields of the active player.
 interface Patch {
   turn?: Record<string, unknown>;
-  attack?: Record<string, unknown>;
-  stack?: Record<string, unknown>[];
+  attack?: GameView['attack'];
+  stack?: StackItem[];
   seats?: Record<string, Record<string, unknown>>;
   activePlayer?: Record<string, unknown>;
 }
@@ -60,15 +53,7 @@ interface Patch {
 async function feed(pages: Page[], patch: Patch): Promise<void> {
   for (const page of pages) {
     await page.evaluate((p: Patch) => {
-      interface Game {
-        step: number;
-        seats: { seat: number }[] | null;
-        view: { turn: { active: number }; players: { id: number }[]; attack?: unknown; stack?: unknown[] };
-      }
-      interface Store {
-        getState: () => { game: Game | null; receive: (env: unknown) => void };
-      }
-      const store = (window as unknown as { fourSouls: { store: Store } }).fourSouls.store;
+      const store = window.fourSouls.store;
       const s = store.getState();
       const game = structuredClone(s.game);
       if (!game) {

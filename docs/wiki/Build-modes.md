@@ -43,7 +43,7 @@ The tag `trace` compiles in runtime traces and profiles. Without it they are not
   wails build -m -ldflags "-X github.com/FourSoulsRepo/server/version.App=1.2.3"
   ```
 
-* Rules engine version: the constant `rulesengine.Version` in `pkg/rules_engine/version.go`.
+* Rules engine version: the constant `rulesengine.Version` in `version.go` of the [engine repo](https://github.com/FourSoulsRepo/rules_engine).
 
 The main menu shows both in its corner; the dedicated server prints both at start.
 

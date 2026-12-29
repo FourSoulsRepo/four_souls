@@ -6,15 +6,14 @@ Translators need only `--profile translator`; their guides are [Translate the in
 
 ## Run it
 
-The rules engine is a submodule of [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) at `pkg/rules_engine` (ADR 047); every Go build needs it. Clone, then init that submodule only:
+The rules engine is a Go module, [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine), pinned in `go.mod` and `pkg/server/go.mod` (ADR 055); Go fetches it. A plain clone is enough:
 
 ```sh
 git clone https://github.com/FourSoulsRepo/four_souls.git
 cd four_souls
-git submodule update --init pkg/rules_engine
 ```
 
-Never `git clone --recurse-submodules`: it also tries the private card images submodule. The setup script inits the engine submodule itself (after its question), and `mise run doctor` shows a missing one.
+Never `git clone --recurse-submodules`: it also tries the private card images submodule. `mise run doctor` shows the pinned engine version, and `mise run lint` fails when the two `go.mod` differ.
 
 The engine's own tests, fuzz targets and long random games run in its repo, with its own mise tasks: see its [README](https://github.com/FourSoulsRepo/rules_engine) and [Fuzzing](https://github.com/FourSoulsRepo/rules_engine/blob/main/docs/wiki/Fuzzing.md). Here `mise run sims` runs the bot memory's long stress test (`TestMemoryStress`) and the random hub and room sequences, and `mise run fuzz-game` the game's own fuzz targets ([Fuzz and sequence tests](Fuzz-and-sequence-tests)).
 
@@ -42,6 +41,63 @@ The script first checks every tool and prints a table: found version, wanted ver
 | `--yes` | no question; for scripts and containers |
 
 A second run skips what is already there at the right version, so it is safe to run again after a `git pull`.
+
+## Work on the modules side by side
+
+To play or to change the game, the plain clone above is enough. To change the rules engine too, clone it next to the game and link the two:
+
+```
+any-folder/
+├── four_souls/      the game
+└── rules_engine/    the rules engine
+```
+
+Start in an empty folder:
+
+```sh
+git clone https://github.com/FourSoulsRepo/four_souls.git
+git clone https://github.com/FourSoulsRepo/rules_engine.git
+cd four_souls
+scripts/setup.sh
+mise run engine-link
+mise run dev
+```
+
+`scripts/setup.sh` is needed only the first time: it installs the tools and asks before it does. `engine-link` makes the game build with `../rules_engine` from now on. `mise run dev` opens the game, running your engine; on Linux it is `TAGS=webkit2_41 mise run dev`. Cards show as text without the private images.
+
+The engine has its own checks. The first time, let mise read its tasks and install its tools:
+
+```sh
+cd ../rules_engine
+mise trust && mise install
+mise run check
+```
+
+Then, in `four_souls/`:
+
+| To | Do |
+|---|---|
+| see which engine the game uses | `mise run doctor`: the row "engine link" and the notes under the table; no such row means the pinned one |
+| try an engine edit in the game | stop `mise run dev` and start it again: it does not watch the engine's folder |
+| go back to the pinned engine | `mise run engine-unlink` |
+| pin the newest pushed engine | `mise run engine-bump`; another one: `REF=<commit or tag> mise run engine-bump` |
+| use a clone in another folder | `ENGINE=<path> mise run engine-link` |
+
+* **Before a commit in the game:** `mise run engine-unlink`, then `mise run lint` and the other checks. They must pass with the pinned engine.
+* **Only mise knows the link.** Plain `go` builds with the pinned engine; write `mise exec -- go …`. An IDE needs the variable `GOWORK` set to the full path of `four_souls/.cache/engine/go.work`; remove it after an unlink, which deletes that file.
+* **An engine change goes first:** commit and push it there, then pin it here ([Where the commits go](Adding-a-card#where-the-commits-go)).
+
+The modules, and where each one lives:
+
+| Module | What it is | Repo |
+|---|---|---|
+| `four_souls` | the app | [FourSoulsRepo/four_souls](https://github.com/FourSoulsRepo/four_souls) |
+| `rules_engine` | the rules and the cards | its own: [FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine) |
+| `server` | the game server | in the game repo for now, `pkg/server`; it gets its own repo later |
+| `card_db` | card names and texts | in the game repo for now, `pkg/card_db` |
+| `record` | the match record format | in the game repo for now, `pkg/record` |
+
+A module that gets its own repo becomes one more folder next to these.
 
 ## What each profile installs
 
@@ -76,15 +132,16 @@ LOCALE=de AREA=lobby mise run i18n
 | `build`, `vet`, `test` | Go; Linux: C compiler, GTK 3 and WebKitGTK 4.1 dev packages, `TAGS=webkit2_41`; macOS: Xcode Command Line Tools |
 | `wasm`, `sims`, `fuzz-game`, `bots`, `bot-values` | Go |
 | `lint` | golangci-lint, Go, plus what `i18n` needs; shellcheck if found |
-| `i18n`, `frontend`, `frontend-deps` | Node, `frontend/` npm deps |
+| `i18n` | Node, `frontend/` npm deps |
+| `frontend`, `frontend-deps` | Node, `frontend/` and `e2e/` npm deps |
 | `site` | Go, Node, `frontend/` npm deps |
 | `e2e`, `e2e-games` | Node, npm deps, Playwright Chromium and WebKit, Go (the test server) |
-| `screenshots` | the same, Chromium only |
+| `screenshots`, `e2e-small` | the same, Chromium only |
 | `app`, `internal`, `dev` | Wails CLI, Go, Node, what `build` needs; `internal` and `test-images`: the private images submodule |
 | `server-archives` | Go, `zip`, macOS (`lipo` for the universal binary) |
 | `product-version`, `release-notes` | Node; Go. For CI and releases |
 
-`mise run e2e` and `mise run screenshots` also run `npm install` and `playwright install` in `e2e/` themselves; the script does it once ahead.
+`mise run e2e`, `e2e-small` and `screenshots` also run `npm install` and `playwright install` in `e2e/` themselves; the script does it once ahead.
 
 On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_41 mise run build` (and `vet`, `test`, `lint`, `internal`). Without it Wails looks for WebKitGTK 4.0, which current distributions no longer ship.
 
@@ -95,9 +152,10 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 | `PLATFORM` | this machine | `app`, `internal` | Wails target, e.g. `windows/amd64` |
 | `SERVER_DIR` | `.cache/server` | `server-archives` | where the archives go |
 | `PROFILE` | `developer` | `doctor` | `translator`: the smaller set |
-| `E2E_WORKERS` | `5` | `e2e`, `screenshots` | Playwright workers at once (19.38) |
+| `E2E_WORKERS` | `5` | `e2e`, `e2e-small`, `screenshots` | Playwright workers at once (19.38) |
+| `E2E_BROWSERS` | empty | `e2e` | `chromium` or `webkit`: only that browser; empty is both (37.11) |
 | `LOCALE`, `AREA` | empty | `i18n`, `screenshots` | one language in full; one area of it ([Client](Client)) |
-| `BOT_GAMES`, `BOT_TEAMS`, `BOT_VALUES` | `50`, empty, empty | `bots`, `bot-values` | games per line-up; 2 vs 2 line-ups; flags such as `-missing` ([Bots](Bots)) |
+| `BOT_GAMES`, `BOT_TEAMS`, `BOT_VALUES` | `50`, empty, empty | `bots`, `bot-values` | games per line-up; 2 vs 2 line-ups; flags such as `-missing` ([Bots](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Bots.md)) |
 | `FUZZTIME` | `60s` | `fuzz-game` | how long each fuzz target runs |
 | `SEQ_ITERS`, `SEQ_SEED` | `300`, the clock | `sims` | random hub and room sequences, and the first one's seed ([Fuzz and sequence tests](Fuzz-and-sequence-tests)) |
 
@@ -105,10 +163,10 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 
 When the script cannot run (another distribution, no `sudo`), install these yourself, then run `mise run doctor`:
 
-1. git; then `git submodule update --init pkg/rules_engine` in the clone.
+1. git.
 2. mise: [mise.jdx.dev](https://mise.jdx.dev/getting-started.html).
 3. `mise trust mise.toml`, then `mise install` (translators: `mise install go node`).
-4. `mise run frontend-deps`, then `cd e2e && mise exec -- npm ci`.
+4. `mise run frontend-deps` (the npm deps of `frontend/` and `e2e/`).
 5. `cd e2e && mise exec -- npx playwright install --with-deps chromium webkit` (on apt systems; elsewhere install the libraries Playwright names when a browser fails to start).
 6. Developers only: a C compiler and pkg-config; on Linux the GTK 3 and WebKitGTK 4.1 development packages (Arch: `base-devel gtk3 webkit2gtk-4.1`).
 

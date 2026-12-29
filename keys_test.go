@@ -11,7 +11,7 @@ import (
 	engine "github.com/FourSoulsRepo/rules_engine"
 )
 
-var updateKeys = flag.Bool("update", false, "rewrite frontend/src/locales/server-keys.json")
+var updateKeys = flag.Bool("update", false, "rewrite the files in frontend/src that Go writes: locales/server-keys.json, contract.json")
 
 // keysFile lists every key the engine, the cards, the server and the
 // app send (ADR 021, item 9.4); the client's unused-key check reads it.

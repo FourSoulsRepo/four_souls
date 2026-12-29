@@ -1,9 +1,9 @@
 // The only module that talks to Wails.
 // Everything else imports from here, so a move to Wails v3 or a browser
 // build replaces this folder and nothing else (A-14).
-import { noHostSetup, type HostSetup } from '../hostSetup';
+import type { HostSetup } from '../hostSetup';
 import type { CardInfo, Kind } from '../cards';
-import type { Speed } from '../playback';
+import type { Speed } from '../pace';
 import type { Difficulty, GameEvent, GameView } from '../protocol';
 import { CardSets as wailsCardSets, Challenges as wailsChallenges, DeckRatios as wailsDeckRatios } from '../../wailsjs/go/setup/Setup';
 import { CheckSeat as wailsCheckSeat, FindGames as wailsFindGames, ServerStatus as wailsServerStatus } from '../../wailsjs/go/join/Join';
@@ -28,11 +28,10 @@ import {
 } from '../../wailsjs/go/assets/Assets';
 import { Notice as wailsNotice, Versions as wailsVersions } from '../../wailsjs/go/about/About';
 import { SaveSettings as wailsSaveSettings, Settings as wailsSettings } from '../../wailsjs/go/prefs/Prefs';
-import { diag, settings } from '../../wailsjs/go/models';
+import { diag, settings, type assets } from '../../wailsjs/go/models';
 import { Report as wailsProbeReport, Variant as wailsProbeVariant } from '../../wailsjs/go/probe/Probe';
 import {
   Info as hostInfo,
-  OthersPlaying as hostOthersPlaying,
   Start as hostStart,
   StartTutorial as hostStartTutorial,
   Stop as hostStop,
@@ -45,7 +44,7 @@ import {
   Download as wailsDownloadUpdate,
   OpenReleases as wailsOpenReleases,
 } from '../../wailsjs/go/updater/Updater';
-import { BrowserOpenURL, EventsOn, Quit, WindowFullscreen, WindowUnfullscreen } from '../../wailsjs/runtime/runtime';
+import { BrowserOpenURL, EventsOn, LogError, Quit, WindowFullscreen, WindowUnfullscreen } from '../../wailsjs/runtime/runtime';
 
 export interface Versions {
   app: string;
@@ -104,39 +103,34 @@ export interface Rejoin {
   via: '' | 'lan' | 'online';
 }
 
+// Plain is a Go value as it comes and goes, plain JSON: a generated
+// class without its methods, and a nil list as null.
+export type Plain<T> = T extends (infer E)[]
+  ? Plain<E>[] | null
+  : T extends object
+    ? { [K in keyof T as K extends 'convertValues' ? never : K]: Plain<T[K]> }
+    : T;
+
 // fromGo reads Go's settings; Go checks the choices, so anything else is
-// only possible from an older app.
-function fromGo(s: {
-  nickname: string;
-  recent: RecentServer[];
-  animation: string;
-  fullscreen: boolean;
-  mat: string;
-  dice: string;
-  no_end_turn_ask?: boolean;
-  rejoin: Omit<Rejoin, 'via'> & { via?: string };
-  host?: HostSetup;
-  lan_address?: string;
-  language?: string;
-  volume?: number;
-  scale?: number;
-  tutorial_offered?: boolean;
-}): Settings {
+// only possible from an older app. A field of the app that Go lacks does
+// not compile here, one of Go that the app lacks not in saveSettings:
+// the next save would erase it (FR-80).
+function fromGo(s: Plain<settings.Settings>): Settings {
   return {
     nickname: s.nickname,
-    recent: s.recent.map((r) => ({ address: r.address, name: r.name })),
+    recent: (s.recent ?? []).map((r) => ({ address: r.address, name: r.name })),
     animation: speed(s.animation),
     fullscreen: s.fullscreen,
     mat: s.mat,
     dice: s.dice,
-    no_end_turn_ask: s.no_end_turn_ask ?? false,
+    no_end_turn_ask: s.no_end_turn_ask,
     rejoin: { address: s.rejoin.address, token: s.rejoin.token, game: s.rejoin.game, via: via(s.rejoin.via) },
-    host: s.host ? { ...noHostSetup, ...s.host } : noHostSetup,
-    lan_address: s.lan_address ?? '',
-    language: s.language ?? '',
-    volume: s.volume ?? 100,
-    scale: s.scale ?? 100,
-    tutorial_offered: s.tutorial_offered ?? false,
+    host: s.host,
+    lan_address: s.lan_address,
+    language: s.language,
+    volume: s.volume,
+    scale: s.scale,
+    tutorial_offered: s.tutorial_offered,
   };
 }
 
@@ -156,7 +150,7 @@ export async function getNotice(): Promise<NoticeLine[]> {
   return lines.map((line) => line.parts.map((p) => ({ text: p.text, url: p.url })));
 }
 
-function via(s: string | undefined): Rejoin['via'] {
+function via(s: string): Rejoin['via'] {
   return s === 'lan' || s === 'online' ? s : '';
 }
 
@@ -171,7 +165,7 @@ export async function getSettings(): Promise<Settings> {
 // Go checks and cleans the settings; the result is what it stored.
 // A rejection carries Go's message for the player.
 export async function saveSettings(s: Settings): Promise<Settings> {
-  return fromGo(await wailsSaveSettings(settings.Settings.createFrom(s)));
+  return fromGo(await wailsSaveSettings(settings.Settings.createFrom(s satisfies Plain<settings.Settings>)));
 }
 
 // getCardSets lists the card set codes this app has (CD-03).
@@ -263,36 +257,8 @@ export function getFonts(): Promise<Fonts> {
 // sound (18.8), the treasure gain sound (18.9), the soul gain sound, and
 // the reference client's sounds of step 20 (20.17). A sound with several
 // files plays one at random. Each list is empty without the private
-// images, and that sound stays silent.
-export interface Sounds {
-  attackHit: string[];
-  effectCast: string[];
-  effectImpact: string[];
-  diceRoll: string[];
-  lootDraw: string[];
-  playerDied: string[];
-  treasureGain: string[];
-  soulGain: string[];
-  attackHit2: string[];
-  attackHit3: string[];
-  lootLand: string[];
-  lootDrawOther: string[];
-  dragBed: string[];
-  dragAir: string[];
-  turnStart: string[];
-  cardPlayOther: string[];
-  endTurnCue: string[];
-  timerTick: string[];
-  timerLast: string[];
-  choiceDeal: string[];
-  choicePick: string[];
-  cardGrab: string[];
-  aimCancel: string[];
-  playRefused: string[];
-  historyHover: string[];
-  choiceUnpick: string[];
-  choiceConfirm: string[];
-}
+// images, and that sound stays silent. The list is Go's (FR-84).
+export type Sounds = Record<keyof assets.Sounds, string[]>;
 
 // getSounds returns the sound URLs.
 export function getSounds(): Promise<Sounds> {
@@ -333,12 +299,6 @@ function hostingAt(info: { port: number; addresses?: string[] | null }): HostInf
 
 export function stopHosting(): Promise<void> {
   return hostStop();
-}
-
-// othersPlaying tells whether friends play the game this app hosts;
-// closing the app then asks first (35.15).
-export function othersPlaying(): Promise<boolean> {
-  return hostOthersPlaying();
 }
 
 // onCloseAsk calls back when Go asks whether to close the app (35.15):
@@ -407,7 +367,7 @@ export interface RecordSummary {
   challenge: string;
   teams?: number[]; // as RecordEntry.teams
   difficulty: string;
-  cards: { ref: string; name: string; type: string; effects: string[] }[];
+  cards: { ref: string; name: string; type: string; kind: string; effects: string[] }[]; // kind: as CardInfo.kind
   steps: number;
   // turns: where each turn starts, as an index into the steps.
   turns: { number: number; active: number; step: number }[];
@@ -550,6 +510,13 @@ export function setFullscreen(on: boolean): void {
 // quitApp closes the app (M-02).
 export function quitApp(): void {
   Quit();
+}
+
+// logError writes an error to the webview's console and, through Wails'
+// logger, to stderr; the app has no log file.
+export function logError(message: string): void {
+  console.error(message);
+  LogError(message);
 }
 
 // Opens an https link in the system browser; anything else is ignored.

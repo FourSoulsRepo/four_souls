@@ -26,7 +26,7 @@ Please [buy the physical game](https://foursouls.com).
 - **Base game, Gold Box, Four Souls+ and Requiem**, with the Requiem room deck,
   plus co-op [challenges](docs/wiki/Challenges.md) for 2 players.
 - **Play over the internet** through a virtual LAN, port forwarding,
-  or your own [dedicated server](docs/wiki/Dedicated-server-on-a-VPS.md).
+  or your own [dedicated server](pkg/server/docs/wiki/Dedicated-server-on-a-VPS.md).
 - **Bots.** Not enough players? The host seats standard or hard bots on free
   seats; one player and three bots make a full table. See
   [Playing with bots](docs/wiki/Playing-with-bots.md).
@@ -55,13 +55,7 @@ mise run dev
 
 ## Build
 
-The rules engine is a public submodule ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)); after cloning:
-
-```sh
-git submodule update --init pkg/rules_engine
-```
-
-Never `--recurse-submodules`: that also tries the private card images.
+Clone without `--recurse-submodules`: it tries the private card images. Go fetches the rules engine ([FourSoulsRepo/rules_engine](https://github.com/FourSoulsRepo/rules_engine)) itself.
 
 ```sh
 go generate ./pkg/card_db/images
@@ -69,7 +63,7 @@ wails build -m -tags "embed cardimages"
 ```
 
 Card images come from a private submodule (`pkg/card_db/images`). Without access, build with `-tags embed`; cards then show as text.
-`-m` skips `go mod tidy`, which fails without the submodule.
+`-m` skips `go mod tidy`, which fails without the images submodule.
 
 The binary lands in `build/bin/`.
 
@@ -77,6 +71,8 @@ The binary lands in `build/bin/`.
 
 Tools: `scripts/setup.sh` (macOS, Linux), then `mise run doctor`;
 see [Developer setup](docs/wiki/Developer-setup.md).
+To change the rules engine too, clone it next to the game:
+[Work on the modules side by side](docs/wiki/Developer-setup.md#work-on-the-modules-side-by-side).
 
 ```sh
 mise tasks          # every task

@@ -1,11 +1,12 @@
 // The prompt banner (15.28, V-20): what the game waits for, in a few
 // words. Pure, so every prompt is tested without a browser.
 import { choiceTitle, PromptKind, Purpose, type Actions } from './actions';
-import { say, t } from './i18n';
+import { language, say, t } from './i18n';
 import type { GameView } from './protocol';
 import { monsterRows } from './challenge';
 import { attackTarget, beforeStart, findCard, partsOf, StackKind, stackLine, type LinePart, type Names } from './stack';
-import type { Aiming } from './store';
+import { playerOf } from './table';
+import type { Aiming } from './ui';
 
 // BannerKind is the prompt a banner is about. "aim" is the player's own
 // aim, before anything is sent (15.25).
@@ -65,7 +66,7 @@ export function promptBanner(
 
 // giftOffer is the open offer of ¢ (ADR 041): the giver and the ¢, from
 // the receiver's question; null when none is asked.
-export function giftOffer(view: GameView): { from: number; n: number } | null {
+function giftOffer(view: GameView): { from: number; n: number } | null {
   const w = view.waiting;
   if (w.kind !== PromptKind.choose || w.purpose !== Purpose.gift) {
     return null;
@@ -134,7 +135,7 @@ function turnHint(actions: Actions): string {
   }
   const last = can.pop() ?? '';
   const words = can.length > 0 ? t('banner.can.or', { list: can.join(', '), last }) : last;
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+  return words.charAt(0).toLocaleUpperCase(language()) + words.slice(1);
 }
 
 // picking: the player picks a target on the table now, so the cards
@@ -179,6 +180,7 @@ export function stackPrompt(b: Banner | null, n: Names): string | undefined {
 // penalty, an attack, a purchase, or thinking while the game waits for
 // them. Only public state, so spectators get the same words. Nothing
 // while the game waits for others with none of these going on.
+// eslint-disable-next-line complexity -- a flat list of what a player may be doing, the first that fits wins
 export function activity(view: GameView, n: Names): LinePart[] | null {
   // Before turn 1 nobody is active: the start-of-game choices and the
   // first-player roll (15.43, 19.142).
@@ -224,7 +226,7 @@ export function activity(view: GameView, n: Names): LinePart[] | null {
 // target is chosen.
 export function fighters(view: GameView): number[] {
   const target = view.attack?.target ?? 0;
-  const attacker = view.players.find((p) => p.id === view.turn.active)?.character.id;
+  const attacker = playerOf(view, view.turn.active)?.character.id;
   if (view.over || target === 0 || attacker === undefined) {
     return [];
   }
@@ -244,18 +246,29 @@ export interface Forced {
   random: boolean;
 }
 
-// forcedAttack is what the turn owes, or null. A named card counts only
-// while it is on the table, on top of its slot: once it leaves or lies
-// covered (R-ZONE-10), it is no target, as the engine says (19.241).
+// forcedAttack is what the turn owes, or null: the engine says it, by the
+// checks it enforces, so a guarded boss is none (view.owed, 37.26).
+export function forcedAttack(view: GameView): Forced | null {
+  if (view.over || beforeStart(view)) {
+    return null;
+  }
+  if (!view.owed) {
+    return owedByTurn(view);
+  }
+  const { targets = [], deck = false, left = 0, random = false } = view.owed;
+  return targets.length > 0 || deck || left > 0 || random ? { targets, deck, left, random } : null;
+}
+
+// owedByTurn works the owed attack out from the turn's fields, for the
+// records and servers from before view.owed; it stays as it is. A named
+// card counts only while it is on the table, on top of its slot: once it
+// leaves or lies covered (R-ZONE-10), it is no target (19.241).
 // must_attack_one_of_cards names cards, so a boss that comes up from
 // under a dead one counts (owner, 2026-11-24); older records name
 // objects in must_attack_one_of. With none of them left, that duty is
 // gone. Several duties of a kind (the *_more fields) all stay owed, and
 // the attacker picks among them (Q-82, 19.298).
-export function forcedAttack(view: GameView): Forced | null {
-  if (view.over || beforeStart(view)) {
-    return null;
-  }
+function owedByTurn(view: GameView): Forced | null {
   const { turn } = view;
   // Monster Manual's monsters come before every other duty (Q-76).
   const manual = [turn.manual_attack ?? 0, ...(turn.manual_more ?? [])].filter((id, i, all) => id !== 0 && all.indexOf(id) === i && onTable(view, id));

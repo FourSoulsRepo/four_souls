@@ -44,6 +44,9 @@ func (m *memConn) Send(msg []byte) bool {
 
 func (m *memConn) Close() { m.once.Do(func() { close(m.closed) }) }
 
+// Finish is Close: a test still reads what is in out.
+func (m *memConn) Finish() { m.Close() }
+
 // player is a test client.
 type player struct {
 	t    *testing.T

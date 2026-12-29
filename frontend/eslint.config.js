@@ -14,6 +14,13 @@ const rawHTML = {
   message: 'Raw HTML is not allowed.',
 };
 
+// systemLanguage bans a date, a number or a case in the system's language
+// (FR-109).
+const systemLanguage = {
+  selector: 'CallExpression[arguments.length=0][callee.property.name=/^toLocale/]',
+  message: "This writes in the system's language: use dateText or decimalText (i18n.ts), or pass language().",
+};
+
 // Text the player reads comes from en.json through t() (ADR 021): no
 // letters in JSX text, in a text attribute, or in a string or template
 // shown as a child. Numbers and symbols (·, ¢, …, ×) may stay.
@@ -62,13 +69,19 @@ export default defineConfig(
       },
     },
     rules: {
+      // A new screen or effect kind must be drawn (FR-81): a switch over
+      // a union names each member, or has a default on purpose.
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
+      // Components draw; hooks and pure functions decide (37.23). A
+      // function over the limit has its own exception, with the reason.
+      complexity: ['error', 25],
       // Code execution from strings.
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-new-func': 'error',
       'no-script-url': 'error',
       // Raw HTML injection, and UI text outside en.json.
-      'no-restricted-syntax': ['error', rawHTML, ...hardText],
+      'no-restricted-syntax': ['error', rawHTML, systemLanguage, ...hardText],
       // Only the bridge may talk to Wails (A-14).
       'no-restricted-imports': [
         'error',
@@ -93,7 +106,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['**/wailsjs/**', '**/bridge', '**/bridge/**', '**/store', '**/fakeBridge'],
+              group: ['**/wailsjs/**', '**/bridge', '**/bridge/**', '**/store', '**/store/**', '**/fakeBridge'],
               message: 'The rules website runs without Wails: no bridge, no store (ADR 026).',
             },
           ],
@@ -117,7 +130,8 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/bridge/**'],
+    // The fake bridge stands in for Wails, so it has Wails' types (FR-85).
+    files: ['src/bridge/**', 'src/fakeBridge.ts'],
     rules: {
       'no-restricted-imports': 'off',
     },

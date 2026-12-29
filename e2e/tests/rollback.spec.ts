@@ -123,10 +123,7 @@ test("an attack on Pride throws only after Pride's trigger resolves (19.113, 19.
   // Pride's trigger resolved first (R-ATK-25): the stack holds only the
   // attack roll, not thrown yet.
   const stack = await active.evaluate(() => {
-    interface S {
-      game: { view: { stack?: { kind: number; attack?: boolean; card?: string }[] } } | null;
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().game?.view.stack ?? [];
+    return window.fourSouls.store.getState().game?.view.stack ?? [];
   });
   // 3 is StackKind.roll (stack.ts).
   expect(stack.map((it) => [it.kind, it.attack ?? false, it.card ?? ''])).toEqual([[3, true, '']]);

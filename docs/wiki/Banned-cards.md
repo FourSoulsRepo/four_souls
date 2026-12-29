@@ -11,7 +11,7 @@ No card is banned in every game now. Magic Marker was, from 2026-10-28 (19.96); 
 
 ## Where the list lives
 
-* `alwaysBanned` in `pkg/rules_engine/ratios.go`: the cards no deck gets.
+* `alwaysBanned` in `ratios.go` of the [engine repo](https://github.com/FourSoulsRepo/rules_engine): the cards no deck gets.
 * `inDecks` checks it with the host bans, so both deck paths skip the card.
 * A banned card gets a test that no game deals it, any seed; remove that test with the ban. `TestMagicMarkerIsDealt` in `cmd/cardgen/deal_test.go` checks Magic Marker is dealt again.
 

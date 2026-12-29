@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cardName } from '../cards';
 import { challengeEnd } from '../challenge';
 import { t } from '../i18n';
 import type { Update } from '../protocol';
@@ -6,6 +7,7 @@ import { noticeText } from '../reconnect';
 import { useApp } from '../store';
 import { teamEndTitle } from '../teams';
 import { BotText } from './BotIcon';
+import { Ask } from './Overlay';
 import './Overlays.css';
 
 // LostOverlay: the connection dropped during the game. The seat waits
@@ -16,36 +18,32 @@ export function LostOverlay() {
   const quit = useApp((s) => s.quit);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="overlay" role="dialog" aria-label={t('lost.title')}>
-      <div className="overlay-box">
-        <h2>{t('lost.title')}</h2>
-        <p className="muted">{error}</p>
-        <p>{t('lost.text')}</p>
-        <div className="overlay-buttons">
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void reconnect().finally(() => {
-                setBusy(false);
-              });
-            }}
-          >
-            {t('lost.reconnect')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void quit();
-            }}
-          >
-            {t('lost.leave')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Ask
+      label={t('lost.title')}
+      title={t('lost.title')}
+      buttons={[
+        {
+          text: t('lost.reconnect'),
+          look: 'primary',
+          disabled: busy,
+          act: () => {
+            setBusy(true);
+            void reconnect().finally(() => {
+              setBusy(false);
+            });
+          },
+        },
+        {
+          text: t('lost.leave'),
+          act: () => {
+            void quit();
+          },
+        },
+      ]}
+    >
+      <p className="muted">{error}</p>
+      <p>{t('lost.text')}</p>
+    </Ask>
   );
 }
 
@@ -61,7 +59,7 @@ export function ReconnectBadge() {
   );
 }
 
-// NoticeOverlay: a server notice, on any screen (N-20).
+// NoticeOverlay: a server notice, on any screen (N-20). Esc is its OK.
 export function NoticeOverlay() {
   const notice = useApp((s) => s.notice);
   const endNotice = useApp((s) => s.endNotice);
@@ -70,22 +68,15 @@ export function NoticeOverlay() {
   }
   const { title, text } = noticeText(notice);
   return (
-    <div className="overlay" role="dialog" aria-label={title}>
-      <div className="overlay-box">
-        <h2>{title}</h2>
-        <p>{text}</p>
-        <div className="overlay-buttons">
-          <button type="button" className="primary" onClick={endNotice}>
-            {t('notice.ok')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Ask label={title} title={title} keys={{ escape: endNotice }} buttons={[{ text: t('notice.ok'), look: 'primary', act: endNotice }]}>
+      <p>{text}</p>
+    </Ask>
   );
 }
 
 // CloseAskOverlay: the window was closed while friends play the game
 // this app hosts (35.15); closing anyway ends it for them. On any screen.
+// Esc keeps playing.
 export function CloseAskOverlay() {
   const asking = useApp((s) => s.closeAsk);
   const stayOpen = useApp((s) => s.stayOpen);
@@ -94,25 +85,23 @@ export function CloseAskOverlay() {
     return null;
   }
   return (
-    <div className="overlay close-ask-overlay" role="dialog" aria-label={t('app.close_ask.title')}>
-      <div className="overlay-box">
-        <h2>{t('app.close_ask.title')}</h2>
-        <p>{t('app.close_ask.text')}</p>
-        <div className="overlay-buttons">
-          <button type="button" className="primary" onClick={stayOpen}>
-            {t('app.close_ask.stay')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void closeAnyway();
-            }}
-          >
-            {t('app.close_ask.quit')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Ask
+      label={t('app.close_ask.title')}
+      layer="close-ask"
+      title={t('app.close_ask.title')}
+      keys={{ escape: stayOpen }}
+      buttons={[
+        { text: t('app.close_ask.stay'), look: 'primary', act: stayOpen },
+        {
+          text: t('app.close_ask.quit'),
+          act: () => {
+            void closeAnyway();
+          },
+        },
+      ]}
+    >
+      <p>{t('app.close_ask.text')}</p>
+    </Ask>
   );
 }
 
@@ -147,42 +136,36 @@ export function PauseOverlay({ game, you, name }: { game: Update; you: number; n
   const mine = votes.find((v) => v.seat === you);
   const grace = (pause.grace ?? 0) > now;
   return (
-    <div className="overlay" role="dialog" aria-label={t('pause.label')}>
-      <div className="overlay-box">
-        <h2>
-          <BotText text={t('pause.title', { players: pause.away.map(name).join(', ') })} />
-        </h2>
-        <p className="muted">{grace ? t('pause.restarted') : t('pause.left')}</p>
-        <ul className="overlay-votes">
-          {votes.map((v) => (
-            <li key={v.seat}>
-              <BotText text={name(v.seat)} />: {v.kick ? t('pause.vote_kick') : t('pause.vote_wait')}
-            </li>
-          ))}
-        </ul>
-        <div className="overlay-buttons">
-          <button
-            type="button"
-            className={mine && !mine.kick ? 'chosen' : ''}
-            onClick={() => {
-              vote(false);
-            }}
-          >
-            {t('pause.wait')}
-          </button>
-          <button
-            type="button"
-            className={mine?.kick ? 'chosen' : ''}
-            disabled={grace}
-            onClick={() => {
-              vote(true);
-            }}
-          >
-            {t('pause.kick')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Ask
+      label={t('pause.label')}
+      title={<BotText text={t('pause.title', { players: pause.away.map(name).join(', ') })} />}
+      buttons={[
+        {
+          text: t('pause.wait'),
+          look: mine && !mine.kick ? 'chosen' : undefined,
+          act: () => {
+            vote(false);
+          },
+        },
+        {
+          text: t('pause.kick'),
+          look: mine?.kick ? 'chosen' : undefined,
+          disabled: grace,
+          act: () => {
+            vote(true);
+          },
+        },
+      ]}
+    >
+      <p className="muted">{grace ? t('pause.restarted') : t('pause.left')}</p>
+      <ul className="overlay-votes">
+        {votes.map((v) => (
+          <li key={v.seat}>
+            <BotText text={name(v.seat)} />: {v.kick ? t('pause.vote_kick') : t('pause.vote_wait')}
+          </li>
+        ))}
+      </ul>
+    </Ask>
   );
 }
 
@@ -210,47 +193,38 @@ export function EndOverlay({ game, you, name }: { game: Update; you: number; nam
   const quit = useApp((s) => s.quit);
   const error = useApp((s) => s.error);
   const cards = useApp((s) => s.cards);
-  const cardName = (ref: string) => cards.get(ref)?.name ?? ref;
   const [saved, setSaved] = useState('');
   const winners = game.view.winners ?? [];
-  const challenge = challengeEnd(game.view, { player: name, card: cardName });
+  const challenge = challengeEnd(game.view, { player: name, card: (ref) => cardName(cards, ref) });
   const team = teamEndTitle(winners, game.view.teams, you, name);
   const title = challenge?.title ?? team ?? winTitle(winners, you, name);
   return (
-    <div className="overlay" role="dialog" aria-label={t('over.title')}>
-      <div className="overlay-box">
-        <h2>
-          <BotText text={title} />
-        </h2>
-        {challenge?.reason && (
-          <p className="over-reason">
-            <BotText text={challenge.reason} />
-          </p>
-        )}
-        <p className="muted">{t('over.hint')}</p>
-        <div className="overlay-buttons">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              void saveRecord().then(setSaved);
-            }}
-          >
-            {t('over.save')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void quit();
-            }}
-          >
-            {t('over.menu')}
-          </button>
-        </div>
-        <p className="overlay-status" role="status">
-          {saved ? t('over.saved', { path: saved }) : error}
+    <Ask
+      label={t('over.title')}
+      title={<BotText text={title} />}
+      buttons={[
+        {
+          text: t('over.save'),
+          look: 'primary',
+          act: () => {
+            void saveRecord().then(setSaved);
+          },
+        },
+        {
+          text: t('over.menu'),
+          act: () => {
+            void quit();
+          },
+        },
+      ]}
+      status={saved ? t('over.saved', { path: saved }) : error}
+    >
+      {challenge?.reason && (
+        <p className="over-reason">
+          <BotText text={challenge.reason} />
         </p>
-      </div>
-    </div>
+      )}
+      <p className="muted">{t('over.hint')}</p>
+    </Ask>
   );
 }

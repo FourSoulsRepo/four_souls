@@ -36,7 +36,7 @@ With `-pprof_addr 127.0.0.1:6060` (ENV `FOUR_SOULS_PPROF_ADDR`) the same profile
    ./server -port 4774 -records ./records -trace_dir ./traces -pprof_addr 127.0.0.1:6060
    ```
 
-2. Run the load tool against it ([Load test](Load-test)):
+2. Run the load tool against it ([Load test](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Load-test.md)):
 
    ```sh
    go run ./pkg/server/cmd/server_load -url ws://127.0.0.1:4774 -max-games 16

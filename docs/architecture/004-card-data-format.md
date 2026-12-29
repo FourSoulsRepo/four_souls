@@ -89,6 +89,10 @@ Use options 1 and 4; stats and rewards stay strings (option 5 lost).
       3. Its file wins; `FindImage` then falls back to `en/` as before.
       4. `carddb.WithImages` layers it; `os.Root` keeps reads inside it.
       5. A path leaving the folder is refused, symbolic links too.
+7. Kinds (37.26)
+   1. `kind.go` is the one table of printed types.
+   2. `cardgen` makes the engine's kind of it; the app sends its pile as `kind`.
+   3. A new printed type goes there; a test fails without it.
 
 ## Consequences
 

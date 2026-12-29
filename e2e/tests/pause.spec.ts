@@ -16,7 +16,7 @@ test('a dropped player reconnects by itself to the same seat', async ({ browser 
     throw new Error('no pages');
   }
   await ben.evaluate(() => {
-    (window as unknown as { fourSouls: { drop: () => void } }).fourSouls.drop();
+    window.fourSouls.drop();
   });
   // The app reconnects at once (N-20): no dialog, the pause ends.
   await expect(ben.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Ben' }));
@@ -34,12 +34,11 @@ test('an intent lost with a dropped connection can be sent again (19.86)', async
   // The throw never reaches the server: the connection drops with it,
   // as when the server closes a client that reads too slowly.
   await active.evaluate(() => {
-    const w = window as unknown as { fourSouls: { drop: () => void } };
     const send = WebSocket.prototype.send;
     WebSocket.prototype.send = function (data) {
       if (String(data).includes('"type":"intent"')) {
         WebSocket.prototype.send = send;
-        w.fourSouls.drop();
+        window.fourSouls.drop();
         return;
       }
       send.call(this, data);
@@ -101,12 +100,7 @@ test('the end screen names the winner and saves the record', async ({ browser })
   }
   // Finishing a real game takes long; play its last update instead.
   await eli.evaluate(() => {
-    interface S {
-      game: { step: number; events: unknown; view: { over?: boolean; winners?: number[] } };
-      lobby: { table: { you: number } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.atTable();
     const g = structuredClone(s.game);
     g.step += 1;
     g.events = [{ kind: 'game_won', player: s.lobby.table.you }];
@@ -126,10 +120,7 @@ test('the end screen names the winner and saves the record', async ({ browser })
 // savedSeat is the seat token page's app keeps in its settings.
 function savedSeat(page: Page): Promise<string> {
   return page.evaluate(() => {
-    interface S {
-      settings: { rejoin: { token: string } };
-    }
-    return (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState().settings.rejoin.token;
+    return window.fourSouls.store.getState().settings.rejoin.token;
   });
 }
 
@@ -175,11 +166,7 @@ test('a restarted app offers Rejoin in the menu, until the seat is left (15.99)'
 
   // The game ends for Bo: the seat is forgotten.
   await bo2.evaluate(() => {
-    interface S {
-      game: { step: number; events: unknown; view: { over?: boolean; winners?: number[] } };
-      receive: (env: unknown) => void;
-    }
-    const s = (window as unknown as { fourSouls: { store: { getState: () => S } } }).fourSouls.store.getState();
+    const s = window.fourSouls.inGame();
     const g = structuredClone(s.game);
     g.step += 1;
     g.events = [];

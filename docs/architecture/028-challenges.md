@@ -13,7 +13,7 @@
    2. Difficulties: Normal, Hard, Ultra Hard.
    3. Co-op only: exactly 2 people, one character each.
    4. Solo (14.27) and the competitive variant (14.28) come later.
-2. Rules: `pkg/rules_engine/docs/rules/challenges.md` (14.17).
+2. Rules: `docs/rules/challenges.md` in the engine repo (14.17).
    1. COOP: co-op setup, timer, shared win and loss.
    2. CHAL: final boss slot, boss armor, minion slots.
    3. KRAMPUS: presents, three global modifiers, per difficulty.

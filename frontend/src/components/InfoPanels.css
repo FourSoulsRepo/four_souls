@@ -19,7 +19,7 @@
   padding: 0.375rem 0.5rem;
   border-radius: 0.5rem;
   box-sizing: border-box;
-  background: rgb(10 16 24 / 80%);
+  background: rgb(var(--night-rgb) / 80%);
 }
 
 .history header {
@@ -34,15 +34,8 @@
   color: var(--muted);
 }
 
-.history button {
-  padding: 0.125rem 0.625rem;
-  border: none;
-  border-radius: 0.375rem;
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--fg);
+.history .flat-button {
   background: var(--panel);
-  cursor: pointer;
 }
 
 .history ol {
@@ -64,7 +57,7 @@
 .history-turn {
   margin-top: 0.375rem;
   font-weight: 700;
-  color: #ffd27a;
+  color: var(--amber);
 }
 
 .history-icon {
@@ -88,7 +81,7 @@
   min-height: 0;
   padding: 0.1875rem 0;
   border-radius: 0.5rem;
-  background: rgb(10 16 24 / 80%);
+  background: rgb(var(--night-rgb) / 80%);
 }
 
 /* The board under a hovered strip (20.21, ADR 027 "History" 11.11): a
@@ -102,19 +95,18 @@
   background: rgb(0 0 0 / var(--dim));
   opacity: 0;
   pointer-events: none;
+  /* anim: strip-dim */
   transition: opacity var(--dim-out) var(--dim-out-curve);
 }
 
 .strip-dim.on {
   opacity: 1;
+  /* anim: strip-dim */
   transition: opacity var(--dim-in) var(--dim-in-curve);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .strip-dim,
-  .strip-dim.on {
-    transition: none;
-  }
+:root[data-calm] .strip-dim {
+  transition: none;
 }
 
 .history-toggle {
@@ -128,12 +120,10 @@
   border-radius: 0.375rem;
   color: var(--muted);
   background: var(--panel);
-  cursor: pointer;
 }
 
-.history-toggle:hover,
 .history-toggle[aria-pressed="true"] {
-  color: #ffd27a;
+  color: var(--amber);
 }
 
 .history-toggle svg {
@@ -199,7 +189,7 @@
 .strip-turn {
   margin-bottom: 0.1875rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid rgb(255 210 122 / 45%);
+  border-bottom: 1px solid rgb(var(--amber-rgb) / 45%);
   border-radius: 0.375rem 0.375rem 0 0;
 }
 
@@ -275,7 +265,7 @@
   place-items: center;
   width: calc(var(--s) * 0.48);
   height: calc(var(--s) * 0.48);
-  border: 1px solid #1d120a;
+  border: 1px solid var(--ink);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -312,8 +302,8 @@
   padding: 0 0.375rem;
   border-radius: 0.375rem;
   font-size: 0.6875rem;
-  color: #8fd3ff;
-  border: 1px solid #8fd3ff66;
+  color: var(--ice);
+  border: 1px solid rgb(var(--ice-rgb) / 40%);
 }
 
 .history li.undone {
@@ -323,18 +313,12 @@
 
 .history li.history-rolled {
   font-style: italic;
-  color: #8fd3ff;
+  color: var(--ice);
 }
 
 .history-undo {
   display: flex;
   margin-top: 0.25rem;
-}
-
-.history .history-undo button:disabled,
-.history .history-undo button[aria-disabled='true'] {
-  opacity: 0.4;
-  cursor: default;
 }
 
 /* A tile a rollback undid (ADR 020). Not by opacity: the row's own

@@ -43,7 +43,11 @@ func fullUpdate() Update {
 			Passed:     []engine.PlayerID{0},
 			Responding: []engine.PlayerID{1},
 			Buying:     true,
-			FirstRoll:  &engine.FirstRoll{Round: 1, Players: []engine.PlayerID{0, 1}, Rolls: []int{3}},
+			Owed:       &engine.OwedView{Targets: []engine.ObjectID{9}, Deck: true, Left: 2, Random: true},
+			Options: []engine.OptionView{{Player: engine.NoPlayer, Outcome: &engine.OutcomeView{
+				Offers: []engine.OfferView{{Player: 0, Take: engine.AskYes.Msg()}}, Declined: &engine.OutcomeView{Again: true},
+			}}},
+			FirstRoll: &engine.FirstRoll{Round: 1, Players: []engine.PlayerID{0, 1}, Rolls: []int{3}},
 			Challenge: &engine.ChallengeView{
 				ID: "krampus", Difficulty: "hard", Timer: 5, Card: top,
 				Presents: []engine.PresentView{

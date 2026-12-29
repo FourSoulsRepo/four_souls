@@ -33,9 +33,9 @@ task.run_auto_install = false
 
 [vars]
 # The game's Go modules in the workspace (see go.work). The rules engine
-# (pkg/rules_engine, a submodule) is not one of them: its build, vet,
-# test, lint, fuzz and sims run in its own repo (ADR 047). The game's
-# builds still compile it.
+# is not one of them: go.mod pins its version (ADR 055), and its build,
+# vet, test, lint, fuzz and sims run in its own repo. The game's builds
+# still compile it.
 modules = ". ./pkg/card_db ./pkg/record ./pkg/server"
 # Their packages, for one go test or go vet call: then the packages of
 # all modules share the CPUs, not one module at a time.
@@ -59,29 +59,65 @@ run = 'scripts/setup.sh --check --profile "$PROFILE"'
 # in the build and are left to Wails. npm: ncu raises package.json, then
 # npm install. typescript stays on 6.0.x: typescript-eslint accepts only
 # typescript below 6.1. Afterwards keep the wails tool above equal to
-# go.mod's wails/v2.
+# go.mod's wails/v2. The rules engine keeps its version: a new one can
+# change rules, so it is a commit of its own (ADR 055, Decision 2).
 [tasks.update-deps]
-description = "Update Go modules and npm packages to their latest versions"
+description = "Update Go modules and npm packages to their latest versions, but not the rules engine"
 run = '''
+# A linked engine has no version to keep (engine-link).
+export GOWORK="{{config_root}}/go.work"
+engine=github.com/FourSoulsRepo/rules_engine
+pin=$(scripts/engine-version.sh)
 for m in {{vars.modules}}; do
 	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
-	(cd "$m" && go get -t -u $pk && go mod tidy) || exit 1
+	# Named with its version, the engine is not updated by -u.
+	keep=; if grep -q "$engine " "$m/go.mod"; then keep=$engine@$pin; fi
+	(cd "$m" && go get -t -u $pk $keep && go mod tidy) || exit 1
 done
+if [ "$(scripts/engine-version.sh)" != "$pin" ]; then
+	echo "update-deps moved the rules engine from $pin (ADR 055)"
+	exit 1
+fi
 (cd frontend && npx --yes npm-check-updates -u --reject typescript && npm install --no-audit --no-fund)
 (cd e2e && npx --yes npm-check-updates -u && npm install --no-audit --no-fund)
 echo "Check: the wails tool in mise.toml must equal wails/v2 in go.mod."
 '''
 
 [tasks.frontend-deps]
-description = "Install the frontend's npm packages from its lock file (npm ci)"
-dir = "frontend"
-run = "npm ci --no-audit --no-fund"
+description = "Install the npm packages of frontend/ and e2e/ from their lock files (npm ci)"
+run = '''
+(cd frontend && npm ci --no-audit --no-fund) || exit 1
+# mise run frontend checks e2e/ too (37.11). This downloads no browser.
+cd e2e && npm ci --no-audit --no-fund
+'''
 
-# Playwright lives in e2e/, so frontend installs never download Chromium.
+# E2E_BROWSERS: only these browsers; empty is both.
 [tasks._e2e-deps]
 hide = true
 dir = "e2e"
-run = "npm install --no-audit --no-fund && npx playwright install chromium webkit"
+run = "npm install --no-audit --no-fund && npx playwright install ${E2E_BROWSERS:-chromium webkit}"
+
+# The engine files the frontend and e2e read (rules text, event kinds,
+# Base Game situations), copied from the engine Go builds with into
+# .cache/engine (ADR 055). The tasks that read them depend on it.
+[tasks._engine-files]
+hide = true
+run = "scripts/engine-files.sh"
+
+# A local clone of the rules engine instead of the pinned version, for
+# work on both at once (ADR 055, Decision 3). lint, test and doctor say
+# when one is linked: the gates before a commit run unlinked.
+[tasks.engine-link]
+description = "Build with a local clone of the rules engine (ENGINE=<path>, default ../rules_engine)"
+run = "scripts/engine-link.sh link"
+
+[tasks.engine-unlink]
+description = "Build with the pinned rules engine again"
+run = "scripts/engine-link.sh unlink"
+
+[tasks.engine-bump]
+description = "Pin the newest rules engine, or REF=<pushed commit or tag>, in both go.mod"
+run = 'scripts/engine-bump.sh "$REF"'
 
 # --- Go --------------------------------------------------------------
 
@@ -103,6 +139,7 @@ run = '''
 go test -tags "$TAGS" {{vars.packages}}
 pkgs=$(scripts/tag-packages.sh embed "$TAGS" {{vars.packages}})
 if [ -n "$pkgs" ]; then go test -tags "$TAGS embed" $pkgs; fi
+scripts/engine-link.sh state
 '''
 
 [tasks.vet]
@@ -140,26 +177,30 @@ go test -v -tags "embed cardimages" ./internal/assets/
 
 # Strict linters with security rules (PR-03); one config for every module.
 # shellcheck is optional for translators: without it the shell scripts
-# are skipped.
+# are skipped. First: both go.mod pin one engine version (ADR 055).
 [tasks.lint]
-description = "Run golangci-lint in every Go module, plus embed mode, i18n, shellcheck (TAGS)"
+description = "Run golangci-lint in every Go module, plus embed mode, engine version, wailsjs, i18n, shellcheck (TAGS)"
 run = "scripts/timed.sh lint mise run _lint"
 
 [tasks._lint]
 hide = true
 run = '''
+pin=$(scripts/engine-version.sh)
+echo "rules engine, pinned: $pin"
 for m in {{vars.modules}}; do
 	pk=./...; if [ "$m" = . ]; then pk='{{vars.root_packages}}'; fi
 	(cd "$m" &&
 		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS" $pk &&
 		golangci-lint run --config "{{config_root}}/.golangci.yml" --build-tags "$TAGS embed" $pk) || exit 1
 done
+sh scripts/check-wailsjs.sh
 LOCALE= AREA= mise run i18n
 if command -v shellcheck > /dev/null; then
 	shellcheck -x scripts/*.sh release/*.sh
 else
 	echo "shellcheck not found: shell scripts not checked (mise install)"
 fi
+scripts/engine-link.sh state
 '''
 
 # The engine's fuzz tasks and its random-game sims run in its own repo
@@ -255,6 +296,7 @@ run = "go run ./pkg/server/cmd/bot_values $BOT_VALUES"
 # private images submodule, and the budget grows to 6 MB. The full
 # images must never reach the .wasm; the go list check fails if they do.
 [tasks.site]
+depends = ["_engine-files"]
 description = "Build the rules website into frontend/dist-site: size check, smoke test, page (TAGS=cardimages: thumbnails; VERSION)"
 env = { VERSION = "{{ get_env(name='VERSION', default='dev') }}" }
 run = '''
@@ -310,21 +352,28 @@ if [ -n "$LOCALE" ]; then all=; fi
 I18N_LOCALE="$LOCALE" I18N_AREA="$AREA" npx vitest run --reporter=default src/translations.test.ts $all
 '''
 
-# Frontend checks for every commit (ADR 008).
+# Frontend checks for every commit (ADR 008). The UI tests' code in e2e/
+# is typechecked and linted here too, with the frontend's tools (37.11).
 [tasks.frontend]
-description = "Typecheck, lint and unit-test the frontend"
+description = "Typecheck, lint and unit-test the frontend; typecheck and lint e2e/"
 run = "scripts/timed.sh frontend mise run _frontend"
 
 [tasks._frontend]
 hide = true
-dir = "frontend"
-run = "npm run typecheck && npm run lint && npm test"
+depends = ["_engine-files"]
+run = '''
+(cd frontend && npm run typecheck && npm run lint) || exit 1
+(cd e2e && npm run typecheck && npm run lint) || exit 1
+cd frontend && npm test
+'''
 
 # Fake Wails bindings; no Go process needed. site first: site.spec.ts
-# tests the built rules website (12.2). E2E_WORKERS: how many Playwright
-# workers run at once (19.38).
+# tests the built rules website (12.2), and copies the engine files
+# the specs read (_engine-files). E2E_WORKERS: how many Playwright
+# workers run at once (19.38). E2E_BROWSERS: chromium or webkit alone;
+# a release runs one job for each (37.11).
 [tasks.e2e]
-description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS)"
+description = "Run end-to-end UI tests (Playwright), the rules website too (E2E_WORKERS, E2E_BROWSERS)"
 env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}" }
 run = "scripts/timed.sh e2e mise run _e2e"
 
@@ -333,7 +382,22 @@ hide = true
 run = [
 	{ task = "site" },
 	{ task = "_e2e-deps" },
-	'cd e2e && npx playwright test --workers "$E2E_WORKERS"',
+	'cd e2e && npx playwright test --workers "$E2E_WORKERS" --project ${E2E_BROWSERS:-chromium webkit}',
+]
+
+# The set CI runs on every push (37.11): the specs of e2e/small.ts, in
+# Chromium, without the rules website.
+[tasks.e2e-small]
+description = "Run the small UI test set of CI: e2e/small.ts, Chromium only (E2E_WORKERS)"
+env = { E2E_WORKERS = "{{ get_env(name='E2E_WORKERS', default='5') }}", E2E_BROWSERS = "chromium" }
+run = "scripts/timed.sh e2e-small mise run _e2e-small"
+
+[tasks._e2e-small]
+hide = true
+depends = ["_engine-files"]
+run = [
+	{ task = "_e2e-deps" },
+	'cd e2e && E2E_SMALL=1 npx playwright test --workers "$E2E_WORKERS" --project chromium',
 ]
 
 [tasks.e2e-games]
@@ -342,6 +406,7 @@ run = "scripts/timed.sh e2e-games mise run _e2e-games"
 
 [tasks._e2e-games]
 hide = true
+depends = ["_engine-files"]
 run = [
 	{ task = "_e2e-deps" },
 	"cd e2e && FULL_GAMES=1 npx playwright test games --project chromium --workers 1",
@@ -385,6 +450,7 @@ wails build -m ${PLATFORM:+-platform "$PLATFORM"} -tags "$TAGS" \
 
 # Dev mode: the app with hot reload, Vite serving the frontend.
 [tasks.dev]
+depends = ["_engine-files"]
 description = "Run the app with hot reload (wails dev; TAGS)"
 run = '''
 case " $TAGS " in *" cardimages "*) go generate ./pkg/card_db/images ;; esac

@@ -5,7 +5,7 @@
 //   #/<lang>/build/<step>/<data> a wizard step and its draft (ADR 038, 6)
 //   #/<lang>/stack/<data>    a stack resolved step by step (ADR 039, 1)
 // Without <lang> the page uses the browser's language (fallback).
-import { isStep, steps, type StepId } from './draft';
+import { isStep, steps, type StepId } from './draft/steps';
 
 export type Route =
   | { lang: string; view: 'check'; data: string }
@@ -72,6 +72,14 @@ export function stackHash(lang: string, data: string): string {
 // buildHash links a wizard step with its draft's data in a language.
 export function buildHash(lang: string, step: StepId, data: string): string {
   return routeHash({ lang, view: 'build', step, data });
+}
+
+// replaceHash puts a hash in place of the current one. replaceState tells
+// nobody, so the shell would keep the old route and miss a later click
+// on it (37.8); it also keeps the entry's reading place (reading.ts).
+export function replaceHash(hash: string): void {
+  window.history.replaceState(window.history.state, '', hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
 // linkOf is the full address of a route's hash on this page.

@@ -5,8 +5,10 @@
 // whole number of tiles per 120 s loop, so the loop has no seam; here a
 // layer moves one tile per its own loop, which looks the same.
 import type { CSSProperties } from 'react';
-import { scaleFor, type Speed } from './playback';
-import type { Screen } from './store';
+import { feel } from './feel';
+import { speedScale } from './motionPref';
+import type { Speed } from './pace';
+import type { Screen } from './lobby';
 
 // SkyLayer is one drifting tile: its picture, its drawn size, and the
 // seconds it takes to move by one tile at the normal speed.
@@ -17,11 +19,9 @@ export interface SkyLayer {
   seconds: number;
 }
 
-// skyLoop is the site's loop: the sky moves one tile in it.
-const skyLoop = 120;
-
-// tilesPerLoop is how far each layer moves in one loop, in its own
-// tiles: the sky one, the star layers four to twelve, far to near.
+// tilesPerLoop is how far each layer moves in one loop of the site
+// (feel.sky.loop, in which the sky moves one tile), in its own tiles:
+// the sky one, the star layers four to twelve, far to near.
 const tilesPerLoop = [1, 4, 6, 8, 10, 12];
 
 // skyLayers places the images (the sky, then the star layers, far to
@@ -32,23 +32,26 @@ export function skyLayers(images: string[], speed: Speed): SkyLayer[] {
   if (images.length !== tilesPerLoop.length) {
     return [];
   }
-  const scale = scaleFor(speed, 0, 0);
+  const scale = speedScale(speed);
   return images.map((image, i) => {
     const size = i === 0 ? 2 : 1;
-    const seconds = scale > 0 ? (skyLoop * scale) / (tilesPerLoop.at(i) ?? 1) : 0;
+    const seconds = scale > 0 ? (feel.sky.loop * scale) / (tilesPerLoop.at(i) ?? 1) : 0;
     return { image, width: 600 * size, height: 400 * size, seconds };
   });
 }
 
-// skyStyle is a layer's inline style; Sky.css draws and moves it.
-export function skyStyle(l: SkyLayer): CSSProperties {
+// skyStyle is a layer's inline style; Sky.css draws and moves it. A held
+// layer (skyWatch.ts) stays where it got to, so nothing jumps.
+export function skyStyle(l: SkyLayer, held = false): CSSProperties {
   return {
     '--tile-w': `${String(l.width)}px`,
     '--tile-h': `${String(l.height)}px`,
     backgroundImage: `url("${l.image}")`,
     animationDuration: l.seconds > 0 ? `${String(l.seconds)}s` : undefined,
+    // anim: sky-drift
     animationName: l.seconds > 0 ? undefined : 'none',
-  } as CSSProperties;
+    animationPlayState: held ? 'paused' : undefined,
+  };
 }
 
 // onSky tells the screens drawn on the sky: the home screen and the
