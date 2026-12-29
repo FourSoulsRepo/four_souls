@@ -13,7 +13,6 @@ import { activePage, click, endTurnButton, endTurnQuestion, Intent, may, until }
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 async function box(l: Locator) {
   const b = await l.boundingBox();

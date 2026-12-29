@@ -12,7 +12,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question as ask, settle, turnAction, untilPick } from './turn';
 
-test.setTimeout(180_000);
 
 // The engine's numbers (statics.go): the next attack roll's boost.
 const NEXT_ATTACK_ROLL = 18;

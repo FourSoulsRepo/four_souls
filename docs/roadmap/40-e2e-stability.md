@@ -190,7 +190,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
 2. Done when:
    1. The owner has read the findings and answered the questions (2026-12-29).
 
-### [ ] 40.2 See the load, keep the evidence (ET-21, ET-22, ET-23, ET-25)
+### [x] 40.2 See the load, keep the evidence (ET-21, ET-22, ET-23, ET-25)
 
 1. Goal: load can be made on purpose, and a failure explains itself.
 2. Tasks:
@@ -215,6 +215,29 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
 3. Done when:
    1. The old test of 19.324 fails under it, and the baseline is written here.
    2. A planted failure can be explained from its folder alone.
+
+4. Result (2026-12-29)
+   1. The load: pages that stop now and then, up to 0.3 s, from a seed (`e2e/tests/stall.ts`).
+      1. The `calm` test from before 19.324 fails 2 of 4; today's passes 4 of 4.
+      2. Docker, more workers and memory were not needed.
+   2. Baseline: the whole suite once with it, 5 workers, both browsers.
+      1. 904 passed, 7 failed, 103 skipped (76 of them the website, not built).
+      2. Tests took 1.6 times a calm run (median); 17 min.
+
+| Test | Failed in | What it says | Finding |
+|---|---|---|---|
+| `playback` "a roll of several dice…" | both | 3 clatters of 4; or the die was gone | ET-06 |
+| `playback` "destroyed cards land…" | both | the last sampled frame is not the landing | ET-06 |
+| `playback` "a curse flies…" | WebKit | the same | ET-06 |
+| `playback` "another player's loot card rises…" | WebKit | 50 px from its place, under 40 wanted | ET-06 |
+| `stack` "a resolved stack row fades…" | Chromium | no look without a late frame in 6 tries | ET-06 |
+
+   3. One run each: a test that passed is not proven stable.
+   4. Limits: a test 180 s, a check 15 s, an action 30 s; the same on CI.
+      1. Still checks of speed, for 40.8: `hover.spec.ts` (250 ms, twice), `choice.spec.ts` (300 ms), `shell.spec.ts` (3 s), `reasons.spec.ts` (500 ms).
+   5. Evidence: `.cache/e2e-runs/<start>/`; the planted load's failures could be read from it.
+   6. A trace of each test costs about 40 % more time; it stays on in CI only.
+      1. Measured on `hand`, `table`, `lobby`: 66 and 46 s without, 90 and 66 s with.
 
 ### [ ] 40.3 No lost clicks (ET-01, ET-02, ET-09)
 

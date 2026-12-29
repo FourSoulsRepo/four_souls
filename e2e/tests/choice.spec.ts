@@ -13,7 +13,6 @@ import { activePage, click, endTurn, holds, Intent, may, passButton, playLoot, q
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 // names are the players' names; a repeat (--repeat-each) gets its own,
 // as the saved games list keeps the earlier repeats' games.
@@ -177,7 +176,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   // Each card starts on the deck and lands in one row; the card is the
   // button, named by the card, with no name button under it.
   expect(await dealtFar(active)).toBeLessThan(40);
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   const cards = dialog.locator('.choice-option > button.choice-card');
   await expect(cards).toHaveCount(5);
   await expect(dialog.locator('.choice-option > button:not(.choice-card)')).toHaveCount(0);
@@ -220,8 +219,8 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   await expect(active.getByTestId('choice-back')).toBeVisible();
   await shot(active, '20.18-moon-picked-150ms', 150);
   await expect(dialog).toHaveCount(0);
-  await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
-  await expect(backs).toHaveCount(0, { timeout: 5000 });
+  await expect(active.getByTestId('choice-back')).toHaveCount(0);
+  await expect(backs).toHaveCount(0);
   await expect(active.getByRole('dialog', { name: tr('look.title') })).toHaveCount(0);
   await shot(active, '20.18-moon-after');
 });
@@ -305,7 +304,7 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   await expect(dialog).toBeVisible();
   await shot(active, '20.18-sleight-deal-mid', 150);
   expect(await dealtFar(active)).toBeLessThan(40);
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   await shot(active, '20.18-sleight-order');
   const backs = other.locator('[data-zone="deck-monster"]').getByRole('img', { name: tr('deck.looking', { player: await nameOf(active), n: 5 }) });
   await expect(backs.locator('.deck-look-back')).toHaveCount(5);
@@ -320,8 +319,8 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   await dialog.getByRole('button', { name: tr('order.put_back') }).click();
   await expect(active.getByTestId('choice-back')).toBeVisible();
   await shot(active, '20.18-sleight-back-mid', 200);
-  await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
-  await expect(backs).toHaveCount(0, { timeout: 5000 });
+  await expect(active.getByTestId('choice-back')).toHaveCount(0);
+  await expect(backs).toHaveCount(0);
 });
 
 // feedCards shows the page a choice of these cards with no deck look,
@@ -452,12 +451,12 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
   await shot(active, '19.147-hanged-bottom-own', 50);
   const want = answers.map((a) => ({ deck: a.deck, tag: tr(a.bottom ? 'effect.tuck_bottom' : 'effect.tuck_top'), where: [a.bottom ? 'bottom' : 'top'] }));
   for (const page of [active, other]) {
-    await expect.poll(async () => (await tucks(page)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 15_000 }).toEqual(want);
+    await expect.poll(async () => (await tucks(page)).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual(want);
   }
   // Only the chooser saw the faces.
   expect((await tucks(active)).every((t) => t.faces.length === 1)).toBe(true);
   expect((await tucks(other)).every((t) => t.faces.length === 0)).toBe(true);
-  await expect(other.locator('.deck-look-back')).toHaveCount(0, { timeout: 5000 });
+  await expect(other.locator('.deck-look-back')).toHaveCount(0);
 });
 
 test("The Moon: others see the rest go under the deck; the chooser's flight tucks them (19.147)", async ({ browser }) => {
@@ -468,7 +467,7 @@ test("The Moon: others see the rest go under the deck; the chooser's flight tuck
     await watchTucks(o);
   });
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   await expect(other.locator('[data-zone="deck-loot"] .deck-look-back')).toHaveCount(5);
   await dialog.locator('.choice-option > button.choice-card').nth(2).click();
   await active.mouse.move(5, 5);
@@ -478,11 +477,11 @@ test("The Moon: others see the rest go under the deck; the chooser's flight tuck
   await expect(other.locator('.effect-tuck[data-deck="loot"] .effect-tuck-tag')).toBeVisible();
   await shot(other, '19.147-moon-other-under', 450);
   const tag = tr('effect.tuck_bottom_n', { n: 4 });
-  await expect.poll(async () => (await tucks(other)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 10_000 }).toEqual([{ deck: 'loot', tag, where: ['bottom', 'bottom', 'bottom', 'bottom'] }]);
+  await expect.poll(async () => (await tucks(other)).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual([{ deck: 'loot', tag, where: ['bottom', 'bottom', 'bottom', 'bottom'] }]);
   // The chooser's window flew the cards already: the tag only.
-  await expect.poll(async () => (await tucks(active)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 10_000 }).toEqual([{ deck: 'loot', tag, where: [] }]);
+  await expect.poll(async () => (await tucks(active)).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual([{ deck: 'loot', tag, where: [] }]);
   // The kept card's back sinks into the deck as before.
-  await expect(other.locator('.deck-look-back')).toHaveCount(0, { timeout: 5000 });
+  await expect(other.locator('.deck-look-back')).toHaveCount(0);
 });
 
 // CurseSave is the part of a save the Curse tests change (20.26).

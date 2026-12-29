@@ -12,6 +12,7 @@ import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { cardName, tr, trRe } from './locale';
 import { activePage, click, endTurn, expectNextTurn } from './turn';
+import { serverDir } from './run';
 
 // watch opens the Records screen and watches the record of exactly
 // these players.
@@ -95,7 +96,7 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await shot(page, 'replay-playing');
   // The player stops at the end, on the last step's view: the game is
   // over. Its short winner banner is not waited for (18.10).
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 840, n: 840, turn: 84 }), { timeout: 15_000 });
+  await expect(where(page)).toHaveText(tr('replay.where', { i: 840, n: 840, turn: 84 }));
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -137,11 +138,11 @@ test('the bar hides and shows; autoplay goes on meanwhile; Esc still leaves (10.
   await expect(bar(page).getByRole('button', { name: tr('replay.pause') })).toHaveCount(0);
   await shot(page, 'replay-bar-hidden');
   // The record plays on into turn 2 while the bar is hidden.
-  await expect(page.getByRole('main', { name: tr('game.turn', { n: 2 }) })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('main', { name: tr('game.turn', { n: 2 }) })).toBeVisible();
   await show.click();
   await expect(hide).toBeVisible();
   await expect(where(page)).toHaveText(trRe('replay.where', { turn: 2 }));
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 12, n: 12, turn: 2 }), { timeout: 15_000 });
+  await expect(where(page)).toHaveText(tr('replay.where', { i: 12, n: 12, turn: 2 }));
 
   // Esc leaves the replay with the bar hidden too.
   await hide.click();
@@ -351,7 +352,7 @@ interface Line {
 // Step give it: its live steps and a summary (bindings/records). The
 // server flushes it every second, so the stream may be unfinished.
 function readRecord(id: string): { path: string; summary: object; steps: object[] } | null {
-  const dir = join(import.meta.dirname, '..', '..', '.cache', 'e2e', String(serverPort()), 'records');
+  const dir = join(serverDir(serverPort()), 'records');
   const name = readdirSync(dir).find((f) => f.includes(`-${id}_`));
   if (!name) {
     return null;
@@ -396,7 +397,6 @@ function readRecord(id: string): { path: string; summary: object; steps: object[
 }
 
 test('a real record from the test server plays to its end', async ({ browser, page }) => {
-  test.setTimeout(120_000);
   // A short real game: the first-player roll and one whole turn.
   const players = await startGame(browser, ['Rea', 'Lee'], { url: `${appURL()}&anim=off` });
   const first = players[0];
@@ -410,7 +410,7 @@ test('a real record from the test server plays to its end', async ({ browser, pa
     return window.fourSouls.store.getState().game?.step ?? 0;
   });
   // Wait for the server's flush of every step played so far.
-  await expect.poll(() => readRecord(id)?.steps.at(-1), { timeout: 10_000 }).toMatchObject({ n: step });
+  await expect.poll(() => readRecord(id)?.steps.at(-1)).toMatchObject({ n: step });
   const record = readRecord(id);
   if (!record) {
     throw new Error('no record');

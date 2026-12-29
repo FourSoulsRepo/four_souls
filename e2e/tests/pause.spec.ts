@@ -90,7 +90,7 @@ test('players vote to go on without one who left', async ({ browser }) => {
   await expect(async () => {
     await paused.getByRole('button', { name: tr('pause.kick') }).click();
     await expect(paused).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass();
 });
 
 test('the end screen names the winner and saves the record', async ({ browser }) => {

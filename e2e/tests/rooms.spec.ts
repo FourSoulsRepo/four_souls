@@ -10,7 +10,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, endTurn, Purpose, settle, untilPick } from './turn';
 
-test.setTimeout(120_000);
 
 // ROOM_DECK is the engine's RoomDeck (state.go).
 const ROOM_DECK = 3;

@@ -11,7 +11,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, playLoot, seen, settle } from './turn';
 
-test.setTimeout(150_000);
 
 // The engine's numbers (state.go): the monster deck and the discard zone.
 const MONSTER_DECK = 2;

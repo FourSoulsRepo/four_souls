@@ -10,7 +10,6 @@ import { shot } from './shot';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(90_000);
 
 interface W {
   marks: number;

@@ -9,7 +9,6 @@ import { tr } from './locale';
 import { shot } from './shot';
 import { activePage, click, endTurn, endTurnButton, passButton, seen, settle, turnAction, turnNumber } from './turn';
 
-test.setTimeout(120_000);
 
 // startGuide shows the dev-only test list (frontend/src/tutorial/testGuide.ts).
 async function startGuide(page: Page): Promise<void> {

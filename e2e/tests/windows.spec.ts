@@ -8,7 +8,6 @@ import { shot } from './shot';
 import { endTurnButton, endTurnQuestion, Intent } from './turn';
 import { acts, bone, fast, host, inside, live, named, openMenu, show, windows } from './windowCases';
 
-test.setTimeout(120_000);
 
 test('no table hotkey works under an open window (FR-18)', async ({ browser }) => {
   const page = await host(browser, ['Kaa', 'Kbb']);

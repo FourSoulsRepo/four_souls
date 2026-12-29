@@ -7,7 +7,6 @@ import { tr } from './locale';
 import { shot } from './shot';
 import { activePage, Ask, asked, click, holds, Intent, may, Purpose, seen, until } from './turn';
 
-test.setTimeout(90_000);
 
 const names = ['Ann', 'Bo'];
 

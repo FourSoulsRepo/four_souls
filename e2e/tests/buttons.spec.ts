@@ -8,7 +8,6 @@ import { expect, test } from './fixtures';
 import { tr, trRe } from './locale';
 import { host, live, show, windows } from './windowCases';
 
-test.setTimeout(120_000);
 
 // Look is what the shared rules draw on a button, by state.
 interface Look {

@@ -28,7 +28,7 @@ The draft release needs both release jobs, so a failed UI test means no release 
 
 `e2e/small.ts` is the one list of the small set, with the reason next to each spec. It holds what failed most in full runs, what caught the planted bugs of step 37's review, and the menu specs that take seconds. A spec that is renamed or gone stops the run. To change the set, edit the list and run `mise run e2e-small`.
 
-On CI (`CI` is set) a test has 60 s and a check 10 s, twice the local limits, for the slower machine; a test that sets its own time keeps it. There are no retries: a failure is real. CI also keeps a Playwright trace of each failed test. The job uploads `e2e/test-results/`, the servers' match records (`.cache/e2e/`) and the timings as an artifact for 7 days. Open a trace with `cd e2e && mise exec -- npx playwright show-trace <trace.zip>`. `CI=1 mise run e2e-small` runs the same way here.
+The time limits are the same on CI as here: a test has 180 s, a check 15 s, an action 30 s (`e2e/playwright.config.ts`). They only stop a test that hangs. There are no retries: a failure is real. CI also keeps a Playwright trace of each failed test. The job uploads the run's folder (`.cache/e2e-runs/`: results, match records, saves) and the timings as an artifact for 7 days. Open a trace with `cd e2e && mise exec -- npx playwright show-trace <trace.zip>`. `CI=1 mise run e2e-small` runs the same way here.
 
 CI has no card images. Every test must pass on text cards.
 
@@ -163,6 +163,19 @@ Match dialogs and buttons by exact name where a question could contain the same 
 
 Network play runs against the real Go server: `e2e/playwright.config.ts` starts `pkg/server/cmd/server` next to Vite, one per browser project (Chromium on port 4799, WebKit on 4797; `e2e/tests/ports.ts`), so the two runs never see each other's games. Tests reach theirs with `serverPort()` and `appURL()` (`e2e/tests/server.ts`). The fake `Host` binding (`window.go.host.Host`) points at it (`?server=PORT`), so one page "hosts" and others join it by address. Use separate browser contexts for separate players: each has its own `localStorage`, like a separate app. `E2E_PORT_SHIFT=100` (or 200, 300; 400 meets the unshifted app port) moves every port of the run (`e2e/tests/ports.ts`), so a second checkout can run its tests at the same time.
 
+### Load made on purpose (40.2)
+
+`mise run e2e-stress` shows how a test does on a machine with too much to do. Every page stops now and then: its one thread is kept busy for up to `STALL` ms (default 300), so no timer, frame, server message or question from the test gets through, while motions the browser runs by itself go on. The lengths and pauses come from the test's seed and the repeat's number (`e2e/tests/stall.ts`), so a repeat stops the same way on the next run.
+
+```sh
+mise run e2e-stress                              # the specs changed since main, 5 times each, both browsers
+SPECS="hand aim" mise run e2e-stress             # these specs
+SPECS=. REPEAT=1 mise run e2e-stress             # the whole suite once
+SPECS=calm E2E_BROWSERS=webkit STALL=600 mise run e2e-stress
+```
+
+A changed helper takes every spec that imports it, which can be the whole suite. Busy processes beside the run are no substitute: 30 of them hardly slowed the browsers on a Mac. The check that the stops are worth something: with them, `calm.spec.ts` as it was before 19.324 fails 2 of 4 times, and as it is now it passes.
+
 ### Named waits (22.8)
 
 A wait that stands for game state reads the store, never a button, a text or a class (TS-08). Whose turn it is, what the stack holds, which prompt waits, whether an attack roll waits for its throw: each is in the page's store (`window.fourSouls.store`), and a button or a glow only follows it. Waiting for "a Throw button shows" stopped at the wrong roll (19.85); waiting for "a target glows" or "a dialog shows" missed a card that asked one more question (19.10, 19.18, 19.21, 19.58). The rule: wait for the state through the store, then assert the DOM. A check of what the screen shows (the thing under test) stays a DOM check.
@@ -281,8 +294,8 @@ So one round of `mise run e2e-games` (one game per player count, one after anoth
 * More games: add `--repeat-each N`; `--workers 3` plays three at once. Each repeat hosts under its own names (`Rnd<players>r<repeat><Name>`), so its progress lines stay apart.
 * Progress lines start with the host's name, so games played at once stay apart.
 * A failed game's record lands in `.cache/e2e-games/`. Replay it in Go with `engine.Replay` or by applying each step's intent to `engine.NewGame`; the header's `setup` (seed, sets, characters) rebuilds the deal.
-* A failed test keeps what each of its pages showed in `e2e/test-results/<test>/pages/`: a picture, and a JSON file with the store's screen, connection, step and the visible text (19.316). Playwright's own error context has the first page only.
-* `e2e/test-results/` and the test servers' folders are emptied when a run starts: copy anything you need before the next run.
+* A failed test keeps what each of its pages showed in `.cache/e2e-runs/<start>/results/<test>/pages/`: a picture, and a JSON file with the store's screen, connection, step and the visible text (19.316). Playwright's own error context has the first page only.
+* Each run has its own folder, `.cache/e2e-runs/<start>/` (`e2e/tests/run.ts`, 40.2): `results/` from Playwright, and the records and saves of each test server. A failed run prints its path. The newest 10 failed runs and 2 passed ones stay; copy a folder out to keep it longer. A trace costs about 40 % more time, so only CI keeps one; here, add `--trace retain-on-failure` to a `npx playwright test` run.
 * A Wails build during a run no longer breaks it: e2e Vite watches no files. Before that setting, the owner's build at 11:10 reloaded every test page and failed three games.
 
 ## Linux WebKit on a Mac
@@ -297,4 +310,4 @@ CI=1 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5400/ PW_TEST_CONNECT_EXPOSE_NET
   mise exec -- npx playwright test --project webkit --workers 1 scale.spec.ts
 ```
 
-Use one worker: with 2 GB for Docker, two crash the pages. `CI=1` gives CI's time limits, twice the usual, and a trace of each failure.
+Use one worker: with 2 GB for Docker, two crash the pages. `CI=1` gives a trace of each failure.

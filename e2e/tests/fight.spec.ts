@@ -10,7 +10,6 @@ import { cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 test('a second player sees the fight mark and the attack roll (15.31)', async ({ browser }) => {
   const pages = await startGame(browser, ['Vea', 'Wim'], { url: fast() });
@@ -74,14 +73,14 @@ test("another player's loot card shows large, then by the stack (15.31)", async 
 
   // The other sees it large in the middle, named as the player's play.
   const pop = other.getByTestId('played-pop');
-  await expect(pop).toBeVisible({ timeout: 10_000 });
+  await expect(pop).toBeVisible();
   await expect(pop.getByRole('img', { name })).toBeVisible();
   await expect(pop).toContainText(tr('effect.plays', { player }));
   // Let it grow for the picture.
   await shot(other, 'played-pop', 400);
   // Then it shrinks into the stack, and stays large by it while it waits.
   const kept = other.getByRole('figure', { name: tr('stack.played_label', { player, card: name }) });
-  await expect(pop).toHaveCount(0, { timeout: 8000 });
+  await expect(pop).toHaveCount(0);
   await expect(kept).toBeVisible();
   await expect(kept.getByRole('img', { name })).toBeVisible();
   await expect(other.getByRole('complementary', { name: tr('stack.title') })).toContainText(trRe('stack.loot', { card: name }));

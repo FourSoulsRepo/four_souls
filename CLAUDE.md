@@ -129,6 +129,9 @@
    36. `mise run frontend` typechecks and lints `e2e/` too.
        1. `window.fourSouls` has the app's types (`e2e/tests/app.ts`).
        2. Never write a shape of the store by hand in a test.
+   37. `mise run e2e-stress`: changed UI tests, repeated, with pages that stop now and then.
+       1. `SPECS="hand aim"`: these specs; `SPECS=.`: all; `REPEAT=1`, `STALL=300` (ms).
+       2. Details: `docs/wiki/Frontend-tests.md` (Load made on purpose).
 5. Workflow
    1. Work follows `docs/roadmap/`, one sub-step at a time.
    2. Commit after every finished sub-step.
@@ -167,9 +170,9 @@
        4. A replaced animation loses its code, tag and row.
        5. e2e specs import `test` from `e2e/tests/fixtures.ts`.
        6. Its fixture fails any test that logs an animation clash.
-   19. Keep a failed e2e run's evidence before the next run (19.12).
-       1. A run start deletes `.cache/e2e/<port>/` and `e2e/test-results/`.
-       2. Copy the match records and test results out first.
+   19. Read a failed e2e run's evidence before the next run (19.12).
+       1. Each run has its own folder, `.cache/e2e-runs/<start>/` (40.2).
+       2. The last 10 failed ones stay; copy one out to keep it longer.
        3. A random test logs its seed when it starts, not only on a pass.
        4. `games.spec.ts` keeps its failed records in `.cache/e2e-games/`.
        5. Never rerun to "check again" before the evidence is saved.

@@ -26,6 +26,7 @@ import { describe, measured, openMetrics, overLimits, sample, sampleEvery, type 
 import { serverPort } from './server';
 import { Ask, enabled, endTurnButton, endTurnQuestion, passButton, playSpot, Purpose, reachable, seen, tablePicks, throwButton, turnAction, type Seen } from './turn';
 import { tr, trRe } from './locale';
+import { serverDir } from './run';
 
 const maxTurns = Number(process.env.GAME_TURNS ?? 300);
 // speed: every page plays at "fast" (19.137). A page acts only when its
@@ -498,11 +499,11 @@ async function play(pages: Page[], names: string[], problems: string[], rnd: Rnd
 }
 
 // keepRecord copies a failed game's match record out of the test
-// server's folder, which the next run deletes (playwright.config.ts),
+// server's folder, which goes after some more runs (run.ts),
 // into .cache/e2e-games/. The record holds the deal and every move.
 function keepRecord(names: string[]): string {
   const root = join(import.meta.dirname, '..', '..', '.cache');
-  const dir = join(root, 'e2e', String(serverPort()), 'records');
+  const dir = join(serverDir(serverPort()), 'records');
   const end = `_${names.join('_')}.fsrec`;
   const file = readdirSync(dir)
     .filter((f) => f.endsWith(end))

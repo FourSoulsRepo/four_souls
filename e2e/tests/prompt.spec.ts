@@ -14,7 +14,6 @@ import { lineRe, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 // Ask is a prompt fed to a page as the server would send it: waiting
 // is the prompt; mine says whether it asks this page's player or the

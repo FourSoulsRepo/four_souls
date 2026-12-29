@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { untilCardsStill } from './game';
 import { serverPort } from './server';
+import { serverDir } from './run';
 import { tr, trRe } from './locale';
 
 // gameID is the id of the page's table, which names its save file.
@@ -58,9 +59,9 @@ interface GiveSave {
 }
 
 // editSave reads a saved game, lets edit change it, and writes it back.
-// The test server keeps saves under .cache/e2e.
+// The test server keeps saves in the run's folder (run.ts).
 export function editSave(game: string, edit: (save: Record<string, unknown>) => void) {
-  const file = join(import.meta.dirname, '..', '..', '.cache', 'e2e', String(serverPort()), 'saves', `${game}.fssave`);
+  const file = join(serverDir(serverPort()), 'saves', `${game}.fssave`);
   const save = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
   edit(save);
   writeFileSync(file, JSON.stringify(save));

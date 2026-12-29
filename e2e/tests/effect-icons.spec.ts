@@ -12,7 +12,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, settle, stackHolds, holds } from './turn';
 
-test.setTimeout(150_000);
 
 // The engine's numbers (statics.go): the stats the tests give.
 const STAT_PLAYER_ATK = 0;

@@ -11,7 +11,6 @@ import { tr } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 const card = (page: Page, id: number) => page.locator(`.card[data-zone="obj-${String(id)}"]`);
 const note = (page: Page) => page.locator('.aim-why');
@@ -53,7 +52,7 @@ test("an unusable card's zoom and a click on it say why (15.29)", async ({ brows
   // The answer shows at the card, where it was clicked, then fades.
   await expect(note(other)).toHaveText(tr('refuse.loot_your_turn'));
   await shot(other, 'why-click');
-  await expect(note(other)).toHaveCount(0, { timeout: 5000 });
+  await expect(note(other)).toHaveCount(0);
 
   // Its zoom says it from now on, for as long as the answer holds.
   await other.mouse.move(1, 1);

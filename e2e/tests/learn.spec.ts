@@ -9,7 +9,6 @@ import { play } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
 
-test.setTimeout(60_000);
 
 function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });

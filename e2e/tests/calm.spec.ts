@@ -129,7 +129,6 @@ const kinds: Record<Effect['kind'], Case[]> = {
 };
 
 test('with reduced motion every effect stays in place, can be read, and ends on time', async ({ browser }) => {
-  test.setTimeout(120_000);
   const page = await calmTable(browser);
   let key = 200_000;
   for (const [kind, cases] of Object.entries(kinds)) {

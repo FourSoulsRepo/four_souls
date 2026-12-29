@@ -11,7 +11,7 @@ test('splash shows the fan-game notice, then the menu', async ({ page }) => {
   await page.goto('/?fake');
   await expect(page.getByText('Four Souls is an unofficial')).toBeVisible();
   await shot(page, 'splash');
-  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   await expect(page.getByText(tr('menu.versions', { app: 'demo', engine: 'demo' }))).toBeVisible();
   await shot(page, 'menu');
 });
@@ -49,7 +49,7 @@ test('a link in the notice, or a held key, does not skip it (19.251)', async ({ 
   await page.getByRole('link', { name: 'Edmund McMillen' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { fakeBrowsed: string[] }).fakeBrowsed)).toEqual(['https://foursouls.com']);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', repeat: true })));
-  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   expect(Date.now() - start).toBeGreaterThanOrEqual(5000);
 });
 

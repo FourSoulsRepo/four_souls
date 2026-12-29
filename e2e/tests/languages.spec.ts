@@ -11,7 +11,6 @@ import { enabled } from './turn';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 // other is the second page's language: the test language when the
 // tests run in English, else English.

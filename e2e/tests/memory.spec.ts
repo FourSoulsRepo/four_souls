@@ -62,7 +62,6 @@ async function playOne(page: Page): Promise<void> {
 
 test('ten games in one page leave no memory behind (FR-35)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the heap comes from Chromium DevTools');
-  test.setTimeout(180_000);
   // The same deal each time, so each game leaves the same.
   await createOptions(page, { seed: testSeed() });
   await page.goto(appURL());

@@ -63,7 +63,6 @@ async function fill(page: Page): Promise<void> {
 
 for (const players of [2, 4] as const) {
   test(`every control of a table for ${String(players)} is in reach at every scale`, async ({ browser }) => {
-    test.setTimeout(120_000);
     const pages = await startGame(browser, ['Alexandria', 'Bo', 'Christopher', 'Di'].slice(0, players), { url: `${appURL()}&anim=off` });
     const page = await activePage(pages, click);
     await page.mouse.move(2, 2);
@@ -109,7 +108,6 @@ for (const players of [2, 4] as const) {
 }
 
 test('the menu, its title and the settings are in reach at every scale', async ({ page }) => {
-  test.setTimeout(60_000);
   await page.goto(`${appURL()}&anim=off`);
   await play(page);
   const show = (screen: Screen) =>

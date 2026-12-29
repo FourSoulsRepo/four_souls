@@ -81,7 +81,7 @@ test('a fast burst of updates plays in order and ends on the last one', async ({
   // A draw plays between throws only briefly in a fast burst: look for
   // it on every frame (15.62, 20.7).
   await kai.waitForFunction(() => document.querySelector('[data-testid="effect-draw"]') !== null);
-  await expect(kai.getByRole('main', { name: tr('game.turn', { n: 6 }) })).toBeVisible({ timeout: 15_000 });
+  await expect(kai.getByRole('main', { name: tr('game.turn', { n: 6 }) })).toBeVisible();
   await expect(kai.locator('.effects')).toHaveCount(0);
   await expect(character).toHaveAttribute('data-mark', 'kept');
   await expect(character).toHaveCSS('opacity', '1');
@@ -655,7 +655,7 @@ test('a deck attack places the monster in its slot before the attack roll', asyn
     return { old: old.id, top: top.id };
   });
   // The card flies to the slot and stays there while the dice rolls.
-  await expect(dax.getByTestId('effect-dice')).toBeVisible({ timeout: 5000 });
+  await expect(dax.getByTestId('effect-dice')).toBeVisible();
   // Let the dice settle for the picture.
   await shot(dax, 'deck-attack-roll', 300);
   const placed = dax.getByTestId('placed');
@@ -782,7 +782,7 @@ test('a deck attack shows the revealed monster large once (19.4)', async ({ brow
     s.receive({ type: 'update', data: { ...placed, step: placed.step + 2, events } });
   });
   // The drawn card shows large; in its slot it only flies there.
-  await expect(vix.getByTestId('effect-dice')).toBeVisible({ timeout: 8000 });
+  await expect(vix.getByTestId('effect-dice')).toBeVisible();
   // Let the dice settle for the picture.
   await shot(vix, 'deck-attack-once', 300);
   await expect(vix.locator('[data-zone="obj-990"]')).toBeVisible();
@@ -827,7 +827,7 @@ test('a deck attack monster does not pop in after it lands (19.6)', async ({ bro
     s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   const card = yara.locator('[data-zone="obj-990"]');
-  await expect(card).toBeVisible({ timeout: 8000 });
+  await expect(card).toBeVisible();
   // A pop would be half way now.
   await shot(yara, 'deck-attack-landed', 60);
   // The card that flew there is already whole: no second arrival.
@@ -864,7 +864,7 @@ test('a deck attack keeps the drawn monster in view while its slot is picked (19
   // until the slot is picked. The slot is picked on the table, with no
   // dialog (18.11): the slots glow and the banner says what to do.
   const title = odo.locator('.prompt-title');
-  await expect(title).toHaveText(tr('choice.title.monster_slot'), { timeout: 8000 });
+  await expect(title).toHaveText(tr('choice.title.monster_slot'));
   await expect(odo.getByTestId('effect-reveal')).toHaveCount(0);
   // The deck card pops in.
   await shot(odo, 'deck-attack-pick-slot', 400);
@@ -890,7 +890,7 @@ test('a deck attack keeps the drawn monster in view while its slot is picked (19
     const events = [{ kind: 'card_revealed', player: -1, object: 990, card: drawn.card }];
     s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
   });
-  await expect(odo.getByTestId('effect-place')).toBeVisible({ timeout: 5000 });
+  await expect(odo.getByTestId('effect-place')).toBeVisible();
   await expect(odo.locator('[data-zone="obj-989"]')).toHaveCount(0);
   await expect(odo.locator('[data-zone="obj-990"]')).toBeVisible();
   await expect(title).not.toHaveText(tr('choice.title.monster_slot'));
@@ -995,7 +995,7 @@ test('a refilled slot\'s card grows out of its deck, then flies from the middle 
   await expect(lia.getByTestId('effect-reveal')).toBeVisible();
   await shot(lia, 'reveal-from-deck');
   await shot(lia, 'reveal-held', 700);
-  await expect(lia.getByTestId('effect-place')).toBeVisible({ timeout: 5000 });
+  await expect(lia.getByTestId('effect-place')).toBeVisible();
   await shot(lia, 'reveal-to-slot');
   await expect(lia.locator('[data-zone="obj-990"]')).toBeVisible();
   // The reveal starts small on the deck; the flight starts large in
@@ -1049,7 +1049,7 @@ test('a killed monster\'s covered card shows in its slot, not from the deck (19.
   });
   await expect(ari.getByTestId('skull')).toBeVisible();
   const card = ari.locator('[data-zone="obj-990"]');
-  await expect(card).toBeVisible({ timeout: 5000 });
+  await expect(card).toBeVisible();
   // It pops in place.
   await shot(ari, 'uncover-in-place', 150);
   await expect(ari.locator('.effects-trail > *')).toHaveCount(0);
@@ -1095,7 +1095,7 @@ async function trackFlight(page: Page): Promise<void> {
 // flown waits until trackFlight saw the last of these effects play and
 // end. From outside a flight of 0.45 s can fall between two looks (19.318).
 async function flown(page: Page, effects: string[]): Promise<void> {
-  await expect.poll(() => page.evaluate(() => (window as unknown as { effects: string[] }).effects), { timeout: 10_000 }).toEqual(effects);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { effects: string[] }).effects)).toEqual(effects);
   await expect(page.locator('.effects-trail > *')).toHaveCount(0);
   await expect(page.getByTestId('effect-fly')).toHaveCount(0);
 }
@@ -1280,7 +1280,7 @@ test('a revealed card that stays in its deck shrinks back onto it (15.73)', asyn
   });
   await expect(noa.getByTestId('effect-reveal')).toBeVisible();
   await shot(noa, 'reveal-back-to-deck', 1250);
-  await expect(noa.getByTestId('effect-reveal')).toHaveCount(0, { timeout: 5000 });
+  await expect(noa.getByTestId('effect-reveal')).toHaveCount(0);
   const { reveal } = await boxes(noa);
   const end = reveal.at(-1);
   if (!end) {
@@ -1384,10 +1384,10 @@ test("another player's loot card rises from their hand and shrinks into the stac
   await expect(ula.getByTestId('played-pop')).toBeVisible();
   await shot(ula, 'played-from-hand');
   await shot(ula, 'played-to-stack', 1250);
-  await expect(ula.locator('[data-zone="played-700"]')).toBeVisible({ timeout: 5000 });
+  await expect(ula.locator('[data-zone="played-700"]')).toBeVisible();
   await shot(ula, 'played-under-stack');
   // It stays large a while after the view is drawn, then leaves (20.9).
-  await expect(ula.getByTestId('played-pop')).toHaveCount(0, { timeout: 8000 });
+  await expect(ula.getByTestId('played-pop')).toHaveCount(0);
   const { pop } = await tracked(ula);
   const first = pop?.[0];
   const last = pop?.at(-1);
@@ -1428,7 +1428,7 @@ for (const mine of [false, true]) {
     });
     // The play, and at once the next update: its controller gains 1¢.
     await putLoot(cid, mine, true, true);
-    await expect(cid.getByTestId('effect-popup')).toBeVisible({ timeout: 5000 });
+    await expect(cid.getByTestId('effect-popup')).toBeVisible();
     if (!mine) {
       await shot(cid, 'played-stays');
     }
@@ -1444,7 +1444,7 @@ for (const mine of [false, true]) {
     }
     expect(seen.popup - seen.pop).toBeGreaterThan(feel.played.wait * 1000 - 100);
     expect(seen.popWithPopup).toBe(true);
-    await expect(cid.getByTestId('played-pop')).toHaveCount(0, { timeout: 8000 });
+    await expect(cid.getByTestId('played-pop')).toHaveCount(0);
   });
 }
 
@@ -1486,9 +1486,9 @@ for (const mine of [false, true]) {
       .poll(() => wes.evaluate(() => (window as unknown as { tracked: { fly: unknown[] } }).tracked.fly.length))
       .toBeGreaterThan(0);
     await shot(wes, mine ? 'discard-from-stack-row' : 'discard-from-played');
-    await expect(wes.getByText('+1¢')).toBeVisible({ timeout: 5000 });
+    await expect(wes.getByText('+1¢')).toBeVisible();
     await shot(wes, mine ? 'discard-then-popup-row' : 'discard-then-popup-played');
-    await expect(wes.locator('[data-zone="stack-src-700"]')).toHaveCount(0, { timeout: 5000 });
+    await expect(wes.locator('[data-zone="stack-src-700"]')).toHaveCount(0);
     const boxes = await tracked(wes);
     const first = boxes.fly?.[0];
     if (!first) {
@@ -1533,7 +1533,7 @@ test('stolen cents fly as a coin from the victim to the thief (15.75)', async ({
   await shot(yan, 'steal-coin', 150);
   await expect(yan.getByText(tr('effect.stolen', { n: 2 }))).toBeVisible();
   await shot(yan, 'steal-landed');
-  await expect(yan.locator('.effects .effect-popup')).toHaveCount(0, { timeout: 5000 });
+  await expect(yan.locator('.effects .effect-popup')).toHaveCount(0);
   const { coin } = await tracked(yan);
   const first = coin?.[0];
   const last = coin?.at(-1);
@@ -1613,7 +1613,7 @@ test('a changed roll turns from its old value, hit by the card that changed it (
   await shot(abe, 'roll-change-shot');
   await expect(die).toHaveAttribute('data-face', '5');
   await shot(abe, 'roll-change-turned');
-  await expect(die).toHaveCount(0, { timeout: 5000 });
+  await expect(die).toHaveCount(0);
   // The shot starts on the character and ends on the die.
   const boxes = await tracked(abe);
   const first = boxes.shot?.[0];
@@ -1712,7 +1712,7 @@ test('each looted card makes its sound, from the deck or the discard (18.7)', as
     s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ola.getByTestId('effect-draw')).toBeAttached();
-  await expect(ola.locator('.effects')).toHaveCount(0, { timeout: 10_000 });
+  await expect(ola.locator('.effects')).toHaveCount(0);
   // One deal per card, the one from the discard too; each lands with a
   // sound of its own, one of three (20.7).
   const deal = ['/cardimg/assets/sounds/loot-draw.mp3', '/cardimg/assets/sounds/loot-land.mp3'];
@@ -1802,7 +1802,7 @@ test('an own 3-card draw shows each card at the show spot, one at a time (20.7)'
   await expect(ola.getByTestId('drawn-card')).toBeAttached();
   // Near the end of its first leg the card is face up at the show spot.
   await shot(ola, 'loot-draw-show', 800);
-  await expect(ola.locator('.effects')).toHaveCount(0, { timeout: 10_000 });
+  await expect(ola.locator('.effects')).toHaveCount(0);
   await expect(ola.locator('.hand-card.landing')).toHaveCount(0);
   await shot(ola, 'loot-draw-hand');
   const d = await draws(ola);
@@ -1828,7 +1828,7 @@ test('another player\'s draw flies back up to their hand, with no show spot (20.
   await loot(ola, true, ['', '']);
   await expect(ola.getByTestId('drawn-card')).toBeAttached();
   await shot(ola, 'loot-draw-other', 300);
-  await expect(ola.locator('.effects')).toHaveCount(0, { timeout: 10_000 });
+  await expect(ola.locator('.effects')).toHaveCount(0);
   const d = await draws(ola);
   expect(d.most).toBe(1);
   expect(d.own).toEqual(['false', 'false']);
@@ -1851,7 +1851,7 @@ test('another player\'s draw from the loot discard shows its face (20.16)', asyn
   // The face is there and the card stays face up: no back shows.
   await expect(drawn.locator('.effect-draw-face:not(.effect-draw-back)')).toHaveCount(1);
   await shot(ola, 'loot-draw-other-discard', 300);
-  await expect(ola.locator('.effects')).toHaveCount(0, { timeout: 10_000 });
+  await expect(ola.locator('.effects')).toHaveCount(0);
   const d = await draws(ola);
   expect(d.own).toEqual(['false']);
   for (const width of d.widths) {
@@ -1954,7 +1954,7 @@ test('a lagging client skips small effects, never a player death (20.12)', async
   await expect(ola.getByTestId('skull')).toBeVisible();
   // The skull pops.
   await shot(ola, 'catch-up-death', 150);
-  await expect(ola.locator('.effects')).toHaveCount(0, { timeout: 10_000 });
+  await expect(ola.locator('.effects')).toHaveCount(0);
   // The death played first: the cents before it were dropped, and so
   // were those of the updates after it while 3 or more still waited.
   // The last three updates play their cents (feel.catchUp.dropMinor).
@@ -2213,7 +2213,7 @@ for (const calm of [false, true]) {
     });
     await expect(ari.getByTestId('effect-fly')).toBeVisible();
     await shot(ari, `destroyed-flies${calm ? '-calm' : ''}`, 200);
-    await expect(ari.locator('[data-zone="obj-1914"]')).toHaveCount(0, { timeout: 15_000 });
+    await expect(ari.locator('[data-zone="obj-1914"]')).toHaveCount(0);
     const got = await flights(ari);
     expect(got.effects).toEqual(['fly', 'fly', 'fly', 'fly', 'leave']);
     expect(got.flights).toHaveLength(4);
@@ -2396,7 +2396,7 @@ test('a turn starts with its banner; a pass during it is accepted (20.8)', async
   // The end of the turn waits for answers; then both see the banner.
   await settle(pages, click, async () => (await seen(next)).turn > before.turn);
   await shot(next, 'turn-banner-hold');
-  await expect.poll(async () => (await turnWatch(next)).pass, { timeout: 5000 }).not.toBeNull();
+  await expect.poll(async () => (await turnWatch(next)).pass).not.toBeNull();
   const { pass: at } = await turnWatch(next);
   if (!at) {
     throw new Error('no pass during the banner');
@@ -2405,13 +2405,13 @@ test('a turn starts with its banner; a pass during it is accepted (20.8)', async
   expect(at.active).toBe(at.you);
   expect((await turnWatch(active)).banner).toBe(true);
   // The server took the pass: the game moved on, with no error.
-  await expect.poll(async () => (await seen(next)).step, { timeout: 5000 }).toBeGreaterThan(at.step);
+  await expect.poll(async () => (await seen(next)).step).toBeGreaterThan(at.step);
   await expect(next.locator('.action-error')).toHaveText('');
   await shot(next, 'turn-banner-pass');
   // Once the others pass too, the turn's loot draw follows.
   await settle(pages, click, async () => (await turnWatch(next)).draw);
   await shot(next, 'turn-banner-draw', 600);
-  await expect(next.getByTestId('turn-banner')).toHaveCount(0, { timeout: 5000 });
+  await expect(next.getByTestId('turn-banner')).toHaveCount(0);
   await shot(next, 'turn-banner-after');
   // Only the new active player hears the turn start (20.17).
   const turnStart = '/cardimg/assets/sounds/turn-start.mp3';
@@ -2485,7 +2485,7 @@ test('End turn turns green once nothing is left, and cues once per turn (20.10)'
   await button.hover();
   await shot(active, 'end-turn-done-hover', feel.endTurn.hoverTime * 1000 + 100);
   await active.mouse.move(600, 300);
-  await expect.poll(() => cues(active), { timeout: 5000 }).toHaveLength(1);
+  await expect.poll(() => cues(active)).toHaveLength(1);
   const [cue = 0] = await cues(active);
   expect(cue - first).toBeGreaterThan(feel.endTurn.cue * 1000 - 100);
 
@@ -2497,7 +2497,7 @@ test('End turn turns green once nothing is left, and cues once per turn (20.10)'
   // A later own turn has its own cue. A second cue of the first turn
   // would have come before it.
   const next = await feedTurn(active, true, 1);
-  await expect.poll(() => cues(active), { timeout: 5000 }).toHaveLength(2);
+  await expect.poll(() => cues(active)).toHaveLength(2);
   const [, second = 0] = await cues(active);
   expect(second - next).toBeGreaterThan(feel.endTurn.cue * 1000 - 100);
 });
@@ -2514,7 +2514,7 @@ test('End turn skips its cue if a play became possible meanwhile (20.10)', async
   await expect(endTurnButton(active)).toHaveAttribute('data-look', 'turn');
   // The next own turn cues; the skipped one would have come first.
   const next = await feedTurn(active, true, 1);
-  await expect.poll(() => cues(active), { timeout: 5000 }).toHaveLength(1);
+  await expect.poll(() => cues(active)).toHaveLength(1);
   const [cue = 0] = await cues(active);
   expect(cue - next).toBeGreaterThan(feel.endTurn.cue * 1000 - 100);
 });

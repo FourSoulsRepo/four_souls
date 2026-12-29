@@ -11,7 +11,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, canEndTurn, click, Intent, Purpose, seen, settle, turnAction, untilPick } from './turn';
 
-test.setTimeout(150_000);
 
 // The engine's monster deck (state.go).
 const MONSTER_DECK = 2;

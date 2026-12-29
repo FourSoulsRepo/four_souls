@@ -9,7 +9,6 @@ import { saveAndContinue } from './saves';
 import { activePage, answerPlay, attackRoll, click, holds, Intent, may, playLoot, settle, throwButton, turnAction, turnFree, until, untilAttackRoll } from './turn';
 import { cardName, lineRe, tr, trRe } from './locale';
 
-test.setTimeout(120_000);
 
 const god = { rollback: 'god' };
 

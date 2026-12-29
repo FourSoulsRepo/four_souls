@@ -12,7 +12,6 @@ import { cardName, tr } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(90_000);
 
 // Table is what a test needs of the real update: the active seat, the
 // other seat and its name, and a monster in a slot.

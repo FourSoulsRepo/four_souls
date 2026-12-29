@@ -61,20 +61,20 @@ A test must give the same answer on an idle machine and on one where every page 
 
 ## Limits and isolation
 
-27. **A time limit is a guard against hanging.** It lives in `playwright.config.ts`. Do not set one by hand at or below the config's; `timeout: 5000` cancels CI's longer one. (Lint)
+27. **A time limit is a guard against hanging.** It lives in `playwright.config.ts`. Do not set one by hand at or below the config's: a shorter one is a check of speed. (Lint)
 28. **Never raise a limit to fix a failed check.** Name the state the test missed.
 29. **Expect other tests to run at the same moment**, and a second copy of your own. Games and saves are found by id, or by names from `repeatNames`. A port, folder or process of its own is unique for each worker; a started process is checked to be alive, and its log is kept.
 30. **A test over 10 s on a calm machine needs a reason** in a comment.
 
 ## Before the commit
 
-1. Run the changed specs in both browsers, repeated: `cd e2e && mise exec -- npx playwright test --repeat-each 5 <spec>`. From 40.2 on, `mise run e2e-stress` does this with the pages slowed on purpose. Busy processes beside the run are not enough: on a Mac they hardly slow the browsers.
+1. `mise run e2e-stress`: the changed specs in both browsers, repeated, with pages that stop now and then ([Load made on purpose](Frontend-tests#load-made-on-purpose-402)).
 2. Look at the time of the changed tests ([Test timings](Test-timings#e2e-teststsv)).
 3. The full gate stays as it is.
 
 ## When a test fails
 
-1. Save the evidence first (CLAUDE.md 5.19). Read the match record and the pages' state before you run it again.
+1. Look at the evidence first: the run prints its folder (CLAUDE.md 5.19). Read the match record and the pages' state before you run it again.
 2. "It passed on rerun" and "the machine was busy" are not causes. Load only makes a race easier to lose. Name the race, or leave the entry open with what to look at next time.
 3. The same card or the same check twice is a bug in the app or the engine until shown otherwise. 19.171 was taken for a flake three times; the engine was wrong.
 4. Fix every place with the same mechanism. 19.14 was fixed in one helper, and the same lost click came back as 19.280 in another.

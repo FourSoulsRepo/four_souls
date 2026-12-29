@@ -512,9 +512,7 @@ export async function playLoot(page: Page, card: Locator, press: Tap): Promise<v
         }
         await press(page, card);
         return false;
-      },
-      { timeout: 10_000 },
-    )
+      })
     .toBe(true);
   await press(page, (await held.count()) > 0 ? playSpot(page) : target);
 }
@@ -541,8 +539,6 @@ export async function answerPlay(page: Page, press: Tap): Promise<void> {
           await press(page, aim);
         }
         return false;
-      },
-      { timeout: 10_000 },
-    )
+      })
     .toBe(true);
 }

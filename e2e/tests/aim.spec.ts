@@ -14,7 +14,6 @@ import { abilityWords, cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
@@ -549,7 +548,7 @@ test('the other player sees a hovered hand card lift and a dragged one float', a
   // It sways: its turn changes while the card is held.
   const turn = () => held.evaluate((el) => getComputedStyle(el).rotate);
   const first = await turn();
-  await expect.poll(turn, { timeout: 5000 }).not.toBe(first);
+  await expect.poll(turn).not.toBe(first);
   await shot(other, 'presence-held');
 
   // Put back on the hand: it goes back into the fan.

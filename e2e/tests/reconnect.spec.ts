@@ -66,7 +66,7 @@ test('a player voted out while away sees why, then the game list (FR-01)', async
   await expect(async () => {
     await paused.getByRole('button', { name: tr('pause.kick') }).click();
     await expect(paused).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass();
 
   await hold(ben, false);
   const notice = ben.getByRole('dialog', { name: tr('notice.kicked.title') });

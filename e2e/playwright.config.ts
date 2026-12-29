@@ -9,10 +9,11 @@ import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { smallSet } from './small';
 import { appPort, serverPorts, sitePort } from './tests/ports';
+import { runDir, serverDir } from './tests/run';
 
 const port = appPort;
 const dev = process.env.E2E_DEV === '1';
-// CI's machine is slower, and only what it uploads is left of a failure.
+// Only what CI uploads is left of a failure there.
 const ci = !!process.env.CI;
 // E2E_SMALL=1 (mise run e2e-small): only the specs of small.ts.
 const small = process.env.E2E_SMALL === '1';
@@ -25,10 +26,14 @@ const siteBuilt = existsSync(new URL('../frontend/dist-site/index.html', import.
 export default defineConfig({
   testDir: 'tests',
   ...(small ? { testMatch: smallSet.map((f) => `**/${f}`) } : {}),
-  // Twice the default 30 s and 5 s on CI; never a retry: a test that
-  // passes the second time still failed (CLAUDE.md 5.16).
-  timeout: ci ? 60_000 : 30_000,
-  expect: { timeout: ci ? 10_000 : 5_000 },
+  outputDir: `${runDir}/results`,
+  // Guards against a test that hangs, the same on every machine; no test
+  // relies on them to be fast (docs/wiki/E2E-test-rules.md, 27). An
+  // action has its own, so a blocked click says so.
+  timeout: 180_000,
+  expect: { timeout: 15_000, toPass: { timeout: 30_000 } },
+  // Never a retry: a test that passes the second time still failed
+  // (CLAUDE.md 5.16).
   retries: 0,
   forbidOnly: ci,
   fullyParallel: true,
@@ -39,6 +44,8 @@ export default defineConfig({
   // timing-reporter.ts logs each test's time (docs/wiki/Test-timings.md).
   reporter: [['list'], ['./timing-reporter.ts']],
   use: {
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     baseURL: `http://127.0.0.1:${port}`,
     // Same size as the window in main.go.
     viewport: { width: 1024, height: 768 },
@@ -64,6 +71,8 @@ export default defineConfig({
       // (tests/locale.ts); the e2e build takes it in at build time.
       env: { FOUR_SOULS_E2E: '1', VITE_LOCALE: process.env.LOCALE ?? '' },
       url: `http://127.0.0.1:${port}`,
+      // The build is part of it; as long as the Go servers below.
+      timeout: 300_000,
       reuseExistingServer: false,
     },
     // The built rules website (12.2): mise run e2e runs mise run site first.
@@ -74,12 +83,13 @@ export default defineConfig({
             command: `npx vite preview site --host 127.0.0.1 --port ${String(sitePort)} --strictPort`,
             cwd: '../frontend',
             url: `http://127.0.0.1:${String(sitePort)}/four_souls/`,
+            timeout: 300_000,
             reuseExistingServer: false,
           },
         ]
       : []),
     ...Object.values(serverPorts).map((p) => ({
-      // A fresh folder per run: saved games from earlier runs would show.
+      // The run's own folder: saved games from earlier runs would show.
       // The name shows instead of the address (N-18). -test_seeds lets
       // startGame fix each test's deal (ADR 032); -test_tutorials lets the
       // app's tutorial entry start its game there (30.4). -max_games 0:
@@ -87,7 +97,7 @@ export default defineConfig({
       // -kick_seconds 2: a kick vote waits for an away seat (GR-11).
       // FOUR_SOULS_CARDS: the card data for records; the server never
       // looks in the working folder (GR-85).
-      command: `rm -rf .cache/e2e/${String(p)} && FOUR_SOULS_CARDS=pkg/card_db go run ./pkg/server/cmd/server -test_seeds -test_tutorials -max_games 0 -kick_seconds 2 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records .cache/e2e/${String(p)}/records -saves .cache/e2e/${String(p)}/saves`,
+      command: `FOUR_SOULS_CARDS=pkg/card_db go run ./pkg/server/cmd/server -test_seeds -test_tutorials -max_games 0 -kick_seconds 2 -name "Test server" -addr 127.0.0.1 -port ${String(p)} -records "${serverDir(p)}/records" -saves "${serverDir(p)}/saves"`,
       cwd: '..',
       port: p,
       // go run compiles the server first; from an empty cache on CI that

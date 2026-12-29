@@ -20,7 +20,6 @@ function ownsInPlay(page: Page, card: string): Promise<boolean> {
   }, card);
 }
 
-test.setTimeout(120_000);
 
 // countFlips counts the card-flip animations the page starts from now.
 async function countFlips(page: Page): Promise<void> {

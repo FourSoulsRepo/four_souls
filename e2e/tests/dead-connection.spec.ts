@@ -11,7 +11,6 @@ import { activePage, attackRoll, click, markGame, throwButton, turnAction, until
 let proxy: Proxy;
 
 test.beforeEach(async () => {
-  test.setTimeout(90_000); // the app's own waits, on top of a game
   proxy = new Proxy(serverPort());
   await proxy.start();
 });

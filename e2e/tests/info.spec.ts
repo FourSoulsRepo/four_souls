@@ -10,7 +10,6 @@ import { abilityWords, cardName, lineRe, tr, trRe, whole } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(90_000);
 
 test('the history shows only what the viewer may see', async ({ browser }) => {
   const names = ['Wes', 'Xan'];

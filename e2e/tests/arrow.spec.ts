@@ -18,7 +18,6 @@ import { activePage, click, Purpose, turnAction, untilPick } from './turn';
 const fast = () => `${appURL()}&anim=off`;
 const monsters = ['fatty', 'pale_fatty'];
 
-test.setTimeout(150_000);
 
 interface Box {
   x: number;

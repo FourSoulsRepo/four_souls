@@ -11,7 +11,6 @@ import { cardName, tr } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 test('an item that gains another item\'s abilities shows the copy mark (19.106)', async ({ browser }) => {
   const pages = await startGame(browser, ['Nia', 'Oz'], { url: fast() });

@@ -16,7 +16,6 @@ import { activePage, click } from './turn';
 
 const off = () => `${appURL()}&anim=off`;
 
-test.setTimeout(90_000);
 
 // names are the players' names; a repeat (--repeat-each) gets its own.
 function names(base: string[]): string[] {

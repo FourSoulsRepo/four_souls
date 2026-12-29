@@ -11,7 +11,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, Ask, click, holds, Intent, may, Purpose, seen, settle, throwButton, turnAction, untilAttackRoll, untilPick } from './turn';
 
-test.setTimeout(150_000);
 
 // The pages offer Requiem (?requiem), so they can continue a game with
 // it; the deal stays the Base Game's, unticked as in two-sided.spec.ts.

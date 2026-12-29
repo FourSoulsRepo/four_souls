@@ -93,7 +93,7 @@ test('a wrong address says why', async ({ page }) => {
   // Nobody listens on the port next to the test server.
   await page.getByLabel(tr('lobby.online.address')).fill(`127.0.0.1:${String(serverPort() - 1)}`);
   await page.getByRole('button', { name: tr('lobby.connect') }).click();
-  await expect(page.getByRole('status')).toHaveText(tr('error.no_connection'), { timeout: 8000 });
+  await expect(page.getByRole('status')).toHaveText(tr('error.no_connection'));
 });
 
 test('a typed ws:// address joins the server (8.18)', async ({ page }) => {
@@ -123,7 +123,7 @@ test('a bare domain tries wss:// first, then ws:// on 4774 (8.18)', async ({ pag
   await page.getByLabel(tr('lobby.nickname')).fill('Dom');
   await page.getByLabel(tr('lobby.online.address')).fill('games.test');
   await page.getByRole('button', { name: tr('lobby.connect') }).click();
-  await expect.poll(() => hello, { timeout: 8000 }).toContain('"type":"hello"');
+  await expect.poll(() => hello).toContain('"type":"hello"');
   expect(opened.filter((u) => u.includes('games.test'))).toEqual(['wss://games.test/ws']);
 });
 
@@ -583,7 +583,7 @@ test('Recent shows which servers are up and their open games (15.100)', async ({
   const row = (name: string) => recent.getByRole('listitem').filter({ has: page.getByRole('button', { name, exact: true }) });
   // Other tests share the server, so its count is any number.
   await expect(row('Test server')).toContainText(trRe('lobby.online.open_games'));
-  await expect(row('Gone server')).toContainText(tr('lobby.online.down'), { timeout: 8000 });
+  await expect(row('Gone server')).toContainText(tr('lobby.online.down'));
   await shot(page, 'online-status');
 
   // Back from its games asks again; the count follows the server.

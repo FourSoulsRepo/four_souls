@@ -8,7 +8,6 @@ import { shot } from './shot';
 import { holds, Intent, may, seen, throwButton, until } from './turn';
 import { tr, trRe } from './locale';
 
-test.setTimeout(120_000);
 
 function rollList(page: Page) {
   return page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('first_roll.label') });

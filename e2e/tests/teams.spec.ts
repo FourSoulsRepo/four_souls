@@ -37,7 +37,6 @@ function moveButtons(page: Page): Locator {
 
 // Use case "Play 2 vs 2" (UC-54), steps 1 to 6.
 test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async ({ browser }) => {
-  test.setTimeout(60_000);
   const ann = await (await browser.newContext()).newPage();
   await realAssets(ann);
   await ann.goto(appURL());
@@ -109,7 +108,6 @@ test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async 
 // guest's lobby seat 1 plays as game seat 2 (item 3.4): the app learns
 // it from the server and plays from it (19.254).
 test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async ({ browser }) => {
-  test.setTimeout(60_000);
   // startGame throws the first-player roll on each page: Bo's page
   // throws only when it plays Bo's seat (19.254).
   const pages = await startGame(browser, ['Ann', 'Bo'], {
@@ -168,7 +166,6 @@ async function end(page: Page, winners: number[]): Promise<void> {
 // winning team (27.6, ADR 040, items 8.3 and 8.4; UC-54 steps 8 to 10).
 // Host and three bots in A B A B, where no human moves (19.254).
 test('the table marks the teams and the end screen names the winning team', async ({ browser }) => {
-  test.setTimeout(90_000);
   const [ann] = await startGame(browser, ['Ann'], {
     setup: async (host) => {
       await host.getByLabel(tr('host.mode')).selectOption('abab');

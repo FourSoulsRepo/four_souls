@@ -39,7 +39,6 @@ const choosing = any(
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(90_000);
 
 test('a played loot card shows on the stack; nobody is offered skip all', async ({ browser }) => {
   const pages = await startGame(browser, ['Sam', 'Tia'], { url: fast() });
@@ -183,7 +182,7 @@ test('the response timer shows only in its last 20 s, and ticks for its player (
   for (const page of pages) {
     await feedDeadline(page, 2_500);
   }
-  await expect.poll(() => ticks(active), { timeout: 5000 }).toEqual(['timer-tick.mp3', 'timer-tick.mp3', 'timer-last.mp3']);
+  await expect.poll(() => ticks(active)).toEqual(['timer-tick.mp3', 'timer-tick.mp3', 'timer-last.mp3']);
   expect(await left(active)).toBe(0);
   expect(await ticks(other)).toEqual([]);
 });

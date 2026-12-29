@@ -13,7 +13,6 @@ import { editSave, giveSouls, saveEditContinue } from './saves';
 import { shot } from './shot';
 import { activePage, Ask, asked as askedOf, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question, settle, throwButton, turnAction, untilPick } from './turn';
 
-test.setTimeout(180_000);
 
 // The engine's numbers (statics.go, cards.go): the next attack roll's
 // boost, the damage-taken boost, the loot reward.

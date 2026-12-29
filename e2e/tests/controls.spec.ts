@@ -12,7 +12,6 @@ import { appURL } from './server';
 import { realAssets, shot } from './shot';
 import { Ask, asked, type Check, endTurnQuestion, holds, Intent, playLoot, Purpose, seen, turnAction, until } from './turn';
 
-test.setTimeout(150_000);
 
 function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });

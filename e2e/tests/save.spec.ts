@@ -5,7 +5,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { tr } from './locale';
 
-test.setTimeout(60_000);
 
 test('the host saves the game; everyone comes back and plays on', async ({ browser }) => {
   const [gil, hob] = await startGame(browser, ['Gil', 'Hob'], { url: `${appURL()}&anim=off` });

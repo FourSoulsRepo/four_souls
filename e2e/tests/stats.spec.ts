@@ -11,7 +11,6 @@ import { cardName, lineRe, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 // strengthOnSelf plays XI. Strength on the active player's own character
 // and resolves it.

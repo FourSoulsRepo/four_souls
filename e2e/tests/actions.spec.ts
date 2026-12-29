@@ -38,9 +38,6 @@ import { abilityWords, cardName, tr, trRe } from './locale';
 
 const fast = () => `${appURL()}&anim=off`;
 
-// A whole turn can take many moves (combat rolls, responses).
-test.setTimeout(120_000);
-
 // backToMe: the active player may end the turn again, or the turn or
 // game moved on (a death ends it early).
 function backToMe(active: Page, turn: number) {
@@ -775,7 +772,7 @@ test('an attack waits for the roller to throw; the die shows the engine\'s value
   await expect(effect).toBeVisible();
   const label = await effect.getAttribute('aria-label');
   await expect(active.getByRole('region', { name: tr('throw.label') })).toHaveCount(0);
-  await expect(other.getByRole('region', { name: tr('throw.label') })).toHaveCount(0, { timeout: 10_000 });
+  await expect(other.getByRole('region', { name: tr('throw.label') })).toHaveCount(0);
   for (const page of pages) {
     await expect.poll(async () => (await rolls(page)).map((v) => tr('dice.rolled', { n: v }))).toEqual([label]);
   }

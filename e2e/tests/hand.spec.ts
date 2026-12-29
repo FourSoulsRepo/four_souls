@@ -17,7 +17,6 @@ import { activePage, click, playSpot, tap } from './turn';
 
 const fast = () => `${appURL()}&anim=off`;
 
-test.setTimeout(120_000);
 
 // names are the players' names; a repeat (--repeat-each) gets its own,
 // as the saved games list keeps the earlier repeats' games.

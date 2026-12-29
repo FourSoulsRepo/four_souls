@@ -729,7 +729,6 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
 });
 
 test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.269)', async ({ browser }) => {
-  test.setTimeout(150_000);
   const names = repeatNames(['Zia', 'Zane']);
   // Eden's starting choice opens over the own area and hides the
   // crystals the test hovers (19.21).

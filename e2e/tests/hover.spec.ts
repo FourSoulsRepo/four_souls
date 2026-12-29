@@ -16,7 +16,6 @@ const gallery = '/?fake&nosplash&screen=cards';
 // green is the halo behind a playable hand card.
 const green = /rgba\(110, 255, 70, /;
 
-test.setTimeout(120_000);
 
 // glow is the halo behind a hand card, drawn by its slot in the fan.
 function glow(card: Locator): Promise<string> {

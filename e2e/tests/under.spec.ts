@@ -12,7 +12,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, settle } from './turn';
 
-test.setTimeout(120_000);
 
 interface BallSave {
   state: { objects: { card: string; charged?: boolean }[] };
