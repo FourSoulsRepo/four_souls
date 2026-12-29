@@ -37,6 +37,7 @@
 * [Animations](Animations)
 * [Layers](Layers)
 * [Frontend tests](Frontend-tests)
+* [E2E test rules](E2E-test-rules)
 * [Internal builds](Internal-builds)
 * [Releases](Releases)
 * [Card data tools](Card-data-tools)

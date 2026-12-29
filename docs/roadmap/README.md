@@ -84,3 +84,4 @@ Each sub-step is sized for one agent session.
 | 36 | [36-engine-module.md](36-engine-module.md) |
 | 37 | [37-frontend-review.md](37-frontend-review.md) |
 | 39 | [39-website-folder.md](39-website-folder.md) |
+| 40 | [40-e2e-stability.md](40-e2e-stability.md) |

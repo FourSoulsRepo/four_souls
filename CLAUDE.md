@@ -225,6 +225,9 @@
        3. Then unlink, `mise run engine-bump`, run the gates, commit in the game repo.
        4. Never bump to an engine commit that is not pushed.
        5. Push only with the owner's go-ahead.
+   28. A new or changed e2e test follows `docs/wiki/E2E-test-rules.md`.
+       1. It passes under load, and fails when the app is wrong.
+       2. Findings and fixes: `docs/roadmap/40-e2e-stability.md`.
 6. Licenses
    1. Code is MIT (`LICENSE`).
    2. `NOTICE` lists every third-party item and its license.

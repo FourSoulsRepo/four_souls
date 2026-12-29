@@ -1,0 +1,402 @@
+# Step 40. Stable and faster e2e tests
+
+Goal: a full `mise run e2e` passes on a machine under heavy load, takes less time, and still checks the app.
+
+Ideas: TS-08, TS-10, TS-11; decisions: ADR 008, 032, 044.
+
+Rules for new tests: [E2E test rules](../wiki/E2E-test-rules.md).
+
+## Owner request (2026-12-29)
+
+1. Review the e2e tests with up to 10 agents.
+2. They are slow and often fail in full runs.
+3. Main goal: stable tests, even at a very high CPU load.
+4. They must keep their purpose: checking the behavior of the app.
+5. Result: this step, the findings, and rules for future tests.
+
+## How the review ran (40.1)
+
+1. Ten agents: three over the whole suite, one on the helpers, six on groups of specs.
+2. They only read: code, logs, kept evidence. No tracked file changed.
+3. The main agent checked the most serious findings in the code.
+4. "Confirmed": proven from the code, a log or a past failure.
+5. "Suspected": it fits, but is not proven.
+6. Raw reports: `.cache/40-review/` (local, not tracked).
+
+## Trial under load (2026-12-29)
+
+1. 14 suspect specs, both browsers, 5 workers: 276 tests in each run, commit `f99ec47c`.
+   1. `playback`, `aim`, `arrow`, `hover`, `reasons`, `shell`, `stack`, `stats`.
+   2. `pause`, `replay`, `crash`, `dead-connection`, `restart`, `save`, `start`.
+
+| Busy processes | Load reached | Failed | Time against a calm run: median, p90 |
+|---|---|---|---|
+| 10 (one per CPU) | 20 | 0 | 1.08, 1.39 |
+| 30 (three per CPU) | 43 | 0 | 1.06, 1.45 |
+
+2. Busy processes hardly slow the browsers on this Mac.
+   1. Suspected: macOS favors them over processes that never rest.
+3. Slow full runs took 1.3 to 2.5 times as long; something else slowed those.
+   1. Suspected: memory and swap, or other browsers and builds. Not measured.
+4. So no finding below was reproduced by load yet.
+   1. The races stand on code and past failures, not on this trial.
+   2. It does not show that these specs are stable: once each, hardly slowed.
+
+## Summary
+
+1. How often it fails
+   1. 76 full runs were logged from 2026-12-21 to 12-29; 18 failed.
+   2. Many of those failures were real: a change under test broke both browsers.
+   3. Without those, and after the fix of 19.279: 9 of 66 runs (14 %).
+2. Load is not the only cause.
+   1. Failed runs started at a slightly higher load; the data is too thin to prove a link.
+   2. Both "lost Continue" failures came at a load of about 2 on 10 CPUs.
+   3. So longer limits alone do not fix the suite. Most of it is races in the tests.
+3. The main races
+   1. A click lost in a list that other tests move (ET-01).
+   2. A short effect looked for from the test side (ET-03).
+   3. A made-up update fed before the real ones have arrived (ET-04).
+   4. Times measured with a clock (ET-05).
+4. Some tests check nothing, or not what their title says (ET-10 to ET-13).
+5. One "flaky" test was right: the engine has a bug (ET-20, 19.171).
+6. Time
+   1. A calm full run: about 3,430 s of test time, 12 min of wall time.
+   2. The same tests take as long as a week ago in a calm run.
+   3. New tests added about 900 s; a loaded machine adds 30 to 50 %.
+   4. Setup is about 30 % of it: starting games and editing saves.
+
+## Findings
+
+Severity: H high, M medium, L low.
+IDs `ET-NN` are stable; new findings are appended.
+Paths are under `e2e/tests/` unless they start with a repo folder.
+Line numbers are those of commit `f99ec47c`.
+
+### A. Races
+
+| ID | Sev | Finding | Where | Evidence |
+|----|-----|---------|-------|----------|
+| ET-01 | H | Continue is clicked at a point on the screen. The saves sit under the shared Games list, whose rows come and go, so the click can miss. 19.14 fixed this for Join in `startGame` only | `saves.ts:155,157` (every test that edits a save); `save.spec.ts:44,50`; `start.spec.ts:185,186`; Join: `lobby.spec.ts:41,150,457` | Mechanism confirmed. Likely cause of 19.280 and 19.310: the kept page still shows Continue and has no seat. The missed click itself was not logged |
+| ET-02 | M | A save is found by the players' names, not by its game id; two specs with the same names see each other's saves | `saves.ts:155,157`; same names in `aim`, `arrow` and `hidden-effects`; `--repeat-each` breaks `aim`, `arrow`, `copy`, `rollback`, `stats`, `two-sided`, `under` | Confirmed; one failure in a full run (19.244) |
+| ET-03 | H | An effect that lasts 0.4 to 2 s is looked for from the test side. Playwright looks again only every 0.5 to 1 s, so it can miss it with no load at all | `playback.spec.ts` (about 15 places, list in the raw report); `motion.spec.ts:89`; `choice.spec.ts:220,321,450,476,478`; `actions.spec.ts:774,831`; `give.spec.ts:64`; `reasons.spec.ts:51,68`; `languages.spec.ts:161`; `aim.spec.ts:78`; `replay.spec.ts:119`; `controls.spec.ts` `rollHides` | Confirmed. Fixed one test at a time in 19.43, 19.77, 19.170, 19.277, 19.318 |
+| ET-04 | H | A made-up update is fed while a real one may still arrive and replace it. Only `activePage` waits for all pages to be at one step (19.279); `startGame` does not | about 108 tests by a script count: `playback` 38, `table` 10, `actions` 8, `layers` 8, `windowCases.ts:20`, `strip`, `crash`, others | Mechanism confirmed by 19.278 and 19.279; not each test |
+| ET-05 | H | Time is measured with a clock from the test side, or has an upper limit | `hover.spec.ts:88,126-137`; `choice.spec.ts:204`; `stack.spec.ts:165-186`; `arrow.spec.ts:245-279`; `motion.spec.ts:220`; `calm.spec.ts:162`; `shell.spec.ts:9-46` | Confirmed: one stall of 0.2 to 2 s fails them |
+| ET-06 | H | A test acts in a window that is nearly over, or samples frames and needs one of them mid-motion | `playback.spec.ts:151` "a roll of several dice…", `:42` "a fast burst…" (15 s limit, about 1 s spare); landing places at `playback.spec.ts:1149-1400,2227,2291`; `stack.spec.ts:489`; `calm.spec.ts:213,230`; `strip.spec.ts:270`; `crash.spec.ts:79` | Confirmed from code and `feel.ts` |
+| ET-07 | H | A test races the app's own timers | `dead-connection.spec.ts:102` (1 to 2 s spare); `restart.spec.ts:143-251` (retry delays); `pause.spec.ts:90`, `reconnect.spec.ts:66` (a click inside `toPass` can hang after it worked) | Confirmed from code |
+| ET-08 | M | A box is read during a motion or a layout change, or two boxes in two reads | `arrow.spec.ts:101-146,186`; `aim.spec.ts:120`; `hand.spec.ts:36`; `under.spec.ts:218,265`; `settings.spec.ts:23`; `layers.spec.ts:31`; `controls.spec.ts` `ringOn`; `scale.spec.ts:82,122`; `game.ts` `expectFits`; `reach.ts:41` | Mostly confirmed from code |
+| ET-09 | H | A click on an own card just after a load does nothing; the test then waits two minutes | `rooms.spec.ts:110`; `hidden-effects.spec.ts:173,200`; `effect-icons.spec.ts:143`; `choice.spec.ts:152,298,570`; `rollback.spec.ts:393` | Seen in 19.257 and 19.276. Cause suspected: the failed image is swapped under the pointer (an app bug in builds with no images), or a new step clears the selection |
+| ET-37 | H | Tests that host by hand play the first-player roll animated; each tie adds seconds to a 30 s test. 19.120 fixed this in `startGame` only | `lobby.spec.ts:51`; `bots.spec.ts:99`; `teams.spec.ts:97` | Confirmed: the lobby test timed out in a full run on 2026-12-29 (19.326). Fixed the same day in `throwFirstRoll`, for every caller |
+
+### B. Tests that do not check what they say
+
+| ID | Sev | Finding | Where | Evidence |
+|----|-----|---------|-------|----------|
+| ET-10 | H | All checks are already true before the dropped connection is noticed | `pause.spec.ts:13` "a dropped player reconnects…" | Confirmed |
+| ET-11 | H | "Drag a loot card, attack, end the turn" plays no card and makes no attack: both are behind an `if` | `actions.spec.ts:66`; the touch one (`:90`) has the same `if`s | Confirmed in the code; 21 match records show no attack |
+| ET-12 | H | "Nothing was sent" compares `sent` with the step. An intent that was refused or already answered passes | `hand.spec.ts:69` (9 checks); `aim.spec.ts:49`; `controls.spec.ts:112`; `tutorial.spec.ts:70,81` | Confirmed (`hold.ts:32`) |
+| ET-13 | M | A condition skips the check | `actions.spec.ts:274`; `stack.spec.ts:105`; `challenge-trick.spec.ts:418`; `strip.spec.ts:424`; `first-roll.spec.ts:146`; `site.spec.ts:132` | Confirmed; the fixed deal hides it |
+| ET-14 | M | "Nothing happened" is read at once or after a sleep, with no proof that it could have happened | `aim.spec.ts:296,495`; `strip.spec.ts:308,327`; `hand.spec.ts:356,708`; `cards.spec.ts:61`; `page.spec.ts:46`; `reasons.spec.ts:94`; `effect-icons.spec.ts:307` | Confirmed |
+| ET-15 | M | The result is not checked: either player losing HP passes | `attack-targets.spec.ts:120,179` | Confirmed |
+| ET-16 | M | States the server never sends: monsters with no `stats`, `step: 900`, `setState({ game })` past the app's own path | `table.spec.ts:309`; `info.spec.ts:285-492`; 60 `setState(` lines | Counts confirmed; the harm differs by test |
+
+### C. Helpers and the runner
+
+| ID | Sev | Finding | Where | Evidence |
+|----|-----|---------|-------|----------|
+| ET-17 | H | `settle` gives up after 600 rounds, at least 60 s when idle. A 30 s test ends first, so the message that names the stuck state never shows | `turn.ts:308`; also `game.ts` `throwFirstRoll`; loops in `languages`, `first-roll`, `controls` | Confirmed |
+| ET-18 | H | `enabled()` says "without waiting", but waits for ever if the element goes between its two reads; there is no `actionTimeout` | `turn.ts:148-203` | Confirmed |
+| ET-19 | M | Helpers press again when a click did nothing. This hides a button that needs two clicks, as 19.316 was | `turn.ts:507,532`; `choice.spec.ts:55`; `settle` | Confirmed |
+| ET-20 | H | **Engine bug.** Object ids start at 0, but 0 is read as "no card". A question about A Dime!! (id 0) shows no card | rules_engine `view.go:561`; check `view.go:443,726`, `imagine.go:130`, `ability.go:116` | Confirmed in v0.5.21. It is 19.171, seen three times and taken for a flake |
+| ET-21 | H | Time limits are performance checks: 30 s a test, 5 s a check. 98 limits are set by hand; 32 of them are 5 s, which cancels CI's 10 s | `e2e/playwright.config.ts:35`; 32 lines | Confirmed. Passing tests reach 24 s of 30 |
+| ET-22 | H | Nothing shows how a test behaves under load before it is committed | `mise.toml` | Confirmed: there is no such task |
+| ET-23 | M | Little evidence after a failure: no error, seed or load in the log, no trace; the next run deletes the last one's files | `e2e/timing-reporter.ts`; `playwright.config.ts:90` | Confirmed; the evidence of 19.103, 19.202 and 19.310 is gone |
+| ET-24 | M | All tests of a browser share one server. Left games stay 30 min; every lobby page draws the whole list again, up to 4 times a second | `playwright.config.ts:90`; `pkg/server` `hub.go` | Mechanism confirmed; the cost is not measured. May be part of 19.325 |
+| ET-25 | M | The page's server has 60 s to start, the build included; the Go servers have 300 s | `playwright.config.ts:64-83` | Confirmed; no such failure seen |
+| ET-26 | M | `restart.spec.ts` uses one fixed port and folder, so it cannot run beside itself | `restart.spec.ts:28-51` | Confirmed from code |
+
+### D. Speed
+
+Seconds are test time in both browsers of a calm run, and are estimates.
+Wall time falls by about a fifth of that. The rows overlap; do not add them up.
+
+| ID | Finding | Where | Saves about |
+|----|---------|-------|-------------|
+| ET-27 | Every game is hosted and joined by clicks, one guest after another | `game.ts` `startGame`, 309 calls a browser | 150 to 250 s |
+| ET-28 | An edited save goes through save, list, Continue and Ready to change one card | `saves.ts:140`, 88 calls a browser | 200 s |
+| ET-29 | Tests that only look at one drawn state start a real game of 2 to 4 pages | 58 tests: `table`, `layers`, `info`, `scale`, `windows`, `settings`, `reasons` | 170 s; about 50 s after ET-27 |
+| ET-30 | Tests of server rules run in both browsers | 19 specs, e.g. `rollback`, `bots`, `teams`, `challenge-*` | 350 s |
+| ET-31 | Waits for bots to play, then feeds a made-up end | `teams.spec.ts:170` | 60 to 70 s |
+| ET-32 | Effects play in real time, or a test sleeps for them | `calm.spec.ts`; `playback.spec.ts:42`; `sounds.spec.ts` | 100 s |
+| ET-33 | A whole animated fight plays after the check is done | `actions.spec.ts:737,799` | 40 to 50 s |
+| ET-34 | Waits out real 5 and 10 s timers | `dead-connection.spec.ts` | 50 to 90 s |
+| ET-35 | A page is made slow to test the check of long games; it timed out three times (19.202) | `growth.spec.ts:63` | 12 to 25 s |
+| ET-36 | The whole tutorial plays animated, twice | `controls.spec.ts:163` | 35 to 60 s |
+
+## Must stay
+
+1. One real game each for 2, 3 and 4 players, from every seat.
+2. Real mouse input in the hand, aim and arrow tests.
+3. WebKit for layout, layers, input, motion, sound and reconnecting.
+   1. 19.315 and 19.322 showed there only.
+4. The clash and layer checks after every test.
+5. "Every effect ends when its motion does", on real time (19.315).
+6. Hidden cards: both players' pages are checked.
+7. A real server stop with real pages; the exact number of connections after a kick.
+8. `retries: 0`, and a fixed deal per test.
+
+## Rules for this step
+
+1. Branch: `step-40-e2e-stability`; gates as CLAUDE.md 5.7 to 5.10.
+2. One sub-step per agent, one at a time (CLAUDE.md 5.21).
+3. A changed test must still fail when the app is wrong.
+   1. Plant the fault, see the test fail, take the fault out.
+   2. The sub-step's result names the fault.
+4. A changed test passes `mise run e2e-stress` in both browsers (from 40.2 on).
+5. Never raise a limit to fix a failed check; name the state that was missed.
+6. A test is deleted only when another one checks the same; name it.
+7. Fix every place with the same mechanism (CLAUDE.md 5.26).
+8. App and engine bugs found here are logged in `19-bugs.md`.
+9. Speed is measured before and after, on a calm machine, over the same tests.
+10. A sub-step marked **Owner** waits for the answer to its question.
+
+## Open questions
+
+1. **Owner:** is the order below right?
+   1. Recommended: yes; stability first (40.2 to 40.10), then speed.
+   2. Answer (2026-12-29): yes, stability first.
+2. **Owner:** may server-rule specs run in Chromium only in the local gate? (40.14)
+   1. Recommended: yes; a release still runs both browsers in full.
+   2. Cost: a WebKit fault in those screens is found at the release, not before.
+   3. This changes CLAUDE.md 5.10.
+   4. Answer (2026-12-29): yes; 40.14 changes 5.10 with it.
+3. **Owner:** may the Games list still move under the player's pointer? (40.3)
+   1. A real player on a busy server can miss a click the same way.
+   2. Recommended: put Saved games above the Games list. The tests are fixed either way.
+   3. Answer (2026-12-29): yes, Saved games go above the Games list.
+4. **Owner:** may `eslint-plugin-playwright` come in? (40.15)
+   1. MIT, a development tool only.
+   2. Recommended: first try ESLint's own `no-restricted-syntax`; add the plugin only if that is not enough.
+   3. Answer (2026-12-29): yes, as recommended.
+5. **Owner:** does the website's spec leave the normal gate? (40.14)
+   1. About 125 s of test time; it never failed in the logged runs.
+   2. Recommended: yes; it runs when the site, shared code or the engine changes, and on a release.
+   3. Answer (2026-12-29): yes.
+
+## Sub-steps
+
+### [x] 40.1 Review
+
+1. Goal: findings, this plan, and the rules for new tests.
+2. Done when:
+   1. The owner has read the findings and answered the questions (2026-12-29).
+
+### [ ] 40.2 See the load, keep the evidence (ET-21, ET-22, ET-23, ET-25)
+
+1. Goal: load can be made on purpose, and a failure explains itself.
+2. Tasks:
+   1. `mise run e2e-stress`: chosen or changed specs, both browsers, repeated.
+      1. Busy processes are not enough: see "Trial under load".
+      2. Try, and keep what slows tests at least 2.5 times or finds known races:
+         1. stalls planted in the page, seeded, so a failure repeats;
+         2. Linux in Docker with few CPUs, where 19.324 and 19.325 showed;
+         3. more workers; memory in use.
+      3. Check it on a race known to be there: the old test of 19.324 must fail.
+      4. The task always stops what it started.
+   2. Run the whole suite with it once: the list of what fails is the baseline.
+   3. Limits become hang guards, set in the config only.
+      1. To start with: test 180 s, check 15 s, action 30 s, the same on CI.
+      2. First list the tests whose limit is the check; they go to 40.6 to 40.8.
+      3. Remove the limits set by hand that are not above these.
+   4. The page's server gets 300 s to start.
+   5. Each run keeps its results, records and saves in its own folder; the last 10 stay.
+   6. The timing log is written after each test: error, seed, load.
+   7. Measure what a trace costs; keep it on if under 5 %.
+   8. Update CLAUDE.md 5.19 and the wiki.
+3. Done when:
+   1. The old test of 19.324 fails under it, and the baseline is written here.
+   2. A planted failure can be explained from its folder alone.
+
+### [ ] 40.3 No lost clicks (ET-01, ET-02, ET-09)
+
+1. Goal: setup never depends on where a row is.
+2. Tasks:
+   1. One helper continues a save: by game id, page by page.
+      1. It waits until that page sits at that game before the next page.
+   2. Show the cause of 19.280: open and close tables while a page clicks Continue.
+   3. One test still clicks Continue as a player does.
+   4. The app shows Saved games above the Games list (question 3).
+      1. Before and after screenshots; the use case in the same change.
+   5. Find the cause of 19.257 and 19.276; delay the failed image into the press.
+      1. If it is the app, fix the app for every card.
+3. Done when:
+   1. `--repeat-each 5` passes for every spec that edits a save.
+   2. 19.280, 19.310, 19.257 and 19.276 have a cause, or a next probe.
+
+### [ ] 40.4 Helpers that tell the truth (ET-04, ET-12, ET-17, ET-18, ET-19, ET-37)
+
+1. Goal: a small set of shared helpers; no private copies.
+2. Tasks:
+   1. `untilIdle(pages)`: all pages ready, nothing playing, at one step.
+      1. `startGame` and the save helper end with it.
+   2. `act(page, press)`: press once, wait until it was sent and answered.
+      1. Nothing sent is a failure. It never presses again.
+   3. `sends(page, press)`: what the page sent, counted at the socket.
+   4. `record(page, …)`: starts before the act, read after it.
+   5. `feed(pages, change)`: `untilIdle`, then a typed update at `step + 1`.
+   6. `settle` fails when no page moved for a while, and names the state.
+   7. `enabled` reads the page once.
+   8. Replace the private copies; the list is in `helpers-purpose.md`.
+   9. The tests that host by hand get a fixed deal, where they have none (ET-37).
+3. Done when:
+   1. Every helper has a test with a planted fault.
+   2. No spec calls `receive(` by itself.
+
+### [ ] 40.5 Tests that check nothing (ET-10 to ET-16)
+
+1. Goal: every test does and checks what its title says.
+2. Tasks:
+   1. Fix each place in section B.
+   2. A needed card comes from a save, and is asserted.
+   3. No `if` around an act or a check.
+3. Done when:
+   1. Each changed test fails on its planted fault.
+
+### [ ] 40.6 Short effects are recorded (ET-03)
+
+1. Goal: no short effect is looked for from the test side.
+2. Tasks:
+   1. Use `record` in every place of ET-03.
+   2. Remove the hand-made recorders it replaces.
+3. Done when:
+   1. The changed specs pass `mise run e2e-stress`.
+
+### [ ] 40.7 Trial: one clock for all motion (ET-05, ET-06)
+
+1. Goal: know whether a test can drive the app's time.
+2. Tasks:
+   1. Try the design in `animation-timing.md` on three playback tests.
+      1. Playwright's page clock drives timers and frames.
+      2. A test hook drives the animations from the same clock.
+   2. Both browsers, 20 repeats, with a stall of 300 ms planted.
+3. Done when:
+   1. It works, and an ADR records it; or it does not, and this file says why.
+   2. If not: 40.8 pauses and seeks the animations, as `holdTrail` does.
+
+### [ ] 40.8 Motion and pointer tests without a clock (ET-05, ET-06, ET-08)
+
+1. Goal: these tests pass at any speed of the machine.
+2. Tasks:
+   1. Convert `playback`, `motion`, `calm` as `animation-timing.md` sorts them.
+   2. Convert `hover`, `arrow`, `aim`, `strip`, `under`, `hand` as `pointer-input.md` says.
+   3. The response timer, the splash and the notes use the page clock.
+   4. Boxes that are compared are read at once, after the motion ended.
+   5. 19.153: log the arrow's start times before changing the check.
+   6. The effect-end test stays on real time, with no upper limit in ms.
+3. Done when:
+   1. No sleep is left in a spec without a reason.
+   2. The changed specs pass `mise run e2e-stress`.
+
+### [ ] 40.9 Network tests own their time and server (ET-07, ET-24, ET-26, ET-34)
+
+1. Goal: no test races an app timer or another test's games.
+2. Tasks:
+   1. Build the test server once; start one for each worker.
+      1. Measure memory and time first; else `-empty_minutes 1`.
+   2. Test hooks for the retry and answer times; unit tests hold the defaults.
+   3. `-kick_seconds 0` in e2e; the Go test keeps the rule.
+   4. Delete "a slow but live server is never left".
+      1. First check that `connect.test.ts` covers it.
+   5. `restart.spec.ts` takes its own port and folder.
+3. Done when:
+   1. Two copies of each network spec pass side by side.
+
+### [ ] 40.10 Card 0 is a card (ET-20)
+
+1. Goal: a question about the first card shows that card (19.171).
+2. Tasks:
+   1. Engine change, in the order of CLAUDE.md 5.27.
+   2. Check every place that reads id 0 as "none" (CLAUDE.md 5.24).
+   3. A test with card 0 for each.
+3. Done when:
+   1. The Hanged Man test passes with A Dime!! on top.
+   2. **Owner:** the go-ahead to push the engine.
+
+### [ ] 40.11 Cheap speedups (ET-31, ET-32, ET-33, ET-35, ET-36)
+
+1. Goal: less waiting, the same checks.
+2. Tasks:
+   1. `teams`: a deal where Ann starts, and an assert that she does.
+   2. `actions`: animations off once the throw was seen.
+   3. `growth`: judge made-up samples; keep one short test of the reader.
+   4. `controls`: animations only for the two roll checks.
+   5. `sounds`, `playback` burst: fewer rounds, speed "fast".
+3. Done when:
+   1. Before and after times are written here.
+
+### [ ] 40.12 Fast setup (ET-27, ET-28)
+
+1. Goal: setup does not go through screens the test does not check.
+2. Tasks:
+   1. `startGame` hosts, joins and gets ready through the store.
+      1. The real server still answers every step.
+   2. An edited save starts from a prepared one.
+   3. The lobby, save, bots and teams specs keep the clicks.
+3. Done when:
+   1. Both paths end in the same state.
+   2. Before and after times are written here.
+
+### [ ] 40.13 Recorded states for drawing tests (ET-16, ET-29)
+
+1. Goal: a test of one drawn state opens one page and no game.
+2. Tasks:
+   1. Measure what is left to save after 40.12; stop if it is little.
+   2. A Go test writes real `table` and `update` messages to a tracked file.
+      1. A stale file fails, as `contract.json` does.
+   3. Move the 58 tests of ET-29.
+3. Done when:
+   1. No moved test writes a game state by hand.
+
+### [ ] 40.14 What runs where (ET-30)
+
+1. Goal: each spec runs in the browsers it needs.
+2. Tasks:
+   1. Server-rule specs: Chromium in the local gate, both on a release (question 2).
+      1. The website spec gets its own task (question 5).
+      2. CLAUDE.md 5.10 and the wiki say so.
+   2. Move layout checks out of the server-rule specs first.
+   3. The list of specs is in one file, with a reason for each.
+   4. Choose `small.ts` again: `duties` and `must-attack` are fixed.
+   5. Try 3 to 6 workers, three runs each, on a calm machine.
+3. Done when:
+   1. A release still runs everything in both browsers.
+
+### [ ] 40.15 Lint holds the rules
+
+1. Goal: a rule a machine can check is checked by `mise run frontend`.
+2. Tasks:
+   1. `no-restricted-syntax` first; the plugin where that is not enough (question 4).
+      1. With the plugin: `NOTICE` in the same commit.
+   2. The rules marked "Lint" in the wiki page.
+   3. An exception has its reason in the disable comment.
+3. Done when:
+   1. A planted break of each rule fails the lint.
+
+### [ ] 40.16 Close the old entries
+
+1. Goal: `19-bugs.md` lists only what is still open.
+2. Tasks:
+   1. Tick what is fixed: 19.112, 19.159, 19.196, 19.202, 19.203, 19.217, 19.219, 19.231, 19.275, 19.278, 19.279.
+   2. Correct 19.257: its card was never played.
+   3. Join 19.296 to 19.167: a layout fault at 560×360; run the screenshots again.
+   4. Mark the old load entries "not seen since", not "fixed".
+   5. The full list with reasons: `failure-history.md`.
+
+### [ ] 40.17 Final check
+
+1. Goal: the owner's goal is met, with numbers.
+2. Tasks:
+   1. The whole suite three times in a row under `mise run e2e-stress`.
+   2. Five normal full runs.
+   3. Compare time and failures with "Summary".
+3. Done when:
+   1. All eight runs pass.

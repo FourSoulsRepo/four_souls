@@ -42,6 +42,7 @@ Each step ends in something that runs and is tested.
 | 37 | Frontend review | Frontend stable, fast and simple; animation and layer lists that cannot lie | 35 | Done |
 | 38 | Log file | The app keeps a small log, so a crash can be looked up later | 37 | Not started |
 | 39 | Website folder | The rules website in its own folder, apart from the app (ADR 026) | 12, 37 | In progress |
+| 40 | Stable e2e tests | UI tests that pass under heavy load, and take less time | 22, 37 | In progress |
 | 9 | Spectators | Viewers watch live | 8 | Not started |
 | 10 | Replays | Records screen and replay player | 8 | Done |
 | 11 | Learning | Rules viewer, sandbox, tutorial, bot | 8, 12 | Not started |
@@ -532,6 +533,14 @@ Step 39 added (owner, 2026-12-29): the rules website moves to `frontend/site/`.
 4. To plan before the work: where it lives on each system, its size limit.
 5. And: no names, addresses or tokens in it; nothing is ever sent.
 6. The crash screen then names the file (UC-63).
+
+## 40. Stable e2e tests
+
+1. Ten agents review the UI tests (owner, 2026-12-29).
+2. Main goal: they pass even at a very high CPU load.
+3. They must still check the behavior of the app.
+4. Findings first (`ET-NN` in the step file); fixes later, one sub-step at a time.
+5. Rules for new tests: wiki `E2E-test-rules`.
 
 ## Future
 
