@@ -105,7 +105,7 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   const who = names(['Ann', 'Bo']);
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
@@ -179,7 +179,7 @@ test('speed "off": a held card neither grows nor flies (20.20)', async ({ browse
   const who = names(['Cy', 'Di']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const at = await topOf(handCard(active, 'a_penny'));
@@ -200,7 +200,7 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
   const who = names(['Ed', 'Flo']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb');
+  await saveAndContinue(pages, 'bomb');
   const active = await activePage(pages, click);
   await spy(active);
   const bomb = handCard(active, 'bomb');
@@ -335,7 +335,7 @@ test('a played card waits where it was let go until the server answers (20.20)',
     ),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
@@ -377,7 +377,7 @@ test('a refused play goes home and says why (20.20)', async ({ browser }) => {
     ),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
@@ -401,7 +401,7 @@ test('touch: a tap lifts a hand card; a tap on the board plays it (20.20)', asyn
   const who = names(['Kai', 'Lu']);
   const pages = await startGame(browser, who, { url: fast(), touch: true });
   await activePage(pages, tap);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, tap);
   const penny = handCard(active, 'a_penny');
   const lifted = active.locator('.hand-card.held.lifted');
@@ -427,7 +427,7 @@ test('a card with modes is picked up and played by clicks; its mode is asked (20
   const who = names(['Mo', 'Ned']);
   const pages = await startGame(browser, who, { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const at = await topOf(handCard(active, 'dagaz'));
   await active.mouse.click(at.x, at.y);
@@ -450,7 +450,7 @@ async function aCardInHand(browser: Browser, base: string[], card: string, opts:
   const press = opts?.touch ? tap : click;
   const pages = await startGame(browser, who, opts);
   await activePage(pages, press);
-  await saveAndContinue(pages, who.join(', '), card);
+  await saveAndContinue(pages, card);
   return activePage(pages, press);
 }
 
@@ -755,7 +755,7 @@ async function aPennyAndABomb(browser: Browser, base: string[]): Promise<Page> {
   const who = names(base);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const { state } = save as unknown as { state: { turn: { active: number }; players: { hand: number[] }[]; objects: { card: string }[] } };
       const hand = state.players[state.turn.active]?.hand ?? [];

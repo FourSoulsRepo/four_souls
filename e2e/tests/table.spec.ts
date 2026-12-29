@@ -738,7 +738,7 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
   // basic monster without a soul icon, worth 0 (R-CARD-18, 19.256), as
   // Placebo that copied Pandora's Box. The engine sends it as it is.
   let zero = -1;
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       giveSouls(save as unknown as SoulSave, 3);
       zero = giveZeroSoul(save as unknown as SoulSave);

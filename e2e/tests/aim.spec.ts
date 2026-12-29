@@ -18,7 +18,7 @@ const fast = () => `${appURL()}&anim=off`;
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Bom, Cid');
+  await saveAndContinue(pages);
   const active = await activePage(pages, click);
   // Damage events are kept as they show, update by update.
   await active.evaluate(() => {
@@ -190,7 +190,7 @@ async function dragToBoard(page: Page, card: string) {
 test('a loot card with no target dragged onto the board plays', async ({ browser }) => {
   const pages = await startGame(browser, ['Dot', 'Eve'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Dot, Eve', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   const hand = active.getByRole('group', { name: tr('table.your_hand') });
   // Any role: once played, other pennies are no longer buttons.
@@ -249,7 +249,7 @@ test('a dragged card tilts by its motion and lies flat when still (20.6)', async
   // Animations on: speed "off" keeps the card flat.
   const pages = await startGame(browser, ['Til', 'Ura'], { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Til, Ura', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   // The loops' files do not load here: they stay silent, with no
   // complaint from the audio context.
@@ -306,7 +306,7 @@ test('a card placed first aims after its mode; a cancelled aim leaves it in hand
   // dealt Dagaz made two in the hand (19.20).
   const pages = await startGame(browser, ['Fay', 'Gus'], { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Fay, Gus', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const hand = active.getByRole('group', { name: tr('table.your_hand') });
   const dagaz = hand.getByRole('button', { name: cardName('dagaz') });
@@ -363,7 +363,7 @@ test('a "choose one-" card asks its mode with the card large (15.58)', async ({ 
   // Dagaz is banned from the deal: the test gives one and counts it.
   const pages = await startGame(browser, ['Ida', 'Jon'], { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Ida, Jon', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const dagaz = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('dagaz') });
   const ask = active.getByRole('dialog', { name: tr('choice.title.mode') });
@@ -413,7 +413,7 @@ test('a "choose one-" card asks its mode with the card large (15.58)', async ({ 
 test('the other player sees the arrow and the red mark', async ({ browser }) => {
   const pages = await startGame(browser, ['Hal', 'Ivy'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Hal, Ivy');
+  await saveAndContinue(pages);
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -507,7 +507,7 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
 test('the other player sees a hovered hand card lift and a dragged one float', async ({ browser }) => {
   const pages = await startGame(browser, ['Lia', 'Max'], { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Lia, Max', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {

@@ -1,6 +1,6 @@
 // Saved games in tests: save a running game, change it on disk, and
 // continue it, so a test gets the card it needs (15.25).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { untilCardsStill } from './game';
@@ -123,7 +123,6 @@ function giveIn(
 // back to it.
 export async function saveAndContinue(
   pages: Page[],
-  names: string,
   card = 'bomb',
   item?: string,
   nextRoll = false,
@@ -131,15 +130,33 @@ export async function saveAndContinue(
   gained?: string,
   monster?: string | string[],
 ) {
-  await saveEditContinue(pages, names, (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCard(game, card, item, nextRoll, sets, gained, monster);
   });
 }
 
+// savedRow is the game's row in page's list of saved games, found by its
+// id: other tests' saves are in the list too, and names may repeat.
+export function savedRow(page: Page, game: string): Locator {
+  return page.locator(`li[data-save="${game}"]`);
+}
+
+// continueSave opens the saved game on the page's games screen, and
+// waits until the page sits at its table, so the next page finds it
+// open. The click goes to the button, not to a point: other tests' rows
+// move it, and a click where it was is lost (19.14, 19.280).
+// save.spec.ts clicks as a player does.
+export async function continueSave(page: Page, game: string): Promise<void> {
+  const go = savedRow(page, game).getByRole('button', { name: tr('lobby.games.continue') });
+  await expect(go).toBeEnabled();
+  await go.dispatchEvent('click');
+  await expect.poll(() => gameID(page), { message: `the page sits at saved game ${game}` }).toBe(game);
+}
+
 // saveEditContinue: the host saves, edit changes the save of that game
 // on disk, then everyone comes back to it (14.13).
-export async function saveEditContinue(pages: Page[], names: string, edit: (game: string) => void) {
-  const [host, ...guests] = pages;
+export async function saveEditContinue(pages: Page[], edit: (game: string) => void) {
+  const [host] = pages;
   if (!host) {
     throw new Error('no pages');
   }
@@ -153,9 +170,8 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   // Back from the Games list is the LAN screen, with Continue (19.250).
   await host.getByRole('button', { name: tr('lobby.back') }).click();
   await host.getByRole('button', { name: tr('host.continue_saved') }).click();
-  await host.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
-  for (const page of guests) {
-    await page.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
+  for (const page of pages) {
+    await continueSave(page, game);
   }
   for (const page of pages) {
     await page.getByRole('button', { name: tr('lobby.seats.ready'), exact: true }).click();

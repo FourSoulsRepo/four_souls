@@ -227,7 +227,7 @@ test('a present at 0 brings minions; the guarded boss is no target (14.25)', asy
   await activePage(pages, click);
   // Every present at 1: the next start-of-turn roll takes the last
   // counter of one (R-KRAMPUS-08).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       setCounters(save, 1);
     });
@@ -280,7 +280,7 @@ test('the boss can be attacked once souls are enough; the challenge is won (14.2
   // has 1 HP left, and the attacker's next roll gets +3, so the first
   // roll hits (4+) and kills it; damage heals at the end of a turn. The
   // presents keep enough counters that no minion comes meanwhile.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       giveSouls(save, 5);
       setCounters(save, 9);
@@ -329,7 +329,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
   const pages = await startGame(browser, names, { setup: hostKrampus });
   await activePage(pages, click);
   // A Fly in the first slot: 1 HP and a 2 to hit, its reward 1¢.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       swapTop(save, 'fly');
       setCounters(save, 9);
@@ -384,7 +384,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
 
   // The last round: the timer runs out at its end (R-COOP-09).
   await activePage(pages, click);
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       save.state.challenge.timer = 1;
     });
@@ -421,7 +421,7 @@ test('an owed attack on the guarded boss is marked only once it can be made (37.
     return id;
   };
   let id = 0;
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       id = owe(save);
     });
@@ -437,7 +437,7 @@ test('an owed attack on the guarded boss is marked only once it can be made (37.
   expect(await canEndTurn(active)).toBe(true);
   await shot(active, 'challenge-guarded-owed');
 
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       giveSouls(save, 6); // Hard
       id = owe(save);

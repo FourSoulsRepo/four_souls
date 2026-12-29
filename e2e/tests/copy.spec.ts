@@ -16,7 +16,7 @@ test('an item that gains another item\'s abilities shows the copy mark (19.106)'
   const pages = await startGame(browser, ['Nia', 'Oz'], { url: fast() });
   await activePage(pages, click);
   // Brimstone gains The D6's abilities till end of turn.
-  await saveAndContinue(pages, 'Nia, Oz', 'bomb', 'brimstone', false, {}, 'the_d6');
+  await saveAndContinue(pages, 'bomb', 'brimstone', false, {}, 'the_d6');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -57,7 +57,7 @@ test('a monster that gains other monsters\' abilities shows a mark for each (19.
   await activePage(pages, click);
   // Trick's 3–4 on Hard, twice: the first monster gains Pooter's and
   // Leaper's abilities till end of turn (R-TRICK-13, Q-46).
-  await saveEditContinue(pages, 'Vex, Kai', (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (raw) => {
       const { state } = raw as unknown as GainSave;
       const top = state.monsters[0]?.cards.at(-1);

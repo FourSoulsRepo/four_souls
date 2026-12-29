@@ -30,7 +30,12 @@ textarea,
   -webkit-user-select: text;
 }
 
+/* An image that fails to load gives way to drawn text or a drawn icon.
+   Pressed, it would take the click with it: a browser sends none when
+   what was pressed is gone at the release (19.276). So the pointer
+   always meets the element around the image. */
 img {
+  pointer-events: none;
   -webkit-user-drag: none;
 }
 

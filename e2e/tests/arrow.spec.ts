@@ -75,7 +75,7 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
   const who = ['Jo', 'Kit'];
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', undefined, false, {}, undefined, monsters);
+  await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, monsters);
   const active = await activePage(pages, click);
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
@@ -114,13 +114,15 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
     { a: from, b: to },
   );
   expect(lift).toBeGreaterThan(40);
-  // The dashes march: one running loop per dash, all in step.
+  // The dashes march: one running loop per dash, all in step. Chromium
+  // may give one start time back as 2931.03 and as 2931.0299999999997
+  // (19.153), so they are compared to a millisecond; a frame is 16.
   const march = await active.evaluate(() => {
     const runs = document.getAnimations().filter((a) => a.effect instanceof KeyframeEffect && a.effect.target?.classList.contains('aim-dash'));
-    return { n: runs.length, starts: new Set(runs.map((a) => a.startTime)).size, playing: runs.every((a) => a.playState === 'running') };
+    return { n: runs.length, starts: runs.map((a) => Number(a.startTime ?? NaN)), playing: runs.every((a) => a.playState === 'running') };
   });
   expect(march.n).toBeGreaterThan(2);
-  expect(march.starts).toBe(1);
+  expect(Math.max(...march.starts) - Math.min(...march.starts), `starts: ${march.starts.join(', ')}`).toBeLessThan(1);
   expect(march.playing).toBe(true);
   await shot(active, 'arrow-bow');
 
@@ -161,7 +163,7 @@ test("an attack's pick aims an arrow from the character; the other player sees i
   const who = ['Lu', 'Max'];
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', undefined, false, {}, undefined, monsters);
+  await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, monsters);
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {

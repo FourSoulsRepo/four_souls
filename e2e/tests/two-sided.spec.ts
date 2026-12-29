@@ -57,7 +57,7 @@ test('Anima Sola flips to The Revenant and back (14.15)', async ({ browser }) =>
   });
   await activePage(pages, click);
   // The starting item becomes Anima Sola; its set joins the game.
-  await saveAndContinue(pages, names.join(', '), 'a_penny', 'anima_sola', false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'a_penny', 'anima_sola', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
-import { gameID } from './saves';
+import { continueSave, gameID } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { Intent, may, seen, throwButton, until } from './turn';
@@ -183,8 +183,8 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
   // Back is the LAN screen, with Continue (19.250).
   await cyd.getByRole('button', { name: tr('lobby.back') }).click();
   await cyd.getByRole('button', { name: tr('host.continue_saved') }).click();
-  await cyd.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();
-  await dot.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();
+  await continueSave(cyd, game);
+  await continueSave(dot, game);
   for (const page of pages) {
     await page.getByRole('button', { name: tr('lobby.seats.ready'), exact: true }).click();
   }

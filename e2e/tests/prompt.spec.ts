@@ -243,7 +243,7 @@ async function attackActivity(browser: Browser, names: [string, string], item?: 
     // Every slot gets a plain monster with 4 HP: Bob's Brain's 1 damage
     // kills none, and none has a trigger of its own that can end the
     // attack or the turn first (19.116, 19.127).
-    await saveAndContinue(pages, names.join(', '), 'bomb', item, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
+    await saveAndContinue(pages, 'bomb', item, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   }
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);

@@ -4891,7 +4891,7 @@ Totals by system (293 items):
    2. After: the same run, 40 of 40 passed.
    3. `make lint test frontend e2e` pass (exit 0); e2e 522 passed, 6 skipped.
 
-### [ ] 19.153 e2e: a card zoom shows while the aiming pointer moves
+### [x] 19.153 e2e: a card zoom shows while the aiming pointer moves
 
 1. Goal: `arrow.spec.ts:62` passes in full runs.
 2. Report (14.24 agent, 2026-11-11)
@@ -4922,6 +4922,14 @@ Totals by system (293 items):
    3. Unrelated: the change moves only the tutorial bubble.
    4. Evidence: `.cache/e2e-evidence/30.7-bubble/` (not in git).
    5. Third time seen: worth a look at what starts the march twice.
+7. Seen again (40.3, 2026-12-29): `mise run e2e`, chromium; 990 passed, this one failed on `march.starts`.
+8. Cause (2026-12-29): the test; the dashes march in step.
+   1. Every dash gets one start time, but Chromium gives it back rounded in two ways.
+   2. Logged: 2931.03 and 2931.0299999999997. In 2 of 8 Chromium runs, none of 8 WebKit runs.
+   3. So load has no part in it.
+   4. The zoom of 2.2 was another cause, a sleep that ran late; fixed in 37.11.
+9. Fix: the start times are compared to 1 ms.
+   1. Planted: each dash starts when it is made; the test fails.
 
 ### [x] 19.154 e2e: Krampus win test misses when Delirium is dealt
 
@@ -8316,7 +8324,7 @@ Totals by system (293 items):
    2. `make lint`: exit 0.
    3. No frontend change: `make frontend e2e` not needed.
 
-### [ ] 19.257 Effect-icons e2e test times out once in webkit
+### [x] 19.257 Effect-icons e2e test times out once in webkit
 
 1. Goal: the Soul Heart effect-icon test passes every run in both browsers.
 2. Report (main session, 2026-12-15, gate for 3.11 Q-76)
@@ -8330,6 +8338,15 @@ Totals by system (293 items):
 4. Tasks:
    1. Find what the aim highlight waits on after the click.
    2. Wait for the exact state (5.16.10), not the highlight's timing.
+5. Cause (40.3, 2026-12-29): the app, as 19.276; very likely.
+   1. An image that fails to load gives way to a drawn face.
+   2. Pressed at that moment, it is gone at the release: the browser sends no click.
+   3. Repeated each time, both browsers, by failing the image between press and release.
+   4. Only in builds with no images, or where one is missing.
+   5. Item 2.3 is wrong: the snapshot is the other player's page; nothing was played.
+6. Fix: no image takes the pointer (`style.css`); the element around it gets the click.
+   1. Covers every image with a fallback: cards, backs, icons, coin, sword, dice.
+   2. e2e: `cards.spec.ts` "a card whose image fails under the press…"; fails without the fix.
 
 ### [ ] 19.258 A discarded The Harbingers goes to the monster discard
 
@@ -9072,7 +9089,7 @@ Totals by system (293 items):
    4. `make frontend`: exit 0.
    5. `make e2e`: 750 passed, 26 skipped (exit 0).
 
-### [ ] 19.276 e2e: a card's action menu never opens under a full WebKit run
+### [x] 19.276 e2e: a card's action menu never opens under a full WebKit run
 
 1. Goal: a click on an own card opens its menu in a full `make e2e`.
 2. Report (30.3 gates, 2026-12-21)
@@ -9090,6 +9107,14 @@ Totals by system (293 items):
 4. Tasks:
    1. Read the page traces: was the click sent, and did `select` run?
    2. Check whether `click` hits the card before it stands still.
+5. Cause (40.3, 2026-12-29): the app.
+   1. An image that fails to load gives way to a drawn face.
+   2. Pressed at that moment, it is gone at the release: the browser sends no click.
+   3. Repeated each time, both browsers, by failing the image between press and release.
+   4. Only in builds with no images, or where one is missing.
+6. Fix: no image takes the pointer (`style.css`); the element around it gets the click.
+   1. Covers every image with a fallback: cards, backs, icons, coin, sword, dice.
+   2. e2e: `cards.spec.ts` "a card whose image fails under the press…"; fails without the fix.
 
 ### [ ] 19.277 e2e: no dead monster flight in a `make screenshots` run
 
@@ -9154,7 +9179,7 @@ Totals by system (293 items):
    5. `duties.spec.ts` alone, 3 runs: 7 of 7 each time (failed 1–2 of 7 before).
 7. Also fixes 19.278 (same cause).
 
-### [ ] 19.280 e2e: a loaded challenge save never shows Ready, once, WebKit
+### [x] 19.280 e2e: a loaded challenge save never shows Ready, once, WebKit
 
 1. Goal: `challenge-table.spec.ts:232` passes in every full run.
 2. Report (main agent, 2026-12-21)
@@ -9169,6 +9194,14 @@ Totals by system (293 items):
 3. Cause: not found yet.
 4. Tasks:
    1. Check in the evidence where the load stopped: the lobby, the seats, or the page.
+5. Cause (40.3, 2026-12-29): the click on Continue was lost, as Join's in 19.14; very likely.
+   1. The kept page still showed Continue, had no error and no seat.
+   2. A probe with games that come and go: WebKit lost 1 of 320 clicks.
+   3. The click of the failed run itself was not logged.
+6. Fix
+   1. e2e: `continueSave` finds the row by the game's id, sends the click to the button, and waits for the table.
+   2. App (owner, 2026-12-29): Saved games stand above the Games list, from the top of the window.
+   3. e2e: `save.spec.ts` "Continue stays put…"; fails on the old screen.
 
 ### [x] 19.281 Card data: Book of Belial lacks its ↷ icon
 
@@ -10104,7 +10137,7 @@ Totals by system (293 items):
    3. Owner (2026-12-23): follow the official rule; answer 6 is withdrawn.
    4. The engine is unchanged; a branch with the change was dropped.
 
-### [ ] 19.310 e2e: Famine's skip test stays on the Games list after a load (webkit)
+### [x] 19.310 e2e: Famine's skip test stays on the Games list after a load (webkit)
 
 1. Goal: find why one page never reached the loaded game's table.
 2. Report (agent, 2026-12-23)
@@ -10118,6 +10151,14 @@ Totals by system (293 items):
 5. Tasks:
    1. Find what the page did between the save and the load; which seat it held.
    2. Wait for the exact state in `saveEditContinue`, not a sign of it (5.16.10).
+6. Cause (40.3, 2026-12-29): the click on Continue was lost, as Join's in 19.14; very likely.
+   1. The entry describes the same picture as 19.280; its evidence is gone.
+   2. A probe with games that come and go: WebKit lost 1 of 320 clicks.
+   3. The click of the failed run itself was not logged.
+7. Fix
+   1. e2e: `continueSave` finds the row by the game's id, sends the click to the button, and waits for the table.
+   2. App (owner, 2026-12-29): Saved games stand above the Games list, from the top of the window.
+   3. e2e: `save.spec.ts` "Continue stays put…"; fails on the old screen.
 
 ### [x] 19.311 The update encoder never sends `random_attack` and `waiting.players`
 

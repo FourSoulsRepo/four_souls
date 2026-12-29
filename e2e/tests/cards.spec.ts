@@ -35,6 +35,30 @@ test('a face-down card shows its deck back, or a plain back without it', async (
   await expect(page.getByLabel('Hand size').getByRole('img', { name: tr('deck.face_down.loot') })).toHaveText(tr('deck.back.loot'));
 });
 
+// A browser sends no click when what was pressed is gone at the release.
+// So an image that fails right then, as each does in a build without
+// images, must not be what the pointer meets (19.276).
+test('a card whose image fails under the press still takes the click', async ({ page }) => {
+  let fail: () => void = () => undefined;
+  const pressed = new Promise<void>((r) => (fail = r));
+  await page.route(/\/cardimg\/.+\.webp$/, async (route) => {
+    await pressed;
+    await route.abort();
+  });
+  await page.goto(gallery);
+  const d6 = page.getByLabel('Table size').getByRole('img', { name: cardName('the_d6') });
+  await expect(d6.locator('img')).toBeAttached();
+  await d6.evaluate((el) => {
+    el.addEventListener('click', () => el.setAttribute('data-clicked', ''));
+  });
+  await d6.hover();
+  await page.mouse.down();
+  fail();
+  await expect(d6.locator('img')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(d6).toHaveAttribute('data-clicked');
+});
+
 test('hovering a card zooms it with its full text', async ({ page }) => {
   await page.goto(gallery);
   const zoom = page.getByTestId('card-zoom');

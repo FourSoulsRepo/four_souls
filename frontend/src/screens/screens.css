@@ -11,6 +11,18 @@
   box-sizing: border-box;
 }
 
+/* A server's games: the list grows and shrinks while the player reads.
+   From the top down, and with the saved games at their own height, a
+   change never moves Continue (19.280). */
+.screen.games {
+  justify-content: flex-start;
+}
+
+.screen.games > .saves {
+  flex-shrink: 0;
+  max-height: 45%;
+}
+
 .screen h1,
 .screen h2 {
   margin: 0;

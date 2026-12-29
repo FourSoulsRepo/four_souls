@@ -116,7 +116,7 @@ test("an attack on Pride throws only after Pride's trigger resolves (19.113, 19.
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off`, options: god });
   await activePage(pages, click);
   // The first slot's monster becomes Pride; settle attacks the first slot.
-  await saveAndContinue(pages, names.join(', '), 'bomb', undefined, false, {}, undefined, 'pride');
+  await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, 'pride');
   const active = await activePage(pages, click);
   await attackToThrow(pages, active);
   // Pride's trigger resolved first (R-ATK-25): the stack holds only the
@@ -288,7 +288,7 @@ test('in Soft with two players Undo rolls back at once; after a roll it is greye
 // active page, the other, the card in the hand, and their names.
 async function giveAndPlay(pages: Page[], names: string[], ref: string, card: string) {
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), ref);
+  await saveAndContinue(pages, ref);
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -382,7 +382,7 @@ test("Bum Friend's put-back pick has no line of its own: Undo names it a choice 
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off`, options: god });
   await activePage(pages, click);
   // The starting item becomes Bum Friend: loot 1, then put a hand card back.
-  await saveAndContinue(pages, names.join(', '), 'a_penny', 'bum_friend');
+  await saveAndContinue(pages, 'a_penny', 'bum_friend');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {

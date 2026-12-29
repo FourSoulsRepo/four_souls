@@ -239,7 +239,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    6. A trace of each test costs about 40 % more time; it stays on in CI only.
       1. Measured on `hand`, `table`, `lobby`: 66 and 46 s without, 90 and 66 s with.
 
-### [ ] 40.3 No lost clicks (ET-01, ET-02, ET-09)
+### [x] 40.3 No lost clicks (ET-01, ET-02, ET-09)
 
 1. Goal: setup never depends on where a row is.
 2. Tasks:
@@ -254,6 +254,16 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
 3. Done when:
    1. `--repeat-each 5` passes for every spec that edits a save.
    2. 19.280, 19.310, 19.257 and 19.276 have a cause, or a next probe.
+
+4. Result (2026-12-29)
+   1. 19.276 and 19.257: a real app bug. A failed image under the pointer took the click with it.
+   2. 19.280 and 19.310: the lost click; WebKit lost 1 of 320 in a probe.
+   3. Above the Games list was not enough: the centered screen still moved Continue by 50 px.
+      1. So the screen starts at the top. Screenshots: `.cache/screenshots/19.280/`.
+   4. Planted faults: the old screen, and images that take the pointer; both tests failed.
+   5. `mise run e2e-stress`, the 22 specs that edit a save and `cards`, 5 times, both browsers: 1,475 of 1,480 passed.
+      1. The 5 are one test, "a resolved stack row fades…", in the baseline; it waits for 40.8.
+      2. No lost click, and no page left on the Games list.
 
 ### [ ] 40.4 Helpers that tell the truth (ET-04, ET-12, ET-17, ET-18, ET-19, ET-37)
 
@@ -313,7 +323,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    2. Convert `hover`, `arrow`, `aim`, `strip`, `under`, `hand` as `pointer-input.md` says.
    3. The response timer, the splash and the notes use the page clock.
    4. Boxes that are compared are read at once, after the motion ended.
-   5. 19.153: log the arrow's start times before changing the check.
+   5. 19.153 is solved (40.3): one start time, rounded in two ways.
    6. The effect-end test stays on real time, with no upper limit in ms.
 3. Done when:
    1. No sleep is left in a spec without a reason.

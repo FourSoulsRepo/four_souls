@@ -62,7 +62,7 @@ test("Famine's skip: an icon on the skipping player, its line under \"Until used
   // Famine: "When this dies, the active player skips their next turn."
   // It died: it lies in the monster discard, and the active player owes
   // one skipped turn from it (Player.SkipSources, 18.36).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const state = (
         save as unknown as {
@@ -130,7 +130,7 @@ test('A Lucky Penny!: rewards doubled for every player, on its user only (18.37)
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'a_lucky_penny', undefined, false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'a_lucky_penny', undefined, false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   // A Lucky Penny!: "Gain 1¢. Rewards are doubled till end of turn."
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_lucky_penny') }).first(), click);
@@ -165,7 +165,7 @@ test('Blank Card: the next loot copied shows as an icon (18.37)', async ({ brows
   const names = repeatNames(['Jo', 'Kit']);
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'blank_card');
+  await saveAndContinue(pages, 'bomb', 'blank_card');
   const active = await activePage(pages, click);
   // Blank Card: "↷: The next time you play a non-trinket, non-ambush
   // loot card this turn, copy it." A click opens its menu.
@@ -191,7 +191,7 @@ test("Red Candle: the chosen number is a die on its card, on no character (18.37
   const names = repeatNames(['Lu', 'Mo']);
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'red_candle', false, { fsp2: 'Four Souls+ V2' });
+  await saveAndContinue(pages, 'bomb', 'red_candle', false, { fsp2: 'Four Souls+ V2' });
   const active = await activePage(pages, click);
   // Red Candle: "↷: Before a dice is rolled, choose a number. Till the
   // end of turn, each time that number is rolled, deal 1 damage to a
@@ -224,7 +224,7 @@ test("Sibling Rivalry: the chosen player shows it, the user does not (18.38)", a
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'sibling_rivalry', false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'bomb', 'sibling_rivalry', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   const seat = pages.indexOf(active);
   const seenNow = await seenOf(active);

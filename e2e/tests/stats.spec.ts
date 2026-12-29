@@ -38,7 +38,7 @@ test('a lasting item changes the badge; XI. Strength adds an icon (15.92)', asyn
   const pages = await startGame(browser, ['Ada', 'Ben'], { url: fast() });
   await activePage(pages, click);
   // The starting item becomes Brimstone: a lasting +1 ATK.
-  await saveAndContinue(pages, 'Ada, Ben', 'xi_strength', 'brimstone');
+  await saveAndContinue(pages, 'xi_strength', 'brimstone');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -73,7 +73,7 @@ test('a monster shows its changed dice and why (15.92)', async ({ browser }) => 
   const pages = await startGame(browser, ['Cy', 'Dee'], { url: fast() });
   await activePage(pages, click);
   // Baby Haunt: monsters have +1 DC on its owner's turn.
-  await saveAndContinue(pages, 'Cy, Dee', 'bomb', 'baby_haunt');
+  await saveAndContinue(pages, 'bomb', 'baby_haunt');
   const active = await activePage(pages, click);
   const monster = active.locator('.board-slots .card').filter({ has: active.locator('.card-dc') }).first();
   await expect.soft(monster.locator('.card-dc.up')).toBeVisible();
@@ -89,7 +89,7 @@ for (const anim of [true, false]) {
     const names = anim ? ['Eli', 'Fox'] : ['Kip', 'Lux'];
     const pages = await startGame(browser, names, { url: anim ? appURL() : fast(), animations: anim });
     await activePage(pages, click);
-    await saveAndContinue(pages, names.join(', '), 'xi_strength');
+    await saveAndContinue(pages, 'xi_strength');
     const active = await activePage(pages, click);
     await strengthOnSelf(pages, active);
     const icons = active.locator('.own-character .card .card-source');
@@ -111,7 +111,7 @@ test('a next-roll icon shows till the attack roll uses it (15.93)', async ({ bro
   const pages = await startGame(browser, ['Gil', 'Hap'], { url: fast() });
   await activePage(pages, click);
   // +1 to the next attack roll from the first monster, as Round Worm gives.
-  await saveAndContinue(pages, 'Gil, Hap', 'bomb', undefined, true);
+  await saveAndContinue(pages, 'bomb', undefined, true);
   const active = await activePage(pages, click);
   const icon = active.locator('.own-character .card .card-source.next-roll');
   await expect(icon).toHaveCount(1);
@@ -132,7 +132,7 @@ test('the open attack says what the roll needs; Meat! makes it one lower (15.94)
   const pages = await startGame(browser, ['Ivo', 'Jo'], { url: fast() });
   await activePage(pages, click);
   // The starting item becomes Meat!: a lasting +1 to attack rolls.
-  await saveAndContinue(pages, 'Ivo, Jo', 'bomb', 'meat');
+  await saveAndContinue(pages, 'bomb', 'meat');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {

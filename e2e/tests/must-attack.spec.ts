@@ -55,7 +55,7 @@ test('Monster Manual: the attack button is red and names the monster (18.35)', a
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
   // Monster Manual in play; Fatty, a plain monster, in the first slot.
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'monster_manual', false, {}, undefined, 'fatty');
+  await saveAndContinue(pages, 'bomb', 'monster_manual', false, {}, undefined, 'fatty');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -99,7 +99,7 @@ test('Ambush!: the attack button is red and names the monster deck (18.35)', asy
   await activePage(pages, click);
   // Ambush! on top of the monster deck; a copy dealt elsewhere takes
   // the top card's place (one of a kind).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const { state } = save as unknown as { state: { decks: number[][]; objects: { card: string }[] } };
       const top = state.decks[MONSTER_DECK]?.at(-1);
@@ -161,7 +161,7 @@ test('Boss Rush!: the attack button names both bosses, both framed (19.241)', as
   // Both are Base Game bosses: a save may only name cards of the game's
   // sets, or it is refused at load (ADR 048, Decision 5).
   let bosses: number[] = [];
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const { state } = save as unknown as BossSave;
       bosses = ['monstro', 'gurdy'].map((card, i) => {
@@ -206,7 +206,7 @@ test('Monster Manual on a monster that can\'t be attacked: no mark, and the turn
   const names = repeatNames(['Gil', 'Hal']);
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'monster_manual', false, {}, undefined, 'stoney');
+  await saveAndContinue(pages, 'bomb', 'monster_manual', false, {}, undefined, 'stoney');
   const active = await activePage(pages, click);
   const stoney = (await owed(active)).monster;
   const manual = active.getByRole('group', { name: tr('table.your_items') }).getByRole('button', { name: cardName('monster_manual'), exact: true });

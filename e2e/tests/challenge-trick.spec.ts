@@ -274,7 +274,7 @@ test('Trick or Treat at Normal: the table, a flip at turn start, the timer runs 
 
   // The last round: the timer runs out at its end (R-TRICK-16, R-COOP-09).
   await activePage(pages, click);
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       save.state.challenge.timer = 1;
     });
@@ -304,7 +304,7 @@ test('fear on the character cards raises the shown evasion; damage gives fear; c
   // first slot's monster gets loot 1 more till end of turn (R-TRICK-15),
   // and the next attack roll -6: it misses (R-TRICK-07).
   let target = 0;
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       const player = save.state.players[save.state.turn.active];
       if (!player) {
@@ -382,7 +382,7 @@ test('the boss is guarded; a kill asks the trigger order and removes a trick cou
   await activePage(pages, click);
   // A Fly in the first slot and a sure hit: it dies (R-TRICK-12).
   let fly = 0;
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       swapTop(save, 'fly');
       fly = slotTop(save);
@@ -431,7 +431,7 @@ test('the boss can be attacked once souls reach its trick counters; the challeng
   await activePage(pages, click);
   // 2 souls and 2 trick counters: the boss may be attacked (R-TRICK-06).
   // It has 1 HP left, and the next attack roll gets +6: it hits.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       giveSouls(save, 2);
       const b = bossOf(save);
@@ -486,7 +486,7 @@ test('two 1-2 results of Ghostly Trickery show +2 damage taken on the character 
   // The state after two 1-2 results of the attack-start roll, as on
   // Hard: Trick says "1-2: Damage you would take is increased by 1
   // till end of turn" (R-TRICK-13), and two such results add up (Q-46).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       trickSide(save);
       const source = save.state.challenge.card ?? 0;

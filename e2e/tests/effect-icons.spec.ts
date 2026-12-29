@@ -85,7 +85,7 @@ test('a room gets no icon; its number shows in the badge sum (18.34)', async ({ 
   // souls or tied for fewest have +1 ATK and may attack an additional
   // time on their turn." The active player gets the only soul, worth 1:
   // it hits the other player only.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       const { state } = save;
       const room = state.rooms[0]?.cards.at(-1);
@@ -137,7 +137,7 @@ test("a played card's effect keeps its icon after the card is gone (18.31, 18.34
   await activePage(pages, click);
   // Soul Heart: "Choose a player. Prevent the next 1 damage they would
   // take this turn." The active player picks themself.
-  await saveAndContinue(pages, names.join(', '), 'soul_heart');
+  await saveAndContinue(pages, 'soul_heart');
   const active = await activePage(pages, click);
   await click(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('soul_heart') }).first());
   await click(active, active.locator('.own-character .card.hl-aim'));
@@ -170,7 +170,7 @@ test('all shields share one icon, listed in the order they block (18.34)', async
   // oldest first (R-MECH-46, combat.go shield): the icon says 3, not a
   // sum.
   const sources: string[] = [];
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, ({ state }) => {
       const p = state.turn.active;
       const other = state.players.find((_, i) => i !== p);
@@ -219,7 +219,7 @@ test('above 4 icons a "⋯ K" chip opens the character\'s zoom (18.31, 18.34)', 
   await activePage(pages, click);
   // Six effects of this turn on the active player, each from its own
   // card, and one from a hidden card: 4 icons, then "⋯ 2".
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, ({ state }) => {
       const p = state.turn.active;
       const me = state.players[p];
@@ -284,7 +284,7 @@ test('a lasting effect of the own area has no icon and no zoom line (18.34)', as
   await activePage(pages, click);
   // Steamy Sale!: "Shop items you purchase cost 5¢ less." It becomes the
   // active player's starting item: a card in their own area (group A).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, ({ state }) => {
       const item = state.players[state.turn.active]?.in_play[0];
       const obj = item === undefined ? undefined : state.objects[item];

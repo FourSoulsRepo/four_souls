@@ -76,7 +76,7 @@ test('The Siren lets the active player attack a player (14.14, R-ATK-20)', async
   const pages = await startGame(browser, names, opts());
   await activePage(pages, click);
   // The Siren in the first slot; Requiem joins the game for her.
-  await saveAndContinue(pages, names.join(', '), 'bomb', undefined, false, { r: 'Requiem' }, undefined, 'the_siren');
+  await saveAndContinue(pages, 'bomb', undefined, false, { r: 'Requiem' }, undefined, 'the_siren');
   const [active, other] = await pair(pages);
   const victim = names[pages.indexOf(other)] ?? '';
   const { me, them } = await seats(active);
@@ -128,7 +128,7 @@ test('Punching Bag can be attacked (14.14, R-MECH-04)', async ({ browser }) => {
   const first = await activePage(pages, click);
   const seat = pages.indexOf(first);
   // The other player's first item in play becomes Punching Bag.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const s = save as unknown as {
         sets: string[];
@@ -187,7 +187,7 @@ test("a helper's extra attack roll shows whose roll it is (14.14, R-ATK-21)", as
   const pages = await startGame(browser, names, opts());
   await activePage(pages, click);
   // Sibling Rivalry in play; a plain monster in the first slot.
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'sibling_rivalry', false, { r: 'Requiem' }, undefined, 'fatty');
+  await saveAndContinue(pages, 'bomb', 'sibling_rivalry', false, { r: 'Requiem' }, undefined, 'fatty');
   const [active, other] = await pair(pages);
   const helper = names[pages.indexOf(other)] ?? '';
   const { me, them } = await seats(active);

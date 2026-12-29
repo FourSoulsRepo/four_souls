@@ -74,7 +74,7 @@ test('a played loot card shows on the stack; nobody is offered skip all', async 
 test('a played Dagaz goes on the stack once its player is picked (19.18)', async ({ browser }) => {
   const pages = await startGame(browser, ['Kit', 'Lev'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Kit, Lev', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('dagaz') }).first(), click);
   await answerPlay(active, click);
@@ -221,7 +221,7 @@ test('every player sees whom the stack waits for (V-11)', async ({ browser }) =>
   const names = ['Abe', 'Bea', 'Cal', 'Dot'].map((n) => (r > 0 ? `${n}${String(r)}` : n));
   const pages = await startGame(browser, names, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   const me = names[pages.indexOf(active)] ?? '';
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_penny') }).first(), click);

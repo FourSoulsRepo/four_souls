@@ -76,7 +76,7 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   });
   await activePage(pages, click);
   // The starting item becomes Friendly Ball; the first slot holds Fly.
-  await saveAndContinue(pages, names.join(', '), 'a_penny', 'friendly_ball', false, { r: 'Requiem' }, undefined, 'fly');
+  await saveAndContinue(pages, 'a_penny', 'friendly_ball', false, { r: 'Requiem' }, undefined, 'fly');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -131,7 +131,7 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   await active.mouse.move(1, 1);
 
   // The ball is spent: ready it again in the save, then let Fly go.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (raw) => {
       for (const o of (raw as unknown as BallSave).state.objects) {
         if (o.card === 'friendly_ball') {

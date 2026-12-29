@@ -24,9 +24,9 @@ function names(base: string[]): string[] {
 // playMoon gives the active player XVIII The Moon by a saved game and
 // plays it; the pages pass until its question shows. It returns the
 // active page and the other one.
-async function playMoon(pages: Page[], who: string[], before: (active: Page, other: Page) => Promise<void> = () => Promise.resolve()): Promise<{ active: Page; other: Page }> {
+async function playMoon(pages: Page[], before: (active: Page, other: Page) => Promise<void> = () => Promise.resolve()): Promise<{ active: Page; other: Page }> {
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'xviii_the_moon');
+  await saveAndContinue(pages, 'xviii_the_moon');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -124,7 +124,7 @@ function history(page: Page): Promise<string[]> {
 test('after The Moon\'s pick no look window repeats the cards; the history keeps the look (19.130)', async ({ browser }) => {
   const who = names(['Ama', 'Bex']);
   const pages = await startGame(browser, who, { url: fast() });
-  const { active } = await playMoon(pages, who);
+  const { active } = await playMoon(pages);
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
   const options = dialog.locator('.choice-option');
   await expect(options).toHaveCount(5);
@@ -145,7 +145,7 @@ test('Friendly Sack shows its 3 cards in the choice only, with no look window (1
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'friendly_sack', false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'bomb', 'friendly_sack', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   const item = active.getByRole('button', { name: cardName('friendly_sack'), exact: true }).first();
   await click(active, item);
@@ -166,7 +166,7 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   const who = names(['Cye', 'Dov']);
   // Animations on: the deal and the flight back are the test.
   const pages = await startGame(browser, who, { animations: true });
-  const { active, other } = await playMoon(pages, who, async (a, o) => {
+  const { active, other } = await playMoon(pages, async (a, o) => {
     await listenSounds(a);
     await listenSounds(o);
     await watchDeal(a, 'loot');
@@ -286,7 +286,7 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
   const who = names(['Tam', 'Uri']);
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'sleight_of_hand');
+  await saveAndContinue(pages, 'bomb', 'sleight_of_hand');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -410,7 +410,7 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
   // Animations on: the tuck is the test.
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'xii_the_hanged_man');
+  await saveAndContinue(pages, 'xii_the_hanged_man');
   const active = await activePage(pages, click);
   const other = pages.find((p) => p !== active);
   if (!other) {
@@ -462,7 +462,7 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
 test("The Moon: others see the rest go under the deck; the chooser's flight tucks them (19.147)", async ({ browser }) => {
   const who = names(['Ivo', 'Jem']);
   const pages = await startGame(browser, who, { animations: true });
-  const { active, other } = await playMoon(pages, who, async (a, o) => {
+  const { active, other } = await playMoon(pages, async (a, o) => {
     await watchTucks(a);
     await watchTucks(o);
   });
@@ -530,7 +530,7 @@ test('The Curse asks for a deck with the decks\' backs, not buttons (20.26)', as
   const pages = await startGame(browser, who, { url: fast() });
   const first = await activePage(pages, click);
   // The other player holds The Curse; its trigger asks at their turn.
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCurse(game, 1, false);
   });
   const active = await activePage(pages, click);
@@ -561,7 +561,7 @@ test('The Curse\'s ↷ shows a discard pile by its top card (20.26)', async ({ b
   const who = names(['Xan', 'Yul']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCurse(game, 0, true);
   });
   const active = await activePage(pages, click);
@@ -587,7 +587,7 @@ test('God Head asks for a 1 or 6 with dice in the chooser\'s look (18.27)', asyn
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
   // Every slot gets a plain monster: none has a trigger that asks first.
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'godhead', false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
+  await saveAndContinue(pages, 'bomb', 'godhead', false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   const active = await activePage(pages, click);
   await click(active, turnAction(active, 'Attack'));
   await untilAttackRoll(pages, click, active);
@@ -632,7 +632,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // The other player's first hand card becomes I. The Magician, with an
   // extra loot play: off their turn they have none (R-CARD-08), as Cain's
   // ↷ gives in the report's game.
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const state = (save as { state: { players: { hand: number[]; extra_loot_plays?: number }[]; objects: { card: string }[] } }).state;
       const pl = state.players[1 - attacker];
