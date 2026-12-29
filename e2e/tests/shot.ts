@@ -19,6 +19,16 @@ export async function shot(page: Page, name: string, wait = 0): Promise<void> {
   }
 }
 
+// shotWhen is shot of something that ends by itself, once l is there; the
+// picture alone waits for it, so the test reads it from a record (40.6).
+// Not until it is visible: a note or a drawn card has no box of its own.
+export async function shotWhen(l: Locator, name: string, wait = 0): Promise<void> {
+  if (process.env.SCREENSHOTS) {
+    await l.first().waitFor({ state: 'attached' });
+    await shot(l.page(), name, wait);
+  }
+}
+
 // shotOf saves one element as screen-<name>.png when SCREENSHOTS is set.
 export async function shotOf(l: Locator, name: string): Promise<void> {
   if (process.env.SCREENSHOTS) {

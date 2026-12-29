@@ -5,10 +5,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { shot } from './shot';
-import { holds, Intent, may, seen, throwButton, until } from './turn';
+import { clickAway, Intent, may, seen, settle, throwButton, until } from './turn';
 import { tr, trRe } from './locale';
-
-test.setTimeout(120_000);
+import { recordEach } from './feed';
 
 function rollList(page: Page) {
   return page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('first_roll.label') });
@@ -19,25 +18,9 @@ function rollRow(page: Page, name: string) {
   return rollList(page).getByRole('listitem', { name: new RegExp(`^(${name}: |${trRe('first_roll.not_rolled', { player: name }).source})`) });
 }
 
-// recordBanners keeps the text of every banner the page plays.
-async function recordBanners(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as Window & { banners: string[] };
-    w.banners = [];
-    let last = 0;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.playing && s.playing.key !== last) {
-        last = s.playing.key;
-        if (s.playing.effect.kind === 'banner') {
-          w.banners.push(s.playing.effect.text ?? '');
-        }
-      }
-    });
-  });
-}
-
-function banners(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window as unknown as { banners: string[] }).banners);
+// recordBanners keeps the text of every banner the page shows.
+function recordBanners(page: Page): Promise<() => Promise<string[]>> {
+  return recordEach(page, '[data-testid="effect-banner"] .effect-banner', (el) => el.textContent);
 }
 
 // bannerShot saves the banner once it has faded in, if one with this
@@ -58,12 +41,10 @@ test("every player's first-player roll shows before the first turn", async ({ br
   const names = ['Ann', 'Bo', 'Cy'];
   // Cain makes his player go first without a roll; this test needs the
   // roll. Eden's starting-item dialog comes before the roll and covers
-  // the History button this test opens.
-  const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true });
-  const seats = new Map<number, Page>();
+  // the History button this test opens. With this seed two players tie.
+  const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true, seed: 5 });
+  const banners = await Promise.all(pages.map(recordBanners));
   for (const page of pages) {
-    await recordBanners(page);
-    seats.set((await seen(page)).you, page);
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(tr('turn_badge.first_roll'));
     await expect(rollList(page).getByRole('listitem')).toHaveCount(3);
     // Nobody has a turn yet: no End turn, no active seat.
@@ -99,33 +80,23 @@ test("every player's first-player roll shows before the first turn", async ({ br
     ? Promise.all([bannerShot(bo, tie, 'first-roll-tie', stop), bannerShot(bo, winner, 'first-roll-winner', stop)])
     : Promise.resolve();
 
-  // The others throw, round after round when the lowest ties. Up to a
-  // minute: each tie adds a long banner and a round of throws.
-  for (let i = 0; i < 600 && (await seen(ann)).turn < 1; i++) {
-    const s = await seen(ann);
-    const roller = seats.get(s.waiting);
-    if (!roller || !(await holds(roller, may(Intent.throw)))) {
-      await ann.waitForTimeout(100);
-      continue;
-    }
-    await throwButton(roller).click();
-    // Off the cards, so no zoom covers the table.
-    await roller.mouse.move(1, 1);
-  }
+  // The others throw, round after round when the lowest ties.
+  await settle(pages, clickAway, (all) => all.every((s) => s.turn >= 1));
   for (const page of pages) {
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(new RegExp(`^${trRe('turn_badge.turn', { n: 1 }).source}$`), { timeout: 20_000 });
   }
   started();
   await shots;
 
-  // Every page named who goes first, and why; a tie, if any, too.
+  // Every page named who goes first, and why; the tie of this deal too.
   const ties: number[] = [];
-  for (const page of pages) {
-    const shown = await banners(page);
+  for (const read of banners) {
+    const shown = await read();
     expect(shown.filter((b) => winner.test(b))).toHaveLength(1);
     ties.push(shown.filter((b) => tie.test(b)).length);
   }
   expect(new Set(ties).size).toBe(1);
+  expect(ties[0], 'the seed has a tie').toBeGreaterThan(0);
   for (const page of pages) {
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(new RegExp(`^${trRe('turn_badge.turn', { n: 1 }).source.replace('.*?', '(Ann|Bo|Cy)')}$`));
     await expect(rollList(page)).toHaveCount(0);
@@ -143,10 +114,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
     }
     const goes = trRe('first_roll.by_roll', { line: first === you ? tr('first_roll.you_first') : tr('first_roll.first', { player: first }) });
     await expect(history.getByRole('listitem').filter({ hasText: goes })).toHaveCount(1);
-    if ((ties[0] ?? 0) > 0) {
-      // A tie seen as a banner is in the history too.
-      await expect(history.getByRole('listitem').filter({ hasText: new RegExp(`${trRe('first_roll.tie').source}$`) }).first()).toBeVisible();
-    }
+    // A tie seen as a banner is in the history too.
+    await expect(history.getByRole('listitem').filter({ hasText: new RegExp(`${trRe('first_roll.tie').source}$`) })).toHaveCount(ties[0] ?? 0);
   }
   await shot(bo, 'first-roll-history');
 });

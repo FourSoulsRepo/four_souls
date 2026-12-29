@@ -4,17 +4,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
-import { shot } from './shot';
-import { activePage, click, turnAction } from './turn';
+import { fast } from './server';
+import { shot, shotWhen } from './shot';
+import { activePage, click, otherPage, reachable, turnAction } from './turn';
 import { tr } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
-test.setTimeout(120_000);
+import { feed, recordEach } from './feed';
 
 const card = (page: Page, id: number) => page.locator(`.card[data-zone="obj-${String(id)}"]`);
 const note = (page: Page) => page.locator('.aim-why');
+
+// recordNotes keeps the notes the page shows: one goes after 2.5 s.
+const recordNotes = (page: Page) => recordEach(page, '.aim-why', (el) => el.textContent);
 
 // hand lists the ids of the player's hand cards, from the store.
 async function hand(page: Page): Promise<number[]> {
@@ -36,10 +36,7 @@ async function explained(page: Page, id: number): Promise<string> {
 test("an unusable card's zoom and a click on it say why (15.29)", async ({ browser }) => {
   const pages = await startGame(browser, ['Basil', 'Juno'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
 
   // Not their turn: the other player's loot waits for it. Its reason
   // comes when asked: a click on the card asks, the zoom says it after.
@@ -48,12 +45,13 @@ test("an unusable card's zoom and a click on it say why (15.29)", async ({ brows
     throw new Error('no hand card');
   }
   const loot = card(other, id);
+  const notes = await recordNotes(other);
   await loot.click();
   await expect.poll(() => explained(other, id)).toBe('refuse.loot_your_turn');
+  await shotWhen(note(other), 'why-click');
   // The answer shows at the card, where it was clicked, then fades.
-  await expect(note(other)).toHaveText(tr('refuse.loot_your_turn'));
-  await shot(other, 'why-click');
-  await expect(note(other)).toHaveCount(0, { timeout: 5000 });
+  await expect.poll(notes).toEqual([tr('refuse.loot_your_turn')]);
+  await expect(note(other)).toHaveCount(0);
 
   // Its zoom says it from now on, for as long as the answer holds.
   await other.mouse.move(1, 1);
@@ -66,7 +64,7 @@ test("an unusable card's zoom and a click on it say why (15.29)", async ({ brows
   const attack = turnAction(other, 'Attack');
   await expect(attack).toBeDisabled();
   await attack.click({ force: true });
-  await expect(note(other)).toHaveText(tr('refuse.not_your_turn'));
+  await expect.poll(notes).toEqual([tr('refuse.loot_your_turn'), tr('refuse.not_your_turn')]);
 });
 
 test('"View board" hides a choice and brings it back (15.29)', async ({ browser }) => {
@@ -76,22 +74,22 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   }
   // A card's target prompt on a monster, as the server sends it. What
   // to attack is picked on the table, with no dialog (18.11).
-  const monster = await corin.evaluate(() => {
+  const monster = await feed(corin, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const m = game.view.monsters?.find((x) => x.top)?.top ?? { id: 0, card: '' };
     game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: m.card } } }] };
     game.view.options = [{ object: m.id, player: 0 }];
     game.allowed = [{ player: you, kind: 4, choice: 0 }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     return m.id;
   });
   const dialog = corin.getByRole('dialog', { name: tr('choice.title.target') });
   await expect(dialog).toBeVisible();
   // The board under it is dimmed and takes no clicks.
   await expect(corin.locator('.choice-backdrop')).toBeVisible();
-  await expect(card(corin, monster).click({ trial: true, timeout: 500 })).rejects.toThrow();
+  // Its cards beside the dialog too: the backdrop is over them.
+  const board = corin.locator('.board .card');
+  expect(await reachable(board)).toEqual([]);
   await shot(corin, 'choice-big');
 
   await dialog.getByRole('button', { name: tr('choice.view_board') }).click();
@@ -100,7 +98,8 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   await expect(peek).toContainText(tr('choice.title.target'));
   // The target glows on the table and answers there.
   await expect(card(corin, monster)).toHaveClass(/hl-pick/);
-  await card(corin, monster).click({ trial: true });
+  expect(await reachable(card(corin, monster))).toHaveLength(1);
+  expect((await reachable(board)).length).toBeGreaterThan(5);
   await shot(corin, 'choice-view-board');
 
   await peek.getByRole('button', { name: tr('choice.back') }).click();

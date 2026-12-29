@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Speed } from '../../frontend/src/pace';
 import { appURL, serverPort } from './server';
 import { realAssets } from './shot';
-import { enabled, seen, throwButton } from './turn';
+import { clickAway, settle, untilIdle } from './turn';
 import { openHost, openOnline } from './menu';
 import { tr, trRe } from './locale';
 
@@ -207,6 +207,8 @@ export async function startGame(
     // The roll is setup here; first-roll.spec.ts checks how it plays,
     // with roll: false.
     await throwFirstRoll(pages);
+    // A test may feed the pages next (ET-04).
+    await untilIdle(pages);
   }
   if (animations) {
     await Promise.all(pages.map((page) => untilCardsStill(page)));
@@ -240,12 +242,6 @@ export async function setSpeed(page: Page, speed: Speed): Promise<Speed> {
   }, speed);
 }
 
-// idle: the page plays no effect and shows the latest update.
-function idle(): boolean {
-  const s = window.fourSouls.store.getState();
-  return s.playing === null && !s.behind;
-}
-
 // throwFirstRoll throws every die of the first-player roll, ties too,
 // until every page shows turn 1 (15.43). A Cain deal has no roll. It
 // only throws: the game waits in turn 1 as it started.
@@ -255,37 +251,10 @@ function idle(): boolean {
 // animations off; each page's speed comes back after.
 export async function throwFirstRoll(pages: Page[]): Promise<void> {
   const speeds = await Promise.all(pages.map((page) => setSpeed(page, 'off')));
-  await throwAll(pages);
+  // Eden's starting item comes before the roll (R-SETUP-09); settle
+  // picks the first, then Confirm (20.22).
+  await settle(pages, clickAway, (all) => all.every((s) => s.turn >= 1));
   await Promise.all(pages.map((page, i) => setSpeed(page, speeds[i] ?? 'normal')));
-}
-
-async function throwAll(pages: Page[]): Promise<void> {
-  for (let i = 0; i < 600; i++) {
-    const states = await Promise.all(pages.map(seen));
-    if (states.every((s) => s.turn >= 1)) {
-      // Cain's banner plays on the drawn table: wait for it too.
-      await Promise.all(pages.map((page) => page.waitForFunction(idle)));
-      return;
-    }
-    const roller = pages.find((_, j) => states[j]?.ready && states[j].turn < 1 && states[j].waiting === states[j].you);
-    const button = roller ? throwButton(roller) : null;
-    // Eden's starting item comes before the roll (R-SETUP-09): pick the
-    // first, then Confirm (20.22).
-    const eden = roller ? roller.locator('.choice:not(.look) .choice-option button').first() : null;
-    const confirm = roller ? roller.locator('.choice .choice-confirm') : null;
-    if (roller && button && (await enabled(button))) {
-      await button.click();
-      // Off the cards, so no zoom covers the table.
-      await roller.mouse.move(1, 1);
-    } else if (roller && confirm && (await enabled(confirm))) {
-      await confirm.click();
-    } else if (roller && eden && (await enabled(eden))) {
-      await eden.click();
-    } else {
-      await pages[0]?.waitForTimeout(100);
-    }
-  }
-  throw new Error('the first-player roll never ended');
 }
 
 // expectFits fails when the table scrolls or a part of it leaves the

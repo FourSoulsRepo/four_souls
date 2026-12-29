@@ -292,7 +292,7 @@ function scanCss(files: [string, string][]): Scan {
 
 // quiet are the parts of motion that move nothing by themselves. Every
 // other use of the library is a motion: motion.div, useAnimate, …
-const quiet = new Set(['AnimatePresence', 'HTMLMotionProps', 'cubicBezier', 'useIsPresent', 'useMotionValue']);
+const quiet = new Set(['AnimatePresence', 'HTMLMotionProps', 'MotionGlobalConfig', 'cubicBezier', 'processFrame', 'useIsPresent', 'useMotionValue']);
 const isMotionLib = (n: ts.Node | undefined) => n !== undefined && ts.isStringLiteralLike(n) && /^(?:framer-)?motion(?:$|\/)/.test(n.text);
 
 // styleKey is a style that makes something move, as code writes it.

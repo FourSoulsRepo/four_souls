@@ -11,26 +11,17 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
 import { saveAndContinue } from './saves';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { shot } from './shot';
-import { activePage, click, Purpose, turnAction, untilPick } from './turn';
+import { activePage, click, otherPage, Purpose, turnAction, untilPick } from './turn';
+import { middle } from './boxes';
+import { record } from './feed';
 
-const fast = () => `${appURL()}&anim=off`;
 const monsters = ['fatty', 'pale_fatty'];
-
-test.setTimeout(150_000);
 
 interface Box {
   x: number;
   y: number;
-}
-
-async function middle(l: Locator): Promise<Box> {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
 // ends reads where an arrow starts and where its tip is: the chain's
@@ -76,7 +67,7 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
   const who = ['Jo', 'Kit'];
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', undefined, false, {}, undefined, monsters);
+  await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, monsters);
   const active = await activePage(pages, click);
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
@@ -115,13 +106,15 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
     { a: from, b: to },
   );
   expect(lift).toBeGreaterThan(40);
-  // The dashes march: one running loop per dash, all in step.
+  // The dashes march: one running loop per dash, all in step. Chromium
+  // may give one start time back as 2931.03 and as 2931.0299999999997
+  // (19.153), so they are compared to a millisecond; a frame is 16.
   const march = await active.evaluate(() => {
     const runs = document.getAnimations().filter((a) => a.effect instanceof KeyframeEffect && a.effect.target?.classList.contains('aim-dash'));
-    return { n: runs.length, starts: new Set(runs.map((a) => a.startTime)).size, playing: runs.every((a) => a.playState === 'running') };
+    return { n: runs.length, starts: runs.map((a) => Number(a.startTime ?? NaN)), playing: runs.every((a) => a.playState === 'running') };
   });
   expect(march.n).toBeGreaterThan(2);
-  expect(march.starts).toBe(1);
+  expect(Math.max(...march.starts) - Math.min(...march.starts), `starts: ${march.starts.join(', ')}`).toBeLessThan(1);
   expect(march.playing).toBe(true);
   await shot(active, 'arrow-bow');
 
@@ -144,9 +137,10 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
     throw new Error('no head or zoom');
   }
   expect(m.x < body.x || m.x > body.x + body.width).toBe(true);
-  // Any move closes it.
+  // Any move closes it; at rest there it opens again after 0.8 s.
+  const zooms = await record(active, () => document.querySelector('[data-testid="card-zoom"]') !== null);
   await active.mouse.move(m.x + 3, m.y + 2);
-  await expect(zoom).toHaveCount(0);
+  await expect.poll(async () => (await zooms()).slice(0, 2)).toEqual([true, false]);
 
   // Off the target its glow goes back; a right click cancels, and the
   // pointer comes back.
@@ -162,12 +156,9 @@ test("an attack's pick aims an arrow from the character; the other player sees i
   const who = ['Lu', 'Max'];
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', undefined, false, {}, undefined, monsters);
+  await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, monsters);
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await turnAction(active, 'Attack').click();
   await untilPick(pages, click, active, Purpose.attackTarget);
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();

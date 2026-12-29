@@ -13,6 +13,7 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, Ask, asked, click, Intent, markGame, may, Purpose, throwButton, turnAction, until, untilAttackRoll, untilResynced } from './turn';
 import { lineRe, tr } from './locale';
+import { runDir } from './run';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -26,7 +27,7 @@ class RestartServer {
 
   constructor(project: string) {
     this.port = restartPorts[project] ?? 4795;
-    this.dir = join(root, '.cache', 'e2e', `restart-${project}`);
+    this.dir = join(runDir, `restart-${project}`);
     this.bin = join(this.dir, 'server');
   }
 
@@ -140,7 +141,7 @@ test('a server restart mid-game: the game goes on, no dialog', async ({ browser 
 
   await server.start();
   for (const page of [amy, ben]) {
-    await expect(page.getByRole('status', { name: tr('lost.reconnecting_label') })).toHaveCount(0, { timeout: 15000 });
+    await expect(page.getByRole('status', { name: tr('lost.reconnecting_label') })).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: tr('pause.label') })).toHaveCount(0);
   }
   await expect(amy.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Amy' }));
@@ -171,7 +172,7 @@ test('a server that stays down: the badge becomes the dialog; Reconnect takes th
   await lost.getByRole('button', { name: tr('lost.reconnect') }).click();
   await expect(lost).toHaveCount(0);
   await expect(cy.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Cy' }));
-  await expect(dot.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Dot' }), { timeout: 15000 });
+  await expect(dot.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Dot' }));
 });
 
 test('server notices: a newer engine, a lost game', async ({ browser }) => {

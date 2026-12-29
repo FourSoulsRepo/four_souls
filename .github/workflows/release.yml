@@ -170,8 +170,7 @@ jobs:
         with:
           name: e2e-${{ matrix.browser }}-${{ github.run_attempt }}
           path: |
-            e2e/test-results/
-            .cache/e2e/
+            .cache/e2e-runs/
             .cache/timings/
           include-hidden-files: true
           if-no-files-found: ignore

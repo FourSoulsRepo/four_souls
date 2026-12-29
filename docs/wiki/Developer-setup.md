@@ -154,6 +154,7 @@ On Linux, the Go tasks that link the app take `TAGS=webkit2_41`: `TAGS=webkit2_4
 | `PROFILE` | `developer` | `doctor` | `translator`: the smaller set |
 | `E2E_WORKERS` | `5` | `e2e`, `e2e-small`, `screenshots` | Playwright workers at once (19.38) |
 | `E2E_BROWSERS` | empty | `e2e` | `chromium` or `webkit`: only that browser; empty is both (37.11) |
+| `SPECS`, `REPEAT`, `STALL` | empty, `5`, `300` | `e2e-stress` | specs to run, empty is the changed ones; times each; longest stop of a page in ms ([Frontend tests](Frontend-tests#load-made-on-purpose-402)) |
 | `LOCALE`, `AREA` | empty | `i18n`, `screenshots` | one language in full; one area of it ([Client](Client)) |
 | `BOT_GAMES`, `BOT_TEAMS`, `BOT_VALUES` | `50`, empty, empty | `bots`, `bot-values` | games per line-up; 2 vs 2 line-ups; flags such as `-missing` ([Bots](https://github.com/FourSoulsRepo/four_souls/blob/main/pkg/server/docs/wiki/Bots.md)) |
 | `FUZZTIME` | `60s` | `fuzz-game` | how long each fuzz target runs |

@@ -7,9 +7,7 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
 import { shot } from './shot';
-import { activePage, click, endTurn, endTurnButton, passButton, seen, settle, turnAction, turnNumber } from './turn';
-
-test.setTimeout(120_000);
+import { activePage, click, endTurn, endTurnButton, endTurnQuestion, passButton, seen, sends, settle, turnAction, turnNumber } from './turn';
 
 // startGuide shows the dev-only test list (frontend/src/tutorial/testGuide.ts).
 async function startGuide(page: Page): Promise<void> {
@@ -25,14 +23,6 @@ function bubble(page: Page): Locator {
 // bar is the corner bar with Skip tutorial and Exit (30.9).
 function bar(page: Page): Locator {
   return page.getByRole('toolbar', { name: tr('tutorial.bar') });
-}
-
-// sentNothing: the page sent no intent for the shown step (store.sent).
-async function sentNothing(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return s.sent !== s.game?.step;
-  });
 }
 
 // takesPointer: the element drawn at the middle of l is inside l; false
@@ -66,8 +56,9 @@ test('a three-step guide runs on the table: Next, an action, Finish (30.3)', asy
   // A text step: End turn shows dimmed and takes neither the pointer nor E.
   const end = endTurnButton(page);
   expect(await takesPointer(end)).toBe(false);
-  await page.keyboard.press('e');
-  expect(await sentNothing(page)).toBe(true);
+  expect(await sends(page, () => page.keyboard.press('e'))).toEqual([]);
+  // With plays left E asks before it sends (V-46): no question either.
+  await expect(endTurnQuestion(page)).toHaveCount(0);
 
   await b.getByRole('button', { name: tr('tutorial.next') }).click();
   await expect(b).toContainText(tr('turn.end_tip'));
@@ -77,8 +68,7 @@ test('a three-step guide runs on the table: Next, an action, Finish (30.3)', asy
   expect(await takesPointer(end)).toBe(true);
   expect(await takesPointer(passButton(page))).toBe(true);
   expect(await takesPointer(turnAction(page, 'Buy'))).toBe(false);
-  await page.keyboard.press('b');
-  expect(await sentNothing(page)).toBe(true);
+  expect(await sends(page, () => page.keyboard.press('b'))).toEqual([]);
   await shot(page, 'tutorial-action');
   await endTurn(page);
   // Both answer the end of the turn, the guided player through the

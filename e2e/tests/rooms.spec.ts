@@ -10,7 +10,6 @@ import { appURL } from './server';
 import { shot } from './shot';
 import { activePage, click, endTurn, Purpose, settle, untilPick } from './turn';
 
-test.setTimeout(120_000);
 
 // ROOM_DECK is the engine's RoomDeck (state.go).
 const ROOM_DECK = 3;
@@ -92,7 +91,7 @@ test('a room on the table: use it, change it in the end phase (14.13)', async ({
     await expect(rooms(page).getByRole('group', { name: trRe('deck.room') })).toBeVisible();
   }
   await activePage(pages, click);
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       giveRoom(save as unknown as RoomSave);
     });

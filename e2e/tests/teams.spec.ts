@@ -5,12 +5,13 @@
 // server.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { addBot, startGame, tableSeat, throwFirstRoll } from './game';
+import { addBot, createOptions, startGame, tableSeat, testSeed, throwFirstRoll } from './game';
 import { tr, trRe } from './locale';
 import { openHost } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
 import { seen, until } from './turn';
+import { feed } from './feed';
 
 // Played is the started game's seats, as the page's store has them.
 interface Played {
@@ -37,9 +38,10 @@ function moveButtons(page: Page): Locator {
 
 // Use case "Play 2 vs 2" (UC-54), steps 1 to 6.
 test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async ({ browser }) => {
-  test.setTimeout(60_000);
   const ann = await (await browser.newContext()).newPage();
   await realAssets(ann);
+  // The test's own deal, the same on every run (ADR 032).
+  await createOptions(ann, { seed: testSeed() });
   await ann.goto(appURL());
   await openHost(ann);
   await ann.getByLabel(tr('lobby.nickname')).fill('Ann');
@@ -109,7 +111,6 @@ test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async 
 // guest's lobby seat 1 plays as game seat 2 (item 3.4): the app learns
 // it from the server and plays from it (19.254).
 test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async ({ browser }) => {
-  test.setTimeout(60_000);
   // startGame throws the first-player roll on each page: Bo's page
   // throws only when it plays Bo's seat (19.254).
   const pages = await startGame(browser, ['Ann', 'Bo'], {
@@ -153,14 +154,10 @@ test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async (
 // a whole game takes long. winners are the engine's, the teammate's
 // win included (R-WIN-07).
 async function end(page: Page, winners: number[]): Promise<void> {
-  await page.evaluate((won) => {
-    const s = window.fourSouls.inGame();
-    const g = structuredClone(s.game);
-    g.step += 1;
+  await feed(page, (g, won) => {
     g.events = won.map((w) => ({ kind: 'game_won', player: w }));
     g.view.over = true;
     g.view.winners = won;
-    s.receive({ type: 'update', data: g });
   }, winners);
 }
 
@@ -168,7 +165,6 @@ async function end(page: Page, winners: number[]): Promise<void> {
 // winning team (27.6, ADR 040, items 8.3 and 8.4; UC-54 steps 8 to 10).
 // Host and three bots in A B A B, where no human moves (19.254).
 test('the table marks the teams and the end screen names the winning team', async ({ browser }) => {
-  test.setTimeout(90_000);
   const [ann] = await startGame(browser, ['Ann'], {
     setup: async (host) => {
       await host.getByLabel(tr('host.mode')).selectOption('abab');

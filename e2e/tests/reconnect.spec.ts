@@ -4,10 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-
-const fast = () => `${appURL()}&anim=off`;
 
 interface Wire {
   // held: new sockets reach nobody; opened counts the others.
@@ -66,7 +64,7 @@ test('a player voted out while away sees why, then the game list (FR-01)', async
   await expect(async () => {
     await paused.getByRole('button', { name: tr('pause.kick') }).click();
     await expect(paused).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass();
 
   await hold(ben, false);
   const notice = ben.getByRole('dialog', { name: tr('notice.kicked.title') });

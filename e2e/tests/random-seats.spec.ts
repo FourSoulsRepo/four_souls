@@ -19,7 +19,6 @@ async function gameSeats(page: Page): Promise<string[]> {
 
 // UC-37 steps 3 to 6: Bo joins lobby seat 1; the shuffle moves Bo.
 test('a guest whose seat Random seats moves plays their own seat', async ({ browser }) => {
-  test.setTimeout(60_000);
   // Seed 2 shuffles two seats into Bo, Ann (ADR 032: a test seed); the
   // check below fails if it ever stops moving Bo. startGame throws the
   // first-player roll on each page: Bo's page throws only when it plays

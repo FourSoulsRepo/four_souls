@@ -5,12 +5,14 @@ import type { Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { gameId, startGame } from './game';
 import { cardName, tr } from './locale';
-import { gameID } from './saves';
+import { continueSave } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { Intent, may, seen, throwButton, until } from './turn';
+import { serverDir } from './run';
+import { leaveGames } from './menu';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -63,7 +65,7 @@ test('Eden picks her starting item on the start-of-game screen, then confirms (2
   const confirm = screen.getByRole('button', { name: tr('start.confirm') });
   await expect(confirm).toBeDisabled();
   // The cards are dealt from the treasure deck; then they stay still.
-  await expect(eden.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expect(eden.locator('.choice.dealing')).toHaveCount(0);
   await eden.mouse.move(1, 1);
   await shot(eden, '20.22-start-own');
 
@@ -102,7 +104,7 @@ test('Eden picks her starting item on the start-of-game screen, then confirms (2
   const seat = (await seen(eden)).you;
   for (const page of pages) {
     await expect(page.locator(`[data-zone="player-${String(seat)}"]`).getByLabel(kept, { exact: true }).first()).toBeVisible();
-    await expect(page.getByTestId('choice-kept')).toHaveCount(0, { timeout: 5000 });
+    await expect(page.getByTestId('choice-kept')).toHaveCount(0);
   }
   await expect(wait).toHaveCount(0);
   // Then the first-player roll.
@@ -116,7 +118,7 @@ test('Eden picks her starting item on the start-of-game screen, then confirms (2
 // the treasure deck, as the engine opens several start-of-game choices
 // (20.22). The server deals each character once, so a deal never has two.
 function twoEdens(game: string): void {
-  const file = join(root, '.cache', 'e2e', String(serverPort()), 'saves', `${game}.fssave`);
+  const file = join(serverDir(serverPort()), 'saves', `${game}.fssave`);
   interface Choice {
     purpose: number;
     player: number;
@@ -172,7 +174,7 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
   if (!cyd || !dot) {
     throw new Error('no pages');
   }
-  const game = await gameID(cyd);
+  const game = await gameId(cyd);
   await cyd.getByRole('button', { name: tr('game_menu.button') }).click();
   await cyd.getByRole('button', { name: tr('game_menu.save') }).click();
   for (const page of pages) {
@@ -180,17 +182,17 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
   }
   twoEdens(game);
   // Back is the LAN screen, with Continue (19.250).
-  await cyd.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(cyd);
   await cyd.getByRole('button', { name: tr('host.continue_saved') }).click();
-  await cyd.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();
-  await dot.getByRole('listitem').filter({ hasText: 'Cyd' }).getByRole('button', { name: tr('lobby.games.continue') }).click();
+  await continueSave(cyd, game);
+  await continueSave(dot, game);
   for (const page of pages) {
     await page.getByRole('button', { name: tr('lobby.seats.ready'), exact: true }).click();
   }
   for (const page of pages) {
     await expect(start(page)).toBeVisible();
     await expect(start(page).locator('.choice-card')).toHaveCount(3);
-    await expect(page.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator('.choice.dealing')).toHaveCount(0);
     await page.mouse.move(1, 1);
   }
   // Each sees their own cards: no card twice.

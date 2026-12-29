@@ -3,116 +3,56 @@
 // game, so no test depends on the deal (CLAUDE.md 5.16).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { giveLooks } from './looks';
 import { cardName, tr, trRe } from './locale';
 import { editSave, giveCard, saveAndContinue, saveEditContinue } from './saves';
-import { appURL } from './server';
-import { shot } from './shot';
-import { activePage, click, endTurn, holds, Intent, may, passButton, playLoot, question, throwButton, turnAction, until, untilAttackRoll, untilStackWaits } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
-
-test.setTimeout(120_000);
-
-// names are the players' names; a repeat (--repeat-each) gets its own,
-// as the saved games list keeps the earlier repeats' games.
-function names(base: string[]): string[] {
-  const r = test.info().repeatEachIndex;
-  return base.map((n) => (r > 0 ? `${n}${String(r)}` : n));
-}
+import { appURL, fast } from './server';
+import { shot, shotWhen } from './shot';
+import { activePage, click, drawn, endTurn, Intent, may, nameOf, otherPage, passButton, playLoot, throwButton, turnAction, until, untilAttackRoll, untilQuestion, untilStackWaits } from './turn';
+import { listenSounds, timesPlayed } from './spy';
+import { feed, recordEach } from './feed';
 
 // playMoon gives the active player XVIII The Moon by a saved game and
-// plays it; the pages pass until its question shows. It returns the
-// active page and the other one.
-async function playMoon(pages: Page[], who: string[], before: (active: Page, other: Page) => Promise<void> = () => Promise.resolve()): Promise<{ active: Page; other: Page }> {
+// plays it; the prompts on the way are answered until its question
+// shows. It returns the active page and the other one.
+async function playMoon(pages: Page[], before: (active: Page, other: Page) => Promise<void> = () => Promise.resolve()): Promise<{ active: Page; other: Page }> {
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'xviii_the_moon');
+  await saveAndContinue(pages, 'xviii_the_moon');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await before(active, other);
   const moon = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('xviii_the_moon') });
   await playLoot(active, moon.first(), click);
-  await passUntil(pages, active, 'ask.one_on_top');
+  await untilQuestion(pages, click, active, 'ask.one_on_top');
   await expect(active.getByRole('dialog', { name: tr('ask.one_on_top') })).toBeVisible();
   return { active, other };
 }
 
-// passUntil passes on every page until the game asks the asked page's
-// player this question (its text key).
-async function passUntil(pages: Page[], asked: Page, key: string): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        if (await holds(asked, question(key))) {
-          return true;
-        }
-        for (const page of pages) {
-          if (await holds(page, may(Intent.pass))) {
-            await passButton(page).click({ timeout: 1000 }).catch(() => undefined);
-          }
-        }
-        return false;
-      },
-      { timeout: 20_000 },
-    )
-    .toBe(true);
+// watchDeal keeps where each choice card first shows, from the deck's
+// centre then, in px: a dealt card starts on its deck.
+function watchDeal(page: Page, deck: string): Promise<() => Promise<number[]>> {
+  // A deck option is no dealt card (20.26).
+  return recordEach(
+    page,
+    '.choice-card:not(.choice-pile)',
+    (el, deck) => {
+      const [a, b] = [el, document.querySelector(`[data-zone="deck-${deck}"]`)].map((x) => x?.getBoundingClientRect());
+      return a && b ? Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) : Infinity;
+    },
+    deck,
+  );
 }
 
-// listenSounds records the file of every sound played from now on, in
-// window.played (15.50). Each sound still plays.
-async function listenSounds(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { played: string[] };
-    w.played = [];
-    window.fourSouls.sounds.hear((url) => w.played.push(url));
-  });
+// recordBack keeps each flight back to a deck: how many cards fly.
+function recordBack(page: Page): Promise<() => Promise<number[]>> {
+  return recordEach(page, '[data-testid="choice-back"]', (el) => el.querySelectorAll('.choice-back-card').length);
 }
 
-function played(page: Page, sound: string): Promise<number> {
-  return page.evaluate((s) => (window as unknown as { played: string[] }).played.filter((p) => p === `/cardimg/assets/sounds/${s}.mp3`).length, sound);
-}
-
-// watchDeal keeps where each choice card first shows, and the deck's
-// centre then, in window.dealtAt: a dealt card starts on its deck.
-async function watchDeal(page: Page, deck: string): Promise<void> {
-  await page.evaluate((deck) => {
-    const w = window as unknown as { dealtAt: { x: number; y: number; dx: number; dy: number }[] };
-    w.dealtAt = [];
-    const centre = (el: Element) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    };
-    new MutationObserver(() => {
-      // A deck option is no dealt card (20.26).
-      const cards = [...document.querySelectorAll('.choice-card:not(.choice-pile)')];
-      const pile = document.querySelector(`[data-zone="deck-${deck}"]`);
-      if (w.dealtAt.length === 0 && cards.length > 0 && pile) {
-        const d = centre(pile);
-        w.dealtAt = cards.map((c) => ({ ...centre(c), dx: d.x, dy: d.y }));
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-  }, deck);
-}
-
-// dealtFar is how far the first dealt card was from its deck's centre
-// when it showed, in px.
-function dealtFar(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const at = (window as unknown as { dealtAt: { x: number; y: number; dx: number; dy: number }[] }).dealtAt[0];
-    return at ? Math.hypot(at.x - at.dx, at.y - at.dy) : Infinity;
-  });
-}
-
-// nameOf is the page's own player name.
-function nameOf(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return s.game?.seats?.find((x) => x.seat === s.lobby.table?.you)?.name ?? '';
-  });
+// expectDealt checks that n cards came, each from on its deck.
+async function expectDealt(dealt: () => Promise<number[]>, n: number): Promise<void> {
+  await expect.poll(async () => (await dealt()).length).toBe(n);
+  expect(Math.max(...(await dealt()))).toBeLessThan(40);
 }
 
 // history is the page's history lines.
@@ -123,9 +63,9 @@ function history(page: Page): Promise<string[]> {
 }
 
 test('after The Moon\'s pick no look window repeats the cards; the history keeps the look (19.130)', async ({ browser }) => {
-  const who = names(['Ama', 'Bex']);
+  const who = repeatNames(['Ama', 'Bex']);
   const pages = await startGame(browser, who, { url: fast() });
-  const { active } = await playMoon(pages, who);
+  const { active } = await playMoon(pages);
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
   const options = dialog.locator('.choice-option');
   await expect(options).toHaveCount(5);
@@ -138,7 +78,7 @@ test('after The Moon\'s pick no look window repeats the cards; the history keeps
 });
 
 test('Friendly Sack shows its 3 cards in the choice only, with no look window (19.306)', async ({ browser }) => {
-  const who = names(['Eli', 'Fay']);
+  const who = repeatNames(['Eli', 'Fay']);
   // The pages offer Requiem (?requiem), so they can continue a game
   // with Friendly Sack's set; the deal stays the Base Game's.
   const pages = await startGame(browser, who, {
@@ -146,13 +86,13 @@ test('Friendly Sack shows its 3 cards in the choice only, with no look window (1
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'friendly_sack', false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'bomb', 'friendly_sack', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   const item = active.getByRole('button', { name: cardName('friendly_sack'), exact: true }).first();
   await click(active, item);
   await click(active, active.getByRole('menu').getByRole('menuitem', { name: tr('actions.use') }));
   const text = 'card.friendly_sack.put_which_card_in_your';
-  await passUntil(pages, active, text);
+  await untilQuestion(pages, click, active, text);
   // The card text: "Look at the top 3 cards of the loot deck. Put one
   // in your hand": the choice shows the 3 cards it looks at.
   const dialog = active.getByRole('dialog', { name: tr(text) });
@@ -164,26 +104,27 @@ test('Friendly Sack shows its 3 cards in the choice only, with no look window (1
 });
 
 test('The Moon deals its cards from the loot deck; a pick sends them back; others see backs (20.18)', async ({ browser }) => {
-  const who = names(['Cye', 'Dov']);
+  const who = repeatNames(['Cye', 'Dov']);
   // Animations on: the deal and the flight back are the test.
   const pages = await startGame(browser, who, { animations: true });
-  const { active, other } = await playMoon(pages, who, async (a, o) => {
+  let dealt: () => Promise<number[]> = () => Promise.resolve([]);
+  const { active, other } = await playMoon(pages, async (a, o) => {
     await listenSounds(a);
     await listenSounds(o);
-    await watchDeal(a, 'loot');
+    dealt = await watchDeal(a, 'loot');
   });
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
   await shot(active, '20.18-moon-deal-mid', 150);
   // Each card starts on the deck and lands in one row; the card is the
   // button, named by the card, with no name button under it.
-  expect(await dealtFar(active)).toBeLessThan(40);
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expectDealt(dealt, 5);
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   const cards = dialog.locator('.choice-option > button.choice-card');
   await expect(cards).toHaveCount(5);
   await expect(dialog.locator('.choice-option > button:not(.choice-card)')).toHaveCount(0);
   const tops = await cards.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
-  await expect.poll(() => played(active, 'choice-deal')).toBeGreaterThan(0);
+  await expect.poll(() => timesPlayed(active, 'choice-deal')).toBeGreaterThan(0);
   await shot(active, '20.18-moon-choice');
 
   // The other player sees five small backs over the loot deck.
@@ -215,13 +156,14 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   await expect(active.locator('.choice.dealing')).toHaveCount(0);
 
   // The pick sounds; the cards fly back to the deck, the window closes.
+  const flown = await recordBack(active);
   await cards.nth(2).click();
-  await expect.poll(() => played(active, 'choice-pick')).toBe(1);
-  await expect(active.getByTestId('choice-back')).toBeVisible();
-  await shot(active, '20.18-moon-picked-150ms', 150);
+  await expect.poll(() => timesPlayed(active, 'choice-pick')).toBe(1);
+  await shotWhen(active.getByTestId('choice-back'), '20.18-moon-picked-150ms', 150);
   await expect(dialog).toHaveCount(0);
-  await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
-  await expect(backs).toHaveCount(0, { timeout: 5000 });
+  await expect.poll(flown).toEqual([5]);
+  await expect(active.getByTestId('choice-back')).toHaveCount(0);
+  await expect(backs).toHaveCount(0);
   await expect(active.getByRole('dialog', { name: tr('look.title') })).toHaveCount(0);
   await shot(active, '20.18-moon-after');
 });
@@ -230,10 +172,9 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
 // deck, as the server sends it to the chooser (19.16, 20.18). act is
 // caught: window.sentOrder is the intent it would send.
 async function feedOrder(page: Page, refs: string[]): Promise<void> {
-  await page.evaluate((refs) => {
+  await feed(page, (game, refs) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.ordering = refs.map((card, i) => ({ id: 901 + i, card, charged: false }));
     // 2 is the monster deck (protocol Deck).
@@ -244,12 +185,11 @@ async function feedOrder(page: Page, refs: string[]): Promise<void> {
         (window as unknown as { sentOrder: unknown }).sentOrder = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   }, refs);
 }
 
 test('an order shows its cards at a choice\'s size when they fit one row; speed off moves nothing (20.18)', async ({ browser }) => {
-  const [ola] = await startGame(browser, names(['Ola', 'Pim']), { url: fast() });
+  const [ola] = await startGame(browser, repeatNames(['Ola', 'Pim']), { url: fast() });
   if (!ola) {
     throw new Error('no pages');
   }
@@ -261,6 +201,7 @@ test('an order shows its cards at a choice\'s size when they fit one row; speed 
   await expect(ola.locator('.choice.dealing')).toHaveCount(0);
   // Script motion only: a CSS hover transition may run under the pointer.
   expect(await dialog.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation)).length)).toBe(0);
+  const flown = await recordBack(ola);
   const width = (await left.locator('.card').first().boundingBox())?.width ?? 0;
   expect(width).toBeGreaterThan(100);
   for (const ref of ['pooter', 'fly', 'leech']) {
@@ -268,12 +209,13 @@ test('an order shows its cards at a choice\'s size when they fit one row; speed 
   }
   await expect(dialog.getByRole('group', { name: tr('order.place', { n: 1 }) }).getByRole('button', { name: cardName('pooter') })).toBeVisible();
   await dialog.getByRole('button', { name: tr('order.put_back') }).click();
-  await expect(ola.getByTestId('choice-back')).toHaveCount(0);
-  expect(await ola.evaluate(() => (window as unknown as { sentOrder: unknown }).sentOrder)).toMatchObject({ kind: 8, objects: [903, 901, 902] });
+  await expect.poll(() => ola.evaluate(() => (window as unknown as { sentOrder: unknown }).sentOrder)).toMatchObject({ kind: 8, objects: [903, 901, 902] });
+  await drawn(ola);
+  expect(await flown()).toEqual([]);
 });
 
 test('an order of more cards than one row holds keeps table size (20.18)', async ({ browser }) => {
-  const [rex] = await startGame(browser, names(['Rex', 'Sia']), { url: fast() });
+  const [rex] = await startGame(browser, repeatNames(['Rex', 'Sia']), { url: fast() });
   if (!rex) {
     throw new Error('no pages');
   }
@@ -284,28 +226,25 @@ test('an order of more cards than one row holds keeps table size (20.18)', async
 });
 
 test('Sleight of Hand deals the monster deck into the order and puts it back (20.18)', async ({ browser }) => {
-  const who = names(['Tam', 'Uri']);
+  const who = repeatNames(['Tam', 'Uri']);
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'sleight_of_hand');
+  await saveAndContinue(pages, 'bomb', 'sleight_of_hand');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
-  await watchDeal(active, 'monster');
+  const other = otherPage(pages, active);
+  const dealt = await watchDeal(active, 'monster');
   const item = active.getByRole('button', { name: cardName('sleight_of_hand'), exact: true }).first();
   await click(active, item);
   await click(active, active.getByRole('menu').getByRole('menuitem', { name: tr('actions.use') }));
   const deck = active.getByRole('button', { name: tr('ask.deck.monster') });
-  await passUntil(pages, active, 'card.sleight_of_hand.look_at_the_top_n');
+  await untilQuestion(pages, click, active, 'card.sleight_of_hand.look_at_the_top_n');
   await shot(active, '20.18-sleight-deck');
   await deck.click();
   const dialog = active.getByRole('dialog', { name: tr('ask.put_back') });
   await expect(dialog).toBeVisible();
   await shot(active, '20.18-sleight-deal-mid', 150);
-  expect(await dealtFar(active)).toBeLessThan(40);
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expectDealt(dealt, 5);
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   await shot(active, '20.18-sleight-order');
   const backs = other.locator('[data-zone="deck-monster"]').getByRole('img', { name: tr('deck.looking', { player: await nameOf(active), n: 5 }) });
   await expect(backs.locator('.deck-look-back')).toHaveCount(5);
@@ -317,53 +256,42 @@ test('Sleight of Hand deals the monster deck into the order and puts it back (20
       await shot(active, '20.18-sleight-two-placed');
     }
   }
+  const flown = await recordBack(active);
   await dialog.getByRole('button', { name: tr('order.put_back') }).click();
-  await expect(active.getByTestId('choice-back')).toBeVisible();
-  await shot(active, '20.18-sleight-back-mid', 200);
-  await expect(active.getByTestId('choice-back')).toHaveCount(0, { timeout: 5000 });
-  await expect(backs).toHaveCount(0, { timeout: 5000 });
+  await shotWhen(active.getByTestId('choice-back'), '20.18-sleight-back-mid', 200);
+  await expect.poll(flown).toEqual([5]);
+  await expect(active.getByTestId('choice-back')).toHaveCount(0);
+  await expect(backs).toHaveCount(0);
 });
 
 // feedCards shows the page a choice of these cards with no deck look,
 // as Eden's start or Red Key ask (20.18). act is caught.
 async function feedCards(page: Page, refs: string[]): Promise<void> {
-  await page.evaluate((refs) => {
-    const w = window as unknown as Window & { grown: number };
-    const store = w.fourSouls.store;
+  await feed(page, (game, refs) => {
+    const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const options = refs.map((card) => ({ key: 'ask.card', args: { card: { card } } }));
     game.view.waiting = { kind: 4, player: you, purpose: 9, options, text: { key: 'ask.one_on_top' } };
     game.view.options = options.map(() => ({ player: -1 }));
     game.allowed = options.map((_, i) => ({ player: you, kind: 4, choice: i }));
     store.setState({ act: () => undefined });
-    // The cards' motion as they show: noted when they come in.
-    w.grown = -1;
-    const seen = new MutationObserver(() => {
-      const card = document.querySelector('.choice-card');
-      if (card && w.grown < 0) {
-        w.grown = card.getAnimations().length;
-        seen.disconnect();
-      }
-    });
-    seen.observe(document.body, { childList: true, subtree: true });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   }, refs);
 }
 
 for (const anim of ['on', 'off'] as const) {
   test(`a card choice with no deck grows in; speed ${anim} (20.18)`, async ({ browser }) => {
-    const [vic] = await startGame(browser, names(['Vic', 'Wes']), { url: anim === 'on' ? appURL() : fast(), animations: anim === 'on' });
+    const [vic] = await startGame(browser, repeatNames(['Vic', 'Wes']), { url: anim === 'on' ? appURL() : fast(), animations: anim === 'on' });
     if (!vic) {
       throw new Error('no pages');
     }
+    // Each card's motions as it comes.
+    const grown = await recordEach(vic, '.choice-card', (el) => el.getAnimations().length);
     await feedCards(vic, ['a_dime', 'bomb', 'the_d6']);
     const dialog = vic.getByRole('dialog', { name: tr('ask.one_on_top') });
     await expect(dialog.locator('.choice-card')).toHaveCount(3);
-    const grown = await vic.evaluate(() => (window as unknown as { grown: number }).grown);
     // On: each card grows from 0; never a deal. Off: they are there at once.
-    expect(grown).toBe(anim === 'on' ? 1 : 0);
+    expect(await grown()).toEqual(Array(3).fill(anim === 'on' ? 1 : 0));
     await expect(vic.locator('.choice.dealing')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: cardName('bomb') })).toBeVisible();
   });
@@ -378,53 +306,33 @@ interface Tuck {
   faces: string[];
 }
 
-// watchTucks keeps every tuck effect the page shows from now on, in
-// window.tucks; the effect lasts about 1.5 s.
-async function watchTucks(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { tucks: Tuck[] };
-    w.tucks = [];
-    const seen = new WeakSet<Element>();
-    new MutationObserver(() => {
-      for (const el of document.querySelectorAll('.effect-tuck')) {
-        if (seen.has(el)) {
-          continue;
-        }
-        seen.add(el);
-        w.tucks.push({
-          deck: el.getAttribute('data-deck') ?? '',
-          tag: el.querySelector('.effect-tuck-tag')?.textContent ?? '',
-          where: [...el.querySelectorAll('[data-where]')].map((c) => c.getAttribute('data-where') ?? ''),
-          faces: [...el.querySelectorAll('[data-face]')].map((c) => c.getAttribute('data-face') ?? ''),
-        });
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-  });
-}
-
-function tucks(page: Page): Promise<Tuck[]> {
-  return page.evaluate(() => (window as unknown as { tucks: Tuck[] }).tucks);
+// watchTucks keeps every tuck effect the page shows from now on; the
+// effect lasts about 1.5 s.
+function watchTucks(page: Page): Promise<() => Promise<Tuck[]>> {
+  return recordEach(page, '.effect-tuck', (el) => ({
+    deck: el.getAttribute('data-deck') ?? '',
+    tag: el.querySelector('.effect-tuck-tag')?.textContent ?? '',
+    where: [...el.querySelectorAll('[data-where]')].map((c) => c.getAttribute('data-where') ?? ''),
+    faces: [...el.querySelectorAll('[data-face]')].map((c) => c.getAttribute('data-face') ?? ''),
+  }));
 }
 
 test('XII. The Hanged Man: others see each look; the board shows each card go on top or under (19.147)', async ({ browser }) => {
-  const who = names(['Gil', 'Hal']);
+  const who = repeatNames(['Gil', 'Hal']);
   // Animations on: the tuck is the test.
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'xii_the_hanged_man');
+  await saveAndContinue(pages, 'xii_the_hanged_man');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
-  await watchTucks(active);
-  await watchTucks(other);
+  const other = otherPage(pages, active);
+  const own = await watchTucks(active);
+  const theirs = await watchTucks(other);
   const player = await nameOf(active);
   const card = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('xii_the_hanged_man') });
   await playLoot(active, card.first(), click);
   await active.mouse.move(5, 5);
   const dialog = active.getByRole('dialog', { name: tr('card.xii_the_hanged_man.put_this_card_on_the') });
-  await passUntil(pages, active, 'card.xii_the_hanged_man.put_this_card_on_the');
+  await untilQuestion(pages, click, active, 'card.xii_the_hanged_man.put_this_card_on_the');
   await expect(dialog).toBeVisible();
   // One question per deck: bottom, top, bottom. Others see one back
   // over the deck each question is about.
@@ -447,42 +355,44 @@ test('XII. The Hanged Man: others see each look; the board shows each card go on
     }
   }
   // Mid-way: the treasure card slides beside its deck on both pages.
-  await expect(other.locator('.effect-tuck[data-deck="treasure"] .effect-tuck-tag')).toBeVisible();
-  await shot(other, '19.147-hanged-bottom-other', 300);
+  await shotWhen(other.locator('.effect-tuck[data-deck="treasure"] .effect-tuck-tag'), '19.147-hanged-bottom-other', 300);
   await shot(active, '19.147-hanged-bottom-own', 50);
   const want = answers.map((a) => ({ deck: a.deck, tag: tr(a.bottom ? 'effect.tuck_bottom' : 'effect.tuck_top'), where: [a.bottom ? 'bottom' : 'top'] }));
-  for (const page of [active, other]) {
-    await expect.poll(async () => (await tucks(page)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 15_000 }).toEqual(want);
+  for (const tucks of [own, theirs]) {
+    await expect.poll(async () => (await tucks()).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual(want);
   }
   // Only the chooser saw the faces.
-  expect((await tucks(active)).every((t) => t.faces.length === 1)).toBe(true);
-  expect((await tucks(other)).every((t) => t.faces.length === 0)).toBe(true);
-  await expect(other.locator('.deck-look-back')).toHaveCount(0, { timeout: 5000 });
+  expect((await own()).every((t) => t.faces.length === 1)).toBe(true);
+  expect((await theirs()).every((t) => t.faces.length === 0)).toBe(true);
+  await expect(other.locator('.deck-look-back')).toHaveCount(0);
 });
 
 test("The Moon: others see the rest go under the deck; the chooser's flight tucks them (19.147)", async ({ browser }) => {
-  const who = names(['Ivo', 'Jem']);
+  const who = repeatNames(['Ivo', 'Jem']);
   const pages = await startGame(browser, who, { animations: true });
-  const { active, other } = await playMoon(pages, who, async (a, o) => {
-    await watchTucks(a);
-    await watchTucks(o);
+  let own: () => Promise<Tuck[]> = () => Promise.resolve([]);
+  let theirs = own;
+  const { active, other } = await playMoon(pages, async (a, o) => {
+    own = await watchTucks(a);
+    theirs = await watchTucks(o);
   });
   const dialog = active.getByRole('dialog', { name: tr('ask.one_on_top') });
-  await expect(active.locator('.choice.dealing')).toHaveCount(0, { timeout: 5000 });
+  await expect(active.locator('.choice.dealing')).toHaveCount(0);
   await expect(other.locator('[data-zone="deck-loot"] .deck-look-back')).toHaveCount(5);
+  const flown = await recordBack(active);
   await dialog.locator('.choice-option > button.choice-card').nth(2).click();
   await active.mouse.move(5, 5);
-  // The chooser's 4 other cards fly beside the deck and under it.
-  await expect(active.getByTestId('choice-back')).toBeVisible();
-  await shot(active, '19.147-moon-own-under', 450);
-  await expect(other.locator('.effect-tuck[data-deck="loot"] .effect-tuck-tag')).toBeVisible();
-  await shot(other, '19.147-moon-other-under', 450);
+  // The kept card flies back, and the chooser's 4 other cards beside the
+  // deck and under it.
+  await shotWhen(active.getByTestId('choice-back'), '19.147-moon-own-under', 450);
+  await expect.poll(flown).toEqual([5]);
+  await shotWhen(other.locator('.effect-tuck[data-deck="loot"] .effect-tuck-tag'), '19.147-moon-other-under', 450);
   const tag = tr('effect.tuck_bottom_n', { n: 4 });
-  await expect.poll(async () => (await tucks(other)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 10_000 }).toEqual([{ deck: 'loot', tag, where: ['bottom', 'bottom', 'bottom', 'bottom'] }]);
+  await expect.poll(async () => (await theirs()).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual([{ deck: 'loot', tag, where: ['bottom', 'bottom', 'bottom', 'bottom'] }]);
   // The chooser's window flew the cards already: the tag only.
-  await expect.poll(async () => (await tucks(active)).map(({ deck, tag, where }) => ({ deck, tag, where })), { timeout: 10_000 }).toEqual([{ deck: 'loot', tag, where: [] }]);
+  await expect.poll(async () => (await own()).map(({ deck, tag, where }) => ({ deck, tag, where }))).toEqual([{ deck: 'loot', tag, where: [] }]);
   // The kept card's back sinks into the deck as before.
-  await expect(other.locator('.deck-look-back')).toHaveCount(0, { timeout: 5000 });
+  await expect(other.locator('.deck-look-back')).toHaveCount(0);
 });
 
 // CurseSave is the part of a save the Curse tests change (20.26).
@@ -527,22 +437,19 @@ function giveCurse(game: string, seat: number, penny: boolean): void {
 }
 
 test('The Curse asks for a deck with the decks\' backs, not buttons (20.26)', async ({ browser }) => {
-  const who = names(['Vic', 'Wren']);
+  const who = repeatNames(['Vic', 'Wren']);
   const pages = await startGame(browser, who, { url: fast() });
   const first = await activePage(pages, click);
   // The other player holds The Curse; its trigger asks at their turn.
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCurse(game, 1, false);
   });
   const active = await activePage(pages, click);
   expect(await nameOf(active)).toBe(await nameOf(first));
   await endTurn(active);
-  const cursed = pages.find((p) => p !== active);
-  if (!cursed) {
-    throw new Error('no other page');
-  }
+  const cursed = otherPage(pages, active);
   const text = 'card.the_curse.put_the_top_card_of';
-  await passUntil(pages, cursed, text);
+  await untilQuestion(pages, click, cursed, text);
   const dialog = cursed.getByRole('dialog', { name: tr(text) });
   await expect(dialog).toBeVisible();
   // Card text: "put the top card of a deck into discard": every deck
@@ -559,10 +466,10 @@ test('The Curse asks for a deck with the decks\' backs, not buttons (20.26)', as
 });
 
 test('The Curse\'s ↷ shows a discard pile by its top card (20.26)', async ({ browser }) => {
-  const who = names(['Xan', 'Yul']);
+  const who = repeatNames(['Xan', 'Yul']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCurse(game, 0, true);
   });
   const active = await activePage(pages, click);
@@ -570,7 +477,7 @@ test('The Curse\'s ↷ shows a discard pile by its top card (20.26)', async ({ b
   await click(active, item);
   await click(active, active.getByRole('menu').getByRole('menuitem', { name: tr('actions.use') }));
   const text = 'card.the_curse.put_the_top_card_of';
-  await passUntil(pages, active, text);
+  await untilQuestion(pages, click, active, text);
   const dialog = active.getByRole('dialog', { name: tr(text) });
   // Card text: "put the top card of any discard on top of its deck":
   // only the loot discard has a card, A Penny!, given by the save.
@@ -584,11 +491,11 @@ test('The Curse\'s ↷ shows a discard pile by its top card (20.26)', async ({ b
 });
 
 test('God Head asks for a 1 or 6 with dice in the chooser\'s look (18.27)', async ({ browser }) => {
-  const who = names(['Zed', 'Ama']);
+  const who = repeatNames(['Zed', 'Ama']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
   // Every slot gets a plain monster: none has a trigger that asks first.
-  await saveAndContinue(pages, who.join(', '), 'bomb', 'godhead', false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
+  await saveAndContinue(pages, 'bomb', 'godhead', false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   const active = await activePage(pages, click);
   await click(active, turnAction(active, 'Attack'));
   await untilAttackRoll(pages, click, active);
@@ -598,7 +505,7 @@ test('God Head asks for a 1 or 6 with dice in the chooser\'s look (18.27)', asyn
   await click(active, active.getByRole('button', { name: cardName('godhead'), exact: true }).first());
   await click(active, active.locator('.stack-row.hl-aim').first());
   const text = 'card.godhead.change_it_to';
-  await passUntil(pages, active, text);
+  await untilQuestion(pages, click, active, text);
   const dialog = active.getByRole('dialog', { name: tr(text) });
   await expect(dialog).toBeVisible();
   // Card text: "change the result of a dice roll to a 1 or 6": two
@@ -621,7 +528,7 @@ test('God Head asks for a 1 or 6 with dice in the chooser\'s look (18.27)', asyn
 });
 
 test("The Magician on another player's roll shows the roller's dice (19.301)", async ({ browser }) => {
-  const who = names(['Yva', 'Bram']);
+  const who = repeatNames(['Yva', 'Bram']);
   const pages = await startGame(browser, who, { url: fast() });
   const first = await activePage(pages, click);
   const you = (page: Page) =>
@@ -633,7 +540,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // The other player's first hand card becomes I. The Magician, with an
   // extra loot play: off their turn they have none (R-CARD-08), as Cain's
   // ↷ gives in the report's game.
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const state = (save as { state: { players: { hand: number[]; extra_loot_plays?: number }[]; objects: { card: string }[] } }).state;
       const pl = state.players[1 - attacker];
@@ -648,10 +555,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
     giveCard(game, 'bomb', undefined, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await click(active, turnAction(active, 'Attack'));
   await untilAttackRoll(pages, click, active);
   await throwButton(active).click();
@@ -663,7 +567,7 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // The attack roll is the only roll: the engine aims at it by itself.
   await playLoot(other, magician.first(), click);
   const text = 'card.i_the_magician.change_the_roll_to';
-  await passUntil(pages, other, text);
+  await untilQuestion(pages, click, other, text);
   const dialog = other.getByRole('dialog', { name: tr(text) });
   await expect(dialog).toBeVisible();
   // Card text: "a number of your choosing": the six dice values.
@@ -672,12 +576,8 @@ test("The Magician on another player's roll shows the roller's dice (19.301)", a
   // apart without the private textures. Everyone sees the roller's own
   // dice look (V-19).
   const images = await giveLooks(other, 'tear');
-  await other.evaluate((roller) => {
-    const store = window.fourSouls.store;
-    const game = store.getState().game;
-    if (game?.seats) {
-      store.setState({ game: { ...game, seats: game.seats.map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' })) } });
-    }
+  await feed(other, (game, roller) => {
+    game.seats = (game.seats ?? []).map((s) => ({ ...s, dice: s.seat === roller ? 'gold' : 'tear' }));
   }, attacker);
   for (let n = 1; n <= 6; n++) {
     await expect(dialog.getByRole('button', { name: String(n), exact: true }).locator('.die img')).toHaveAttribute('src', images.gold ?? '');

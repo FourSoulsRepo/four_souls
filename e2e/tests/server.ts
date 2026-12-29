@@ -14,3 +14,6 @@ export function serverPort(): number {
 export function appURL(port = serverPort()): string {
   return `/?fake&nosplash&server=${String(port)}`;
 }
+
+// fast is the app with animations off from the start, in its menus too.
+export const fast = () => `${appURL()}&anim=off`;

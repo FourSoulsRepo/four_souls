@@ -2,31 +2,14 @@
 import type { Page } from '@playwright/test';
 import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { setSpeed, startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { saveAndContinue } from './saves';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import {
-  activePage,
-  answerPlay,
-  canEndTurn,
-  click,
-  endTurn,
-  gameOver,
-  holds,
-  Intent,
-  may,
-  passButton,
-  playLoot,
-  seen,
-  settle,
-  stackHolds,
-  turnAction,
-  turnNumber,
-  untilAttackRoll,
-  untilStackWaits,
-} from './turn';
+import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, outlast, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilStackWaits } from './turn';
 import { abilityWords, anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
+import { feed } from './feed';
+import { ownTime, pass, withClock } from './clock';
 
 // choosing matches a choice's title: the app's, or the server's question
 // (in English until 16.4).
@@ -37,17 +20,10 @@ const choosing = any(
   ),
 );
 
-const fast = () => `${appURL()}&anim=off`;
-
-test.setTimeout(90_000);
-
 test('a played loot card shows on the stack; nobody is offered skip all', async ({ browser }) => {
   const pages = await startGame(browser, ['Sam', 'Tia'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const loot = active.locator('.hand .card.hl-act').first();
   // The deal must suit the test, never skip it (CLAUDE.md 5.16).
   expect(await holds(active, may(Intent.playLoot)), 'the deal has a playable loot card').toBe(true);
@@ -75,7 +51,7 @@ test('a played loot card shows on the stack; nobody is offered skip all', async 
 test('a played Dagaz goes on the stack once its player is picked (19.18)', async ({ browser }) => {
   const pages = await startGame(browser, ['Kit', 'Lev'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Kit, Lev', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('dagaz') }).first(), click);
   await answerPlay(active, click);
@@ -85,10 +61,7 @@ test('a played Dagaz goes on the stack once its player is picked (19.18)', async
 test('a player may wait for their turn; the end of the turn before asks them (N-16)', async ({ browser }) => {
   const pages = await startGame(browser, ['Wan', 'Oti'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await shot(other, 'wait-turn-offer');
   const bar = other.getByRole('region', { name: tr('actions.label') });
   await bar.getByRole('button', { name: tr('actions.wait') }).click();
@@ -102,10 +75,10 @@ test('a player may wait for their turn; the end of the turn before asks them (N-
   // The turn before ends: waiting is over, and nothing more is offered.
   await endTurn(active);
   await expect(bar.getByRole('button', { name: any(trRe('actions.cancel_wait'), trRe('actions.wait')) })).toHaveCount(0);
-  if (await holds(other, may(Intent.pass))) {
-    await expect(other.locator('.prompt-title')).toHaveText(any(trRe('banner.act'), trRe('banner.respond')));
-    await shot(other, 'wait-turn-last-chance');
-  }
+  // It asks them: their last chance to act in this turn.
+  await until(other, may(Intent.pass));
+  await expect(other.locator('.prompt-title')).toHaveText(any(trRe('banner.act'), trRe('banner.respond')));
+  await shot(other, 'wait-turn-last-chance');
 });
 
 // feedDeadline plays the page's game again as the next update with the
@@ -113,7 +86,7 @@ test('a player may wait for their turn; the end of the turn before asks them (N-
 // the timer's sounds in window.ticks, in the same step, so no tick of
 // the timer before gets in. It returns the deadline.
 async function feedDeadline(page: Page, left: number): Promise<number> {
-  return page.evaluate((left) => {
+  return feed(page, (game, left) => {
     const w = window as unknown as Window & {
       ticks?: string[];
       tickHook?: boolean;
@@ -127,14 +100,9 @@ async function feedDeadline(page: Page, left: number): Promise<number> {
         }
       });
     }
-    const s = w.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
     const deadline = Date.now() + left;
     w.ticks = [];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [], deadline } });
+    game.deadline = deadline;
     return deadline;
   }, left);
 }
@@ -151,10 +119,7 @@ test('the response timer shows only in its last 20 s, and ticks for its player (
     },
   });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const banner = (page: Page) => page.getByRole('region', { name: tr('banner.label') });
   const timer = (page: Page) => page.getByLabel(tr('actions.time_left'));
   const left = async (page: Page) => Number((await timer(page).textContent())?.match(/\d+/)?.[0]);
@@ -183,7 +148,7 @@ test('the response timer shows only in its last 20 s, and ticks for its player (
   for (const page of pages) {
     await feedDeadline(page, 2_500);
   }
-  await expect.poll(() => ticks(active), { timeout: 5000 }).toEqual(['timer-tick.mp3', 'timer-tick.mp3', 'timer-last.mp3']);
+  await expect.poll(() => ticks(active)).toEqual(['timer-tick.mp3', 'timer-tick.mp3', 'timer-last.mp3']);
   expect(await left(active)).toBe(0);
   expect(await ticks(other)).toEqual([]);
 });
@@ -216,13 +181,10 @@ async function expectSameLines(pages: Page[], names: string[], want: string): Pr
 // whatever the deal. A dealt card could ask a question as it resolves
 // instead, and the test then compared a prompt line (19.126).
 test('every player sees whom the stack waits for (V-11)', async ({ browser }) => {
-  // A repeat (--repeat-each) gets its own names: the saved games list
-  // keeps the earlier repeats' games.
-  const r = test.info().repeatEachIndex;
-  const names = ['Abe', 'Bea', 'Cal', 'Dot'].map((n) => (r > 0 ? `${n}${String(r)}` : n));
+  const names = repeatNames(['Abe', 'Bea', 'Cal', 'Dot']);
   const pages = await startGame(browser, names, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   const me = names[pages.indexOf(active)] ?? '';
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_penny') }).first(), click);
@@ -249,12 +211,7 @@ test('every player sees whom the stack waits for (V-11)', async ({ browser }) =>
 // card (1), a roll (2), and damage (3), the ones in ids. Only the
 // screen changes; nobody acts on it.
 async function fakeStack(page: Page, ids: number[]): Promise<void> {
-  await page.evaluate((ids) => {
-    const { store } = window.fourSouls;
-    const game = store.getState().game;
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game, ids) => {
     const me = game.view.turn.active;
     const other = 1 - me;
     const none = { card: '', index: 0 };
@@ -273,7 +230,7 @@ async function fakeStack(page: Page, ids: number[]): Promise<void> {
       { id: 2, kind: 3, controller: other, source: 0, roll: 5, target: { player: -1 }, ability: none, roll_for: none },
       { id: 3, kind: 4, controller: me, source: 0, amount: 1, target: { player: other, is_player: true }, ability: none, roll_for: none },
     ];
-    store.setState({ game: { ...game, view: { ...game.view, stack: stack.filter((it) => ids.includes(it.id)) } } });
+    game.view.stack = stack.filter((it) => ids.includes(it.id));
   }, ids);
 }
 
@@ -318,14 +275,8 @@ test('a stack row zooms its own card when the row before it is redrawn (19.102)'
   const active = await activePage(pages, click);
   await fakeStack(active, [1, 2, 3]);
   // The damage row names a card too, so its zoom shows that card.
-  await active.evaluate(() => {
-    const store = window.fourSouls.store;
-    const game = store.getState().game;
-    if (!game) {
-      throw new Error('no game');
-    }
-    const stack = (game.view.stack ?? []).map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
-    store.setState({ game: { ...game, view: { ...game.view, stack } } });
+  await feed(active, (game) => {
+    game.view.stack = (game.view.stack ?? []).map((it) => (it.id === 3 ? { ...it, card: 'big_spider' } : it));
   });
   const stack = active.getByRole('complementary', { name: tr('stack.title') });
   const rows = stack.locator('.stack-row');
@@ -360,7 +311,7 @@ test('a declared attack shows on top of the stack, then its target (15.91)', asy
   for (const page of pages) {
     await expect(declared(page)).toHaveText(tr('stack.declared.attack', { player: who }));
   }
-  await shot(pages.find((p) => p !== active) ?? active, 'stack-declared-attack');
+  await shot(otherPage(pages, active), 'stack-declared-attack');
   await untilAttackRoll(pages, click, active);
   const monster = await active.locator('.board-monsters .card.fight').getAttribute('aria-label');
   for (const page of pages) {
@@ -382,8 +333,8 @@ test('a declared buy shows on top of the stack until it ends (15.91)', async ({ 
   for (const page of pages) {
     await expect(declared(page)).toHaveText(tr('stack.declared.buy', { player: who }));
   }
-  await shot(pages.find((p) => p !== active) ?? active, 'stack-declared-buy');
-  await settle(pages, click, async () => (await canEndTurn(active)) || (await turnNumber(active)) !== turn || (await gameOver(active)));
+  await shot(otherPage(pages, active), 'stack-declared-buy');
+  await untilBack(pages, click, active, turn);
   for (const page of pages) {
     await expect(declared(page)).toHaveCount(0);
   }
@@ -405,10 +356,7 @@ test('a declared end of turn shows on top of the stack (19.74)', async ({ browse
   // end window closes at once. A later turn's deal may let them respond.
   for (let tries = 0; tries < 6; tries++) {
     const active = await activePage(pages, click);
-    const other = pages.find((p) => p !== active);
-    if (!other) {
-      throw new Error('no other page');
-    }
+    const other = otherPage(pages, active);
     const who = names[pages.indexOf(active)] ?? '';
     const before = (await seen(other)).step;
     await endTurn(active, click);
@@ -443,79 +391,51 @@ interface Frame {
   next: number;
 }
 
-// resolveTop takes the top item (3) off the stack and samples the
-// rows on every frame for a second and a half, from the next one (15.51).
-// top and next are where the two top rows were before; late is the
-// longest time between two frames, in ms.
-async function resolveTop(page: Page): Promise<{ top: number; next: number; frames: Frame[]; late: number }> {
-  return page.evaluate(async () => {
-    const { store } = window.fourSouls;
+// resolveTop takes the top item (3) off the stack and keeps the rows of
+// every frame from the next one on (15.51), while play lets time go by.
+// top and next are where the two top rows were before.
+async function resolveTop(page: Page, play: () => Promise<void>): Promise<{ top: number; next: number; frames: Frame[] }> {
+  const was = await feed(page, (game) => {
     const rows = [...document.querySelectorAll('.stack ol > li')];
     const [gone, below] = rows;
-    const game = store.getState().game;
-    if (!gone || !below || !game) {
+    if (!gone || !below) {
       throw new Error('no rows to resolve');
     }
     const top = gone.getBoundingClientRect().top;
     const next = below.getBoundingClientRect().top;
-    store.setState({ game: { ...game, view: { ...game.view, stack: (game.view.stack ?? []).filter((it) => it.id !== 3) } } });
-    const frames: Frame[] = [];
-    const start = performance.now();
-    let late = 0;
-    for (let last = start; last - start < 1500; ) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const now = performance.now();
-      late = Math.max(late, now - last);
-      last = now;
-      frames.push({ there: gone.isConnected, opacity: Number(getComputedStyle(gone).opacity), next: below.getBoundingClientRect().top });
-    }
-    return { top, next, frames, late };
+    game.view.stack = (game.view.stack ?? []).filter((it) => it.id !== 3);
+    const w = window as unknown as { frames: Frame[] };
+    w.frames = [];
+    const frame = () => {
+      w.frames.push({ there: gone.isConnected, opacity: Number(getComputedStyle(gone).opacity), next: below.getBoundingClientRect().top });
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return { top, next };
   });
-}
-
-// quiet waits until the game's own effects are over, so its next view
-// does not replace the faked stack.
-async function quiet(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const s = window.fourSouls.store.getState();
-        return !s.behind && s.playing === null;
-      }),
-    )
-    .toBe(true);
+  await play();
+  return { ...was, frames: await page.evaluate(() => (window as unknown as { frames: Frame[] }).frames) };
 }
 
 test('a resolved stack row fades out, then the next slides up (15.51)', async ({ browser }) => {
-  const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true });
+  const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true, open: withClock });
   const active = await activePage(pages, click);
-  await quiet(active);
-  // "slow" takes 1.6 times as long: 0.32 s to fade, 0.4 s to slide.
-  await setSpeed(active, 'slow');
   const rows = active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row');
-  const resolve = async () => {
-    // From an empty stack: the rows then come where they stay.
-    await fakeStack(active, []);
-    await expect(rows).toHaveCount(0);
-    await fakeStack(active, [1, 2, 3]);
-    await expect(rows).toHaveCount(3);
-    // The new rows have faded in.
-    await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
-    await shot(active, 'stack-rows-before-resolve');
-    const sampled = resolveTop(active);
-    // Mid-fade, then mid-slide.
-    await shot(active, 'stack-row-fading', 160);
-    await shot(active, 'stack-rows-sliding', 320);
-    return sampled;
-  };
-  // A frame as late as half the fade can hide a motion that did play,
-  // so that look says nothing, and is taken again (19.324).
-  let seen = await resolve();
-  for (let i = 0; i < 5 && seen.late > 160; i++) {
-    seen = await resolve();
-  }
-  expect(seen.late, 'the machine drew often enough to see the fade').toBeLessThanOrEqual(160);
-  const { top, next, frames } = seen;
+  await fakeStack(active, [1, 2, 3]);
+  await expect(rows).toHaveCount(3);
+  // The new rows have faded in.
+  await expect.poll(() => rows.evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true);
+  await shot(active, 'stack-rows-before-resolve');
+  // On the test's time, so no late frame hides the motion (40.7).
+  await ownTime(active);
+  const { top, next, frames } = await resolveTop(active, async () => {
+    // Mid-fade (0.2 s), then mid-slide (0.25 s).
+    await pass(active, 96);
+    await shot(active, 'stack-row-fading');
+    await pass(active, 208);
+    await shot(active, 'stack-rows-sliding');
+    await pass(active, 704);
+  });
   await shot(active, 'stack-rows-after-resolve');
   // It fades out while it still holds its place.
   expect(frames.some((f) => f.there && f.opacity > 0 && f.opacity < 1 && f.next === next)).toBe(true);
@@ -532,7 +452,7 @@ test('with animations off, stack rows change at once (15.51)', async ({ browser 
   await fakeStack(active, [1, 2, 3]);
   await expect(active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row')).toHaveCount(3);
 
-  const { top, frames } = await resolveTop(active);
+  const { top, frames } = await resolveTop(active, () => outlast(active, 500));
   // From the first frame: the row is gone and the next one is in its place.
   expect(frames.every((f) => !f.there && Math.abs(f.next - top) < 1)).toBe(true);
 });

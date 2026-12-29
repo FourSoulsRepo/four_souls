@@ -41,7 +41,7 @@ This step never closes; new reports are appended.
 | F  | Layout and visuals                       | Client     | 19.15, 19.26, 19.40, 19.49, 19.50, 19.76, 19.88, 19.99, 19.102, 19.118, 19.119, 19.167, 19.200, 19.230, 19.316, 19.320, 19.322 | 17 |
 | G  | Prompts: the choice is unclear           | Client     | 19.16, 19.17, 19.19, 19.42, 19.303                     | 5     |
 | H  | Lobby and rejoin                         | Server     | 19.32, 19.148, 19.166, 19.198, 19.253, 19.254 | 6 |
-| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323, 19.324, 19.326 | 60 |
+| I  | e2e test logic: the app was right        | e2e        | 19.7, 19.8, 19.10, 19.18, 19.21, 19.28, 19.31, 19.34, 19.37, 19.48, 19.58, 19.70, 19.79, 19.80, 19.81, 19.82, 19.85, 19.87, 19.98, 19.100, 19.112, 19.113, 19.114, 19.115, 19.116, 19.123, 19.122, 19.125, 19.126, 19.127, 19.120, 19.128, 19.132, 19.133, 19.137, 19.152, 19.154, 19.163, 19.164, 19.165, 19.158, 19.169, 19.194, 19.197, 19.217, 19.231, 19.239, 19.240, 19.246, 19.247, 19.275, 19.278, 19.279, 19.295, 19.318, 19.319, 19.321, 19.323, 19.324, 19.326, 19.327 | 61 |
 | J  | e2e under load, or cause not found       | e2e        | 19.12, 19.14, 19.20, 19.33, 19.35, 19.38, 19.43, 19.44, 19.51, 19.53, 19.55, 19.56, 19.57, 19.75, 19.77, 19.89, 19.101, 19.103, 19.107, 19.117, 19.121, 19.140, 19.159, 19.161, 19.162, 19.168, 19.170, 19.171, 19.172, 19.179, 19.189, 19.196, 19.202, 19.203, 19.219, 19.220, 19.276, 19.277, 19.293, 19.294, 19.296, 19.310, 19.325 | 43 |
 | Q  | Load tool: a lost connection ends a game | Go tools   | 19.108, 19.131                                         | 2     |
 | K  | Build and release files                  | Release    | 19.47, 19.59, 19.83, 19.91, 19.201, 19.218, 19.304     | 7     |
@@ -4891,7 +4891,7 @@ Totals by system (293 items):
    2. After: the same run, 40 of 40 passed.
    3. `make lint test frontend e2e` pass (exit 0); e2e 522 passed, 6 skipped.
 
-### [ ] 19.153 e2e: a card zoom shows while the aiming pointer moves
+### [x] 19.153 e2e: a card zoom shows while the aiming pointer moves
 
 1. Goal: `arrow.spec.ts:62` passes in full runs.
 2. Report (14.24 agent, 2026-11-11)
@@ -4922,6 +4922,14 @@ Totals by system (293 items):
    3. Unrelated: the change moves only the tutorial bubble.
    4. Evidence: `.cache/e2e-evidence/30.7-bubble/` (not in git).
    5. Third time seen: worth a look at what starts the march twice.
+7. Seen again (40.3, 2026-12-29): `mise run e2e`, chromium; 990 passed, this one failed on `march.starts`.
+8. Cause (2026-12-29): the test; the dashes march in step.
+   1. Every dash gets one start time, but Chromium gives it back rounded in two ways.
+   2. Logged: 2931.03 and 2931.0299999999997. In 2 of 8 Chromium runs, none of 8 WebKit runs.
+   3. So load has no part in it.
+   4. The zoom of 2.2 was another cause, a sleep that ran late; fixed in 37.11.
+9. Fix: the start times are compared to 1 ms.
+   1. Planted: each dash starts when it is made; the test fails.
 
 ### [x] 19.154 e2e: Krampus win test misses when Delirium is dealt
 
@@ -8316,7 +8324,7 @@ Totals by system (293 items):
    2. `make lint`: exit 0.
    3. No frontend change: `make frontend e2e` not needed.
 
-### [ ] 19.257 Effect-icons e2e test times out once in webkit
+### [x] 19.257 Effect-icons e2e test times out once in webkit
 
 1. Goal: the Soul Heart effect-icon test passes every run in both browsers.
 2. Report (main session, 2026-12-15, gate for 3.11 Q-76)
@@ -8330,6 +8338,15 @@ Totals by system (293 items):
 4. Tasks:
    1. Find what the aim highlight waits on after the click.
    2. Wait for the exact state (5.16.10), not the highlight's timing.
+5. Cause (40.3, 2026-12-29): the app, as 19.276; very likely.
+   1. An image that fails to load gives way to a drawn face.
+   2. Pressed at that moment, it is gone at the release: the browser sends no click.
+   3. Repeated each time, both browsers, by failing the image between press and release.
+   4. Only in builds with no images, or where one is missing.
+   5. Item 2.3 is wrong: the snapshot is the other player's page; nothing was played.
+6. Fix: no image takes the pointer (`style.css`); the element around it gets the click.
+   1. Covers every image with a fallback: cards, backs, icons, coin, sword, dice.
+   2. e2e: `cards.spec.ts` "a card whose image fails under the press…"; fails without the fix.
 
 ### [ ] 19.258 A discarded The Harbingers goes to the monster discard
 
@@ -9072,7 +9089,7 @@ Totals by system (293 items):
    4. `make frontend`: exit 0.
    5. `make e2e`: 750 passed, 26 skipped (exit 0).
 
-### [ ] 19.276 e2e: a card's action menu never opens under a full WebKit run
+### [x] 19.276 e2e: a card's action menu never opens under a full WebKit run
 
 1. Goal: a click on an own card opens its menu in a full `make e2e`.
 2. Report (30.3 gates, 2026-12-21)
@@ -9090,6 +9107,14 @@ Totals by system (293 items):
 4. Tasks:
    1. Read the page traces: was the click sent, and did `select` run?
    2. Check whether `click` hits the card before it stands still.
+5. Cause (40.3, 2026-12-29): the app.
+   1. An image that fails to load gives way to a drawn face.
+   2. Pressed at that moment, it is gone at the release: the browser sends no click.
+   3. Repeated each time, both browsers, by failing the image between press and release.
+   4. Only in builds with no images, or where one is missing.
+6. Fix: no image takes the pointer (`style.css`); the element around it gets the click.
+   1. Covers every image with a fallback: cards, backs, icons, coin, sword, dice.
+   2. e2e: `cards.spec.ts` "a card whose image fails under the press…"; fails without the fix.
 
 ### [ ] 19.277 e2e: no dead monster flight in a `make screenshots` run
 
@@ -9154,7 +9179,7 @@ Totals by system (293 items):
    5. `duties.spec.ts` alone, 3 runs: 7 of 7 each time (failed 1–2 of 7 before).
 7. Also fixes 19.278 (same cause).
 
-### [ ] 19.280 e2e: a loaded challenge save never shows Ready, once, WebKit
+### [x] 19.280 e2e: a loaded challenge save never shows Ready, once, WebKit
 
 1. Goal: `challenge-table.spec.ts:232` passes in every full run.
 2. Report (main agent, 2026-12-21)
@@ -9169,6 +9194,14 @@ Totals by system (293 items):
 3. Cause: not found yet.
 4. Tasks:
    1. Check in the evidence where the load stopped: the lobby, the seats, or the page.
+5. Cause (40.3, 2026-12-29): the click on Continue was lost, as Join's in 19.14; very likely.
+   1. The kept page still showed Continue, had no error and no seat.
+   2. A probe with games that come and go: WebKit lost 1 of 320 clicks.
+   3. The click of the failed run itself was not logged.
+6. Fix
+   1. e2e: `continueSave` finds the row by the game's id, sends the click to the button, and waits for the table.
+   2. App (owner, 2026-12-29): Saved games stand above the Games list, from the top of the window.
+   3. e2e: `save.spec.ts` "Continue stays put…"; fails on the old screen.
 
 ### [x] 19.281 Card data: Book of Belial lacks its ↷ icon
 
@@ -10104,7 +10137,7 @@ Totals by system (293 items):
    3. Owner (2026-12-23): follow the official rule; answer 6 is withdrawn.
    4. The engine is unchanged; a branch with the change was dropped.
 
-### [ ] 19.310 e2e: Famine's skip test stays on the Games list after a load (webkit)
+### [x] 19.310 e2e: Famine's skip test stays on the Games list after a load (webkit)
 
 1. Goal: find why one page never reached the loaded game's table.
 2. Report (agent, 2026-12-23)
@@ -10118,6 +10151,14 @@ Totals by system (293 items):
 5. Tasks:
    1. Find what the page did between the save and the load; which seat it held.
    2. Wait for the exact state in `saveEditContinue`, not a sign of it (5.16.10).
+6. Cause (40.3, 2026-12-29): the click on Continue was lost, as Join's in 19.14; very likely.
+   1. The entry describes the same picture as 19.280; its evidence is gone.
+   2. A probe with games that come and go: WebKit lost 1 of 320 clicks.
+   3. The click of the failed run itself was not logged.
+7. Fix
+   1. e2e: `continueSave` finds the row by the game's id, sends the click to the button, and waits for the table.
+   2. App (owner, 2026-12-29): Saved games stand above the Games list, from the top of the window.
+   3. e2e: `save.spec.ts` "Continue stays put…"; fails on the old screen.
 
 ### [x] 19.311 The update encoder never sends `random_attack` and `waiting.players`
 
@@ -10452,3 +10493,24 @@ Totals by system (293 items):
 6. Places checked: every caller of `throwFirstRoll`: `startGame`, `lobby`, `teams`, `bots`, `memory`.
 7. Checked on the failed run's own deal, on a calm machine.
    1. Before: 29.8 s of the 30 s limit. After: 1.8 s, WebKit 2.2 s.
+
+### [x] 19.327 e2e: Back on the Games list is lost just after a save
+
+1. Goal: setup never presses Back while the list above it moves it.
+2. Report (the 40.5 subagent, 2026-12-29; `mise run e2e-stress`, WebKit, 1 of 1,740)
+   1. `actions.spec.ts` "a full turn with the mouse…": no "Continue a saved game" in 30 s.
+   2. The page still showed the Games list; Back had been clicked, with no error.
+   3. Evidence: `.cache/e2e-runs/2026-12-29T14-57-42-877Z/` (not in git).
+3. Cause: the lost click of 19.280, on another button.
+   1. The Games screen shows with the server's `saved` message.
+   2. The list with the save comes up to 0.25 s later (`lobbyGap`); it moves Back down by 130 px.
+   3. Measured: the saves came 0.08 to 0.23 s after the screen.
+   4. A press before it with the release after it did nothing, 5 of 5, both browsers.
+4. Tasks:
+   1. The click goes to the button, as for Continue and Join.
+5. Fix (2026-12-29), tests only: `leaveGames` in `menu.ts`.
+6. Places checked: every Back in `e2e/tests/`.
+   1. On a list that changes: `saves.ts`, `save`, `start`, `lobby` (four times).
+   2. `lobby` "the LAN screen keeps the typed address…" keeps the real click: its list never changes (`onlyGames`).
+7. A player can lose the same click in that quarter of a second, or while games open.
+   1. Not changed: a second click works. For the owner, with 40.3's question 3.

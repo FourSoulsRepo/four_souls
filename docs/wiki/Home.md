@@ -43,6 +43,7 @@ Pick your group: players, people who run a game server, translators, or develope
 * [Animations](Animations) — every animation, who owns a card, and the clash checks.
 * [Layers](Layers) — which window draws over which, and the order check.
 * [Frontend tests](Frontend-tests) — unit tests, UI tests, and how to keep the frontend testable.
+* [E2E test rules](E2E-test-rules) — how to write a UI test that passes under load and still checks the app.
 * [Internal builds](Internal-builds) — the app for play tests with friends.
 * [Releases](Releases) — version tags, draft releases, archives.
 * [Card data tools](Card-data-tools) — where card data and images come from.

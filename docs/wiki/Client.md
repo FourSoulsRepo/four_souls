@@ -161,7 +161,7 @@ Each module has its row: `modules.test.ts` fails on a new one without it, and on
 | `src/screens/GameScreen.tsx` | The game table, for a game and for a record. |
 | `src/screens/HostOptions.tsx` | The detailed part of the host screen. |
 | `src/screens/HostScreen.tsx` | The host screen: a simple setup, "Detailed" for the rest. |
-| `src/screens/JoinScreen.tsx` | LAN, Online, and a server's games and saved games. |
+| `src/screens/JoinScreen.tsx` | LAN, Online, and a server's saved games and games. The list starts at the top, saved games first, so Continue never moves (19.280). |
 | `src/screens/LearnScreen.tsx` | Learn to play: the tutorials. |
 | `src/screens/MainMenu.tsx` | The main menu, with Play's group and Rejoin. |
 | `src/screens/PickScreen.tsx` | A draft's pick of a character. |

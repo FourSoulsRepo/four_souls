@@ -346,10 +346,35 @@ function GameList() {
   });
 
   return (
-    <div className="screen">
+    <div className="screen games">
       <h1>{t('lobby.games.title')}</h1>
       {server && <p className="server-name">{server}</p>}
       {lobby.saved && <p className="muted">{t('lobby.games.saved')}</p>}
+      {/* Above the games: their list changes while the player reads, and
+          would move Continue from under the pointer (19.280). */}
+      {lobby.saves.length > 0 && (
+        <div className="panel saves">
+          <h2>{t('lobby.games.saves')}</h2>
+          <ul className="list">
+            {lobby.saves.map((s) => (
+              <li key={s.id} data-save={s.id}>
+                <span>
+                  {(s.seats ?? []).join(', ')} · {dateText(s.saved)}
+                </span>
+                <button
+                  type="button"
+                  className="cut-button"
+                  onClick={() => {
+                    loadSave(s.id);
+                  }}
+                >
+                  {t('lobby.games.continue')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="panel">
         {lobby.games.length === 0 && (
           <span className="muted">{create ? t('lobby.games.none_create') : t('lobby.games.none')}</span>
@@ -404,29 +429,6 @@ function GameList() {
           </button>
         )}
       </div>
-      {lobby.saves.length > 0 && (
-        <div className="panel">
-          <h2>{t('lobby.games.saves')}</h2>
-          <ul className="list">
-            {lobby.saves.map((s) => (
-              <li key={s.id}>
-                <span>
-                  {(s.seats ?? []).join(', ')} · {dateText(s.saved)}
-                </span>
-                <button
-                  type="button"
-                  className="cut-button"
-                  onClick={() => {
-                    loadSave(s.id);
-                  }}
-                >
-                  {t('lobby.games.continue')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       <p className="status" role="status">
         {error}
       </p>

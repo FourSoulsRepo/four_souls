@@ -9,22 +9,14 @@
 import type { Browser, Locator, Page } from '@playwright/test';
 import { finger } from './finger';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
-import { appURL, serverPort } from './server';
-import { activePage, click, playSpot, tap } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
-
-test.setTimeout(120_000);
-
-// names are the players' names; a repeat (--repeat-each) gets its own,
-// as the saved games list keeps the earlier repeats' games.
-function names(base: string[]): string[] {
-  const r = test.info().repeatEachIndex;
-  return base.map((n) => (r > 0 ? `${n}${String(r)}` : n));
-}
+import { fast, serverPort } from './server';
+import { activePage, click, outlast, playSpot, tap, watchSent } from './turn';
+import { middle } from './boxes';
+import { anims, spy, timesPlayed } from './spy';
+import { feed, record } from './feed';
 
 // handCard is the first hand card of that name.
 function handCard(page: Page, card: string): Locator {
@@ -48,14 +40,6 @@ async function topOf(card: Locator): Promise<{ x: number; y: number }> {
   return { x: from.x + from.width / 2, y: from.y + 30 };
 }
 
-async function middle(l: Locator): Promise<{ x: number; y: number }> {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-}
-
 // stack lists the cards on the page's stack.
 function stack(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -64,55 +48,22 @@ function stack(page: Page): Promise<string[]> {
   });
 }
 
-// sent is what the page sent last and its step now: nothing goes out
-// while it stays the same.
-function sent(page: Page): Promise<{ sent: number | null; step?: number }> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return { sent: s.sent, step: s.game?.step };
-  });
-}
-
-// spy records every sound played and every WAAPI animation started
-// from now on, in window.played and window.anims; each still runs.
-async function spy(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { played: string[]; anims: { cls: string; ms: number; easing: string }[] };
-    w.played = [];
-    w.anims = [];
-    window.fourSouls.sounds.hear((url) => w.played.push(url));
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (this: Element, keys: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
-      const t = typeof o === 'number' ? { duration: o } : (o ?? {});
-      w.anims.push({ cls: typeof this.className === 'string' ? this.className : '', ms: Number(t.duration ?? 0), easing: t.easing ?? '' });
-      return animate.call(this, keys, o);
-    };
-  });
-}
-
-function played(page: Page, sound: string): Promise<number> {
-  return page.evaluate((s) => (window as unknown as { played: string[] }).played.filter((p) => p === `/cardimg/assets/sounds/${s}.mp3`).length, sound);
-}
-
-// anims are the WAAPI animations started on elements whose class has
-// cls, by their time in ms.
-function anims(page: Page, cls: string): Promise<number[]> {
-  return page.evaluate((c) => (window as unknown as { anims: { cls: string; ms: number }[] }).anims.filter((a) => a.cls.split(' ').includes(c)).map((a) => a.ms), cls);
-}
+// times are the lengths, in ms, of the animations of a class.
+const times = async (page: Page, cls: string) => (await anims(page, cls)).map((a) => a.ms);
 
 const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 test('a click picks a hand card up; the board plays it, the hand puts it back (20.20)', async ({ browser }) => {
-  const who = names(['Ann', 'Bo']);
+  const who = repeatNames(['Ann', 'Bo']);
   const pages = await startGame(browser, who, { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
   const held = active.locator('.hand-card.held');
   const board = playSpot(active);
-  const before = await sent(active);
+  const sent = await watchSent(active);
   const at = await topOf(penny);
 
   // A click picks it up: no menu; it grows to its held size, 0.2 s,
@@ -120,8 +71,8 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   await active.mouse.click(at.x, at.y);
   await expect(held).toHaveCount(1);
   await expect(active.getByRole('menu')).toHaveCount(0);
-  await expect.poll(() => played(active, 'card-grab')).toBe(1);
-  expect(await anims(active, 'hand-card')).toContain(200);
+  await expect.poll(() => timesPlayed(active, 'card-grab')).toBe(1);
+  expect(await times(active, 'hand-card')).toContain(200);
   // It follows the pointer, button up; over the board its glow is gold.
   const m = await middle(board);
   await active.mouse.move(m.x, m.y, { steps: 8 });
@@ -137,8 +88,8 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   await expect(held).not.toHaveClass(/\bover\b/);
   await active.mouse.click(at.x, at.y);
   await expect(held).toHaveCount(0);
-  await expect.poll(() => anims(active, 'hand-card')).toContain(500);
-  expect(await sent(active)).toEqual(before);
+  await expect.poll(() => times(active, 'hand-card')).toContain(500);
+  expect(await sent()).toEqual([]);
 
   // A right click and Esc put it back too.
   await active.mouse.click(at.x, at.y);
@@ -151,7 +102,7 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   await expect(held).toHaveCount(1);
   await active.keyboard.press('Escape');
   await expect(held).toHaveCount(0);
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
 
   // Picked up again, a click on the board plays it.
   await active.mouse.click(at.x, at.y);
@@ -164,11 +115,10 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
   await expect.poll(() => stack(active)).toContain('a_penny');
   // It shrinks into its stack row in 0.4 s, and the rest of the hand
   // closes up in 0.5 s.
-  await expect.poll(() => anims(active, 'hand-drop')).toContain(400);
+  await expect.poll(() => times(active, 'hand-drop')).toContain(400);
   await expect(active.locator('.hand-drop')).toHaveCount(0);
-  if ((await active.locator('.own .hand-card').count()) > 0) {
-    expect(await anims(active, 'hand-card')).toContain(500);
-  }
+  expect(await active.locator('.own .hand-card').count(), 'cards are left to close up').toBeGreaterThan(0);
+  expect(await times(active, 'hand-card')).toContain(500);
   // Every motion of the hand eases out, expo.
   const easings = await active.evaluate(() =>
     (window as unknown as { anims: { cls: string; easing: string }[] }).anims.filter((a) => /\bhand-(card|drop)\b/.test(a.cls)).map((a) => a.easing),
@@ -177,10 +127,10 @@ test('a click picks a hand card up; the board plays it, the hand puts it back (2
 });
 
 test('speed "off": a held card neither grows nor flies (20.20)', async ({ browser }) => {
-  const who = names(['Cy', 'Di']);
+  const who = repeatNames(['Cy', 'Di']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const at = await topOf(handCard(active, 'a_penny'));
@@ -193,15 +143,15 @@ test('speed "off": a held card neither grows nor flies (20.20)', async ({ browse
   const m = await middle(playSpot(active));
   await active.mouse.click(m.x, m.y);
   await expect.poll(() => stack(active)).toContain('a_penny');
-  expect(await anims(active, 'hand-card')).toEqual([]);
-  expect(await anims(active, 'hand-drop')).toEqual([]);
+  expect(await times(active, 'hand-card')).toEqual([]);
+  expect(await times(active, 'hand-drop')).toEqual([]);
 });
 
 test('a card that needs a target stops at the board edge and aims (20.20)', async ({ browser }) => {
-  const who = names(['Ed', 'Flo']);
+  const who = repeatNames(['Ed', 'Flo']);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'bomb');
+  await saveAndContinue(pages, 'bomb');
   const active = await activePage(pages, click);
   await spy(active);
   const bomb = handCard(active, 'bomb');
@@ -243,12 +193,12 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
   await expect(stopped).toHaveCount(0);
   await expect(dragging).toHaveCount(1);
   await expect(monster).not.toHaveClass(/hl-aim/);
-  expect(await played(active, 'aim-cancel')).toBe(0);
+  expect(await timesPlayed(active, 'aim-cancel')).toBe(0);
 
   // Up again and let go on empty board: the aim stays, the card waits
   // at the edge; a right click cancels it, with its sound, and the card
   // goes home. Nothing is sent.
-  const before = await sent(active);
+  const sent = await watchSent(active);
   await active.mouse.move(inside.x, inside.y, { steps: 4 });
   await expect(stopped).toHaveCount(1);
   await active.mouse.move(300, 420, { steps: 4 });
@@ -258,8 +208,8 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
   await active.mouse.click(300, 420, { button: 'right' });
   await expect(stopped).toHaveCount(0);
   await expect(monster).not.toHaveClass(/hl-aim/);
-  await expect.poll(() => played(active, 'aim-cancel')).toBe(1);
-  expect(await sent(active)).toEqual(before);
+  await expect.poll(() => timesPlayed(active, 'aim-cancel')).toBe(1);
+  expect(await sent()).toEqual([]);
 
   // Dragged in again and let go on the monster: the bomb plays at it.
   const id = Number((await monster.getAttribute('data-zone'))?.replace('obj-', ''));
@@ -287,8 +237,9 @@ test('a card that needs a target stops at the board edge and aims (20.20)', asyn
 
 // wire keeps the server's messages from the page while hold()
 // says so, then lets them through in order; spoil() makes the page's
-// next intents point at no card, so the server refuses them.
-function wire(hold: () => boolean, spoil: () => boolean) {
+// next intents point at no card, so the server refuses them. keep hears
+// of each message kept from the page.
+function wire(hold: () => boolean, spoil: () => boolean, keep: (type: string) => void = () => undefined) {
   return (page: Page) =>
     page.routeWebSocket(`ws://127.0.0.1:${String(serverPort())}/ws`, (ws) => {
       const server = ws.connectToServer();
@@ -317,6 +268,7 @@ function wire(hold: () => boolean, spoil: () => boolean) {
       server.onMessage((msg) => {
         if (hold() || kept.length > 0) {
           kept.push(msg);
+          keep((JSON.parse(String(msg)) as { type: string }).type);
           return;
         }
         ws.send(msg);
@@ -326,17 +278,20 @@ function wire(hold: () => boolean, spoil: () => boolean) {
 
 test('a played card waits where it was let go until the server answers (20.20)', async ({ browser }) => {
   let holding = false;
-  let spoiling = false;
-  const who = names(['Gil', 'Hu']);
+  let answers = 0;
+  const who = repeatNames(['Gil', 'Hu']);
   const pages = await startGame(browser, who, {
     animations: true,
     open: wire(
       () => holding,
-      () => spoiling,
+      () => false,
+      (type) => {
+        answers += type === 'update' ? 1 : 0;
+      },
     ),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
@@ -353,7 +308,16 @@ test('a played card waits where it was let go until the server answers (20.20)',
   await active.mouse.up();
   await expect(waiting).toHaveCount(1);
   const dropped = await waiting.boundingBox();
-  await active.waitForTimeout(1500);
+  const states = await record(active, () => {
+    const card = document.querySelector('.own .hand-card.waiting');
+    const { stack } = window.fourSouls.inGame().game.view;
+    return { waits: card !== null, onStack: (stack ?? []).some((it) => it.card === 'a_penny') };
+  });
+  // The server has answered, and the page does not know. A flight home
+  // (0.5 s) would be over.
+  await expect.poll(() => answers).toBeGreaterThan(0);
+  await outlast(active, 600);
+  expect(await states()).toEqual([{ waits: true, onStack: false }]);
   const still = await waiting.boundingBox();
   // Its middle stays put; its size may still have been growing at the drop.
   const mid = (b: { x: number; y: number; width: number; height: number } | null) => (b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : { x: NaN, y: NaN });
@@ -362,14 +326,14 @@ test('a played card waits where it was let go until the server answers (20.20)',
   // The answer: it shrinks into its stack row, from where it waited.
   holding = false;
   await expect.poll(() => stack(active)).toContain('a_penny');
-  await expect.poll(() => anims(active, 'hand-drop')).toContain(400);
+  await expect.poll(() => times(active, 'hand-drop')).toContain(400);
   await expect(waiting).toHaveCount(0);
   await expect(active.locator('.hand-drop')).toHaveCount(0);
 });
 
 test('a refused play goes home and says why (20.20)', async ({ browser }) => {
   let spoiling = false;
-  const who = names(['Ike', 'Jo']);
+  const who = repeatNames(['Ike', 'Jo']);
   const pages = await startGame(browser, who, {
     animations: true,
     open: wire(
@@ -378,7 +342,7 @@ test('a refused play goes home and says why (20.20)', async ({ browser }) => {
     ),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   await spy(active);
   const penny = handCard(active, 'a_penny');
@@ -390,24 +354,24 @@ test('a refused play goes home and says why (20.20)', async ({ browser }) => {
   await active.mouse.click(m.x, m.y);
   // The server refuses: the card flies home, the reason shows, and the
   // refusal sounds.
-  await expect.poll(() => played(active, 'play-refused')).toBe(1);
+  await expect.poll(() => timesPlayed(active, 'play-refused')).toBe(1);
   await expect(active.locator('.hand-card.waiting')).toHaveCount(0);
-  await expect.poll(() => anims(active, 'hand-card')).toContain(500);
+  await expect.poll(() => times(active, 'hand-card')).toContain(500);
   await expect(penny).toBeVisible();
   expect(await stack(active)).not.toContain('a_penny');
   spoiling = false;
 });
 
 test('touch: a tap lifts a hand card; a tap on the board plays it (20.20)', async ({ browser }) => {
-  const who = names(['Kai', 'Lu']);
+  const who = repeatNames(['Kai', 'Lu']);
   const pages = await startGame(browser, who, { url: fast(), touch: true });
   await activePage(pages, tap);
-  await saveAndContinue(pages, who.join(', '), 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, tap);
   const penny = handCard(active, 'a_penny');
   const lifted = active.locator('.hand-card.held.lifted');
   const at = await topOf(penny);
-  const before = await sent(active);
+  const sent = await watchSent(active);
   // A tap lifts it in the fan; a tap on it again puts it back.
   await active.touchscreen.tap(at.x, at.y);
   await expect(lifted).toHaveCount(1);
@@ -415,7 +379,7 @@ test('touch: a tap lifts a hand card; a tap on the board plays it (20.20)', asyn
   const up = await topOf(lifted);
   await active.touchscreen.tap(up.x, up.y);
   await expect(lifted).toHaveCount(0);
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
   // Lifted again, a tap on the board plays it.
   await active.touchscreen.tap(at.x, at.y);
   await expect(lifted).toHaveCount(1);
@@ -425,10 +389,10 @@ test('touch: a tap lifts a hand card; a tap on the board plays it (20.20)', asyn
 
 test('a card with modes is picked up and played by clicks; its mode is asked (20.20)', async ({ browser }) => {
   // Dagaz is banned from the deal: the test gives one (19.20).
-  const who = names(['Mo', 'Ned']);
+  const who = repeatNames(['Mo', 'Ned']);
   const pages = await startGame(browser, who, { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, who.join(', '), 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const at = await topOf(handCard(active, 'dagaz'));
   await active.mouse.click(at.x, at.y);
@@ -447,11 +411,11 @@ test('a card with modes is picked up and played by clicks; its mode is asked (20
 // aCardInHand starts a game and gives the player whose turn it is a
 // card, from a saved game.
 async function aCardInHand(browser: Browser, base: string[], card: string, opts: Parameters<typeof startGame>[2]): Promise<Page> {
-  const who = names(base);
+  const who = repeatNames(base);
   const press = opts?.touch ? tap : click;
   const pages = await startGame(browser, who, opts);
   await activePage(pages, press);
-  await saveAndContinue(pages, who.join(', '), card);
+  await saveAndContinue(pages, card);
   return activePage(pages, press);
 }
 
@@ -463,16 +427,15 @@ function heldCard(page: Page): Promise<number | null> {
 // loseCards shows the table without the own hand cards that lose picks,
 // as an update of the server would.
 async function loseCards(page: Page, card: string, lose: 'it' | 'others'): Promise<void> {
-  await page.evaluate(
-    ([name, which]) => {
+  await feed(
+    page,
+    (game, [name, which]) => {
       const s = window.fourSouls.atTable();
-      const game = structuredClone(s.game);
       const me = game.view.players[s.lobby.table.you];
       if (!me?.hand) {
         throw new Error('no hand');
       }
       me.hand = me.hand.filter((c) => (c.card === name) === (which === 'others'));
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     },
     [card, lose] as const,
   );
@@ -514,7 +477,7 @@ test('after a flick is let go, a hover picks nothing up (37.3)', async ({ browse
   if (!board) {
     throw new Error('no board');
   }
-  const before = await sent(active);
+  const sent = await watchSent(active);
   // Off the card and off the board, beside the hand: put back (UC-13 2l).
   await active.mouse.move(at.x, at.y);
   await active.mouse.down();
@@ -524,7 +487,7 @@ test('after a flick is let go, a hover picks nothing up (37.3)', async ({ browse
   await active.mouse.move(at.x + 12, at.y + 12, { steps: 3 });
   await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
   expect(await heldCard(active)).toBeNull();
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
 });
 
 // missRelease lets the page see no pointer-up of the next release, as
@@ -552,7 +515,7 @@ test('a move with no button down ends a press whose release was missed (37.3)', 
   const active = await aCardInHand(browser, ['Uma', 'Vic'], 'a_penny', { url: fast() });
   const at = await topOf(handCard(active, 'a_penny'));
   const dragging = active.locator('.hand-card.dragging');
-  const before = await sent(active);
+  const sent = await watchSent(active);
   // Pressed, not moved yet.
   await missRelease(active);
   await active.mouse.move(at.x, at.y);
@@ -571,7 +534,7 @@ test('a move with no button down ends a press whose release was missed (37.3)', 
   await active.mouse.move(at.x + 24, at.y);
   await expect(dragging).toHaveCount(0);
   expect(await heldCard(active)).toBeNull();
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
 });
 
 test('a hand card grabbed while it flies home or slides follows the pointer (37.3)', async ({ browser }) => {
@@ -668,7 +631,7 @@ test('a card stopped at the board edge stays there when another card leaves the 
   await loseCards(active, 'bomb', 'others');
   await expect(active.locator('.own .hand-card')).toHaveCount(1);
   // No slide of the hand's gap (0.5 s) takes it back to the fan.
-  expect(await anims(active, 'stopped')).not.toContain(500);
+  expect(await times(active, 'stopped')).not.toContain(500);
   await active.mouse.up();
 });
 
@@ -693,20 +656,24 @@ test('touch: a pressed card that leaves the table opens no zoom (37.3)', async (
   const zoom = cal.getByTestId('card-zoom');
   // Pressed, and gone before the long press (0.45 s) is one.
   await expect(shop.first()).toBeVisible();
-  await cal.evaluate(() => {
+  // Such a press on a card that stays does open one.
+  await shop.first().dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 100 });
+  await expect(zoom).toBeVisible();
+  await zoom.dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await expect(zoom).toHaveCount(0);
+  const zooms = await record(cal, () => window.fourSouls.store.getState().zoom?.ref);
+  await feed(cal, (game) => {
     const s = window.fourSouls.inGame();
     const card = document.querySelector(`[data-zone="obj-${String(s.game.view.shop?.[0]?.top?.id)}"]`);
     if (!card) {
       throw new Error('no shop card');
     }
     card.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: 100, clientY: 100 }));
-    const game = structuredClone(s.game);
     game.view.shop = [];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   await expect(shop).toHaveCount(0);
-  await cal.waitForTimeout(700);
-  await expect(zoom).toHaveCount(0);
+  await outlast(cal, 700);
+  expect(await zooms()).toEqual([]);
 });
 
 test('touch: a drag plays a hand card; off the board it goes back (37.24)', async ({ browser }) => {
@@ -718,7 +685,7 @@ test('touch: a drag plays a hand card; off the board it goes back (37.24)', asyn
   }
   const m = await middle(playSpot(active));
   const dragging = active.locator('.hand-card.dragging');
-  const before = await sent(active);
+  const sent = await watchSent(active);
   const touch = await finger(active);
   // Off the board it goes home, and nothing is sent (UC-13 2l, 2o).
   await touch.down(at.x, at.y);
@@ -728,7 +695,7 @@ test('touch: a drag plays a hand card; off the board it goes back (37.24)', asyn
   await touch.up();
   await expect(active.locator('.hand-card.dragging, .hand-card.held')).toHaveCount(0);
   expect(await heldCard(active)).toBeNull();
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
   // Over the board its glow is gold, and the release plays it (2k).
   await touch.down(at.x, at.y);
   await touch.move(m.x, m.y);
@@ -753,10 +720,10 @@ test('touch: a card that needs a target is dragged to it (37.24)', async ({ brow
 
 // aPennyAndABomb is aCardInHand with two cards: one to play, one to aim.
 async function aPennyAndABomb(browser: Browser, base: string[]): Promise<Page> {
-  const who = names(base);
+  const who = repeatNames(base);
   const pages = await startGame(browser, who, { url: fast() });
   await activePage(pages, click);
-  await saveEditContinue(pages, who.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const { state } = save as unknown as { state: { turn: { active: number }; players: { hand: number[] }[]; objects: { card: string }[] } };
       const hand = state.players[state.turn.active]?.hand ?? [];
@@ -781,7 +748,7 @@ test('a right click puts a dragged card back (37.24)', async ({ browser }) => {
   const active = await aCardInHand(browser, ['Ira', 'Jon'], 'a_penny', { url: fast() });
   const at = await topOf(handCard(active, 'a_penny'));
   const m = await middle(playSpot(active));
-  const before = await sent(active);
+  const sent = await watchSent(active);
   await active.mouse.move(at.x, at.y);
   await active.mouse.down();
   await active.mouse.move(m.x, m.y, { steps: 4 });
@@ -791,7 +758,7 @@ test('a right click puts a dragged card back (37.24)', async ({ browser }) => {
   await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
   await active.mouse.up();
   expect(await heldCard(active)).toBeNull();
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
 });
 
 test('only one hand card is held: dragging another puts the first back (37.24)', async ({ browser }) => {
@@ -818,7 +785,7 @@ test('no hand card is picked up while another one aims (37.24)', async ({ browse
   const penny = await topOf(handCard(active, 'a_penny'));
   const bomb = await topOf(handCard(active, 'bomb'));
   const m = await middle(playSpot(active));
-  const before = await sent(active);
+  const sent = await watchSent(active);
   await active.mouse.click(bomb.x, bomb.y);
   await expect(active.locator('.hand-card.aiming')).toHaveCount(1);
   // ADR 027, 2.9: the penny stays in the hand, and nothing is sent.
@@ -827,5 +794,5 @@ test('no hand card is picked up while another one aims (37.24)', async ({ browse
   await active.mouse.move(m.x, m.y, { steps: 4 });
   await expect(active.locator('.hand-card.dragging')).toHaveCount(0);
   await active.mouse.up();
-  expect(await sent(active)).toEqual(before);
+  expect(await sent()).toEqual([]);
 });

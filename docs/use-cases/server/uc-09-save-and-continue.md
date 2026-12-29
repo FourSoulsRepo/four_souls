@@ -28,6 +28,7 @@
   * Everyone lands on the game list with "The game was saved.".
 * **4c. Continue in the app:** **Play**, **LAN**, then **Continue a saved game** (19.250).
   * The game list shows saved games: who played and when, with **Continue**.
+  * They stand above the games; a game that comes or goes never moves them (19.280).
 * **5b. Who is back:** the saved game's table marks seats "back" or "not back yet".
   * Everyone presses Ready; the game goes on where it stopped.
 * **4d. The LAN screen's nickname:** saved first, as **Host a game** does (19.250).

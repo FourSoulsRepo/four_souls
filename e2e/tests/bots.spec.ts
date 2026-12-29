@@ -5,7 +5,7 @@
 // server, which allows every level by default.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { addBot, gameId, lobbyGame, startGame, throwFirstRoll } from './game';
+import { addBot, createOptions, gameId, lobbyGame, startGame, testSeed, throwFirstRoll } from './game';
 import { Ask, canEndTurn, click, endTurn, holds, seen, settle, until, type Check } from './turn';
 import { appURL, serverPort } from './server';
 import { realAssets, shot, shotOf } from './shot';
@@ -19,6 +19,8 @@ const hard = () => tr('bot.level.hard');
 // only, as startGame does: a forced attack (Krampus) is not this test's.
 async function hostTable(page: Page, name: string, n: number, url = appURL()): Promise<Locator> {
   await realAssets(page);
+  // The test's own deal, the same on every run (ADR 032).
+  await createOptions(page, { seed: testSeed() });
   await page.goto(url);
   await openHost(page);
   await page.getByLabel(tr('lobby.nickname')).fill(name);
@@ -232,7 +234,6 @@ async function robotsShot(page: Page): Promise<void> {
 // keep the real pace (ADR 033 Decision 13), so the test plays only until
 // a bot's item waits on the stack in its turn.
 test('the game table names each bot with its level after the robot (23.12)', async ({ browser }) => {
-  test.setTimeout(120_000);
   const levels = ['standard', 'hard', 'standard'];
   const pages = await startGame(browser, ['Ann'], { bots: levels });
   const [ann] = pages;
@@ -288,7 +289,6 @@ test('the game table names each bot with its level after the robot (23.12)', asy
 // 15): Ann hosts Krampus at Normal with one bot, the game starts with
 // the challenge table, and the bot plays its own turn.
 test('Krampus starts with one bot as the partner (23.13)', async ({ browser }) => {
-  test.setTimeout(120_000);
   const krampus = async (host: Page) => {
     await host.getByLabel(tr('host.mode')).selectOption('challenge');
     await host.getByLabel(tr('host.challenge'), { exact: true }).selectOption('krampus');

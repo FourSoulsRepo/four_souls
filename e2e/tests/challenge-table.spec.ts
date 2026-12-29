@@ -10,9 +10,7 @@ import { cardName, tr } from './locale';
 import { editSave, giveSouls, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question as ask, settle, turnAction, untilPick } from './turn';
-
-test.setTimeout(180_000);
+import { activePage, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question as ask, settle, turnAction, untilPick, untilTurnOrOver } from './turn';
 
 // The engine's numbers (statics.go): the next attack roll's boost.
 const NEXT_ATTACK_ROLL = 18;
@@ -143,33 +141,6 @@ async function expectPresents(pages: Page[], counters: number[]) {
   }
 }
 
-// turnOrOver: some page may end its turn, or the game is over.
-async function turnOrOver(pages: Page[]): Promise<boolean> {
-  for (const page of pages) {
-    if ((await gameOver(page)) || (await canEndTurn(page))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-// untilTurn plays until a page may end its turn, and returns it; none
-// once the game is over.
-async function untilTurn(pages: Page[]): Promise<Page | undefined> {
-  await settle(pages, click, () => turnOrOver(pages));
-  for (const page of pages) {
-    if (await gameOver(page)) {
-      return undefined;
-    }
-  }
-  for (const page of pages) {
-    if (await canEndTurn(page)) {
-      return page;
-    }
-  }
-  return undefined;
-}
-
 // first is the host's page.
 function first(pages: Page[]): Page {
   const [page] = pages;
@@ -228,7 +199,7 @@ test('a present at 0 brings minions; the guarded boss is no target (14.25)', asy
   await activePage(pages, click);
   // Every present at 1: the next start-of-turn roll takes the last
   // counter of one (R-KRAMPUS-08).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       setCounters(save, 1);
     });
@@ -254,7 +225,7 @@ test('a present at 0 brings minions; the guarded boss is no target (14.25)', asy
   // The boss is guarded while a minion is in play (R-KRAMPUS-11): the
   // attack's targets glow on the table, the minions among them; the
   // boss is no target and dims.
-  const attacker = await untilTurn(pages);
+  const attacker = await untilTurnOrOver(pages, click);
   if (!attacker) {
     throw new Error('the game ended');
   }
@@ -281,7 +252,7 @@ test('the boss can be attacked once souls are enough; the challenge is won (14.2
   // has 1 HP left, and the attacker's next roll gets +3, so the first
   // roll hits (4+) and kills it; damage heals at the end of a turn. The
   // presents keep enough counters that no minion comes meanwhile.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       giveSouls(save, 5);
       setCounters(save, 9);
@@ -297,7 +268,7 @@ test('the boss can be attacked once souls are enough; the challenge is won (14.2
   const krampus = cardName('pilfering_krampus_norm');
   // The boosted roll hits; should it not, the next turns attack again.
   for (let i = 0; i < 6; i++) {
-    const active = await untilTurn(pages);
+    const active = await untilTurnOrOver(pages, click);
     if (!active) {
       break;
     }
@@ -311,7 +282,7 @@ test('the boss can be attacked once souls are enough; the challenge is won (14.2
         await shot(active, 'challenge-boss-target');
       }
       await click(active, target);
-      await settle(pages, click, () => turnOrOver(pages));
+      await untilTurnOrOver(pages, click);
     }
     if (!(await gameOver(active)) && (await canEndTurn(active))) {
       await endTurn(active);
@@ -330,7 +301,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
   const pages = await startGame(browser, names, { setup: hostKrampus });
   await activePage(pages, click);
   // A Fly in the first slot: 1 HP and a 2 to hit, its reward 1¢.
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       swapTop(save, 'fly');
       setCounters(save, 9);
@@ -347,7 +318,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
   };
   let forgo: Page | undefined;
   for (let i = 0; i < 12 && !forgo; i++) {
-    const active = await untilTurn(pages);
+    const active = await untilTurnOrOver(pages, click);
     if (!active) {
       throw new Error('the game ended before the Fly died');
     }
@@ -356,7 +327,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
       await click(active, turnAction(active, 'Attack'));
       await untilPick(pages, click, active, Purpose.attackTarget);
       await click(active, fly);
-      await settle(pages, click, async () => (await asked()) !== undefined || (await turnOrOver(pages)));
+      await settle(pages, click, async (all) => (await asked()) !== undefined || all.some((s) => may(Intent.endTurn)(s) || s.over));
       forgo = await asked();
     }
     if (!forgo && (await canEndTurn(active))) {
@@ -385,7 +356,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
 
   // The last round: the timer runs out at its end (R-COOP-09).
   await activePage(pages, click);
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       save.state.challenge.timer = 1;
     });
@@ -394,7 +365,7 @@ test('All I Want for Christmas asks; a lost challenge says why (14.25)', async (
     await expect(board(page).getByRole('img', { name: tr('challenge.timer', { n: 1 }) })).toBeVisible();
   }
   for (let i = 0; i < 4; i++) {
-    const active = await untilTurn(pages);
+    const active = await untilTurnOrOver(pages, click);
     if (!active) {
       break;
     }
@@ -422,7 +393,7 @@ test('an owed attack on the guarded boss is marked only once it can be made (37.
     return id;
   };
   let id = 0;
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       id = owe(save);
     });
@@ -438,7 +409,7 @@ test('an owed attack on the guarded boss is marked only once it can be made (37.
   expect(await canEndTurn(active)).toBe(true);
   await shot(active, 'challenge-guarded-owed');
 
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     edit(game, (save) => {
       giveSouls(save, 6); // Hard
       id = owe(save);

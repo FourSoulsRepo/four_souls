@@ -119,14 +119,15 @@ test('a copied link opens the same situation, on a phone too', async ({ browser 
 });
 
 // Card thumbnails (ADR 038, 26.3): the footer says whether the build has
-// them. TAGS=cardimages mise run site has them; then a card's event shows
-// its thumbnail. A plain mise run site has none and shows no picture.
+// them. TAGS=cardimages mise run e2e builds the site with them; then a
+// card's event shows its thumbnail. A plain run's has none and shows no
+// picture.
 test('the footer says whether cards have images; an event shows its thumbnail', async ({ page }) => {
   await page.goto(await checkLink('penny-gives-a-cent.json'));
   await expect(page.locator('.answer').getByRole('heading', { name: en('site.check.allowed') })).toBeVisible();
   const footer = page.locator('.site-footer .images');
-  await expect(footer).toHaveText(new RegExp(`^(${en('site.footer.images')}|${en('site.footer.no_images')})$`));
-  const images = (await footer.textContent()) === en('site.footer.images');
+  const images = (process.env.TAGS ?? '').split(' ').includes('cardimages');
+  await expect(footer, 'the footer says what TAGS built').toHaveText(images ? en('site.footer.images') : en('site.footer.no_images'));
   await page.locator('.events summary').click();
   const thumbs = page.locator('.event-thumb');
   if (!images) {

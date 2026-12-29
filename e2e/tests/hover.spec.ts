@@ -4,31 +4,22 @@
 // tips stand beside the zoom.
 import type { Locator, Page } from '@playwright/test';
 import type { CardView } from '../../frontend/src/protocol';
+import { feed, recordEach } from './feed';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click } from './turn';
+import { activePage, click, otherPage } from './turn';
 import { cardName, keywordOf, tr } from './locale';
+import { box } from './boxes';
 
-const fast = () => `${appURL()}&anim=off`;
 const gallery = '/?fake&nosplash&screen=cards';
 // green is the halo behind a playable hand card.
 const green = /rgba\(110, 255, 70, /;
 
-test.setTimeout(120_000);
-
 // glow is the halo behind a hand card, drawn by its slot in the fan.
 function glow(card: Locator): Promise<string> {
   return card.evaluate((el) => (el.parentElement ? getComputedStyle(el.parentElement, '::before').boxShadow : ''));
-}
-
-async function box(l: Locator) {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return b;
 }
 
 // hoverTop hovers a hand card by its visible top: it hangs past the
@@ -41,10 +32,7 @@ async function hoverTop(page: Page, card: Locator) {
 test('playable hand cards glow green; a hovered one rises large (15.27)', async ({ browser }) => {
   const pages = await startGame(browser, ['Glo', 'Hov'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const hand = (p: Page) => p.getByRole('group', { name: tr('table.your_hand') }).locator('.card');
   const playable = active.locator('.hand .card.hl-act');
 
@@ -123,14 +111,15 @@ test('a table card zooms after a pause; the next one at once (20.5)', async ({ p
   const row = page.getByLabel('Table size');
   const zoom = page.getByTestId('card-zoom').locator('.card.size-zoom');
   const isaac = await box(row.getByRole('img', { name: cardName('isaac') }));
+  // The zoom's motions as it opens: it grows out of the card (0.15 s).
+  const grows = await recordEach(page, '.card-zoom-body', (el) => el.getAnimations().length);
   const start = Date.now();
   await page.mouse.move(isaac.x + isaac.width / 2, isaac.y + isaac.height / 2);
   await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
   expect(await zoom.count()).toBe(0);
-  // It grows out of the card (0.15 s): caught while it runs.
-  await page.waitForFunction(() => (document.querySelector('.card-zoom-body')?.getAnimations().length ?? 0) > 0, undefined, { polling: 'raf' });
   await page.waitForTimeout(Math.max(0, 600 - (Date.now() - start)));
   expect(await zoom.isVisible()).toBe(true);
+  expect(await grows()).toEqual([1]);
   await shot(page, 'zoom-after-pause');
   const d6 = await box(row.getByRole('img', { name: cardName('the_d6') }));
   await page.mouse.move(d6.x + d6.width / 2, d6.y + d6.height / 2);
@@ -145,10 +134,11 @@ test('a table card zooms after a pause; the next one at once (20.5)', async ({ p
 test('with animations off a table zoom does not grow (20.5)', async ({ page }) => {
   await page.goto(`${gallery}&anim=off`);
   const card = page.getByLabel('Table size').getByRole('img', { name: cardName('isaac') });
+  await expect(card).toBeVisible(); // the page is there to record
+  const grows = await recordEach(page, '.card-zoom-body', (el) => el.getAnimations().length);
   await card.hover();
-  const body = page.getByTestId('card-zoom').locator('.card-zoom-body');
-  await expect(body).toBeVisible();
-  expect(await body.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await expect(page.getByTestId('card-zoom').locator('.card-zoom-body')).toBeVisible();
+  expect(await grows()).toEqual([0]);
 });
 
 test('the zoom shows keyword tips beside the card (15.27)', async ({ page }) => {
@@ -192,13 +182,8 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
   await expect(page.getByRole('group', { name: tr('table.your_hand') }).locator('.card').first()).toBeVisible();
   // Copies of the own hand stand in for a hand of 12; only the screen
   // changes, nobody acts on it.
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = store.getState();
-    if (!game) {
-      throw new Error('no game');
-    }
-    const players = game.view.players.map((p) => {
+  await feed(page, (game) => {
+    game.view.players = game.view.players.map((p) => {
       const own = p.hand;
       if (!own?.length) {
         return p;
@@ -206,7 +191,6 @@ test('every card of a 12-card hand can be pointed at (19.15)', async ({ browser 
       const hand = Array.from({ length: 12 }, (_, i) => ({ ...own[i % own.length], id: 9000 + i }) as CardView);
       return { ...p, hand, hand_size: hand.length };
     });
-    store.setState({ game: { ...game, view: { ...game.view, players } } });
   });
   const cards = page.getByRole('group', { name: tr('table.your_hand') }).locator('.hand-card');
   await expect(cards).toHaveCount(12);

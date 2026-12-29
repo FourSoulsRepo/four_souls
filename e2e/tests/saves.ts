@@ -1,19 +1,14 @@
 // Saved games in tests: save a running game, change it on disk, and
 // continue it, so a test gets the card it needs (15.25).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { untilCardsStill } from './game';
+import { gameId, untilCardsStill } from './game';
 import { serverPort } from './server';
+import { serverDir } from './run';
 import { tr, trRe } from './locale';
-
-// gameID is the id of the page's table, which names its save file.
-export async function gameID(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const store = window.fourSouls.store;
-    return store.getState().lobby.table?.game ?? '';
-  });
-}
+import { untilIdle } from './turn';
+import { leaveGames } from './menu';
 
 // NEXT_ATTACK_ROLL is the engine's StatNextAttackRoll (statics.go).
 const NEXT_ATTACK_ROLL = 18;
@@ -58,9 +53,9 @@ interface GiveSave {
 }
 
 // editSave reads a saved game, lets edit change it, and writes it back.
-// The test server keeps saves under .cache/e2e.
+// The test server keeps saves in the run's folder (run.ts).
 export function editSave(game: string, edit: (save: Record<string, unknown>) => void) {
-  const file = join(import.meta.dirname, '..', '..', '.cache', 'e2e', String(serverPort()), 'saves', `${game}.fssave`);
+  const file = join(serverDir(serverPort()), 'saves', `${game}.fssave`);
   const save = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
   edit(save);
   writeFileSync(file, JSON.stringify(save));
@@ -122,7 +117,6 @@ function giveIn(
 // back to it.
 export async function saveAndContinue(
   pages: Page[],
-  names: string,
   card = 'bomb',
   item?: string,
   nextRoll = false,
@@ -130,19 +124,37 @@ export async function saveAndContinue(
   gained?: string,
   monster?: string | string[],
 ) {
-  await saveEditContinue(pages, names, (game) => {
+  await saveEditContinue(pages, (game) => {
     giveCard(game, card, item, nextRoll, sets, gained, monster);
   });
 }
 
+// savedRow is the game's row in page's list of saved games, found by its
+// id: other tests' saves are in the list too, and names may repeat.
+export function savedRow(page: Page, game: string): Locator {
+  return page.locator(`li[data-save="${game}"]`);
+}
+
+// continueSave opens the saved game on the page's games screen, and
+// waits until the page sits at its table, so the next page finds it
+// open. The click goes to the button, not to a point: other tests' rows
+// move it, and a click where it was is lost (19.14, 19.280).
+// save.spec.ts clicks as a player does.
+export async function continueSave(page: Page, game: string): Promise<void> {
+  const go = savedRow(page, game).getByRole('button', { name: tr('lobby.games.continue') });
+  await expect(go).toBeEnabled();
+  await go.dispatchEvent('click');
+  await expect.poll(() => page.evaluate(() => window.fourSouls.store.getState().lobby.table?.game), { message: `the page sits at saved game ${game}` }).toBe(game);
+}
+
 // saveEditContinue: the host saves, edit changes the save of that game
 // on disk, then everyone comes back to it (14.13).
-export async function saveEditContinue(pages: Page[], names: string, edit: (game: string) => void) {
-  const [host, ...guests] = pages;
+export async function saveEditContinue(pages: Page[], edit: (game: string) => void) {
+  const [host] = pages;
   if (!host) {
     throw new Error('no pages');
   }
-  const game = await gameID(host);
+  const game = await gameId(host);
   await host.getByRole('button', { name: tr('game_menu.button') }).click();
   await host.getByRole('button', { name: tr('game_menu.save') }).click();
   for (const page of pages) {
@@ -150,11 +162,10 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   }
   edit(game);
   // Back from the Games list is the LAN screen, with Continue (19.250).
-  await host.getByRole('button', { name: tr('lobby.back') }).click();
+  await leaveGames(host);
   await host.getByRole('button', { name: tr('host.continue_saved') }).click();
-  await host.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
-  for (const page of guests) {
-    await page.getByRole('listitem').filter({ hasText: names }).getByRole('button', { name: tr('lobby.games.continue') }).click();
+  for (const page of pages) {
+    await continueSave(page, game);
   }
   for (const page of pages) {
     await page.getByRole('button', { name: tr('lobby.seats.ready'), exact: true }).click();
@@ -162,6 +173,7 @@ export async function saveEditContinue(pages: Page[], names: string, edit: (game
   for (const page of pages) {
     await expect(page.getByRole('main', { name: new RegExp(`^${trRe('game.turn').source}`) })).toBeVisible();
   }
+  await untilIdle(pages);
   // The table is drawn anew: with animations, its cards pop in (19.247).
   await Promise.all(pages.map((page) => untilCardsStill(page)));
 }

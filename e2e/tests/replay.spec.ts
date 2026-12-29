@@ -11,7 +11,9 @@ import { gameId, startGame } from './game';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { cardName, tr, trRe } from './locale';
-import { activePage, click, endTurn, expectNextTurn } from './turn';
+import { activePage, click, endTurn, expectNextTurn, outlast } from './turn';
+import { serverDir } from './run';
+import { record, recordEach } from './feed';
 
 // watch opens the Records screen and watches the record of exactly
 // these players.
@@ -57,9 +59,10 @@ test('Watch puts the record on the table; forward plays, back shows at once', as
   await forward.click();
   await expect(where(page)).toHaveText(tr('replay.where', { i: 3, n: 12, turn: 1 }));
   // Step 4 plays its effect: Ann's cent pops up, then the view shows it.
+  const popups = await recordEach(page, '.effect-popup', (el) => el.textContent);
   await forward.click();
-  await expect(page.getByText('+1¢')).toBeVisible();
   await expect(cents(page, 'Ann', 4)).toBeVisible();
+  expect(await popups()).toEqual(['+1¢']);
   await shot(page, 'replay');
 
   // Back shows step 3 at once.
@@ -90,12 +93,13 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await expect(where(page)).toHaveText(tr('replay.where', { i: 831, n: 840, turn: 84 }));
   await bar(page).getByRole('button', { name: tr('replay.speed_n', { n: 4 }) }).click();
   await expect(bar(page).getByRole('button', { name: tr('replay.speed_n', { n: 4 }) })).toHaveAttribute('aria-pressed', 'true');
+  // The one button says what it does: Pause only while it plays.
+  const button = await record(page, () => document.querySelector('.replay-play')?.getAttribute('aria-label') ?? undefined);
   await bar(page).getByRole('button', { name: tr('replay.play') }).click();
-  await expect(bar(page).getByRole('button', { name: tr('replay.pause') })).toBeVisible();
   await shot(page, 'replay-playing');
   // The player stops at the end, on the last step's view: the game is
   // over. Its short winner banner is not waited for (18.10).
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 840, n: 840, turn: 84 }), { timeout: 15_000 });
+  await expect(where(page)).toHaveText(tr('replay.where', { i: 840, n: 840, turn: 84 }));
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -107,19 +111,24 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await expect(bar(page).getByRole('button', { name: tr('replay.play') })).toBeDisabled();
   await expect(bar(page).getByRole('button', { name: tr('replay.forward') })).toBeDisabled();
   await shot(page, 'replay-end');
+  expect(await button()).toEqual([tr('replay.play'), tr('replay.pause'), tr('replay.play')]);
 
   await bar(page).getByRole('button', { name: tr('replay.leave') }).click();
   await expect(page.getByRole('list', { name: tr('records.list_label') })).toBeVisible();
 });
 
 test('pause stops the autoplay where it is', async ({ page }) => {
-  await watch(page, 'Ann, Bo');
+  // The long record: it still plays, however late the pause comes.
+  await watch(page, 'Ann, Bo, Cy');
+  const first = tr('replay.where', { i: 1, n: 840, turn: 1 });
+  await expect(where(page)).toHaveText(first);
   await bar(page).getByRole('button', { name: tr('replay.play') }).click();
-  // Step 4 has an effect and the longer pause after it.
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 4, n: 12, turn: 1 }));
+  await expect(where(page)).not.toHaveText(first);
   await bar(page).getByRole('button', { name: tr('replay.pause') }).click();
+  await expect(bar(page).getByRole('button', { name: tr('replay.play') })).toBeVisible();
   const at = await where(page).textContent();
-  await page.waitForTimeout(1500);
+  // It went on by itself; now its next step would be due.
+  await outlast(page, 1500);
   await expect(where(page)).toHaveText(at ?? '');
 });
 
@@ -137,11 +146,11 @@ test('the bar hides and shows; autoplay goes on meanwhile; Esc still leaves (10.
   await expect(bar(page).getByRole('button', { name: tr('replay.pause') })).toHaveCount(0);
   await shot(page, 'replay-bar-hidden');
   // The record plays on into turn 2 while the bar is hidden.
-  await expect(page.getByRole('main', { name: tr('game.turn', { n: 2 }) })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('main', { name: tr('game.turn', { n: 2 }) })).toBeVisible();
   await show.click();
   await expect(hide).toBeVisible();
   await expect(where(page)).toHaveText(trRe('replay.where', { turn: 2 }));
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 12, n: 12, turn: 2 }), { timeout: 15_000 });
+  await expect(where(page)).toHaveText(tr('replay.where', { i: 12, n: 12, turn: 2 }));
 
   // Esc leaves the replay with the bar hidden too.
   await hide.click();
@@ -351,7 +360,7 @@ interface Line {
 // Step give it: its live steps and a summary (bindings/records). The
 // server flushes it every second, so the stream may be unfinished.
 function readRecord(id: string): { path: string; summary: object; steps: object[] } | null {
-  const dir = join(import.meta.dirname, '..', '..', '.cache', 'e2e', String(serverPort()), 'records');
+  const dir = join(serverDir(serverPort()), 'records');
   const name = readdirSync(dir).find((f) => f.includes(`-${id}_`));
   if (!name) {
     return null;
@@ -396,7 +405,6 @@ function readRecord(id: string): { path: string; summary: object; steps: object[
 }
 
 test('a real record from the test server plays to its end', async ({ browser, page }) => {
-  test.setTimeout(120_000);
   // A short real game: the first-player roll and one whole turn.
   const players = await startGame(browser, ['Rea', 'Lee'], { url: `${appURL()}&anim=off` });
   const first = players[0];
@@ -410,7 +418,7 @@ test('a real record from the test server plays to its end', async ({ browser, pa
     return window.fourSouls.store.getState().game?.step ?? 0;
   });
   // Wait for the server's flush of every step played so far.
-  await expect.poll(() => readRecord(id)?.steps.at(-1), { timeout: 10_000 }).toMatchObject({ n: step });
+  await expect.poll(() => readRecord(id)?.steps.at(-1)).toMatchObject({ n: step });
   const record = readRecord(id);
   if (!record) {
     throw new Error('no record');

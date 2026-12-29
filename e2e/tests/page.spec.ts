@@ -5,7 +5,7 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { backToMenu, openHost, openLan, openOnline } from './menu';
 import { appURL } from './server';
-import { activePage, click } from './turn';
+import { activePage, click, drawn } from './turn';
 import { tr, trRe } from './locale';
 
 // selection is the text the page has selected now.
@@ -43,7 +43,15 @@ async function lineMiddle(row: Locator): Promise<{ x: number; y: number }> {
 // the wheel turns.
 async function expectNoPageScroll(page: Page): Promise<void> {
   await page.mouse.move(10, 10);
+  // wheel does not wait for the page: see it turn, then what it did.
+  await page.evaluate(() => {
+    const w = window as unknown as { turned: boolean };
+    w.turned = false;
+    window.addEventListener('wheel', () => (w.turned = true), { capture: true, once: true });
+  });
   await page.mouse.wheel(0, 2000);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { turned: boolean }).turned)).toBe(true);
+  await drawn(page);
   const scroll = await page.evaluate(() => {
     const el = document.documentElement;
     return {

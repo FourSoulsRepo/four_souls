@@ -1,6 +1,8 @@
 // Card component (7.4) in the dev-only card gallery.
+import { record } from './feed';
 import { expect, test } from './fixtures';
 import { realAssets, shot } from './shot';
+import { outlast } from './turn';
 import { cardName, cardSentence, keywordOf, locale, tr, trIn } from './locale';
 
 const gallery = '/?fake&nosplash&screen=cards';
@@ -35,6 +37,30 @@ test('a face-down card shows its deck back, or a plain back without it', async (
   await expect(page.getByLabel('Hand size').getByRole('img', { name: tr('deck.face_down.loot') })).toHaveText(tr('deck.back.loot'));
 });
 
+// A browser sends no click when what was pressed is gone at the release.
+// So an image that fails right then, as each does in a build without
+// images, must not be what the pointer meets (19.276).
+test('a card whose image fails under the press still takes the click', async ({ page }) => {
+  let fail: () => void = () => undefined;
+  const pressed = new Promise<void>((r) => (fail = r));
+  await page.route(/\/cardimg\/.+\.webp$/, async (route) => {
+    await pressed;
+    await route.abort();
+  });
+  await page.goto(gallery);
+  const d6 = page.getByLabel('Table size').getByRole('img', { name: cardName('the_d6') });
+  await expect(d6.locator('img')).toBeAttached();
+  await d6.evaluate((el) => {
+    el.addEventListener('click', () => el.setAttribute('data-clicked', ''));
+  });
+  await d6.hover();
+  await page.mouse.down();
+  fail();
+  await expect(d6.locator('img')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(d6).toHaveAttribute('data-clicked');
+});
+
 test('hovering a card zooms it with its full text', async ({ page }) => {
   await page.goto(gallery);
   const zoom = page.getByTestId('card-zoom');
@@ -55,11 +81,12 @@ test('a long press zooms a card on touch; a tap closes it', async ({ page }) => 
   await expect(zoom).toContainText(keywordOf('the_d6', 0).text);
   await zoom.dispatchEvent('pointerdown', { pointerType: 'touch' });
   await expect(zoom).toBeHidden();
-  // A short tap does not zoom.
+  // A short tap does not zoom, not even when its long press would be due.
+  const zooms = await record(page, () => window.fourSouls.store.getState().zoom?.ref);
   await d6.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 100, clientY: 100 });
   await d6.dispatchEvent('pointerup', { pointerType: 'touch' });
-  await page.waitForTimeout(600);
-  await expect(zoom).toBeHidden();
+  await outlast(page, 600);
+  expect(await zooms()).toEqual([]);
 });
 
 // The zoom credits who drew the card (CD-14, 20.24). Big Spider's front

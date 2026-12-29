@@ -6,33 +6,20 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { saveAndContinue } from './saves';
-import { shot } from './shot';
-import { activePage, click, settle } from './turn';
+import { shot, shotWhen } from './shot';
+import { activePage, click, otherPage, settle, watchSent } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
-test.setTimeout(120_000);
+import { middle } from './boxes';
+import { recordEach, recordEvents } from './feed';
 
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Bom, Cid');
+  await saveAndContinue(pages);
   const active = await activePage(pages, click);
-  // Damage events are kept as they show, update by update.
-  await active.evaluate(() => {
-    const w = window as unknown as Window & { damaged: number[] };
-    w.damaged = [];
-    let step = -1;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.game && s.game.step !== step) {
-        step = s.game.step;
-        w.damaged.push(...(s.game.events ?? []).filter((e) => e.kind === 'damaged').map((e) => e.object ?? -1));
-      }
-    });
-  });
+  const events = await recordEvents(active);
 
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
@@ -45,13 +32,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   }
   const clickBomb = () => active.mouse.click(box.x + box.width / 2, box.y + 30);
 
-  // What was sent and at which step, to see that nothing goes out.
-  const sent = () =>
-    active.evaluate(() => {
-      const s = window.fourSouls.store.getState();
-      return { sent: s.sent, step: s.game?.step };
-    });
-  const before = await sent();
+  const sent = await watchSent(active);
 
   // A right click cancels aiming; nothing is sent.
   await clickBomb();
@@ -61,7 +42,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   await expect(lifted).toHaveCount(0);
   await expect(monster).not.toHaveClass(/hl-aim/);
   await expect(active.getByRole('menu')).toHaveCount(0);
-  expect(await sent()).toEqual(before);
+  expect(await sent()).toEqual([]);
 
   // A shop item is no target for a bomb: the reason shows beside the
   // click, and aiming goes on. Clicking the bomb again does nothing;
@@ -73,11 +54,16 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   if (!at) {
     throw new Error('no shop item box');
   }
+  // The note goes by itself after 2.5 s (feel.why).
+  const notes = await recordEach(active, '.aim-why > div', (el) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { text: el.textContent, x, y, width, height };
+  });
   await active.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
   const why = active.locator('.aim-why');
-  await expect(why).toHaveText(tr('refuse.pick.monster_or_player'));
-  await shot(active, 'aim-wrong');
-  const note = await why.locator('div').boundingBox();
+  await shotWhen(why, 'aim-wrong');
+  await expect.poll(async () => (await notes()).map((n) => n.text)).toEqual([tr('refuse.pick.monster_or_player')]);
+  const [note] = await notes();
   if (!note) {
     throw new Error('no reason box');
   }
@@ -92,7 +78,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   await expect(lifted).toHaveCount(0);
   await expect(why).toHaveCount(0);
   await expect(active.getByRole('menu')).toHaveCount(0);
-  expect(await sent()).toEqual(before);
+  expect(await sent()).toEqual([]);
 
   // One click starts aiming: the card stays lifted, the targets glow, and
   // an arrow runs from the card's middle to the pointer.
@@ -148,7 +134,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
       }, id),
     )
     .toBe(true);
-  const damaged = () => active.evaluate((obj) => (window as unknown as { damaged: number[] }).damaged.includes(obj), id);
+  const damaged = async () => (await events()).some((e) => e.kind === 'damaged' && e.object === id);
   await settle(pages, click, damaged);
   expect(await damaged()).toBe(true);
 });
@@ -191,28 +177,16 @@ async function dragToBoard(page: Page, card: string) {
 test('a loot card with no target dragged onto the board plays', async ({ browser }) => {
   const pages = await startGame(browser, ['Dot', 'Eve'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Dot, Eve', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   const hand = active.getByRole('group', { name: tr('table.your_hand') });
   // Any role: once played, other pennies are no longer buttons.
   const penny = hand.getByLabel(cardName('a_penny'), { exact: true });
   const before = await penny.count();
 
-  // Played loot is kept as it shows: the stack may resolve at once.
-  await active.evaluate(() => {
-    const w = window as unknown as Window & { played: string[] };
-    w.played = [];
-    let step = -1;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.game && s.game.step !== step) {
-        step = s.game.step;
-        w.played.push(...(s.game.events ?? []).filter((e) => e.kind === 'loot_played').map((e) => e.card ?? ''));
-      }
-    });
-  });
-
+  const events = await recordEvents(active);
   await dragToBoard(active, cardName('a_penny'));
-  await expect.poll(() => active.evaluate(() => (window as unknown as { played: string[] }).played)).toContain('a_penny');
+  await expect.poll(async () => (await events()).filter((e) => e.kind === 'loot_played').map((e) => e.card)).toContain('a_penny');
   await expect(penny).toHaveCount(before - 1);
   // No arrow, no dialog: the card went straight to the stack.
   await expect(active.locator('.aim-arrow')).toHaveCount(0);
@@ -227,30 +201,42 @@ async function tiltOf(page: Page): Promise<{ pitch: number; roll: number }> {
   return { pitch: deg('X'), roll: deg('Y') };
 }
 
-// watchTilt records the highest pitch and roll of the held card, frame
-// by frame in the page: it springs back at once, so a read from here
-// may come too late (19.323).
-async function watchTilt(page: Page): Promise<() => Promise<{ pitch: number; roll: number }>> {
-  await page.evaluate(() => {
-    const w = window as unknown as Window & { tiltPeak: { pitch: number; roll: number } };
-    w.tiltPeak = { pitch: 0, roll: 0 };
+// Peak is the highest pitch and roll of the held card, and how many
+// frames it was held in.
+interface Peak {
+  pitch: number;
+  roll: number;
+  frames: number;
+}
+
+// watchTilt records the held card's peak from now on, frame by frame in
+// the page: it springs back at once, so a read from here may come too
+// late (19.323).
+async function watchTilt(page: Page): Promise<() => Promise<Peak>> {
+  const id = await page.evaluate(() => {
+    const w = window as unknown as { peaks?: Peak[] };
+    const peak = { pitch: 0, roll: 0, frames: 0 };
+    const id = (w.peaks ??= []).push(peak) - 1;
     const frame = () => {
-      const style = document.querySelector<HTMLElement>('.hand-card.dragging .drag-tilt')?.style.transform ?? '';
+      const held = document.querySelector<HTMLElement>('.hand-card.dragging .drag-tilt');
+      const style = held?.style.transform ?? '';
       const deg = (turn: RegExp) => Number(turn.exec(style)?.[1] ?? 0);
-      w.tiltPeak.pitch = Math.max(w.tiltPeak.pitch, deg(/rotateX\((-?[\d.e-]+)deg\)/));
-      w.tiltPeak.roll = Math.max(w.tiltPeak.roll, deg(/rotateY\((-?[\d.e-]+)deg\)/));
+      peak.frames += held ? 1 : 0;
+      peak.pitch = Math.max(peak.pitch, deg(/rotateX\((-?[\d.e-]+)deg\)/));
+      peak.roll = Math.max(peak.roll, deg(/rotateY\((-?[\d.e-]+)deg\)/));
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+    return id;
   });
-  return () => page.evaluate(() => (window as unknown as Window & { tiltPeak: { pitch: number; roll: number } }).tiltPeak);
+  return () => page.evaluate((id) => (window as unknown as { peaks: Peak[] }).peaks[id] ?? { pitch: NaN, roll: NaN, frames: 0 }, id);
 }
 
 test('a dragged card tilts by its motion and lies flat when still (20.6)', async ({ browser }) => {
   // Animations on: speed "off" keeps the card flat.
   const pages = await startGame(browser, ['Til', 'Ura'], { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Til, Ura', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
   // The loops' files do not load here: they stay silent, with no
   // complaint from the audio context.
@@ -291,10 +277,14 @@ test('a dragged card tilts by its motion and lies flat when still (20.6)', async
   await active.emulateMedia({ reducedMotion: 'reduce' });
   await active.mouse.move(x, y);
   await active.mouse.down();
+  const calm = await watchTilt(active);
   await active.mouse.move(x + 10, y - 12, { steps: 2 });
   await active.mouse.move(x + 160, y - 200, { steps: 6 });
-  await active.waitForTimeout(100);
-  expect(await tiltOf(active)).toEqual({ pitch: 0, roll: 0 });
+  // Held and drawn all the way, by the same moves as above.
+  await expect(active.locator('.hand-card.dragging')).toHaveCount(1);
+  const { frames } = await calm();
+  await expect.poll(async () => (await calm()).frames).toBeGreaterThan(frames + 5);
+  expect(await calm()).toMatchObject({ pitch: 0, roll: 0 });
   // Dropped back on the hand: nothing is played.
   await active.mouse.move(x, y, { steps: 4 });
   await active.mouse.up();
@@ -307,7 +297,7 @@ test('a card placed first aims after its mode; a cancelled aim leaves it in hand
   // dealt Dagaz made two in the hand (19.20).
   const pages = await startGame(browser, ['Fay', 'Gus'], { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Fay, Gus', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const hand = active.getByRole('group', { name: tr('table.your_hand') });
   const dagaz = hand.getByRole('button', { name: cardName('dagaz') });
@@ -364,7 +354,7 @@ test('a "choose one-" card asks its mode with the card large (15.58)', async ({ 
   // Dagaz is banned from the deal: the test gives one and counts it.
   const pages = await startGame(browser, ['Ida', 'Jon'], { url: fast(), bans: ['dagaz'] });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Ida, Jon', 'dagaz');
+  await saveAndContinue(pages, 'dagaz');
   const active = await activePage(pages, click);
   const dagaz = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('dagaz') });
   const ask = active.getByRole('dialog', { name: tr('choice.title.mode') });
@@ -414,12 +404,9 @@ test('a "choose one-" card asks its mode with the card large (15.58)', async ({ 
 test('the other player sees the arrow and the red mark', async ({ browser }) => {
   const pages = await startGame(browser, ['Hal', 'Ivy'], { url: fast() });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Hal, Ivy');
+  await saveAndContinue(pages);
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no waiting player');
-  }
+  const other = otherPage(pages, active);
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
   const item = active.getByRole('group', { name: tr('board.shop') }).locator('.card').first();
@@ -427,13 +414,6 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   const lifted = other.locator('.hidden-back[data-presence~="from"]');
   // The same card on the other screen, by its zone.
   const there = async (l: Locator) => other.locator(`[data-zone="${(await l.getAttribute('data-zone')) ?? ''}"]`);
-  const middle = async (l: Locator) => {
-    const b = await l.boundingBox();
-    if (!b) {
-      throw new Error('no box');
-    }
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  };
   // Empty board below the stack panel: no card, pile, or row.
   const space = { x: 300, y: 420 };
   const b = await bomb.boundingBox();
@@ -443,6 +423,7 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
 
   // Aiming: the arrow runs from a lifted back to the marked monster.
   await active.mouse.click(b.x + b.width / 2, b.y + 30);
+  await expect(active.locator('.hand-card.aiming')).toHaveCount(1);
   const m = await middle(monster);
   await active.mouse.move(m.x, m.y, { steps: 8 });
   await expect(arrow).toHaveCount(1);
@@ -489,15 +470,24 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   await active.mouse.move(space.x, space.y, { steps: 4 });
   await expect(await there(item)).not.toHaveAttribute('data-presence');
 
-  // The waiting player's hover reaches nobody.
+  // The waiting player's hover reaches nobody: their page sends none.
+  // By the time the card zooms (0.4 s), a hover held back till the gap
+  // after the last one (0.35 s) would have gone too.
+  await other.evaluate(() => {
+    const w = window as unknown as { shared: string[] };
+    w.shared = [];
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket['send']>[0]) {
+      if ((JSON.parse(String(data)) as { type: string }).type === 'presence') {
+        w.shared.push(String(data));
+      }
+      send.call(this, data);
+    };
+  });
   const o = await middle(other.getByRole('group', { name: tr('board.shop') }).locator('.card').first());
   await other.mouse.move(o.x, o.y, { steps: 4 });
-  await active.waitForTimeout(500);
-  const shown = await active.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return Object.keys(s.presence).length;
-  });
-  expect(shown).toBe(0);
+  await expect(other.getByTestId('card-zoom')).toBeVisible();
+  expect(await other.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual([]);
   await expect(active.locator('[data-presence]')).toHaveCount(0);
 });
 
@@ -508,12 +498,9 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
 test('the other player sees a hovered hand card lift and a dragged one float', async ({ browser }) => {
   const pages = await startGame(browser, ['Lia', 'Max'], { animations: true });
   await activePage(pages, click);
-  await saveAndContinue(pages, 'Lia, Max', 'a_penny');
+  await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no waiting player');
-  }
+  const other = otherPage(pages, active);
   const penny = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_penny') }).first();
   await expect(penny).toBeVisible();
   const backs = other.locator('.hidden-back');
@@ -549,7 +536,7 @@ test('the other player sees a hovered hand card lift and a dragged one float', a
   // It sways: its turn changes while the card is held.
   const turn = () => held.evaluate((el) => getComputedStyle(el).rotate);
   const first = await turn();
-  await expect.poll(turn, { timeout: 5000 }).not.toBe(first);
+  await expect.poll(turn).not.toBe(first);
   await shot(other, 'presence-held');
 
   // Put back on the hand: it goes back into the fan.

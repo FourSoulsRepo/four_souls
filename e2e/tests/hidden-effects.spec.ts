@@ -9,9 +9,7 @@ import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, click, playLoot, seen, settle } from './turn';
-
-test.setTimeout(150_000);
+import { activePage, click, holds, playLoot, quiet, settle } from './turn';
 
 // The engine's numbers (state.go): the monster deck and the discard zone.
 const MONSTER_DECK = 2;
@@ -47,12 +45,6 @@ function ownItem(page: Page, card: string) {
   return page.getByRole('group', { name: tr('table.your_items') }).getByRole('button', { name: cardName(card), exact: true });
 }
 
-// quiet: the stack is empty and the page may act again.
-async function quiet(page: Page): Promise<boolean> {
-  const s = await seen(page);
-  return s.ready && s.stack.length === 0;
-}
-
 const thisTurn = (effect: string) => tr('stats.this_turn_effect', { effect });
 const everyone = (effect: string) => tr('stats.for_everyone', { effect });
 
@@ -63,7 +55,7 @@ test("Famine's skip: an icon on the skipping player, its line under \"Until used
   // Famine: "When this dies, the active player skips their next turn."
   // It died: it lies in the monster discard, and the active player owes
   // one skipped turn from it (Player.SkipSources, 18.36).
-  await saveEditContinue(pages, names.join(', '), (game) => {
+  await saveEditContinue(pages, (game) => {
     editSave(game, (save) => {
       const state = (
         save as unknown as {
@@ -131,13 +123,13 @@ test('A Lucky Penny!: rewards doubled for every player, on its user only (18.37)
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'a_lucky_penny', undefined, false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'a_lucky_penny', undefined, false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   // A Lucky Penny!: "Gain 1¢. Rewards are doubled till end of turn."
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_lucky_penny') }).first(), click);
   // Wait for the exact state (5.16.10): the penny resolved and in the
   // loot discard, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).lootDiscard === 'a_lucky_penny' && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).lootDiscard === 'a_lucky_penny' && (await holds(active, quiet)));
   const seenNow = await seenOf(active);
   const seat = pages.indexOf(active);
   const own = seenNow.characters[seat]?.id ?? -1;
@@ -166,7 +158,7 @@ test('Blank Card: the next loot copied shows as an icon (18.37)', async ({ brows
   const names = repeatNames(['Jo', 'Kit']);
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'blank_card');
+  await saveAndContinue(pages, 'bomb', 'blank_card');
   const active = await activePage(pages, click);
   // Blank Card: "↷: The next time you play a non-trinket, non-ambush
   // loot card this turn, copy it." A click opens its menu.
@@ -174,7 +166,7 @@ test('Blank Card: the next loot copied shows as an icon (18.37)', async ({ brows
   await click(active, active.getByRole('menu').getByRole('menuitem').first());
   // Wait for the exact state (5.16.10): the card spent, its ability
   // resolved, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'blank_card' && !c.charged) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'blank_card' && !c.charged) && (await holds(active, quiet)));
   const seenNow = await seenOf(active);
   const own = seenNow.characters[pages.indexOf(active)]?.id ?? -1;
   await active.mouse.move(1, 1);
@@ -192,7 +184,7 @@ test("Red Candle: the chosen number is a die on its card, on no character (18.37
   const names = repeatNames(['Lu', 'Mo']);
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off` });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'red_candle', false, { fsp2: 'Four Souls+ V2' });
+  await saveAndContinue(pages, 'bomb', 'red_candle', false, { fsp2: 'Four Souls+ V2' });
   const active = await activePage(pages, click);
   // Red Candle: "↷: Before a dice is rolled, choose a number. Till the
   // end of turn, each time that number is rolled, deal 1 damage to a
@@ -203,7 +195,7 @@ test("Red Candle: the chosen number is a die on its card, on no character (18.37
   const dialog = active.getByRole('dialog', { name: tr(text) });
   await settle(pages, click, () => dialog.isVisible());
   await dialog.getByRole('button', { name: '4', exact: true }).click();
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'red_candle' && c.dice?.includes(4) === true) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'red_candle' && c.dice?.includes(4) === true) && (await holds(active, quiet)));
   const candle = (await seenOf(active)).items.find((c) => c.card === 'red_candle')?.id ?? -1;
   await active.mouse.move(1, 1);
   await shot(active, 'effects-red-candle');
@@ -225,7 +217,7 @@ test("Sibling Rivalry: the chosen player shows it, the user does not (18.38)", a
     setup: (host) => host.getByRole('group', { name: tr('host.sets') }).getByLabel(tr('set.requiem')).uncheck(),
   });
   await activePage(pages, click);
-  await saveAndContinue(pages, names.join(', '), 'bomb', 'sibling_rivalry', false, { r: 'Requiem' });
+  await saveAndContinue(pages, 'bomb', 'sibling_rivalry', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
   const seat = pages.indexOf(active);
   const seenNow = await seenOf(active);
@@ -243,7 +235,7 @@ test("Sibling Rivalry: the chosen player shows it, the user does not (18.38)", a
   await click(active, characterOf(active, chosen));
   // Wait for the exact state (5.16.10): the card spent, its ability
   // resolved, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'sibling_rivalry' && !c.charged) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'sibling_rivalry' && !c.charged) && (await holds(active, quiet)));
   await active.mouse.move(1, 1);
   await shot(active, 'effects-sibling-rivalry');
   // The line names the active player; it says when itself, so no

@@ -11,6 +11,7 @@ import { play } from './menu';
 import { menuControls, settingsControls, tableControls, unreachable } from './reach';
 import { appURL } from './server';
 import { shot } from './shot';
+import { feed } from './feed';
 import { activePage, click } from './turn';
 
 // Each window with the largest scale of a table for 2 and for 4.
@@ -40,30 +41,27 @@ async function applied(page: Page, n: number, at?: string): Promise<void> {
 // fill gives every player three more items, the hands more cards, and
 // the stack five items: a long game's table, not a fresh deal's.
 async function fill(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const { store } = window.fourSouls;
-    const { game } = window.fourSouls.inGame();
+  await feed(page, (game) => {
     const loot = game.view.players.find((p) => p.hand)?.hand?.[0];
     if (!loot) {
       throw new Error('no hand');
     }
     let id = 90000;
     const more = (c: CardView | undefined, n: number) => (c ? Array.from({ length: n }, () => ({ ...c, id: ++id })) : []);
-    const players = game.view.players.map((p) => ({
+    game.view.players = game.view.players.map((p) => ({
       ...p,
       in_play: [...(p.in_play ?? []), ...more(p.in_play?.[0], 3)],
       ...(p.hand ? { hand: [...p.hand, ...more(loot, 4)] } : { hand_size: p.hand_size + 4 }),
     }));
     // Loot items (kind 0) of the first player.
     const none = { card: '', index: 0 };
-    const stack = Array.from({ length: 5 }, () => ({ id: ++id, kind: 0, controller: 0, source: 0, card: loot.card, target: { player: -1 }, ability: none, roll_for: none }));
-    store.setState({ game: { ...game, view: { ...game.view, players, stack } } });
+    game.view.stack = Array.from({ length: 5 }, () => ({ id: ++id, kind: 0, controller: 0, source: 0, card: loot.card, target: { player: -1 }, ability: none, roll_for: none }));
   });
+  await expect(page.locator('.stack-row')).toHaveCount(5);
 }
 
 for (const players of [2, 4] as const) {
   test(`every control of a table for ${String(players)} is in reach at every scale`, async ({ browser }) => {
-    test.setTimeout(120_000);
     const pages = await startGame(browser, ['Alexandria', 'Bo', 'Christopher', 'Di'].slice(0, players), { url: `${appURL()}&anim=off` });
     const page = await activePage(pages, click);
     await page.mouse.move(2, 2);
@@ -79,8 +77,8 @@ for (const players of [2, 4] as const) {
           for (const w of windows) {
             await page.setViewportSize({ width: w.width, height: w.height });
             const at = `${table}, ${language}, ${String(w.width)}x${String(w.height)}, ${String(scale)} %`;
-            await expect.poll(() => unreachable(page, tableControls), at).toEqual([]);
             await applied(page, Math.min(scale, w[players]), at);
+            await expect.poll(() => unreachable(page, tableControls), at).toEqual([]);
           }
         }
       }
@@ -109,7 +107,6 @@ for (const players of [2, 4] as const) {
 }
 
 test('the menu, its title and the settings are in reach at every scale', async ({ page }) => {
-  test.setTimeout(60_000);
   await page.goto(`${appURL()}&anim=off`);
   await play(page);
   const show = (screen: Screen) =>
@@ -125,6 +122,8 @@ test('the menu, its title and the settings are in reach at every scale', async (
         const at = `${language}, ${String(w.width)}x${String(w.height)}, ${String(scale)} %`;
         await show('menu');
         await expect(page.locator('.menu-group')).toBeVisible();
+        // Off the table the limit is that of a table for 2.
+        await applied(page, Math.min(scale, w[2]), at);
         // The whole title is inside the window (FR-61).
         await expect.poll(async () => (await page.getByRole('heading', { level: 1 }).boundingBox())?.y, at).toBeGreaterThanOrEqual(0);
         await expect.poll(() => unreachable(page, menuControls), at).toEqual([]);

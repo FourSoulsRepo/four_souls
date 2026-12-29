@@ -5,9 +5,8 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
 import { shot } from './shot';
-import { activePage, Ask, asked, click, holds, Intent, may, Purpose, seen, until } from './turn';
-
-test.setTimeout(90_000);
+import { activePage, Ask, asked, click, holds, Intent, may, otherPage, Purpose, seen, until, untilIdle } from './turn';
+import { recordEach } from './feed';
 
 const names = ['Ann', 'Bo'];
 
@@ -41,7 +40,7 @@ test('an offer of ¢ is accepted, another declined; the ¢ match on both sides',
   // Animated: the accepted ¢ fly as coins from mat to mat (cents-flight).
   const pages = await startGame(browser, names, { animations: true });
   const giver = await activePage(pages, click);
-  const receiver = pages.find((p) => p !== giver) ?? giver;
+  const receiver = otherPage(pages, giver);
   const g = (await seen(giver)).you;
   const r = (await seen(receiver)).you;
   const giverName = names[g] ?? '';
@@ -60,8 +59,9 @@ test('an offer of ¢ is accepted, another declined; the ¢ match on both sides',
   const question = receiver.getByRole('dialog', { name: tr('prompt.gift', { player: giverName, n: 2 }) });
   await expect(question).toBeVisible();
   await shot(receiver, 'give-prompt');
+  // The ¢ fly as coins, one for each of the 2¢, and both texts say it.
+  const flown = await Promise.all(pages.map((page) => recordEach(page, '[data-testid="cents-coin"], .effect-popup', (el) => (el.matches('.effect-popup') ? el.textContent : 'coin'))));
   await click(receiver, question.getByRole('button', { name: tr('ask.accept'), exact: true }));
-  await expect(giver.getByTestId('cents-coin').first()).toBeVisible();
   // The giver holds priority again (R-BARTER-08).
   await until(giver, may(Intent.give));
   const accepted = [...before];
@@ -69,6 +69,10 @@ test('an offer of ¢ is accepted, another declined; the ¢ match on both sides',
   accepted[r] = (before[r] ?? 0) + 2;
   for (const page of pages) {
     await expect.poll(() => cents(page)).toEqual(accepted);
+  }
+  await untilIdle(pages);
+  for (const read of flown) {
+    expect((await read()).toSorted()).toEqual(['coin', 'coin', '+2¢', '−2¢'].toSorted());
   }
   // Both sides draw it: the own big counter and the other's small one.
   await expect(giver.locator('.own-coins')).toHaveAttribute('aria-label', tr('table.cents', { n: has - 2 }));

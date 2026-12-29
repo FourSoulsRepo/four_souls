@@ -2,23 +2,26 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { realAssets, shot } from './shot';
 import { openOnline } from './menu';
 import { locale, tr, trRe } from './locale';
 import { activePage, attackRoll, click, markGame, throwButton, turnAction, until, untilAttackRoll, untilResynced } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
+import { feed } from './feed';
 
 test('a dropped player reconnects by itself to the same seat', async ({ browser }) => {
   const [amy, ben] = await startGame(browser, ['Amy', 'Ben'], { url: fast() });
   if (!amy || !ben) {
     throw new Error('no pages');
   }
+  await markGame(ben);
   await ben.evaluate(() => {
     window.fourSouls.drop();
   });
-  // The app reconnects at once (N-20): no dialog, the pause ends.
+  // The app reconnects at once (N-20). The server's new state proves both
+  // the drop and the way back; before it, all below is true anyway.
+  await untilResynced(ben);
+  // No dialog is left, and the pause ends.
   await expect(ben.locator('.player-bottom')).toHaveAccessibleName(tr('table.own_name', { player: 'Ben' }));
   await expect(ben.getByRole('status', { name: tr('lost.reconnecting_label') })).toHaveCount(0);
   await expect(ben.getByRole('dialog', { name: tr('lost.title') })).toHaveCount(0);
@@ -90,7 +93,7 @@ test('players vote to go on without one who left', async ({ browser }) => {
   await expect(async () => {
     await paused.getByRole('button', { name: tr('pause.kick') }).click();
     await expect(paused).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass();
 });
 
 test('the end screen names the winner and saves the record', async ({ browser }) => {
@@ -99,14 +102,11 @@ test('the end screen names the winner and saves the record', async ({ browser })
     throw new Error('no pages');
   }
   // Finishing a real game takes long; play its last update instead.
-  await eli.evaluate(() => {
+  await feed(eli, (g) => {
     const s = window.fourSouls.atTable();
-    const g = structuredClone(s.game);
-    g.step += 1;
     g.events = [{ kind: 'game_won', player: s.lobby.table.you }];
     g.view.over = true;
     g.view.winners = [s.lobby.table.you];
-    s.receive({ type: 'update', data: g });
   });
   const end = eli.getByRole('dialog', { name: tr('over.title') });
   await expect(end).toContainText(tr('over.you_win'));
@@ -161,18 +161,15 @@ test('a restarted app offers Rejoin in the menu, until the seat is left (15.99)'
   await expect(ann2.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   await expect.poll(() => savedSeat(ann2)).toBe('');
   const ann3 = await restart(ann2);
-  await ann3.waitForLoadState('networkidle');
+  // The menu asks for a saved seat only: there is none to ask for.
+  await expect(ann3.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
+  expect(await savedSeat(ann3)).toBe('');
   await expect(ann3.getByRole('button', { name: new RegExp(`^${trRe('menu.rejoin').source}`) })).toHaveCount(0);
 
   // The game ends for Bo: the seat is forgotten.
-  await bo2.evaluate(() => {
-    const s = window.fourSouls.inGame();
-    const g = structuredClone(s.game);
-    g.step += 1;
-    g.events = [];
+  await feed(bo2, (g) => {
     g.view.over = true;
     g.view.winners = [0];
-    s.receive({ type: 'update', data: g });
   });
   await expect(bo2.getByRole('dialog', { name: tr('over.title') })).toBeVisible();
   await expect.poll(() => savedSeat(bo2)).toBe('');

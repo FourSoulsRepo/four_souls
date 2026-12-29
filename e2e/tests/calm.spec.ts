@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import type { Effect } from '../../frontend/src/effects';
 import { expect, test } from './fixtures';
 import { setSpeed, startGame } from './game';
+import { feed } from './feed';
 
 interface Report {
   // moved: elements that took a place, size or turn on the way, not
@@ -129,7 +130,6 @@ const kinds: Record<Effect['kind'], Case[]> = {
 };
 
 test('with reduced motion every effect stays in place, can be read, and ends on time', async ({ browser }) => {
-  test.setTimeout(120_000);
   const page = await calmTable(browser);
   let key = 200_000;
   for (const [kind, cases] of Object.entries(kinds)) {
@@ -172,16 +172,15 @@ test('with reduced motion the view changes in place: cards, stack rows, icons, a
   // change draws a view the patch made from the last, and watches it.
   // An element may be at its old place or its new one, never between.
   const change = (patch: string, look: string) =>
-    page.evaluate(
-      async ({ patch, look }) => {
+    feed(
+      page,
+      (game, { patch, look }, send) => {
         const w = window as unknown as W;
-        const s = w.fourSouls.atTable();
-        const game = structuredClone(s.game);
-        const { you } = s.lobby.table;
+        const { you } = w.fourSouls.atTable().lobby.table;
         const me = game.view.players.find((p) => p.id === you);
         const other = game.view.players.find((p) => p.id !== you);
         new Function('view', 'me', 'other', patch)(game.view, me, other);
-        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+        send();
         const start = performance.now();
         return w.watchCalm('main.game [data-zone], main.game .card, .card-source, .stack li, .hand-card, .hidden-back', look, 2, () => performance.now() - start > 1200);
       },
@@ -259,14 +258,11 @@ for (const calm of ['off', 'reduced motion', 'neither'] as const) {
     // moves: the halos with a motion of their own, ended or not.
     const moves = new Set<string>();
     for (const wait of waits) {
-      await page.evaluate((wait) => {
-        const s = window.fourSouls.atTable();
-        const game = structuredClone(s.game);
-        const { you } = s.lobby.table;
+      await feed(page, (game, wait) => {
+        const { you } = window.fourSouls.atTable().lobby.table;
         const me = game.view.players.find((p) => p.id === you);
         const other = game.view.players.find((p) => p.id !== you);
         new Function('view', 'me', 'other', 'you', 'game', wait)(game.view, me, other, you, game);
-        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
       }, wait);
       // What came with the view has played by then: the longest, the
       // big card of another's play, leaves 3.4 s after it shows.

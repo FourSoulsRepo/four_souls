@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import type { TestHooks } from '../../frontend/src/testHooks';
 import { realAssets } from './shot';
 import { stackingFaults } from './stacking';
+import { stallBrowser, stallContext } from './stall';
 
 export { expect };
 
@@ -63,7 +64,19 @@ async function keepPages(pages: Page[], info: TestInfo): Promise<void> {
   );
 }
 
-export const test = base.extend<{ clashCheck: undefined; page: Page }>({
+export const test = base.extend<{ clashCheck: undefined; page: Page }, { stalls: undefined }>({
+  // With E2E_STALL every page stops now and then (stall.ts, 40.2).
+  stalls: [
+    async ({ browser }, use) => {
+      stallBrowser(browser);
+      await use(undefined);
+    },
+    { auto: true, scope: 'worker' },
+  ],
+  context: async ({ context }, use) => {
+    await stallContext(context);
+    await use(context);
+  },
   // Every test's page serves the real images when SCREENSHOTS is set, so
   // a screen shot without its own realAssets call still has the sky,
   // the banner and the card images (shot.ts).
