@@ -137,8 +137,13 @@ test('the response timer shows only in its last 20 s, and ticks for its player (
     const at15 = await feedDeadline(page, 15_000);
     await expect(banner(page)).toHaveAttribute('data-deadline', String(at15));
     await expect(timer(page)).toBeVisible();
-    expect(await left(page)).toBeGreaterThanOrEqual(13);
-    expect(await left(page)).toBeLessThanOrEqual(15);
+    // The seconds left, as of the same moment: it redraws each second.
+    await expect
+      .poll(async () => {
+        const [shown, real] = await timer(page).evaluate((el, at) => [Number(/\d+/.exec(el.textContent)?.[0]), (at - Date.now()) / 1000], at15);
+        return Math.abs((shown ?? NaN) - (real ?? NaN));
+      })
+      .toBeLessThanOrEqual(1);
   }
   await shot(active, 'timer-15');
   await shot(other, 'timer-15-other');

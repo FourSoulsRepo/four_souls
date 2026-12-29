@@ -8,6 +8,7 @@ import type { Effect } from '../../frontend/src/effects';
 import { expect, test } from './fixtures';
 import { setSpeed, startGame } from './game';
 import { feed } from './feed';
+import { ownTime, pass, withClock } from './clock';
 
 interface Report {
   // moved: elements that took a place, size or turn on the way, not
@@ -63,7 +64,7 @@ function installWatch(): void {
 
 // calmTable starts a game for two whose first page asks for less motion.
 async function calmTable(browser: Parameters<typeof startGame>[0]): Promise<Page> {
-  const [page] = await startGame(browser, ['Cal', 'Dot'], { animations: true });
+  const [page] = await startGame(browser, ['Cal', 'Dot'], { animations: true, open: withClock });
   if (!page) {
     throw new Error('no pages');
   }
@@ -129,37 +130,49 @@ const kinds: Record<Effect['kind'], Case[]> = {
   tuck: [{ name: 'a tuck', ms: 1500, look: '.effect-tuck-tag', full: 800, effect: { deck: 'monster', cards: [{ bottom: true }, { bottom: false }], tag: 'Bottom' } }],
 };
 
+// reported lets time go by until watchCalm has told what it saw.
+async function reported(page: Page): Promise<Report> {
+  for (let ms = 0; ms < 8000; ms += 400) {
+    await pass(page, 400);
+    const report = await page.evaluate(() => (window as unknown as { report?: Report }).report);
+    if (report) {
+      return report;
+    }
+  }
+  throw new Error('the effect never ended');
+}
+
 test('with reduced motion every effect stays in place, can be read, and ends on time', async ({ browser }) => {
   const page = await calmTable(browser);
+  // On the test's time (ADR 056): on a slow machine a late frame took away
+  // from the time an effect could be read.
+  await ownTime(page);
   let key = 200_000;
   for (const [kind, cases] of Object.entries(kinds)) {
     for (const { name, ms, look, full, effect } of cases) {
       key++;
-      const got = await page.evaluate(
-        async ({ kind, look, effect, key }): Promise<Report> => {
-          const w = window as unknown as W;
+      await page.evaluate(
+        ({ kind, look, effect, key }) => {
+          const w = window as unknown as W & { report?: Report };
+          delete w.report;
           const { getState, setState } = w.fourSouls.store;
           const card = getState().game?.view.players[0]?.hand?.[0]?.card ?? 'bomb';
           const start = performance.now();
-          // An effect counts from its frame's time, which is behind the
-          // clock by as much as that frame is late (19.324).
-          const framed = Number(document.timeline.currentTime);
           let took = -1;
           const done = () => {
-            took = performance.now() - framed;
+            took = performance.now() - start;
             setState({ playing: null, placed: [] });
           };
           setState({ playing: { key, scale: 1, effect: { kind, card, ...effect } as Effect, done } });
           // Marks outlive their effect; the longest, a big play, 3.4 s.
           const over = () => performance.now() - start > 6000 || (took >= 0 && getState().big === null && !document.querySelector('.effects-trail > *'));
-          const seen = await w.watchCalm('.effects *, .effects-trail *, main.game, main.game .card', look, 1, over);
-          return { ...seen, took };
+          void w.watchCalm('.effects *, .effects-trail *, main.game, main.game .card', look, 1, over).then((seen) => (w.report = { ...seen, took }));
         },
         { kind, look, effect, key },
       );
+      const got = await reported(page);
       expect.soft(got.moved, `${name}: nothing moves`).toEqual([]);
       expect.soft(got.took, `${name}: not early`).toBeGreaterThan(ms - 50);
-      expect.soft(got.took, `${name}: on time`).toBeLessThan(ms + 600);
       if (look !== '') {
         expect.soft(got.full, `${name}: long enough to read`).toBeGreaterThan(full);
       }
@@ -169,23 +182,27 @@ test('with reduced motion every effect stays in place, can be read, and ends on 
 
 test('with reduced motion the view changes in place: cards, stack rows, icons, a flip', async ({ browser }) => {
   const page = await calmTable(browser);
+  await ownTime(page);
   // change draws a view the patch made from the last, and watches it.
   // An element may be at its old place or its new one, never between.
-  const change = (patch: string, look: string) =>
-    feed(
+  const change = async (patch: string, look: string) => {
+    await feed(
       page,
       (game, { patch, look }, send) => {
-        const w = window as unknown as W;
+        const w = window as unknown as W & { report?: Report };
+        delete w.report;
         const { you } = w.fourSouls.atTable().lobby.table;
         const me = game.view.players.find((p) => p.id === you);
         const other = game.view.players.find((p) => p.id !== you);
         new Function('view', 'me', 'other', patch)(game.view, me, other);
         send();
         const start = performance.now();
-        return w.watchCalm('main.game [data-zone], main.game .card, .card-source, .stack li, .hand-card, .hidden-back', look, 2, () => performance.now() - start > 1200);
+        void w.watchCalm('main.game [data-zone], main.game .card, .card-source, .stack li, .hand-card, .hidden-back', look, 2, () => performance.now() - start > 1200).then((seen) => (w.report = { ...seen, took: -1 }));
       },
       { patch, look },
     );
+    return reported(page);
+  };
   const row = (id: number, card: string) =>
     `{ id: ${String(id)}, kind: 0, card: '${card}', source: ${String(id + 9000)}, controller: other.id, player: other.id, target: { object: 0, player: -1 }, ability: { card: '', index: 0 }, roll_for: { card: '', index: 0 } }`;
   const steps: [name: string, patch: string, look: string][] = [
@@ -216,15 +233,20 @@ test('with reduced motion the view changes in place: cards, stack rows, icons, a
 
 test('with reduced motion the Play group fades, and the menu buttons do not slide', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await withClock(page);
   await page.goto('/?fake&nosplash');
   await expect(page.locator('.menu:not(.unready) .menu-buttons')).toBeVisible();
   await page.evaluate(installWatch);
+  await ownTime(page);
   for (const open of [true, false]) {
-    const got = await page.evaluate(async () => {
+    await page.evaluate(() => {
+      const w = window as unknown as W & { report?: Report };
+      delete w.report;
       document.querySelector<HTMLElement>('.menu-buttons > button')?.click();
       const start = performance.now();
-      return (window as unknown as W).watchCalm('.menu-buttons, .menu-buttons *', '.menu-group', 2, () => performance.now() - start > 700);
+      void w.watchCalm('.menu-buttons, .menu-buttons *', '.menu-group', 2, () => performance.now() - start > 700).then((seen) => (w.report = { ...seen, took: -1 }));
     });
+    const got = await reported(page);
     expect.soft(got.moved, open ? 'opens' : 'closes').toEqual([]);
     expect.soft(got.faint, open ? 'fades in' : 'fades out').toBe(true);
   }

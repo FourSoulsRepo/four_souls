@@ -16,6 +16,7 @@ import { shot } from './shot';
 import { activePage, click, otherPage, Purpose, turnAction, untilPick } from './turn';
 import { middle } from './boxes';
 import { record } from './feed';
+import { ownTime, pass, withClock } from './clock';
 
 const monsters = ['fatty', 'pale_fatty'];
 
@@ -222,7 +223,13 @@ function noPresence(page: Page): Promise<void> {
 
 test("another player's arrow glides out from its source and lingers when they stop (20.23)", async ({ browser }) => {
   // Animations on: the glide is a motion.
-  const [page] = await startGame(browser, ['Ned', 'Oda'], { animations: true, open: noPresence });
+  const [page] = await startGame(browser, ['Ned', 'Oda'], {
+    animations: true,
+    open: async (p) => {
+      await noPresence(p);
+      await withClock(p);
+    },
+  });
   if (!page) {
     throw new Error('no pages');
   }
@@ -231,42 +238,44 @@ test("another player's arrow glides out from its source and lingers when they st
   const zone = (await monster.getAttribute('data-zone')) ?? '';
   const source = await middle(await characterOf(page, 'other'));
   const target = await middle(monster);
-  // The other seat aims from its character at the monster, as the
-  // server relays it; the head is read two frames later.
-  const early = await page.evaluate(async (obj) => {
+  await ownTime(page);
+  // The other seat aims from its character at the monster, as the server
+  // relays it; the head's place is kept on every frame.
+  await page.evaluate((obj) => {
     const s = window.fourSouls.atTable();
     const other = 1 - s.lobby.table.you;
     const from = s.game.view.players[other]?.character.id ?? 0;
+    const w = window as unknown as { heads: Box[] };
+    w.heads = [];
+    const frame = () => {
+      const r = document.querySelector('.aim-arrow.others .aim-ring')?.getBoundingClientRect();
+      if (r) {
+        w.heads.push({ x: r.left, y: r.top });
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
     s.receive({ type: 'presence', data: { seat: other, from: { object: from }, at: { object: obj } } });
-    const frame = () => new Promise((r) => requestAnimationFrame(r));
-    await frame();
-    await frame();
-    await frame();
-    const r = document.querySelector('.aim-arrow.others .aim-ring')?.getBoundingClientRect();
-    return { x: r?.left ?? NaN, y: r?.top ?? NaN };
   }, Number(zone.replace('obj-', '')));
+  await pass(page, 1000);
+  const heads = await page.evaluate(() => (window as unknown as { heads: Box[] }).heads);
+  const far = heads.map((h) => Math.hypot(h.x - target.x, h.y - target.y));
   // It starts near its source, far from the monster...
   const way = Math.hypot(target.x - source.x, target.y - source.y);
-  expect(Math.hypot(early.x - target.x, early.y - target.y)).toBeGreaterThan(way * 0.5);
-  // ...and glides on to it.
-  await expect
-    .poll(async () => {
-      const e = await ends(page, '.aim-arrow.others');
-      return Math.hypot(e.to.x - target.x, e.to.y - target.y);
-    })
-    .toBeLessThan(3);
+  expect(far[0]).toBeGreaterThan(way * 0.5);
+  // ...and glides on to it, never back.
+  expect(far.filter((d) => d > 3 && d < way * 0.5).length).toBeGreaterThan(2);
+  expect(far.every((d, i) => i === 0 || d <= (far[i - 1] ?? 0) + 0.5)).toBe(true);
+  expect(far.at(-1)).toBeLessThan(3);
   await expect(page.locator('.aim-arrow.others .aim-ring > div')).toHaveCount(0);
 
-  // They stop: the arrow stays a moment, then goes.
-  const kept = await page.evaluate(async () => {
+  // They stop: the arrow stays a moment, 0.25 s (feel.aim.linger), then goes.
+  await page.evaluate(() => {
     const s = window.fourSouls.atTable();
     s.receive({ type: 'presence', data: { seat: 1 - s.lobby.table.you } });
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    await wait(100);
-    const soon = document.querySelectorAll('.aim-arrow.others').length;
-    await wait(400);
-    return { soon, later: document.querySelectorAll('.aim-arrow.others').length };
   });
-  expect(kept).toEqual({ soon: 1, later: 0 });
+  await pass(page, 200);
+  await expect(arrow).toHaveCount(1);
+  await pass(page, 100);
   await expect(arrow).toHaveCount(0);
 });

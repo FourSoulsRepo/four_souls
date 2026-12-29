@@ -48,3 +48,17 @@ export function anims(page: Page, cls: string): Promise<{ ms: number; easing: st
     cls,
   );
 }
+
+// zoomsAtOnce keeps, for each such event from now on (the pointer comes
+// over an element, or a right click), the card the zoom shows as the app
+// is done with it; '' for none. So "at once" is the same task, on any machine.
+export async function zoomsAtOnce(page: Page, event: 'pointerover' | 'contextmenu' = 'pointerover'): Promise<() => Promise<string[]>> {
+  await page.evaluate((event) => {
+    const w = window as unknown as Window & { zooms: string[] };
+    w.zooms = [];
+    window.addEventListener(event, () => {
+      w.zooms.push(w.fourSouls.store.getState().zoom?.ref ?? '');
+    });
+  }, event);
+  return () => page.evaluate(() => (window as unknown as { zooms: string[] }).zooms);
+}
