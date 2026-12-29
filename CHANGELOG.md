@@ -6,6 +6,32 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-29
+
+- Connection:
+  - The app notices a connection that died without a word, as after a sleep or a change of network, and reconnects by itself.
+  - Leaving a game while the app reconnects no longer turns reconnecting off until a restart.
+  - Voted out, the game is gone, or the server refuses the app's version: the app says so instead of trying forever.
+- Cards in hand:
+  - A fast flick drags the card, a hover never picks one up, and a card flying home can be grabbed again.
+  - A right click ends a drag; only one card is held at a time.
+- An open window owns the keyboard: Space, A, B and E no longer act on the table behind it.
+- A large interface scale is limited to what fits the window, so the table's buttons stay in reach.
+- An error on a screen shows a crash screen with a way back to the table, not an empty window.
+- On the table:
+  - A destroyed card flies to its discard pile, a curse flies to the player who gains it, and lost ¢ pop up on the player.
+  - The preview of an effect names the other players who gain from it, and shows both answers of an optional effect.
+  - An attack you owe is no longer marked while you can't make it.
+  - The history names the deck of a card someone looked at, and an item that becomes a soul.
+  - Every button moves, dims and shows the keyboard focus in the same way.
+- Less motion: when the system asks for it, nothing travels, turns or grows. With animations Off, nothing keeps moving on a waiting table.
+- Lighter: an update draws only the cards that changed, sounds play from memory, and the menu's sky stops when the computer draws it slowly.
+- Records: pausing or stepping quickly no longer skips a step or ends on the wrong one.
+- Settings: two quick changes no longer undo each other. Dates and numbers follow the app's language.
+- Rules website: text typed while the engine loads stays, a failed load has a Retry button, and Back returns to your reading place in the rules.
+- Servers: the setups (systemd, Docker, compose) moved to `pkg/server/deploy/` in the repository.
+- Rules engine 0.5.21. Games saved by an older version can't be continued.
+
 ## 0.9.0 - 2026-12-24
 
 - Pilfering Krampus: the random attack it makes you owe now shows as a forced attack.
