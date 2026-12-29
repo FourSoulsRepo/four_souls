@@ -10,18 +10,11 @@ import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, click, settle } from './turn';
-
+import { activePage, click, otherPage, settle } from './turn';
+import { box, type Box } from './boxes';
 
 interface BallSave {
   state: { objects: { card: string; charged?: boolean }[] };
-}
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 // underBall: the cards the page's view has under Friendly Ball.
@@ -33,27 +26,19 @@ function underBall(page: Page): Promise<string[]> {
   });
 }
 
-async function boxOf(l: Locator): Promise<Box> {
-  const box = await l.boundingBox();
-  if (!box) {
-    throw new Error('no box');
-  }
-  return box;
-}
-
 // bandShows: the top band of a holder's first card under it shows above
 // the card on top, and takes the pointer there: nothing covers it, and
 // the row's scroll does not clip it. It returns the band's middle.
 async function bandShows(holder: Locator): Promise<{ x: number; y: number }> {
   const peek = holder.locator('.card-under-peek').first();
-  const top = await boxOf(holder.locator(':scope > .card'));
-  const band = await boxOf(peek);
+  const top = await box(holder.locator(':scope > .card'));
+  const band = await box(peek);
   // The band lies above the card, in line with it.
   expect(band.y).toBeLessThan(top.y - 8);
   expect(Math.abs(band.x - top.x)).toBeLessThan(1);
   // Several under one card: each lies a band higher than the next.
   const peeks = holder.locator('.card-under-peek');
-  const below = (await peeks.count()) > 1 ? await boxOf(peeks.nth(1)) : top;
+  const below = (await peeks.count()) > 1 ? await box(peeks.nth(1)) : top;
   const at = { x: band.x + band.width / 2, y: (band.y + below.y) / 2 };
   const hit = await peek.evaluate((el, p) => {
     const found = document.elementFromPoint(p.x, p.y);
@@ -78,10 +63,7 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   // The starting item becomes Friendly Ball; the first slot holds Fly.
   await saveAndContinue(pages, 'a_penny', 'friendly_ball', false, { r: 'Requiem' }, undefined, 'fly');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = names[pages.indexOf(active)] ?? '';
   const mine = active.getByRole('group', { name: tr('table.your_items') });
   const theirs = other.getByRole('group', { name: tr('table.items_of', { player: name }) });
@@ -92,8 +74,8 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   const holderOf = (items: Locator) => items.locator('.card-holder').filter({ has: items.page().locator(`:scope > .card[aria-label="${ball}"]`) });
   // Nothing under the ball yet: no band.
   await expect(under(mine)).toHaveCount(0);
-  const mineBefore = await boxOf(ballOf(mine));
-  const theirsBefore = await boxOf(ballOf(theirs));
+  const mineBefore = await box(ballOf(mine));
+  const theirsBefore = await box(ballOf(theirs));
   await shot(active, 'under-before');
 
   // ↷: put Fly under the ball. The other ability needs a card under
@@ -106,8 +88,8 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   // moved: it stays in line with the row, as before the catch.
   await expect(under(mine).getByRole('img', { name: fly, exact: true })).toBeVisible();
   await expect(under(theirs).getByRole('img', { name: fly, exact: true })).toBeVisible();
-  expect(await boxOf(ballOf(mine))).toEqual(mineBefore);
-  expect(await boxOf(ballOf(theirs))).toEqual(theirsBefore);
+  expect(await box(ballOf(mine))).toEqual(mineBefore);
+  expect(await box(ballOf(theirs))).toEqual(theirsBefore);
   const band = await bandShows(holderOf(mine));
   await bandShows(holderOf(theirs));
   await shot(active, 'under-band');
@@ -141,10 +123,7 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
     });
   });
   const again = await activePage(pages, click);
-  const rest = pages.find((p) => p !== again);
-  if (!rest) {
-    throw new Error('no other page');
-  }
+  const rest = otherPage(pages, again);
   const mineAgain = again.getByRole('group', { name: tr('table.your_items') });
   const theirsAgain = rest.getByRole('group', { name: tr('table.items_of', { player: name }) });
   await expect(under(mineAgain).getByRole('img', { name: fly, exact: true })).toBeVisible();
@@ -156,7 +135,7 @@ test('a monster under Friendly Ball shows its top above the ball for everyone (1
   // Fly is back in a slot; no band above the ball, which stays put.
   await expect(under(mineAgain)).toHaveCount(0);
   await expect(under(theirsAgain)).toHaveCount(0);
-  expect(await boxOf(ballOf(mineAgain))).toEqual(again === active ? mineBefore : theirsBefore);
+  expect(await box(ballOf(mineAgain))).toEqual(again === active ? mineBefore : theirsBefore);
   await expect(again.locator('.board').getByRole('img', { name: fly, exact: true }).or(again.locator('.board').getByRole('button', { name: fly, exact: true })).first()).toBeVisible();
   await shot(again, 'under-released');
 });
@@ -175,7 +154,7 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
   };
   const firstBefore = new Map<string, Box>();
   for (const [seat, row] of Object.entries(rows)) {
-    firstBefore.set(seat, await boxOf(row.locator('.card-holder > .card').first()));
+    firstBefore.set(seat, await box(row.locator('.card-holder > .card').first()));
   }
   // Every player gets items with cards under one of them, as the server
   // would send them; the viewer gets a full row, scrolling, with cards
@@ -224,18 +203,18 @@ test('the bands show in every seat, a full row and any window size (19.244)', as
       // take no room. A side column makes room under the character, so
       // a band never hides its stats; the row moves down.
       if (size === 'default' && !side) {
-        expect((await boxOf(row.locator('.card-holder > .card').first())).y, seat).toBe(firstBefore.get(seat)?.y);
+        expect((await box(row.locator('.card-holder > .card').first())).y, seat).toBe(firstBefore.get(seat)?.y);
       }
       if (side) {
-        const character = await boxOf(page.locator(`.player-${seat} .opp-character > .card`));
-        const band = await boxOf(row.locator('.card-under-peek').first());
+        const character = await box(page.locator(`.player-${seat} .opp-character > .card`));
+        const band = await box(row.locator('.card-under-peek').first());
         expect(band.y, seat).toBeGreaterThanOrEqual(character.y + character.height);
       }
       // Every card on top stays in line with the row's first card.
-      const first = await boxOf(row.locator('.card-holder > .card').first());
+      const first = await box(row.locator('.card-holder > .card').first());
       const holder = row.locator('.card-holder').filter({ has: page.locator('.card-under') }).first();
       await holder.scrollIntoViewIfNeeded();
-      expect(Math.abs((await boxOf(holder.locator(':scope > .card'))).y - first.y), seat).toBeLessThan(1);
+      expect(Math.abs((await box(holder.locator(':scope > .card'))).y - first.y), seat).toBeLessThan(1);
       await bandShows(holder);
     }
     // The full row scrolls sideways; its last card's band shows too.

@@ -6,6 +6,8 @@ import type { Page } from '@playwright/test';
 import type { Effect } from '../../frontend/src/effects';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
+import { feed } from './feed';
+import { untilIdle } from './turn';
 
 // table starts an animated game for two; the first player's page.
 async function table(browser: Parameters<typeof startGame>[0]): Promise<Page> {
@@ -16,33 +18,20 @@ async function table(browser: Parameters<typeof startGame>[0]): Promise<Page> {
   return page;
 }
 
-// shown waits until every update sent is on the table.
-async function shown(page: Page, step: number): Promise<void> {
-  await expect.poll(() => page.evaluate(() => window.fourSouls.store.getState().game?.step)).toBe(step);
-}
-
 test('a shot from the big played card starts at the card, not at the middle of card and caption', async ({ browser }) => {
   const page = await table(browser);
   // The other player's Bomb is on the stack, large beside it.
-  const { step, other } = await page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
-    const other = game.view.players.find((p) => p.id !== s.lobby.table?.you)?.id ?? 0;
+  const other = await feed(page, (game) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
+    const other = game.view.players.find((p) => p.id !== you)?.id ?? 0;
     const none = { card: '', index: 0 };
     game.view.stack = [{ id: 501, kind: 0, card: 'bomb', source: 9301, controller: other, target: { object: 0, player: -1 }, ability: none, roll_for: none }];
-    game.step++;
-    s.receive({ type: 'update', data: { ...game, events: [] } });
-    return { step: game.step, other };
+    return other;
   });
-  await shown(page, step);
   const big = page.locator('[data-zone="played-9301"]');
   await expect(big.locator('.card')).toBeVisible();
   // Where the shot is put, in the frame it is put there.
-  const at = await page.evaluate(async (other) => {
-    const s = window.fourSouls.inGame();
+  const at = await feed(page, async (game, other, send) => {
     const middle = (el: Element | null | undefined) => {
       const r = el?.getBoundingClientRect();
       return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : { x: 0, y: 0 };
@@ -50,7 +39,8 @@ test('a shot from the big played card starts at the card, not at the middle of c
     const zone = document.querySelector('[data-zone="played-9301"]');
     const whole = middle(zone);
     const card = middle(zone?.querySelector('.card'));
-    s.receive({ type: 'update', data: { ...s.game, step: s.game.step + 1, events: [{ kind: 'damaged', player: other, amount: 1, source: 9301 }] } });
+    game.events = [{ kind: 'damaged', player: other, amount: 1, source: 9301 }];
+    send();
     let shot: HTMLElement | null = null;
     while (!shot) {
       await new Promise(requestAnimationFrame);
@@ -65,29 +55,26 @@ test('a shot from the big played card starts at the card, not at the middle of c
 
 test('the backs a tuck took over show again when the look goes on (FR-45)', async ({ browser }) => {
   const page = await table(browser);
-  // send shows an update in which the other player looks at 3 loot
+  // look shows an update in which the other player looks at 3 loot
   // cards, after 2 went to the bottom, if tucked.
-  const send = (tucked: boolean) =>
-    page.evaluate((tucked) => {
-      const s = window.fourSouls.store.getState();
-      const game = structuredClone(s.game);
-      const other = game?.view.players.find((p) => p.id !== s.lobby.table?.you);
-      if (!game || !other) {
+  const look = (tucked: boolean) =>
+    feed(page, (game, tucked) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      const other = game.view.players.find((p) => p.id !== you);
+      if (!other) {
         throw new Error('no game');
       }
       game.view.waiting = { ...game.view.waiting, player: other.id, look: { deck: 1, count: 3 } };
-      game.step++;
-      s.receive({ type: 'update', data: { ...game, events: tucked ? [{ kind: 'deck_bottom', player: other.id, amount: 2, text: 'loot deck' }] : [] } });
-      return game.step;
+      game.events = tucked ? [{ kind: 'deck_bottom', player: other.id, amount: 2, text: 'loot deck' }] : [];
     }, tucked);
   const backs = page.locator('[data-zone="deck-loot"] .deck-look-back');
   const seen = () => backs.evaluateAll((els) => els.map((el) => getComputedStyle(el).visibility));
-  await shown(page, await send(false));
+  await look(false);
   await expect.poll(seen).toEqual(['visible', 'visible', 'visible']);
-  const step = await send(true);
+  await look(true);
   // The tuck moves the last two in their place.
   await expect.poll(seen).toEqual(['visible', 'hidden', 'hidden']);
-  await shown(page, step);
+  await untilIdle([page]);
   // The new view looks at three cards: three backs.
   await expect.poll(seen).toEqual(['visible', 'visible', 'visible']);
 });
@@ -97,26 +84,23 @@ for (const place of ['in play', 'loot discard'] as const) {
   // the card's own pop-in plays only for cards none brought.
   test(`an own card that lands on the card itself arrives once: ${place} (FR-44)`, async ({ browser }) => {
     const page = await table(browser);
-    const low = await page.evaluate(async (place) => {
-      const { store } = window.fourSouls;
-      const s = store.getState();
-      const game = structuredClone(s.game);
-      const me = game?.view.players.find((p) => p.id === s.lobby.table?.you);
+    const low = await feed(page, async (game, place, send) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      const me = game.view.players.find((p) => p.id === you);
       const card = me?.hand?.shift();
-      if (!game || !me || !card) {
+      if (!me || !card) {
         throw new Error('no hand card');
       }
       // The card waits over the board for the server's answer, played.
       const r = document.querySelector(`[data-zone="obj-${String(card.id)}"]`)?.getBoundingClientRect();
-      store.setState({ dropped: { id: card.id, card: card.card, step: game.step, x: 400, y: 200, w: r?.width ?? 100, h: r?.height ?? 140 } });
+      window.fourSouls.store.setState({ dropped: { id: card.id, card: card.card, step: game.step - 1, x: 400, y: 200, w: r?.width ?? 100, h: r?.height ?? 140 } });
       if (place === 'in play') {
         me.in_play = [...(me.in_play ?? []), card];
       } else {
         game.view.discards[1] = card;
       }
       const zone = place === 'in play' ? '' : '[data-zone="discard-loot"] ';
-      game.step++;
-      s.receive({ type: 'update', data: { ...game, events: [] } });
+      send();
       // The scales the card shows at on its place while the ghost flies.
       const low: number[] = [];
       let ghost = false;
@@ -140,20 +124,18 @@ for (const place of ['in play', 'loot discard'] as const) {
 
 test('a played card an effect took to the discard does not fly there again (FR-44)', async ({ browser }) => {
   const page = await table(browser);
-  const way = await page.evaluate(async () => {
-    const { store } = window.fourSouls;
-    const s = store.getState();
-    const game = structuredClone(s.game);
-    const card = game?.view.players.find((p) => p.id === s.lobby.table?.you)?.hand?.shift();
-    if (!game || !card) {
+  const way = await feed(page, async (game, _, send) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
+    const card = game.view.players.find((p) => p.id === you)?.hand?.shift();
+    if (!card) {
       throw new Error('no hand card');
     }
-    store.setState({ dropped: { id: card.id, card: card.card, step: game.step, x: 400, y: 200, w: 100, h: 140 } });
+    window.fourSouls.store.setState({ dropped: { id: card.id, card: card.card, step: game.step - 1, x: 400, y: 200, w: 100, h: 140 } });
     // It left the stack in the same update: its fly brings it.
     const object = card.id + 9000;
     game.view.discards[1] = { ...card, id: object };
-    game.step++;
-    s.receive({ type: 'update', data: { ...game, events: [{ kind: 'discarded', player: -1, text: 'stack', card: card.card, prev: card.id, object }] } });
+    game.events = [{ kind: 'discarded', player: -1, text: 'stack', card: card.card, prev: card.id, object }];
+    send();
     let ghost: Element | null = null;
     while (!ghost?.getAnimations().length) {
       await new Promise(requestAnimationFrame);

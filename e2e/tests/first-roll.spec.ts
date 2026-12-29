@@ -5,9 +5,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { shot } from './shot';
-import { holds, Intent, may, seen, throwButton, until } from './turn';
+import { clickAway, Intent, may, seen, settle, throwButton, until } from './turn';
 import { tr, trRe } from './locale';
-
 
 function rollList(page: Page) {
   return page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('first_roll.label') });
@@ -59,10 +58,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
   // roll. Eden's starting-item dialog comes before the roll and covers
   // the History button this test opens.
   const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true });
-  const seats = new Map<number, Page>();
   for (const page of pages) {
     await recordBanners(page);
-    seats.set((await seen(page)).you, page);
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(tr('turn_badge.first_roll'));
     await expect(rollList(page).getByRole('listitem')).toHaveCount(3);
     // Nobody has a turn yet: no End turn, no active seat.
@@ -98,19 +95,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
     ? Promise.all([bannerShot(bo, tie, 'first-roll-tie', stop), bannerShot(bo, winner, 'first-roll-winner', stop)])
     : Promise.resolve();
 
-  // The others throw, round after round when the lowest ties. Up to a
-  // minute: each tie adds a long banner and a round of throws.
-  for (let i = 0; i < 600 && (await seen(ann)).turn < 1; i++) {
-    const s = await seen(ann);
-    const roller = seats.get(s.waiting);
-    if (!roller || !(await holds(roller, may(Intent.throw)))) {
-      await ann.waitForTimeout(100);
-      continue;
-    }
-    await throwButton(roller).click();
-    // Off the cards, so no zoom covers the table.
-    await roller.mouse.move(1, 1);
-  }
+  // The others throw, round after round when the lowest ties.
+  await settle(pages, clickAway, (all) => all.every((s) => s.turn >= 1));
   for (const page of pages) {
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(new RegExp(`^${trRe('turn_badge.turn', { n: 1 }).source}$`), { timeout: 20_000 });
   }

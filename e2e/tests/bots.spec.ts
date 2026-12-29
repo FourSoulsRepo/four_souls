@@ -5,7 +5,7 @@
 // server, which allows every level by default.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { addBot, gameId, lobbyGame, startGame, throwFirstRoll } from './game';
+import { addBot, createOptions, gameId, lobbyGame, startGame, testSeed, throwFirstRoll } from './game';
 import { Ask, canEndTurn, click, endTurn, holds, seen, settle, until, type Check } from './turn';
 import { appURL, serverPort } from './server';
 import { realAssets, shot, shotOf } from './shot';
@@ -19,6 +19,8 @@ const hard = () => tr('bot.level.hard');
 // only, as startGame does: a forced attack (Krampus) is not this test's.
 async function hostTable(page: Page, name: string, n: number, url = appURL()): Promise<Locator> {
   await realAssets(page);
+  // The test's own deal, the same on every run (ADR 032).
+  await createOptions(page, { seed: testSeed() });
   await page.goto(url);
   await openHost(page);
   await page.getByLabel(tr('lobby.nickname')).fill(name);

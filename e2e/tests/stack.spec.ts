@@ -2,31 +2,13 @@
 import type { Page } from '@playwright/test';
 import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { setSpeed, startGame } from './game';
+import { repeatNames, setSpeed, startGame } from './game';
 import { saveAndContinue } from './saves';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import {
-  activePage,
-  answerPlay,
-  canEndTurn,
-  click,
-  endTurn,
-  gameOver,
-  holds,
-  Intent,
-  may,
-  passButton,
-  playLoot,
-  seen,
-  settle,
-  stackHolds,
-  turnAction,
-  turnNumber,
-  untilAttackRoll,
-  untilStackWaits,
-} from './turn';
+import { activePage, answerPlay, click, endTurn, holds, Intent, may, otherPage, passButton, playLoot, seen, stackHolds, turnAction, turnNumber, untilAttackRoll, untilBack, untilStackWaits } from './turn';
 import { abilityWords, anyOf as any, cardName, lineRe, tr, trRe, whole } from './locale';
+import { feed } from './feed';
 
 // choosing matches a choice's title: the app's, or the server's question
 // (in English until 16.4).
@@ -37,16 +19,10 @@ const choosing = any(
   ),
 );
 
-const fast = () => `${appURL()}&anim=off`;
-
-
 test('a played loot card shows on the stack; nobody is offered skip all', async ({ browser }) => {
   const pages = await startGame(browser, ['Sam', 'Tia'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const loot = active.locator('.hand .card.hl-act').first();
   // The deal must suit the test, never skip it (CLAUDE.md 5.16).
   expect(await holds(active, may(Intent.playLoot)), 'the deal has a playable loot card').toBe(true);
@@ -84,10 +60,7 @@ test('a played Dagaz goes on the stack once its player is picked (19.18)', async
 test('a player may wait for their turn; the end of the turn before asks them (N-16)', async ({ browser }) => {
   const pages = await startGame(browser, ['Wan', 'Oti'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await shot(other, 'wait-turn-offer');
   const bar = other.getByRole('region', { name: tr('actions.label') });
   await bar.getByRole('button', { name: tr('actions.wait') }).click();
@@ -112,7 +85,7 @@ test('a player may wait for their turn; the end of the turn before asks them (N-
 // the timer's sounds in window.ticks, in the same step, so no tick of
 // the timer before gets in. It returns the deadline.
 async function feedDeadline(page: Page, left: number): Promise<number> {
-  return page.evaluate((left) => {
+  return feed(page, (game, left) => {
     const w = window as unknown as Window & {
       ticks?: string[];
       tickHook?: boolean;
@@ -126,14 +99,9 @@ async function feedDeadline(page: Page, left: number): Promise<number> {
         }
       });
     }
-    const s = w.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
     const deadline = Date.now() + left;
     w.ticks = [];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [], deadline } });
+    game.deadline = deadline;
     return deadline;
   }, left);
 }
@@ -150,10 +118,7 @@ test('the response timer shows only in its last 20 s, and ticks for its player (
     },
   });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const banner = (page: Page) => page.getByRole('region', { name: tr('banner.label') });
   const timer = (page: Page) => page.getByLabel(tr('actions.time_left'));
   const left = async (page: Page) => Number((await timer(page).textContent())?.match(/\d+/)?.[0]);
@@ -215,10 +180,7 @@ async function expectSameLines(pages: Page[], names: string[], want: string): Pr
 // whatever the deal. A dealt card could ask a question as it resolves
 // instead, and the test then compared a prompt line (19.126).
 test('every player sees whom the stack waits for (V-11)', async ({ browser }) => {
-  // A repeat (--repeat-each) gets its own names: the saved games list
-  // keeps the earlier repeats' games.
-  const r = test.info().repeatEachIndex;
-  const names = ['Abe', 'Bea', 'Cal', 'Dot'].map((n) => (r > 0 ? `${n}${String(r)}` : n));
+  const names = repeatNames(['Abe', 'Bea', 'Cal', 'Dot']);
   const pages = await startGame(browser, names, { url: fast() });
   await activePage(pages, click);
   await saveAndContinue(pages, 'a_penny');
@@ -359,7 +321,7 @@ test('a declared attack shows on top of the stack, then its target (15.91)', asy
   for (const page of pages) {
     await expect(declared(page)).toHaveText(tr('stack.declared.attack', { player: who }));
   }
-  await shot(pages.find((p) => p !== active) ?? active, 'stack-declared-attack');
+  await shot(otherPage(pages, active), 'stack-declared-attack');
   await untilAttackRoll(pages, click, active);
   const monster = await active.locator('.board-monsters .card.fight').getAttribute('aria-label');
   for (const page of pages) {
@@ -381,8 +343,8 @@ test('a declared buy shows on top of the stack until it ends (15.91)', async ({ 
   for (const page of pages) {
     await expect(declared(page)).toHaveText(tr('stack.declared.buy', { player: who }));
   }
-  await shot(pages.find((p) => p !== active) ?? active, 'stack-declared-buy');
-  await settle(pages, click, async () => (await canEndTurn(active)) || (await turnNumber(active)) !== turn || (await gameOver(active)));
+  await shot(otherPage(pages, active), 'stack-declared-buy');
+  await untilBack(pages, click, active, turn);
   for (const page of pages) {
     await expect(declared(page)).toHaveCount(0);
   }
@@ -404,10 +366,7 @@ test('a declared end of turn shows on top of the stack (19.74)', async ({ browse
   // end window closes at once. A later turn's deal may let them respond.
   for (let tries = 0; tries < 6; tries++) {
     const active = await activePage(pages, click);
-    const other = pages.find((p) => p !== active);
-    if (!other) {
-      throw new Error('no other page');
-    }
+    const other = otherPage(pages, active);
     const who = names[pages.indexOf(active)] ?? '';
     const before = (await seen(other)).step;
     await endTurn(active, click);
@@ -472,23 +431,9 @@ async function resolveTop(page: Page): Promise<{ top: number; next: number; fram
   });
 }
 
-// quiet waits until the game's own effects are over, so its next view
-// does not replace the faked stack.
-async function quiet(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const s = window.fourSouls.store.getState();
-        return !s.behind && s.playing === null;
-      }),
-    )
-    .toBe(true);
-}
-
 test('a resolved stack row fades out, then the next slides up (15.51)', async ({ browser }) => {
   const pages = await startGame(browser, ['Kai', 'Lou'], { animations: true });
   const active = await activePage(pages, click);
-  await quiet(active);
   // "slow" takes 1.6 times as long: 0.32 s to fade, 0.4 s to slide.
   await setSpeed(active, 'slow');
   const rows = active.getByRole('complementary', { name: tr('stack.title') }).locator('.stack-row');

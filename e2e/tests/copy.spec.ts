@@ -4,13 +4,10 @@
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click } from './turn';
+import { activePage, click, otherPage } from './turn';
 import { cardName, tr } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
 
 test('an item that gains another item\'s abilities shows the copy mark (19.106)', async ({ browser }) => {
   const pages = await startGame(browser, ['Nia', 'Oz'], { url: fast() });
@@ -18,10 +15,7 @@ test('an item that gains another item\'s abilities shows the copy mark (19.106)'
   // Brimstone gains The D6's abilities till end of turn.
   await saveAndContinue(pages, 'bomb', 'brimstone', false, {}, 'the_d6');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   // One mark, on the item, named for the card it copies.
   const mark = active.locator('.card-copy');
   await expect.soft(mark).toHaveCount(1);
@@ -88,6 +82,6 @@ test('a monster that gains other monsters\' abilities shows a mark for each (19.
   await expect.soft(lines.nth(1)).toHaveText(tr('badge.copy', { card: cardName('leaper') }));
   await shot(active, 'monster-copy-zoom');
   // The other player sees the same marks.
-  const other = pages.find((p) => p !== active);
-  await expect.soft(other?.locator('[data-zone="monster-slot-0"] .card-copy') ?? marks).toHaveCount(2);
+  const other = otherPage(pages, active);
+  await expect.soft(other.locator('[data-zone="monster-slot-0"] .card-copy')).toHaveCount(2);
 });

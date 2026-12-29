@@ -8,20 +8,14 @@
 import type { Locator, Page } from '@playwright/test';
 import type { StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { cardName, lineRe, tr } from './locale';
-import { appURL } from './server';
+import { appURL, fast } from './server';
 import { shot, shotOf } from './shot';
 import { activePage, click } from './turn';
-
-const off = () => `${appURL()}&anim=off`;
-
-
-// names are the players' names; a repeat (--repeat-each) gets its own.
-function names(base: string[]): string[] {
-  const r = test.info().repeatEachIndex;
-  return base.map((n) => (r > 0 ? `${n}${String(r)}` : n));
-}
+import { box } from './boxes';
+import { anims, spy, timesPlayed } from './spy';
+import { feed } from './feed';
 
 const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -36,11 +30,9 @@ interface Scene {
 // player, then an attack on a monster: its roll, its damage and the
 // kill, each resolution in its own update.
 async function attackKill(page: Page): Promise<Scene> {
-  return page.evaluate(() => {
-    const store = window.fourSouls.store;
-    const game = structuredClone(store.getState().game);
-    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
-    if (!game || !monster) {
+  return feed(page, (game, _, send) => {
+    const monster = game.view.monsters?.find((m) => m.top?.stats)?.top;
+    if (!monster) {
       throw new Error('no game');
     }
     const p = game.view.turn.active;
@@ -85,8 +77,9 @@ async function attackKill(page: Page): Promise<Scene> {
         { kind: 'died', player: -1, object: 984, card: monster.card, prev: monster.id, by: p + 1 },
       ],
     ];
-    for (const [i, events] of updates.entries()) {
-      store.getState().receive({ type: 'update', data: { ...game, step: game.step + 1 + i, events } });
+    for (const events of updates) {
+      game.events = events;
+      send();
     }
     return { me: p, hero: hero.card, monster: monster.card };
   });
@@ -124,49 +117,8 @@ function strip(page: Page): Locator {
   return page.getByRole('complementary', { name: tr('history.strip') });
 }
 
-async function box(l: Locator) {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return b;
-}
-
-// spy records every sound played and every WAAPI animation started
-// from now on, in window.played and window.anims; each still runs.
-async function spy(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { played: string[]; anims: { cls: string; ms: number; easing: string }[] };
-    w.played = [];
-    w.anims = [];
-    window.fourSouls.sounds.hear((url) => w.played.push(url));
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (this: Element, keys: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
-      const t = typeof o === 'number' ? { duration: o } : (o ?? {});
-      w.anims.push({ cls: typeof this.className === 'string' ? this.className : '', ms: Number(t.duration ?? 0), easing: t.easing ?? '' });
-      return animate.call(this, keys, o);
-    };
-  });
-}
-
-function played(page: Page, sound: string): Promise<number> {
-  return page.evaluate((s) => (window as unknown as { played: string[] }).played.filter((p) => p === `/cardimg/assets/sounds/${s}.mp3`).length, sound);
-}
-
-// anims are the WAAPI animations started on elements whose class has
-// cls, with their time in ms and their curve.
-function anims(page: Page, cls: string): Promise<{ ms: number; easing: string }[]> {
-  return page.evaluate(
-    (c) =>
-      (window as unknown as { anims: { cls: string; ms: number; easing: string }[] }).anims
-        .filter((a) => a.cls.split(' ').includes(c))
-        .map((a) => ({ ms: a.ms, easing: a.easing })),
-    cls,
-  );
-}
-
 test('rolls and damage are half height; a thin frame has the owner color (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, names(['Ada', 'Ben']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Ada', 'Ben']), { url: fast() });
   const active = await activePage(pages, click);
   await attackKill(active);
   const tiles = strip(active).locator('.strip-item');
@@ -191,21 +143,15 @@ test('rolls and damage are half height; a thin frame has the owner color (20.21)
 // step: a stack item of kind 7 with no card of its own; the monster is
 // its target_card (R-DEATH-05, 19.305).
 async function rewards(page: Page, monster: string): Promise<void> {
-  await page.evaluate((monster) => {
-    const store = window.fourSouls.store;
-    const game = store.getState().game;
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game, monster) => {
     const none = { card: '', index: 0 };
     const step: StackItem = { id: 985, kind: 7, controller: -1, source: 0, amount: 1, label: { key: 'event.rewards' }, target: { player: 0, object: 984 }, target_card: monster, ability: none, roll_for: none };
-    const events = [{ kind: 'stack_resolved', player: -1, label: { key: 'event.rewards' }, stack_id: 985, item: step }];
-    store.getState().receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'stack_resolved', player: -1, label: { key: 'event.rewards' }, stack_id: 985, item: step }];
   }, monster);
 }
 
 test("a monster's rewards tile shows the monster's card (19.305)", async ({ browser }) => {
-  const pages = await startGame(browser, names(['Gil', 'Hal']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Gil', 'Hal']), { url: fast() });
   const active = await activePage(pages, click);
   const scene = await attackKill(active);
   await rewards(active, scene.monster);
@@ -221,7 +167,7 @@ test("a monster's rewards tile shows the monster's card (19.305)", async ({ brow
 });
 
 test("an attack's popout: the attacker large, swords, the monster with its marks (20.21)", async ({ browser }) => {
-  const pages = await startGame(browser, names(['Cal', 'Dot']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Cal', 'Dot']), { url: fast() });
   const active = await activePage(pages, click);
   const scene = await attackKill(active);
   const tiles = strip(active).locator('.strip-item');
@@ -253,7 +199,7 @@ test("an attack's popout: the attacker large, swords, the monster with its marks
 });
 
 test('a new tile slides in from the left while the rest move down; speed scales it (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, names(['Eli', 'Fay']), { animations: true });
+  const pages = await startGame(browser, repeatNames(['Eli', 'Fay']), { animations: true });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');
@@ -284,8 +230,8 @@ test('a new tile slides in from the left while the rest move down; speed scales 
 });
 
 test('speed "fast" halves the slide and "off" places a tile at once (20.21)', async ({ browser }) => {
-  const fast = await startGame(browser, names(['Gus', 'Hal']), { url: `${appURL()}&anim=fast`, animations: true });
-  const page = fast[0];
+  const half = await startGame(browser, repeatNames(['Gus', 'Hal']), { url: `${appURL()}&anim=fast`, animations: true });
+  const page = half[0];
   if (!page) {
     throw new Error('no page');
   }
@@ -295,7 +241,7 @@ test('speed "fast" halves the slide and "off" places a tile at once (20.21)', as
   await addTiles(page, 1);
   await expect.poll(() => anims(page, 'strip-item')).toEqual([{ ms: 500, easing: expoOut }]);
 
-  const still = await startGame(browser, names(['Ida', 'Jon']), { url: off() });
+  const still = await startGame(browser, repeatNames(['Ida', 'Jon']), { url: fast() });
   const other = still[0];
   if (!other) {
     throw new Error('no page');
@@ -310,7 +256,7 @@ test('speed "fast" halves the slide and "off" places a tile at once (20.21)', as
 });
 
 test('nothing moves while the pointer is on the strip; new tiles come in when it leaves (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, names(['Kai', 'Lea']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Kai', 'Lea']), { url: fast() });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');
@@ -333,7 +279,7 @@ test('nothing moves while the pointer is on the strip; new tiles come in when it
 });
 
 test('the strip is one hit area: the nearest tile shows, sounds once, and the board dims (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, names(['Mia', 'Ned']), { animations: true });
+  const pages = await startGame(browser, repeatNames(['Mia', 'Ned']), { animations: true });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');
@@ -352,7 +298,7 @@ test('the strip is one hit area: the nearest tile shows, sounds once, and the bo
   await expect(tiles.nth(0)).toHaveClass(/hovered/);
   await expect(zoom).toBeVisible();
   await expect(dim).toHaveClass(/on/);
-  await expect.poll(() => played(page, 'history-hover')).toBe(1);
+  await expect.poll(() => timesPlayed(page, 'history-hover')).toBe(1);
   // A move inside the same tile plays nothing more.
   await page.mouse.move(x, a.y + a.height / 2);
   // Sliding down the strip over the gaps: the card and the dim never go.
@@ -364,7 +310,7 @@ test('the strip is one hit area: the nearest tile shows, sounds once, and the bo
     expect(shown && dimmed, `card and dim at y=${String(y)}`).toBe(true);
   }
   await expect(tiles.nth(3)).toHaveClass(/hovered/);
-  expect(await played(page, 'history-hover')).toBe(4);
+  expect(await timesPlayed(page, 'history-hover')).toBe(4);
   expect(b.y).toBeGreaterThan(a.y);
   // The dim comes in over 0.5 s and is full by then.
   await expect.poll(() => dim.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
@@ -377,7 +323,7 @@ test('the strip is one hit area: the nearest tile shows, sounds once, and the bo
 });
 
 test('a popout lays its targets in one row up to four, then in two rows (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, names(['Oli', 'Pam']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Oli', 'Pam']), { url: fast() });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');
@@ -411,7 +357,7 @@ test('a popout lays its targets in one row up to four, then in two rows (20.21)'
 });
 
 test("the strip's foot fades when more tiles are below (20.21)", async ({ browser }) => {
-  const pages = await startGame(browser, names(['Quin', 'Rae']), { url: off() });
+  const pages = await startGame(browser, repeatNames(['Quin', 'Rae']), { url: fast() });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');

@@ -4,13 +4,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click, turnAction } from './turn';
+import { activePage, click, otherPage, turnAction } from './turn';
 import { tr } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { feed } from './feed';
 
 const card = (page: Page, id: number) => page.locator(`.card[data-zone="obj-${String(id)}"]`);
 const note = (page: Page) => page.locator('.aim-why');
@@ -35,10 +33,7 @@ async function explained(page: Page, id: number): Promise<string> {
 test("an unusable card's zoom and a click on it say why (15.29)", async ({ browser }) => {
   const pages = await startGame(browser, ['Basil', 'Juno'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
 
   // Not their turn: the other player's loot waits for it. Its reason
   // comes when asked: a click on the card asks, the zoom says it after.
@@ -75,15 +70,13 @@ test('"View board" hides a choice and brings it back (15.29)', async ({ browser 
   }
   // A card's target prompt on a monster, as the server sends it. What
   // to attack is picked on the table, with no dialog (18.11).
-  const monster = await corin.evaluate(() => {
+  const monster = await feed(corin, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const m = game.view.monsters?.find((x) => x.top)?.top ?? { id: 0, card: '' };
     game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: m.card } } }] };
     game.view.options = [{ object: m.id, player: 0 }];
     game.allowed = [{ player: you, kind: 4, choice: 0 }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     return m.id;
   });
   const dialog = corin.getByRole('dialog', { name: tr('choice.title.target') });

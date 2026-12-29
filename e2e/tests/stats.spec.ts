@@ -4,13 +4,10 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { saveAndContinue } from './saves';
-import { appURL } from './server';
+import { appURL, fast } from './server';
 import { shot } from './shot';
-import { activePage, click, endTurn, expectNextTurn, holds, settle, stackHolds, throwButton, turnAction, turnNumber, untilAttackRoll } from './turn';
+import { activePage, click, endTurn, expectNextTurn, holds, otherPage, quiet, settle, throwButton, turnAction, turnNumber, untilAttackRoll } from './turn';
 import { cardName, lineRe, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
 
 // strengthOnSelf plays XI. Strength on the active player's own character
 // and resolves it.
@@ -18,11 +15,8 @@ async function strengthOnSelf(pages: Page[], active: Page) {
   await click(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('xi_strength') }).first());
   await click(active, active.locator('.own-character .card.hl-aim'));
   await expect(active.getByRole('complementary', { name: tr('stack.title') })).toContainText(trRe('stack.loot', { card: cardName('xi_strength') }));
-  await settle(pages, click, stackDone(active));
+  await settle(pages, click, () => holds(active, quiet));
 }
-
-// stackDone: the stack is empty for the active player.
-const stackDone = (page: Page) => () => holds(page, stackHolds(0));
 
 // boosted: the page's own character waits with a change for its next
 // attack roll (its view's sources).
@@ -40,10 +34,7 @@ test('a lasting item changes the badge; XI. Strength adds an icon (15.92)', asyn
   // The starting item becomes Brimstone: a lasting +1 ATK.
   await saveAndContinue(pages, 'xi_strength', 'brimstone');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const own = active.locator('.own-character .card');
   // A lasting item: a green ATK badge, no icon (owner, 2026-10-22).
   await expect.soft(own.locator('.card-atk.up')).toBeVisible();
@@ -134,10 +125,7 @@ test('the open attack says what the roll needs; Meat! makes it one lower (15.94)
   // The starting item becomes Meat!: a lasting +1 to attack rolls.
   await saveAndContinue(pages, 'bomb', 'meat');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await click(active, turnAction(active, 'Attack'));
   await untilAttackRoll(pages, click, active);
   for (const page of [active, other]) {

@@ -9,8 +9,7 @@ import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, Ask, click, holds, Intent, may, Purpose, seen, settle, throwButton, turnAction, untilAttackRoll, untilPick } from './turn';
-
+import { activePage, Ask, click, holds, Intent, may, otherPage, Purpose, seen, settle, throwButton, turnAction, untilAttackRoll, untilPick } from './turn';
 
 // The pages offer Requiem (?requiem), so they can continue a game with
 // it; the deal stays the Base Game's, unticked as in two-sided.spec.ts.
@@ -57,15 +56,6 @@ async function seats(page: Page): Promise<{ me: Seat; them: Seat; all: Seat[] }>
   return { me, them, all: v.players };
 }
 
-async function pair(pages: Page[]): Promise<[Page, Page]> {
-  const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
-  return [active, other];
-}
-
 // stack is the stack panel.
 function stack(page: Page) {
   return page.getByRole('complementary', { name: tr('stack.title') });
@@ -77,7 +67,8 @@ test('The Siren lets the active player attack a player (14.14, R-ATK-20)', async
   await activePage(pages, click);
   // The Siren in the first slot; Requiem joins the game for her.
   await saveAndContinue(pages, 'bomb', undefined, false, { r: 'Requiem' }, undefined, 'the_siren');
-  const [active, other] = await pair(pages);
+  const active = await activePage(pages, click);
+  const other = otherPage(pages, active);
   const victim = names[pages.indexOf(other)] ?? '';
   const { me, them } = await seats(active);
 
@@ -145,7 +136,8 @@ test('Punching Bag can be attacked (14.14, R-MECH-04)', async ({ browser }) => {
       s.state.sets.push('Requiem');
     });
   });
-  const [active, other] = await pair(pages);
+  const active = await activePage(pages, click);
+  const other = otherPage(pages, active);
   expect(pages.indexOf(active)).toBe(seat);
   const owner = names[pages.indexOf(other)] ?? '';
   const bagView = (await seats(active)).them.in_play?.find((c) => c.card === 'punching_bag');
@@ -188,7 +180,8 @@ test("a helper's extra attack roll shows whose roll it is (14.14, R-ATK-21)", as
   await activePage(pages, click);
   // Sibling Rivalry in play; a plain monster in the first slot.
   await saveAndContinue(pages, 'bomb', 'sibling_rivalry', false, { r: 'Requiem' }, undefined, 'fatty');
-  const [active, other] = await pair(pages);
+  const active = await activePage(pages, click);
+  const other = otherPage(pages, active);
   const helper = names[pages.indexOf(other)] ?? '';
   const { me, them } = await seats(active);
 

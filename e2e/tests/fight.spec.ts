@@ -1,23 +1,17 @@
 // Fight marks and played cards (15.31): every player can follow a fight
 // and another player's loot card.
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { saveAndContinue } from './saves';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click, playLoot, throwButton, turnAction, untilAttackRoll } from './turn';
+import { activePage, click, otherPage, playLoot, throwButton, turnAction, untilAttackRoll } from './turn';
 import { cardName, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
 
 test('a second player sees the fight mark and the attack roll (15.31)', async ({ browser }) => {
   const pages = await startGame(browser, ['Vea', 'Wim'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await expect(other.locator('.card.fight')).toHaveCount(0);
   await click(active, turnAction(active, 'Attack'));
   await untilAttackRoll(pages, click, active);
@@ -43,19 +37,13 @@ test('a second player sees the fight mark and the attack roll (15.31)', async ({
 // through the real server, which the 20.9 tests in playback.spec.ts
 // fake (19.128).
 test("another player's loot card shows large, then by the stack (15.31)", async ({ browser }) => {
-  // A repeat (--repeat-each) gets its own names: the saved games list
-  // keeps the earlier repeats' games.
-  const r = test.info().repeatEachIndex;
-  const names = ['Xan', 'Yol'].map((n) => (r > 0 ? `${n}${String(r)}` : n));
+  const names = repeatNames(['Xan', 'Yol']);
   // Animations on: the big card is an effect.
   const pages = await startGame(browser, names, { animations: true });
   await activePage(pages, click);
   await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const player = names[pages.indexOf(active)] ?? '';
   const name = cardName('a_penny');
   // The player's own play is never shown back to them large (20.9): the

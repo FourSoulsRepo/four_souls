@@ -117,7 +117,7 @@ URL flags, test hooks only: the dev server, Vitest and the e2e build (`__TEST_HO
 * `?probe=default` — the page is a `--diagnose` probe (ADR 035); `sky.spec.ts` checks that the sky keeps moving there. `frameEvery` (`e2e/tests/frames.ts`) gives a page made-up frame times, so no test of the sky's pace depends on the machine.
 * `?anim=off` — start with animations off (until the player changes the setting).
 * With `?fake`, `window.fourSouls.drop()` fails the connection as the network would, to test reconnecting.
-* With `?fake`, `window.fourSouls.store` is the store: tests feed it server messages with `store.getState().receive(env)`, e.g. a burst of updates.
+* With `?fake`, `window.fourSouls.store` is the store: tests read it, and feed it made-up updates with `feed` ([Helpers](#helpers-404)).
 * `?screen=cards` — the card gallery: every card in hand and table size. The fake has a card with an image, one whose image fails, and blank ones.
 * With `?fake`, `window.fourSouls.testGuide` is a three-step tutorial list (`src/tutorial/testGuide.ts`); `tutorial.spec.ts` shows it with `store.getState().startGuide(testGuide)` ([Client](Client#tutorial-guide)).
 * With `?fake`, `window.fourSouls.draws` counts the draws of the table, its cards and the history's rows ([below](#how-often-the-table-draws)).
@@ -151,7 +151,7 @@ Bans are a last resort, not a way to silence a failure. A test bans only the few
 
 The fake bridge also reads the real card text from `pkg/card_db/data` (no images), so tables show real names, like a public clone does: the Base Game, Requiem, the challenge cards and Four Souls+ (18.37, for Red Candle; a set is only dealt when the host picks it). `cardName` in `e2e/tests/locale.ts` reads the same sets.
 
-`e2e/tests/turn.ts` plays prompts through the UI like a careful player: it answers choices with the first option (picking on the table when it can), picks what to attack, what to buy and a deck attack's slot on the table, where no dialog asks (`tablePicks`, 18.11; a board card before a player; a card counts when nothing covers its middle, by a hit test with no wait, as a trial click waited for the card to stand still and under load gave up on the monster slots for the monster deck, 19.197), clicks the first glowing target when its own card aims with no dialog (15.34, 19.10), discards the first cards, passes when only responding, and attacks when a card forces it before the turn can end. `settle(pages, press, done)` runs it until `done()` holds; `click` and `tap` choose mouse or touch. It never makes a move on a page whose state changed after `done()` began, so a dialog the test waits for is not answered before `done()` sees it (19.7). A `done()` that waits for the active page must also accept a new turn: a card may end the turn (19.8). When a game stalls, its error lists each page's prompt, buttons and dialog.
+`e2e/tests/turn.ts` plays prompts through the UI like a careful player: it answers choices with the first option (picking on the table when it can), picks what to attack, what to buy and a deck attack's slot on the table, where no dialog asks (`tablePicks`, 18.11; a board card before a player; a card counts when nothing covers its middle, by a hit test with no wait, as a trial click waited for the card to stand still and under load gave up on the monster slots for the monster deck, 19.197), clicks the first glowing target when its own card aims with no dialog (15.34, 19.10), discards the first cards, passes when only responding, and attacks when a card forces it before the turn can end. `settle(pages, press, done)` runs it until `done()` holds; `click` and `tap` choose mouse or touch. `done` gets what every page shows (`seen`), and `settle` answers by that same state: only when all pages show one step, and not when the asked page moved on meanwhile, so a dialog the test waits for is not answered before `done` sees it (19.7). It makes each press once. A press that sent nothing fails, and so does an answer the server refused. A `done()` that waits for the active page must also accept a new turn: a card may end the turn (19.8). When no page moves for 30 s (`actionTimeout` in the config), its error lists each page's state, prompt, buttons and dialog.
 
 A test waits for the exact state it needs, not for a sign of it (18.10). After an Attack click, `untilAttackRoll(pages, press, attacker)` runs `settle` until the store shows the attacker's throw prompt for the attack roll, that roll on the stack not yet thrown, the attack aimed at its target, and the throw allowed. Waiting for any Throw button stopped too early when a card rolled first: Bob's Brain rolls when the attack is declared, before the target is picked (19.85). A trigger of the target, such as Pride's, resolves before the first roll goes on the stack (R-ATK-25, 19.151); `settle` answers its prompts on the way, so the wait still holds at the first roll. The check does not need the roll on top. A test that reads the latest move at that throw (Undo) bans Pride: its discard is then the latest move. A new kind of wait gets its own named helper in `turn.ts` the same way. `untilStackWaits(pages)` waits until every page shows a stack item waiting for a response (V-11); a resolving card's question does not count, as its prompt line reads differently for the asked player (19.126).
 
@@ -176,6 +176,43 @@ SPECS=calm E2E_BROWSERS=webkit STALL=600 mise run e2e-stress
 
 A changed helper takes every spec that imports it, which can be the whole suite. Busy processes beside the run are no substitute: 30 of them hardly slowed the browsers on a Mac. The check that the stops are worth something: with them, `calm.spec.ts` as it was before 19.324 fails 2 of 4 times, and as it is now it passes.
 
+### Helpers (40.4)
+
+`helpers.spec.ts` gives each of them a page with a fault.
+
+| Name | File | What it does |
+|---|---|---|
+| `untilIdle(pages)` | `turn.ts` | waits until every page is ready at one step and plays no effect. `startGame` (unless `roll: false`), `saveEditContinue` and `activePage` end with it |
+| `act(page, press)` | `turn.ts` | presses once, waits until an intent went out and the server's answer is drawn. Fails at once when nothing was sent or the server refused |
+| `sends(page, press)` | `turn.ts` | presses once, returns the intents the page sent, counted at its socket; `[]` proves that nothing was sent |
+| `watchSent(page)` | `turn.ts` | the same for several acts: call it before them, and call what it returns after |
+| `follow(pages, what, look)` | `turn.ts` | under `settle` and `untilIdle`: gives `look` every page's state until it returns true; fails when nothing moves. For a loop with answers of its own |
+| `feed(pages, change, arg)` | `feed.ts` | `untilIdle`, then a made-up update for each page |
+| `record(page, look, arg)` | `feed.ts` | keeps each new value `look` gives, on every change of the store and the page. Returns what reads them |
+
+`feed` hands `change` a copy of the update on screen, at the next step and with no events; `change` edits it, in the page. It can return a value, which `feed` returns for the first page. `send`, its third argument, lets the update go before `change` returns, so one feed sends several updates in one task, or watches what the update does:
+
+```ts
+await feed(page, (game, amount, send) => {
+  game.events = [{ kind: 'gained_cents', player: 0, amount }];
+  send();
+  game.events = [{ kind: 'died', player: 0 }];
+  send();
+}, 3);
+```
+
+`look` of `record` runs in the page too, and `undefined` is nothing to keep:
+
+```ts
+const dice = await record(page, () => document.querySelector('[data-testid="effect-dice"]')?.textContent ?? undefined);
+// the act, and a wait for what comes after the die
+expect(await dice()).toEqual([…]);
+```
+
+A few specs still call `receive` themselves: messages that are no update (`presence`, `notice`, `games`), and the rollback in `crash.spec.ts`, which has to come while effects play.
+
+Small ones: `otherPage`, `nameOf` (`turn.ts`), `box`, `middle` (`boxes.ts`), `listenSounds`, `playedSounds`, `timesPlayed`, `spy`, `anims` (`spy.ts`), `fast` (`server.ts`), `gameId`, `repeatNames` (`game.ts`). Look here before you write one in a spec.
+
 ### Named waits (22.8)
 
 A wait that stands for game state reads the store, never a button, a text or a class (TS-08). Whose turn it is, what the stack holds, which prompt waits, whether an attack roll waits for its throw: each is in the page's store (`window.fourSouls.store`), and a button or a glow only follows it. Waiting for "a Throw button shows" stopped at the wrong roll (19.85); waiting for "a target glows" or "a dialog shows" missed a card that asked one more question (19.10, 19.18, 19.21, 19.58). The rule: wait for the state through the store, then assert the DOM. A check of what the screen shows (the thing under test) stays a DOM check.
@@ -184,7 +221,7 @@ A check inside a short window runs in the page, not from the test side (19.246).
 
 A box read as a baseline waits until the cards stand still (19.247). Animated, a table drawn anew pops every card in from 60 % (`card-pop`, 0.25 s); the first-player roll's speed "off" does not stop it, and `startGame` returns with about 60 ms of it left on a quiet machine. The strike test read its target's home in that tail, a little small around the same centre, and failed when it compared it later. `startGame` with `animations: true` and `saveEditContinue` now end with `untilCardsStill` (`game.ts`): it waits, in the page, for every card's own animation that ends; a loop is not waited for. A test that draws the table another way (a reload, a store-fed table) calls it before it reads a box.
 
-`seen(page)` reads one snapshot: the step, whose turn, the prompt (kind, purpose, text key), the intents the page may send now, the stack (kind, controller, attack roll, thrown), the attack's target, and `ready` (the latest state, nothing sent for this step, no rollback vote open). A `Check` is a condition on it; `holds(page, check)` tests it now, `until(page, check)` polls until it holds and answers nothing, and `settle(pages, press, () => holds(page, check))` answers prompts on the way. The engine's enums are mirrored at the top of `turn.ts` (`Intent`, `Ask`, `Purpose`, `Item`), in Go's order.
+`seen(page)` reads one snapshot: the step, whose turn, the prompt (kind, purpose, text key), the intents the page may send now, the stack (kind, controller, attack roll, thrown), the attack's target, and `ready` (the latest state, nothing sent for this step, no rollback vote open). A `Check` is a condition on it; `holds(page, check)` tests it now, `until(page, check)` polls until it holds and answers nothing, and `settle(pages, press, done)` answers prompts until `done(all)` holds; `all` is what every page shows, read together. The engine's enums are mirrored at the top of `turn.ts` (`Intent`, `Ask`, `Purpose`, `Item`), in Go's order.
 
 | Name | Kind | Holds when |
 |---|---|---|
@@ -196,11 +233,17 @@ A box read as a baseline waits until the cards stand still (19.247). Animated, a
 | `attackRoll` | check | the attacker's attack roll waits for its throw (above) |
 | `stackWaits` | check | the stack holds an item and waits for a response (V-11) |
 | `canEndTurn(page)` | holds | `may(Intent.endTurn)` |
+| `quiet` | check | the stack is empty and the page is ready |
+| `untilIdle(pages)` | poll | every page is ready at one step and plays no effect |
+| `untilQuestion(pages, press, page, key)` | settle | `question(key)` on that page |
+| `untilBack(pages, press, active, turn)` | settle | the active player may end the turn again, or that turn or the game is over (19.8) |
+| `untilTurnOrOver(pages, press)` | settle | a page may end its turn (it is returned), or the game is over |
+| `expectNextTurn(pages, press, after)` | settle | every page shows a later turn, or the game's end |
 | `untilPick(pages, press, page, purpose)` | settle | the page's player is asked to pick: an attack's target, what to buy, a room |
 | `untilAttackRoll(pages, press, attacker)` | settle | `attackRoll` on the attacker's page |
 | `untilStackWaits(pages)` | poll | `stackWaits` on every page |
 | `untilResynced(page)` | poll | the page reconnected and shows the server's answer (19.103) |
-| `activePage(pages, press)` | settle | a page may end the turn; then its End turn button is enabled |
+| `activePage(pages, press)` | settle | a page may end the turn; then its End turn button is enabled and every page is idle |
 
 `endTurn(page)` reads from the store whether the button glows (nothing allowed but ending the turn or passing), and waits for the button to show the same before it presses it; a glowing button ends the turn at once, any other asks first (V-46).
 

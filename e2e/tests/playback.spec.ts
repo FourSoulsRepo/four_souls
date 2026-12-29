@@ -1,31 +1,20 @@
 // Event playback and animations (7.6). Every game here plays with
 // animations on: they are what each test checks (22.6).
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { GameEvent, Intent as SentIntent } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { feel } from '../../frontend/src/feel';
-import { startGame } from './game';
+import { startGame, untilCardsStill } from './game';
 import { shot } from './shot';
 import { tr } from './locale';
-import { activePage, click, endTurn, endTurnButton, Intent, may, Purpose, seen, settle, tablePicks, turnAction, until, untilPick } from './turn';
-
-// listenSounds records the file of every sound played from now on, in
-// window.played (15.50). Each sound still plays.
-async function listenSounds(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { played: string[] };
-    w.played = [];
-    window.fourSouls.sounds.hear((url) => w.played.push(url));
-  });
-}
+import { activePage, click, endTurn, endTurnButton, Intent, may, otherPage, Purpose, seen, settle, tablePicks, turnAction, until, untilPick } from './turn';
+import { box } from './boxes';
+import { listenSounds, playedSounds } from './spy';
+import { feed } from './feed';
 
 // thrownBox is where the i-th thrown die is now.
 function thrownBox(page: Page, i: number) {
   return page.getByTestId('thrown-die').nth(i).boundingBox();
-}
-
-function played(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window as unknown as { played: string[] }).played);
 }
 
 test('the animation speed setting survives a restart', async ({ page }) => {
@@ -52,27 +41,15 @@ test('a fast burst of updates plays in order and ends on the last one', async ({
   // and a looted card, as fast as the page takes them. The order and what
   // a longer burst drops are unit tests (playback.test.ts); here the
   // table must keep its cards (FR-98).
-  await kai.evaluate(() => {
-    const store = window.fourSouls.store;
-    const s = store.getState();
-    const you = s.lobby.table?.you ?? 0;
+  await feed(kai, (game, _, send) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
     for (let n = 2; n <= 6; n++) {
-      const game = structuredClone(s.game);
-      if (!game) {
-        throw new Error('no game');
-      }
       game.view.turn.number = n;
-      s.receive({
-        type: 'update',
-        data: {
-          ...game,
-          step: n,
-          events: [
-            { kind: 'dice_rolled', player: you, amount: (n % 6) + 1, label: { key: 'event.roll' } },
-            { kind: 'looted', player: you, object: 1000 + n },
-          ],
-        },
-      });
+      game.events = [
+        { kind: 'dice_rolled', player: you, amount: (n % 6) + 1, label: { key: 'event.roll' } },
+        { kind: 'looted', player: you, object: 1000 + n },
+      ];
+      send();
     }
   });
   await expect(kai.getByTestId('effect-dice')).toBeVisible();
@@ -94,14 +71,10 @@ test('a thrown die falls, bounces and lands on the engine\'s value (15.62)', asy
   }
   await listenSounds(mira);
   // Replay the view with one fresh attack roll of a 4.
-  await mira.evaluate(() => {
+  await feed(mira, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
     const you = s.lobby.table?.you ?? 0;
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [{ kind: 'dice_rolled', player: you, amount: 4, label: { key: 'event.attack_roll' } }] } });
+    game.events = [{ kind: 'dice_rolled', player: you, amount: 4, label: { key: 'event.attack_roll' } }];
   });
   const thrown = mira.getByTestId('thrown-die');
   await expect(thrown).toBeAttached();
@@ -138,14 +111,14 @@ test('a thrown die falls, bounces and lands on the engine\'s value (15.62)', asy
   // It clattered on the table as it landed (15.69). The clatter keeps
   // real time, not the paused throw: wait for it before the throw ends,
   // or the ended effect takes its timer along (19.34).
-  await expect.poll(() => played(mira)).toEqual(['/cardimg/assets/sounds/dice-roll.mp3']);
+  await expect.poll(() => playedSounds(mira)).toEqual(['/cardimg/assets/sounds/dice-roll.mp3']);
   await effect.evaluate((el) => {
     for (const a of el.getAnimations({ subtree: true })) {
       a.play();
     }
   });
   await expect(mira.locator('.effects')).toHaveCount(0);
-  expect(await played(mira)).toEqual(['/cardimg/assets/sounds/dice-roll.mp3']);
+  expect(await playedSounds(mira)).toEqual(['/cardimg/assets/sounds/dice-roll.mp3']);
 });
 
 test('a roll of several dice throws every die, each with its clatter (19.39)', async ({ browser }) => {
@@ -155,22 +128,17 @@ test('a roll of several dice throws every die, each with its clatter (19.39)', a
   }
   await listenSounds(ola);
   // Replay the view with a reroll of 4 dice, as Mutant Spider's.
-  await ola.evaluate(() => {
+  await feed(ola, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
     const you = s.lobby.table?.you ?? 0;
-    const events = [{ kind: 'dice_rolled', player: you, amount: 2, dice: [2, 6, 3, 5], text: 'reroll' }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'dice_rolled', player: you, amount: 2, dice: [2, 6, 3, 5], text: 'reroll' }];
   });
   const effect = ola.getByTestId('effect-dice');
   await expect(effect).toBeAttached();
   const thrown = ola.getByTestId('thrown-die');
   // Each die clatters as it lands, one after another; the clatters keep
   // real time, so wait for them before pausing the throw.
-  await expect.poll(() => played(ola)).toEqual(Array(4).fill('/cardimg/assets/sounds/dice-roll.mp3'));
+  await expect.poll(() => playedSounds(ola)).toEqual(Array(4).fill('/cardimg/assets/sounds/dice-roll.mp3'));
   // At one moment the first die lies still while the last still falls.
   await effect.evaluate((el) => {
     for (const a of el.getAnimations({ subtree: true })) {
@@ -207,7 +175,7 @@ test('a roll of several dice throws every die, each with its clatter (19.39)', a
     }
   });
   await expect(ola.locator('.effects')).toHaveCount(0);
-  expect(await played(ola)).toHaveLength(4);
+  expect(await playedSounds(ola)).toHaveLength(4);
 });
 
 // attack replays the view with one hit of the own character on the
@@ -215,29 +183,21 @@ test('a roll of several dice throws every die, each with its clatter (19.39)', a
 // left when given. cents: the player then gains that many, in the same
 // update (20.4).
 async function attack(page: Page, amount = 1, left?: number, cents = 0): Promise<{ character: number; monster: number; hp: number }> {
-  return page.evaluate(([amount, left, cents]) => {
+  return feed(page, (game, [amount, left, cents]) => {
     const store = window.fourSouls.store;
     const s = store.getState();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const character = game?.view.players.find((p) => p.id === you)?.character;
-    const monster = game?.view.monsters?.find((m) => m.top?.stats)?.top;
-    if (!game || !character || !monster?.stats) {
+    const character = game.view.players.find((p) => p.id === you)?.character;
+    const monster = game.view.monsters?.find((m) => m.top?.stats)?.top;
+    if (!character || !monster?.stats) {
       throw new Error('no game');
     }
     const hp = monster.stats.hp;
     monster.stats.hp = left ?? Math.max(hp - amount, 0);
-    s.receive({
-      type: 'update',
-      data: {
-        ...game,
-        step: game.step + 1,
-        events: [
-          { kind: 'damaged', player: -1, object: monster.id, amount, source: character.id, text: 'combat' },
-          ...(cents > 0 ? [{ kind: 'gained_cents', player: you, amount: cents }] : []),
-        ],
-      },
-    });
+    game.events = [
+      { kind: 'damaged', player: -1, object: monster.id, amount, source: character.id, text: 'combat' },
+      ...(cents > 0 ? [{ kind: 'gained_cents', player: you, amount: cents }] : []),
+    ];
     return { character: character.id, monster: monster.id, hp };
   }, [amount, left, cents] as const);
 }
@@ -333,15 +293,6 @@ function moved(page: Page, testid: string): Promise<number> {
   });
 }
 
-// box is where an element is on screen.
-async function box(el: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
-  const b = await el.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return b;
-}
-
 test('an attack strikes fast, hits on contact and settles back (20.2, 20.19)', async ({ browser }) => {
   const [vee] = await startGame(browser, ['Vee', 'Wyn'], { animations: true });
   if (!vee) {
@@ -370,12 +321,12 @@ test('an attack strikes fast, hits on contact and settles back (20.2, 20.19)', a
   await seek(vee, 'strike', (windup + strike / 2) / go);
   expect(await box(monster)).toEqual(home);
   await expect(vee.getByTestId('burst')).toHaveCount(0);
-  expect(await played(vee)).toEqual([]);
+  expect(await playedSounds(vee)).toEqual([]);
   // Contact: the strike's end lands the hit with its sound. The target
   // is still home; the attacker overlaps it, short of its centre.
   await seek(vee, 'strike', 'finish');
   await expect(vee.getByTestId('burst')).toHaveText('−1');
-  expect(await played(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-1.mp3']);
+  expect(await playedSounds(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-1.mp3']);
   // The hit's shake (20.3) may push the target a little, and a lethal
   // hit jitters the whole table; no more: it never flies (19.132).
   const shaken = await box(monster);
@@ -414,7 +365,7 @@ test('with reduced motion an attack hits in place (20.2)', async ({ browser }) =
   await listenShakes(vee);
   const ids = await attack(vee, 4);
   await expect(vee.getByTestId('burst')).toHaveText('−4');
-  expect(await played(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-3.mp3']);
+  expect(await playedSounds(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-3.mp3']);
   // A large, lethal hit, but nothing shakes (20.3).
   expect(await shakes(vee)).toEqual([]);
   await expect(vee.getByTestId('lunge')).toHaveCount(0);
@@ -469,7 +420,7 @@ test('a bigger hit looks and sounds bigger (20.3)', async ({ browser }) => {
   // 1 damage: the small burst and sound; the near cards push a little.
   const small = await hitAndShoot(vee, 1, 'hit-size-1');
   expect(small.size).toBe('1');
-  expect(await played(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-1.mp3']);
+  expect(await playedSounds(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-1.mp3']);
   const near = await shakes(vee);
   expect(near.filter((id) => id === 'hit-shake').length).toBeGreaterThan(0);
   // The table shakes only when the hit kills.
@@ -478,7 +429,7 @@ test('a bigger hit looks and sounds bigger (20.3)', async ({ browser }) => {
   const large = await hitAndShoot(vee, 4, 'hit-size-3', 0);
   expect(large.size).toBe('3');
   expect(large.width).toBeGreaterThan(small.width * 1.3);
-  expect(await played(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-3.mp3']);
+  expect(await playedSounds(vee)).toEqual(['/cardimg/assets/sounds/attack-hit-3.mp3']);
   const big = await shakes(vee);
   expect(big).toContain('hit-shake');
   expect(big).toContain('table-shake');
@@ -492,13 +443,12 @@ test('damage from a card hits every target at once and reddens their HP', async 
   await listenSounds(mo);
   // The own character's ability deals 1 damage to two monsters and to
   // its own player.
-  const ids = await mo.evaluate(() => {
+  const ids = await feed(mo, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const me = game.view.players.find((p) => p.id === you);
-    const tops = (game?.view.monsters ?? []).flatMap((m) => (m.top?.stats ? [m.top] : [])).slice(0, 2);
-    if (!game || !me || tops.length < 2) {
+    const tops = (game.view.monsters ?? []).flatMap((m) => (m.top?.stats ? [m.top] : [])).slice(0, 2);
+    if (!me || tops.length < 2) {
       throw new Error('no game');
     }
     const hps = tops.map((t) => t.stats?.hp ?? 0);
@@ -512,7 +462,7 @@ test('damage from a card hits every target at once and reddens their HP', async 
     me.hp -= 1;
     me.character.damage = 1;
     events.push({ kind: 'damaged', player: you, amount: 1, source: me.character.id });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = events;
     return { character: me.character.id, monsters: tops.map((t) => t.id), hps };
   });
   // A shot flies from the source to each target.
@@ -536,7 +486,7 @@ test('damage from a card hits every target at once and reddens their HP', async 
   await expect(mo.getByTestId('burst')).toHaveCount(3);
   // One fireball for all shots: the cast as they leave, the impact as
   // they land.
-  expect(await played(mo)).toEqual(['/cardimg/assets/sounds/effect-cast.mp3', '/cardimg/assets/sounds/effect-impact.mp3']);
+  expect(await playedSounds(mo)).toEqual(['/cardimg/assets/sounds/effect-cast.mp3', '/cardimg/assets/sounds/effect-impact.mp3']);
   // The bursts pop.
   await shot(mo, 'damage-bursts', 200);
   for (const [i, id] of ids.monsters.entries()) {
@@ -573,15 +523,8 @@ test('the damage number stays while the next effect plays, and stacks on its car
   // Two more hits on the same card, while its first number shows: the
   // numbers stack, none on another.
   await expect(vee.locator('.effects')).toHaveCount(0);
-  await vee.evaluate((monster) => {
-    const store = window.fourSouls.store;
-    const s = store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
-    const events = [1, 2].map(() => ({ kind: 'damaged', player: -1, object: monster, amount: 1 }));
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+  await feed(vee, (game, monster) => {
+    game.events = [1, 2].map(() => ({ kind: 'damaged', player: -1, object: monster, amount: 1 }));
   }, ids.monster);
   await expect(number).toHaveCount(3);
   await seek(vee, 'burst', burstPart(grow));
@@ -604,18 +547,14 @@ test('a dying monster gets a skull before it leaves', async ({ browser }) => {
   if (!ola) {
     throw new Error('no pages');
   }
-  const id = await ola.evaluate(() => {
-    const store = window.fourSouls.store;
-    const s = store.getState();
-    const game = structuredClone(s.game);
-    const slot = game?.view.monsters?.find((m) => m.top?.stats);
+  const id = await feed(ola, (game) => {
+    const slot = game.view.monsters?.find((m) => m.top?.stats);
     const top = slot?.top;
-    if (!game || !slot || !top) {
+    if (!slot || !top) {
       throw new Error('no game');
     }
     slot.top = undefined;
-    const events = [{ kind: 'died', player: -1, object: 999, card: top.card, prev: top.id }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'died', player: -1, object: 999, card: top.card, prev: top.id }];
     return top.id;
   });
   const monster = ola.locator(`[data-zone="obj-${String(id)}"]`);
@@ -634,24 +573,22 @@ test('a deck attack places the monster in its slot before the attack roll', asyn
   }
   // Replay the slot pick of a deck attack: the revealed card covers the
   // first slot, the attack starts, and the first roll is made.
-  const ids = await dax.evaluate(() => {
+  const ids = await feed(dax, (game) => {
     const store = window.fourSouls.store;
     const s = store.getState();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const [first, second] = game?.view.monsters ?? [];
+    const [first, second] = game.view.monsters ?? [];
     const old = first?.top;
-    if (!game || !first || !old || !second?.top) {
+    if (!first || !old || !second?.top) {
       throw new Error('no game');
     }
     const top = { ...second.top, id: 990 };
     first.top = top;
-    const events = [
+    game.events = [
       { kind: 'card_revealed', player: -1, object: top.id, card: top.card },
       { kind: 'attack_target', player: you, object: top.id, card: top.card },
       { kind: 'dice_rolled', player: you, amount: 4, label: { key: 'event.attack_roll' } },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
     return { old: old.id, top: top.id };
   });
   // The card flies to the slot and stays there while the dice rolls.
@@ -683,10 +620,10 @@ test('a card from outside the game comes from no deck (37.26)', async ({ browser
   // sends it, and gives the card's centre in the first frames, from the
   // window's middle. ball: it comes from under the viewer's character.
   const bring = (id: number, ball: boolean) =>
-    dot.evaluate(
-      async ({ id, ball }) => {
+    feed(
+      dot,
+      async (game, { id, ball }, send) => {
         const s = window.fourSouls.atTable();
-        const game = structuredClone(s.game);
         const rows = game.view.monsters ?? [];
         const top = rows[0]?.top;
         const me = game.view.players.find((p) => p.id === s.lobby.table.you)?.character;
@@ -694,7 +631,7 @@ test('a card from outside the game comes from no deck (37.26)', async ({ browser
           throw new Error('no game');
         }
         game.view.monsters = [...rows, { top: { ...top, id } }];
-        const events = [
+        game.events = [
           { kind: 'expanded', player: -1, amount: 1, text: 'monster' },
           { kind: 'card_revealed', player: -1, object: id, card: top.card, text: 'outside the game', ...(ball ? { source: me.id } : {}) },
         ];
@@ -704,7 +641,7 @@ test('a card from outside the game comes from no deck (37.26)', async ({ browser
         };
         const from = centre(document.querySelector(`[data-zone="obj-${String(me.id)}"]`) ?? document.body);
         const seen: { x: number; y: number; opacity: number }[] = [];
-        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+        send();
         await new Promise<void>((done) => {
           const frame = () => {
             const box = document.querySelector('[data-testid="effect-reveal"] .effect-center');
@@ -746,7 +683,7 @@ test('a deck attack shows the revealed monster large once (19.4)', async ({ brow
   }
   // Replay a deck attack: the top card is revealed, then it covers the
   // first slot and the first roll is made. Every effect is recorded.
-  await vix.evaluate(() => {
+  await feed(vix, (game, _, send) => {
     const w = window as unknown as Window & { effects: string[] };
     const store = w.fourSouls.store;
     w.effects = [];
@@ -757,29 +694,25 @@ test('a deck attack shows the revealed monster large once (19.4)', async ({ brow
         w.effects.push(s.playing.effect.kind);
       }
     });
-    const s = store.getState();
-    const you = s.lobby.table?.you ?? 0;
-    const drawn = structuredClone(s.game);
-    const placed = structuredClone(s.game);
-    const [first, second] = placed?.view.monsters ?? [];
+    const { you } = w.fourSouls.atTable().lobby.table;
+    const [first, second] = game.view.monsters ?? [];
     const card = second?.top?.card;
-    if (!drawn || !placed || !first || !second?.top || !card) {
+    if (!first || !second?.top || !card) {
       throw new Error('no game');
     }
-    first.top = { ...second.top, id: 990 };
     // The engine's view shows the drawn card while its slot is picked
     // (19.9); the slot's card is a new object (19.191).
-    drawn.view.revealed = { ...second.top, id: 989 };
-    s.receive({
-      type: 'update',
-      data: { ...drawn, step: drawn.step + 1, events: [{ kind: 'card_revealed', player: you, object: 989, card }] },
-    });
-    const events = [
+    game.view.revealed = { ...second.top, id: 989 };
+    game.events = [{ kind: 'card_revealed', player: you, object: 989, card }];
+    send();
+    delete game.view.revealed;
+    first.top = { ...second.top, id: 990 };
+    game.events = [
       { kind: 'card_revealed', player: -1, object: 990, card },
       { kind: 'attack_target', player: you, object: 990, card },
       { kind: 'dice_rolled', player: you, amount: 4, label: { key: 'event.attack_roll' } },
     ];
-    s.receive({ type: 'update', data: { ...placed, step: placed.step + 2, events } });
+    send();
   });
   // The drawn card shows large; in its slot it only flies there.
   await expect(vix.getByTestId('effect-dice')).toBeVisible();
@@ -797,7 +730,7 @@ test('a deck attack monster does not pop in after it lands (19.6)', async ({ bro
   }
   // Replay the slot pick of a deck attack, as above. When the board
   // draws the card in its slot, record how see-through it is then.
-  await yara.evaluate(() => {
+  await feed(yara, (game) => {
     const w = window as unknown as Window & { landed: Promise<number> };
     w.landed = new Promise((resolve) => {
       const seen = new MutationObserver(() => {
@@ -812,19 +745,17 @@ test('a deck attack monster does not pop in after it lands (19.6)', async ({ bro
       seen.observe(document.body, { childList: true, subtree: true });
     });
     const s = w.fourSouls.store.getState();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const [first, second] = game?.view.monsters ?? [];
-    if (!game || !first || !second?.top) {
+    const [first, second] = game.view.monsters ?? [];
+    if (!first || !second?.top) {
       throw new Error('no game');
     }
     first.top = { ...second.top, id: 990 };
-    const events = [
+    game.events = [
       { kind: 'card_revealed', player: -1, object: 990, card: second.top.card },
       { kind: 'attack_target', player: you, object: 990, card: second.top.card },
       { kind: 'dice_rolled', player: you, amount: 4, label: { key: 'event.attack_roll' } },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   const card = yara.locator('[data-zone="obj-990"]');
   await expect(card).toBeVisible();
@@ -842,22 +773,20 @@ test('a deck attack keeps the drawn monster in view while its slot is picked (19
   }
   // Replay the draw of a deck attack: the top card is revealed and the
   // attacker is asked for a slot to put it in.
-  const { name, slots } = await odo.evaluate(() => {
+  const { name, slots } = await feed(odo, (game) => {
     const store = window.fourSouls.store;
     const s = store.getState();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const slots = game?.view.monsters ?? [];
+    const slots = game.view.monsters ?? [];
     const card = slots[1]?.top?.card;
-    if (!game || !card || slots.some((m) => !m.top)) {
+    if (!card || slots.some((m) => !m.top)) {
       throw new Error('no game');
     }
     game.view.revealed = { id: 989, card, charged: false };
     game.view.waiting = { kind: 4, player: you, purpose: 2, options: slots.map((m, i) => ({ key: 'ask.slot_card', args: { n: i + 1, card: { card: m.top?.card ?? '' } } })) };
     game.view.options = slots.map((m) => ({ object: m.top?.id ?? 0, player: -1 }));
     game.allowed = slots.map((_, i) => ({ player: you, kind: 4, choice: i }));
-    const events = [{ kind: 'card_revealed', player: you, object: 989, card }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'card_revealed', player: you, object: 989, card }];
     return { name: s.cards.get(card)?.name ?? card, slots: slots.length };
   });
   // After the large reveal, the card stays face up on the monster deck
@@ -875,20 +804,18 @@ test('a deck attack keeps the drawn monster in view while its slot is picked (19
   await expect(odo.locator('.prompt-hint')).toHaveText(tr('banner.pick_table'));
   await expect(odo.locator('.board-monsters .card.hl-pick')).toHaveCount(slots);
   // Once it flies into its slot, the deck no longer shows it.
-  await odo.evaluate(() => {
+  await feed(odo, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const [first] = game?.view.monsters ?? [];
-    const drawn = game?.view.revealed;
-    if (!game || !first || !drawn) {
+    const [first] = game.view.monsters ?? [];
+    const drawn = game.view.revealed;
+    if (!first || !drawn) {
       throw new Error('no game');
     }
     first.top = { ...drawn, id: 990 };
     delete game.view.revealed;
     game.view.waiting = { kind: 1, player: s.lobby.table?.you ?? 0 };
     game.allowed = [];
-    const events = [{ kind: 'card_revealed', player: -1, object: 990, card: drawn.card }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
+    game.events = [{ kind: 'card_revealed', player: -1, object: 990, card: drawn.card }];
   });
   await expect(odo.getByTestId('effect-place')).toBeVisible();
   await expect(odo.locator('[data-zone="obj-989"]')).toHaveCount(0);
@@ -981,16 +908,13 @@ test('a refilled slot\'s card grows out of its deck, then flies from the middle 
   const deck = await centre(lia, '[data-zone="deck-monster"]');
   await trackCards(lia);
   // Replay a slot refill: a new monster is revealed into the first slot.
-  await lia.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const [first, second] = game?.view.monsters ?? [];
-    if (!game || !first || !second?.top) {
+  await feed(lia, (game) => {
+    const [first, second] = game.view.monsters ?? [];
+    if (!first || !second?.top) {
       throw new Error('no game');
     }
     first.top = { ...second.top, id: 990 };
-    const events = [{ kind: 'card_revealed', player: -1, object: 990, card: second.top.card }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'card_revealed', player: -1, object: 990, card: second.top.card }];
   });
   await expect(lia.getByTestId('effect-reveal')).toBeVisible();
   await shot(lia, 'reveal-from-deck');
@@ -1022,7 +946,7 @@ test('a killed monster\'s covered card shows in its slot, not from the deck (19.
   // Replay a covering monster's death: the card below it is uncovered
   // (prev: its covered object) and is the slot's new top. Every effect
   // is recorded.
-  await ari.evaluate(() => {
+  await feed(ari, (game) => {
     const w = window as unknown as Window & { effects: string[] };
     const store = w.fourSouls.store;
     w.effects = [];
@@ -1033,19 +957,16 @@ test('a killed monster\'s covered card shows in its slot, not from the deck (19.
         w.effects.push(s.playing.effect.kind);
       }
     });
-    const s = store.getState();
-    const game = structuredClone(s.game);
-    const [first, second] = game?.view.monsters ?? [];
+    const [first, second] = game.view.monsters ?? [];
     const old = first?.top;
-    if (!game || !first || !old || !second?.top) {
+    if (!first || !old || !second?.top) {
       throw new Error('no game');
     }
     first.top = { ...second.top, id: 990 };
-    const events = [
+    game.events = [
       { kind: 'died', player: -1, object: 999, card: old.card, prev: old.id },
       { kind: 'card_revealed', player: -1, object: 990, prev: 989, card: second.top.card },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ari.getByTestId('skull')).toBeVisible();
   const card = ari.locator('[data-zone="obj-990"]');
@@ -1123,21 +1044,18 @@ test('a dead monster flies from its slot to the monster discard (19.73)', async 
   await trackFlight(ari);
   // Replay a monster's death with no soul: it dies in the first slot
   // (held object 999) and goes to the monster discard (prev: 999).
-  await ari.evaluate(() => {
-    const s = window.fourSouls.inGame();
-    const game = structuredClone(s.game);
-    const first = game?.view.monsters?.[0];
+  await feed(ari, (game) => {
+    const first = game.view.monsters?.[0];
     const old = first?.top;
-    if (!game || !first || !old) {
+    if (!first || !old) {
       throw new Error('no game');
     }
     delete first.top;
     game.view.discards[2] = { ...old, id: 998 };
-    const events = [
+    game.events = [
       { kind: 'died', player: -1, object: 999, card: old.card, prev: old.id },
       { kind: 'discarded', player: -1, object: 998, card: old.card, prev: 999 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ari.getByTestId('skull')).toBeVisible();
   await shot(ari, 'death-skull');
@@ -1166,7 +1084,7 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
   // gain gives the curse to player to: out of the first slot, or from
   // the player from. It says how see-through the curse is as it lands.
   const gain = (to: number, id: number, from?: number) =>
-    ari.evaluate(([to, id, from]) => {
+    feed(ari, (game, [to, id, from], send) => {
       const w = window as unknown as { landed: Promise<number> };
       const sel = `[data-zone="player-${String(to)}"] [data-zone="obj-${String(id)}"]`;
       w.landed = new Promise((resolve) => {
@@ -1181,8 +1099,6 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
         });
         seen.observe(document.body, { childList: true, subtree: true });
       });
-      const s = window.fourSouls.inGame();
-      const game = structuredClone(s.game);
       const first = game.view.monsters?.[0];
       if (!first?.top && from === undefined) {
         throw new Error('no monster');
@@ -1191,7 +1107,7 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
       if (first && from === undefined) {
         // The table before: the curse waits in the slot for its player.
         first.top = { id: 1930, card: curse.card, role: 6, charged: false };
-        s.receive({ type: 'update', data: { ...structuredClone(game), step: game.step + 1, events: [] } });
+        send();
         delete first.top;
       }
       for (const p of game.view.players) {
@@ -1200,8 +1116,8 @@ test('a curse flies from its slot to its player, then to the next one (37.22)', 
           p.in_play.push(curse);
         }
       }
-      const events = [{ kind: 'cursed', player: to, object: id, card: curse.card, ...(from === undefined ? {} : { by: from + 1 }) }];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
+      game.events = [{ kind: 'cursed', player: to, object: id, card: curse.card, ...(from === undefined ? {} : { by: from + 1 }) }];
+      send();
     }, [to, id, from] as const);
   const landed = () => ari.evaluate(() => (window as unknown as { landed: Promise<number> }).landed);
 
@@ -1237,22 +1153,24 @@ test('a dead soul monster flies from its slot to its player after a reward roll 
   await trackFlight(ari);
   // Replay a death (held object 999), a reward roll, then the soul the
   // player gains from it (prev: 999), each in its own update.
-  await ari.evaluate((p) => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const first = game?.view.monsters?.[0];
-    const old = first?.top;
-    if (!game || !first || !old) {
-      throw new Error('no game');
-    }
-    delete first.top;
-    const died = [{ kind: 'died', player: -1, object: 999, card: old.card, prev: old.id }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: died } });
-    const roll = [{ kind: 'dice_rolled', player: p, amount: 4, label: { key: 'event.reward_roll' } }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 2, events: roll } });
-    const soul = [{ kind: 'gained_soul', player: p, object: 997, card: old.card, prev: 999 }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 3, events: soul } });
-  }, seat);
+  await feed(
+    ari,
+    (game, p, send) => {
+      const first = game.view.monsters?.[0];
+      const old = first?.top;
+      if (!first || !old) {
+        throw new Error('no game');
+      }
+      delete first.top;
+      game.events = [{ kind: 'died', player: -1, object: 999, card: old.card, prev: old.id }];
+      send();
+      game.events = [{ kind: 'dice_rolled', player: p, amount: 4, label: { key: 'event.reward_roll' } }];
+      send();
+      game.events = [{ kind: 'gained_soul', player: p, object: 997, card: old.card, prev: 999 }];
+      send();
+    },
+    seat,
+  );
   await expect(ari.getByTestId('skull')).toBeVisible();
   await flown(ari, ['deaths', 'dice', 'fly']);
   const f = await flight(ari);
@@ -1268,15 +1186,12 @@ test('a revealed card that stays in its deck shrinks back onto it (15.73)', asyn
   const deck = await centre(noa, '[data-zone="deck-monster"]');
   await trackCards(noa);
   // Replay a reveal of the deck's top card that leaves it there.
-  await noa.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const card = game?.view.monsters?.[1]?.top?.card;
-    if (!game || !card) {
+  await feed(noa, (game) => {
+    const card = game.view.monsters?.[1]?.top?.card;
+    if (!card) {
       throw new Error('no game');
     }
-    const events = [{ kind: 'card_revealed', player: -1, object: 991, card, text: 'monster deck' }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+    game.events = [{ kind: 'card_revealed', player: -1, object: 991, card, text: 'monster deck' }];
   });
   await expect(noa.getByTestId('effect-reveal')).toBeVisible();
   await shot(noa, 'reveal-back-to-deck', 1250);
@@ -1341,24 +1256,24 @@ function tracked(page: Page): Promise<Record<string, { x: number; y: number; w: 
 // played, the update says it was just played. With cents, a second
 // update follows at once.
 async function putLoot(page: Page, mine: boolean, played: boolean, cents = false): Promise<void> {
-  await page.evaluate(
-    ({ mine, played, cents }) => {
-      const s = window.fourSouls.atTable();
-      const game = structuredClone(s.game);
-      const you = s.lobby.table?.you ?? 0;
-      const other = game?.view.players.find((p) => p.id !== you)?.id ?? 1;
-      const card = game?.view.players.find((p) => p.id === you)?.hand?.[0]?.card;
-      if (!game || !card) {
+  await feed(
+    page,
+    (game, { mine, played, cents }, send) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      const other = game.view.players.find((p) => p.id !== you)?.id ?? 1;
+      const card = game.view.players.find((p) => p.id === you)?.hand?.[0]?.card;
+      if (!card) {
         throw new Error('no game');
       }
       const controller = mine ? you : other;
       const none = { card: '', index: 0 };
       game.view.stack = [{ id: 50, kind: 0, controller, source: 700, card, target: { player: -1 }, ability: none, roll_for: none }];
-      const events = played ? [{ kind: 'loot_played', player: controller, object: 700, card }] : [];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+      game.events = played ? [{ kind: 'loot_played', player: controller, object: 700, card }] : [];
+      send();
       // cents: the next update comes at once; the controller gains 1¢ (20.9).
       if (cents) {
-        s.receive({ type: 'update', data: { ...game, step: game.step + 2, events: [{ kind: 'gained_cents', player: controller, amount: 1 }] } });
+        game.events = [{ kind: 'gained_cents', player: controller, amount: 1 }];
+        send();
       }
     },
     { mine, played, cents },
@@ -1466,19 +1381,16 @@ for (const mine of [false, true]) {
     });
     // The loot resolves: it leaves the stack for the loot discard, then
     // its effect plays (19.41).
-    await wes.evaluate(() => {
-      const s = window.fourSouls.inGame();
-      const game = structuredClone(s.game);
-      const item = game?.view.stack?.[0];
-      if (!game || !item) {
+    await feed(wes, (game) => {
+      const item = game.view.stack?.[0];
+      if (!item) {
         throw new Error('no game');
       }
       game.view.stack = [];
-      const events = [
+      game.events = [
         { kind: 'discarded', player: item.controller, object: 900, prev: 700, card: item.card, text: 'stack' },
         { kind: 'gained_cents', player: item.controller, amount: 1 },
       ];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
     });
     // The fly lasts 0.45 s: a poll on a busy machine can miss it, so the
     // test waits for the box trackBoxes took when it joined (19.43).
@@ -1523,11 +1435,8 @@ test('stolen cents fly as a coin from the victim to the thief (15.75)', async ({
   const victim = await centre(yan, `[data-zone="player-${String(ids.other)}"] .coin`);
   await trackBoxes(yan, { coin: '[data-testid="cents-coin"]' });
   // The viewer steals 2¢ from the other player.
-  await yan.evaluate((ids) => {
-    const s = window.fourSouls.inGame();
-    const game = structuredClone(s.game);
-    const events = [{ kind: 'stole', player: ids.you, amount: 2, text: String(ids.other) }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+  await feed(yan, (game, ids) => {
+    game.events = [{ kind: 'stole', player: ids.you, amount: 2, text: String(ids.other) }];
   }, ids);
   await expect(yan.locator('.effects .effect-popup').first()).toBeVisible();
   await shot(yan, 'steal-coin', 150);
@@ -1553,15 +1462,13 @@ test('lost cents pop up in red on the player who lost them (37.22)', async ({ br
   if (!yan) {
     throw new Error('no pages');
   }
-  const other = await yan.evaluate(() => {
+  const other = await feed(yan, (game) => {
     const s = window.fourSouls.inGame();
-    const game = structuredClone(s.game);
     const other = s.lobby.table?.you === 0 ? 1 : 0;
-    const events = [
+    game.events = [
       { kind: 'lost_cents', player: s.lobby.table?.you ?? 0, amount: 0 },
       { kind: 'lost_cents', player: other, amount: 3 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
     return other;
   });
   const popup = yan.locator('.effects .effect-popup');
@@ -1582,27 +1489,22 @@ test('a changed roll turns from its old value, hit by the card that changed it (
     throw new Error('no pages');
   }
   // A roll of 3 by the viewer is on the stack.
-  const ids = await abe.evaluate(() => {
+  const ids = await feed(abe, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const character = game?.view.players.find((p) => p.id === you)?.character.id;
-    if (!game || character === undefined) {
+    const character = game.view.players.find((p) => p.id === you)?.character.id;
+    if (character === undefined) {
       throw new Error('no game');
     }
     const none = { card: '', index: 0 };
     game.view.stack = [{ id: 60, kind: 3, controller: you, source: 0, roll: 3, target: { player: you }, ability: none, roll_for: none }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     return { you, character };
   });
   const from = await centre(abe, `[data-zone="obj-${String(ids.character)}"]`);
   await trackBoxes(abe, { shot: '[data-testid="roll-shot"]', die: '[data-testid="changed-die"]' });
   // The viewer's character changes it to 5.
-  await abe.evaluate((ids) => {
-    const s = window.fourSouls.inGame();
-    const game = structuredClone(s.game);
-    const events = [{ kind: 'roll_changed', player: ids.you, amount: 5, stack_id: 60, source: ids.character }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
+  await feed(abe, (game, ids) => {
+    game.events = [{ kind: 'roll_changed', player: ids.you, amount: 5, stack_id: 60, source: ids.character }];
   }, ids);
   await expect(abe.locator('.effects')).toBeVisible();
   await shot(abe, 'roll-change-start');
@@ -1647,11 +1549,8 @@ test('damage from a card no longer on screen flies from the player who dealt it 
   const from = await centre(cy, `[data-zone="obj-${String(ids.character)}"]`);
   await trackBoxes(cy, { shot: '[data-testid="shot"]' });
   // A resolved Bomb (object 999, gone) deals 1 damage to a monster.
-  await cy.evaluate((ids) => {
-    const s = window.fourSouls.inGame();
-    const game = structuredClone(s.game);
-    const events = [{ kind: 'damaged', player: -1, object: ids.monster, amount: 1, source: 999, by: ids.you + 1 }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+  await feed(cy, (game, ids) => {
+    game.events = [{ kind: 'damaged', player: -1, object: ids.monster, amount: 1, source: 999, by: ids.you + 1 }];
   }, ids);
   // The picture shows the shot in flight, paused a third of the way;
   // the client before 15.77 sent none.
@@ -1697,26 +1596,21 @@ test('each looted card makes its sound, from the deck or the discard (18.7)', as
   await listenSounds(ola);
   // Replay the view with two cards from the loot deck and one from the
   // loot discard.
-  await ola.evaluate(() => {
+  await feed(ola, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
     const you = s.lobby.table?.you ?? 0;
-    const events = [
+    game.events = [
       { kind: 'looted', player: you, object: 1001 },
       { kind: 'looted', player: you, object: 1002 },
       { kind: 'looted', player: you, object: 1003, text: 'from the discard' },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ola.getByTestId('effect-draw')).toBeAttached();
   await expect(ola.locator('.effects')).toHaveCount(0);
   // One deal per card, the one from the discard too; each lands with a
   // sound of its own, one of three (20.7).
   const deal = ['/cardimg/assets/sounds/loot-draw.mp3', '/cardimg/assets/sounds/loot-land.mp3'];
-  expect((await played(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual([...deal, ...deal, ...deal]);
+  expect((await playedSounds(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual([...deal, ...deal, ...deal]);
 });
 
 // trackDraws records, every frame, how many drawn cards show at once,
@@ -1764,13 +1658,13 @@ function draws(page: Page): Promise<{ most: number; widths: number[]; own: strin
 // loot replays the view with cards looted by player, each also put in
 // the viewer's hand when they are the viewer's own (20.7).
 async function loot(page: Page, other: boolean, cards: string[], discard = false): Promise<void> {
-  await page.evaluate(
-    ({ other, cards, discard }) => {
+  await feed(
+    page,
+    (game, { other, cards, discard }) => {
       const s = window.fourSouls.store.getState();
-      const game = structuredClone(s.game);
       const you = s.lobby.table?.you ?? 0;
-      const who = game?.view.players.find((p) => (other ? p.id !== you : p.id === you));
-      if (!game || !who) {
+      const who = game.view.players.find((p) => (other ? p.id !== you : p.id === you));
+      if (!who) {
         throw new Error('no game');
       }
       who.hand_size += cards.length;
@@ -1785,7 +1679,7 @@ async function loot(page: Page, other: boolean, cards: string[], discard = false
         }
         return { kind: 'looted', player: who.id, object: id, ...(other ? {} : { card }), private: true };
       });
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
+      game.events = events;
     },
     { other, cards, discard },
   );
@@ -1815,7 +1709,7 @@ test('an own 3-card draw shows each card at the show spot, one at a time (20.7)'
   // Their hand cards waited a moment before they took the pointer.
   expect(d.landing).toBe(true);
   const deal = ['/cardimg/assets/sounds/loot-draw.mp3', '/cardimg/assets/sounds/loot-land.mp3'];
-  expect((await played(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual([...deal, ...deal, ...deal]);
+  expect((await playedSounds(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual([...deal, ...deal, ...deal]);
 });
 
 test('another player\'s draw flies back up to their hand, with no show spot (20.7)', async ({ browser }) => {
@@ -1836,7 +1730,7 @@ test('another player\'s draw flies back up to their hand, with no show spot (20.
   for (const width of d.widths) {
     expect(width).toBeLessThan(120);
   }
-  expect((await played(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual(Array(2).fill('/cardimg/assets/sounds/loot-draw-other.mp3'));
+  expect((await playedSounds(ola)).map((p) => p.replace(/-\d\.mp3$/, '.mp3'))).toEqual(Array(2).fill('/cardimg/assets/sounds/loot-draw-other.mp3'));
 });
 
 test('another player\'s draw from the loot discard shows its face (20.16)', async ({ browser }) => {
@@ -1867,23 +1761,21 @@ test('a player death makes its sound once, a monster death none (18.8)', async (
   await listenSounds(ola);
   await listenShakes(ola);
   // Replay the view with a monster's death and the player's death.
-  await ola.evaluate(() => {
+  await feed(ola, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const top = game?.view.monsters?.find((m) => m.top?.stats)?.top;
-    if (!game || !top) {
+    const top = game.view.monsters?.find((m) => m.top?.stats)?.top;
+    if (!top) {
       throw new Error('no game');
     }
     const you = s.lobby.table?.you ?? 0;
-    const events = [
+    game.events = [
       { kind: 'died', player: -1, object: 999, card: top.card, prev: top.id },
       { kind: 'died', player: you },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ola.getByTestId('skull')).toHaveCount(2);
   await expect(ola.locator('.effects')).toHaveCount(0);
-  expect(await played(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
+  expect(await playedSounds(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
   // The player's death shakes the table, once (20.3).
   expect(await shakes(ola)).toEqual(['table-shake']);
 });
@@ -1897,25 +1789,19 @@ test('players who die in one update make one death sound (20.14)', async ({ brow
   await listenShakes(ola);
   // Replay the view with both players' deaths, a cents popup between
   // them, so each has its own skull effect.
-  await ola.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
-    const events = [
+  await feed(ola, (game) => {
+    game.events = [
       { kind: 'died', player: 0 },
       { kind: 'gained_cents', player: 0, amount: 1 },
       { kind: 'died', player: 1 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect.poll(() => shakes(ola)).toEqual(['table-shake', 'table-shake']);
   await expect(ola.getByTestId('skull').last()).toBeVisible();
   await shot(ola, 'deaths-one-sound');
   await expect(ola.locator('.effects')).toHaveCount(0);
   // One sound for both; each skull still shakes the table.
-  expect(await played(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
+  expect(await playedSounds(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
   expect(await shakes(ola)).toEqual(['table-shake', 'table-shake']);
 });
 
@@ -1928,7 +1814,7 @@ test('a lagging client skips small effects, never a player death (20.12)', async
   // A burst of 12 updates, as a client far behind gets them: the second
   // brings cents and the viewer's death, with 10 more still waiting;
   // each later one brings cents. Every effect played is recorded.
-  await ola.evaluate(() => {
+  await feed(ola, (game, _, send) => {
     const w = window as unknown as Window & { effects: string[] };
     const store = w.fourSouls.store;
     w.effects = [];
@@ -1939,16 +1825,11 @@ test('a lagging client skips small effects, never a player death (20.12)', async
         w.effects.push(s.playing.effect.kind);
       }
     });
-    const s = store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
-    const you = s.lobby.table?.you ?? 0;
+    const { you } = w.fourSouls.atTable().lobby.table;
     const cents = { kind: 'gained_cents', player: you, amount: 1 };
     for (let n = 1; n <= 12; n++) {
-      const events = n === 1 ? [] : n === 2 ? [cents, { kind: 'died', player: you }] : [cents];
-      s.receive({ type: 'update', data: { ...game, step: game.step + n, events } });
+      game.events = n === 1 ? [] : n === 2 ? [cents, { kind: 'died', player: you }] : [cents];
+      send();
     }
   });
   await expect(ola.getByTestId('skull')).toBeVisible();
@@ -1960,7 +1841,7 @@ test('a lagging client skips small effects, never a player death (20.12)', async
   // The last three updates play their cents (feel.catchUp.dropMinor).
   const effects = await ola.evaluate(() => (window as unknown as { effects: string[] }).effects);
   expect(effects).toEqual(['deaths', 'popup', 'popup', 'popup']);
-  expect(await played(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
+  expect(await playedSounds(ola)).toEqual(['/cardimg/assets/sounds/player-died.mp3']);
 });
 
 test('every gained soul sounds: a dead one, a bonus soul from the board, the Lost Soul (18.13, 18.14)', async ({ browser }) => {
@@ -1972,33 +1853,29 @@ test('every gained soul sounds: a dead one, a bonus soul from the board, the Los
   // Show a bonus soul card on the board first, then replay a monster's
   // death, the soul it gives its player (prev: 999), the bonus soul
   // leaving the board, and the Lost Soul becoming a soul.
-  await ari.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game || !game.view.monsters?.[0]?.top) {
-      throw new Error('no game');
-    }
-    const shown = structuredClone(game);
-    shown.view.bonus_souls = [{ id: 996, card: 'bonus_soul', charged: false }];
-    s.receive({ type: 'update', data: { ...shown, step: game.step + 1, events: [] } });
+  await feed(ari, (game, _, send) => {
+    const { bonus_souls } = game.view;
+    game.view.bonus_souls = [{ id: 996, card: 'bonus_soul', charged: false }];
+    send();
+    game.view.bonus_souls = bonus_souls;
     const first = game.view.monsters?.[0];
     const old = first?.top;
     if (!first || !old) {
       throw new Error('no game');
     }
     delete first.top;
-    const you = s.lobby.table?.you ?? 0;
-    const events = [
+    const { you } = window.fourSouls.atTable().lobby.table;
+    game.events = [
       { kind: 'died', player: -1, object: 999, card: old.card, prev: old.id },
       { kind: 'gained_soul', player: you, object: 997, card: old.card, prev: 999 },
       { kind: 'gained_soul', player: you, object: 995, card: 'bonus_soul', text: 'bonus soul' },
       { kind: 'gained_soul', player: you, object: 994, card: 'lost_soul' },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 2, events } });
+    send();
   });
   await expect(ari.getByTestId('effect-fly')).toBeAttached();
   await expect(ari.locator('.effects')).toHaveCount(0);
-  expect(await played(ari)).toEqual([
+  expect(await playedSounds(ari)).toEqual([
     '/cardimg/assets/sounds/soul-gain.mp3',
     '/cardimg/assets/sounds/soul-gain.mp3',
     '/cardimg/assets/sounds/soul-gain.mp3',
@@ -2017,27 +1894,28 @@ for (const calm of [false, true]) {
     if (calm) {
       await ari.emulateMedia({ reducedMotion: 'reduce' });
     }
-    await ari.evaluate(() => {
-      const s = window.fourSouls.store.getState();
-      const you = s.lobby.table?.you ?? 0;
-      const game = structuredClone(s.game);
-      const before = game?.view.players.find((p) => p.id === you);
-      if (!game || !before) {
-        throw new Error('no game');
-      }
-      // The table before: a starting item of its own object.
-      const item = { ...before.character, id: 1901, card: 'the_d6', role: 1 };
-      before.in_play = [item];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
-      const after = structuredClone(game);
-      const me = after.view.players.find((p) => p.id === you);
+    // The table before: a starting item of its own object.
+    await feed(ari, (game) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      const me = game.view.players.find((p) => p.id === you);
       if (!me) {
         throw new Error('no player');
+      }
+      me.in_play = [{ ...me.character, id: 1901, card: 'the_d6', role: 1 }];
+    });
+    // The item's own pop-in ends first.
+    await untilCardsStill(ari);
+    await feed(ari, (game, _, send) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      const me = game.view.players.find((p) => p.id === you);
+      const item = me?.in_play?.[0];
+      if (!me || !item) {
+        throw new Error('no item');
       }
       const old = me.character;
       me.character = { ...old, id: 1902, card: 'samson' };
       me.in_play = [];
-      const events = [
+      game.events = [
         { kind: 'discarded', player: you, card: item.card, text: 'outside the game', prev: item.id },
         { kind: 'character_dealt', player: you, object: 1902, card: 'samson', text: 'replaced', ...(old.id ? { prev: old.id } : {}) },
       ];
@@ -2057,11 +1935,8 @@ for (const calm of [false, true]) {
           requestAnimationFrame(frame);
         }
       };
-      // The item's own pop-in ends first.
-      window.setTimeout(() => {
-        requestAnimationFrame(frame);
-        s.receive({ type: 'update', data: { ...after, step: game.step + 2, events } });
-      }, 600);
+      requestAnimationFrame(frame);
+      send();
     });
     const samson = ari.locator('.player-bottom [data-zone="obj-1902"]');
     await expect(samson).toBeVisible();
@@ -2152,10 +2027,9 @@ for (const calm of [false, true]) {
     }
     // The table before: the viewer's item, trinket and bonus soul, and the
     // other player's curse.
-    const shop = await ari.evaluate(() => {
+    const shop = await feed(ari, (game) => {
       const s = window.fourSouls.inGame();
       const you = s.lobby.table?.you ?? 0;
-      const game = structuredClone(s.game);
       const me = game.view.players.find((p) => p.id === you);
       const other = game.view.players.find((p) => p.id !== you);
       const top = game.view.shop?.[0]?.top;
@@ -2169,7 +2043,6 @@ for (const calm of [false, true]) {
       ];
       me.souls = 1;
       other.in_play = [{ id: 1913, card: 'curse_of_loss', role: 6, charged: false }];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
       return top.id;
     });
     await arrived(ari, 1912);
@@ -2184,10 +2057,9 @@ for (const calm of [false, true]) {
     ];
     const cards = [1911, 1912, 1913, shop];
     await watchGone(ari, cards);
-    await ari.evaluate(() => {
+    await feed(ari, (after) => {
       const s = window.fourSouls.inGame();
       const you = s.lobby.table?.you ?? 0;
-      const after = structuredClone(s.game);
       const first = after.view.shop?.[0];
       const top = first?.top;
       const other = after.view.players.find((p) => p.id !== you);
@@ -2209,7 +2081,7 @@ for (const calm of [false, true]) {
         { kind: 'destroyed', player: -1, object: 1924, card: top.card, prev: top.id },
         { kind: 'destroyed', player: you, object: 1925, card: 'soul_of_envy', prev: 1914 },
       ];
-      s.receive({ type: 'update', data: { ...after, step: after.step + 1, events } });
+      after.events = events;
     });
     await expect(ari.getByTestId('effect-fly')).toBeVisible();
     await shot(ari, `destroyed-flies${calm ? '-calm' : ''}`, 200);
@@ -2244,29 +2116,23 @@ for (const later of [false, true]) {
     if (!ari) {
       throw new Error('no pages');
     }
-    await ari.evaluate(() => {
+    await feed(ari, (game) => {
       const s = window.fourSouls.inGame();
-      const game = structuredClone(s.game);
       const me = game.view.players.find((p) => p.id === s.lobby.table?.you);
       if (!me) {
         throw new Error('no player');
       }
       me.in_play = [{ id: 1911, card: 'punching_bag', role: 2, charged: true }];
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     });
     await arrived(ari, 1911);
     const you = await ari.evaluate(() => window.fourSouls.atTable().lobby.table.you);
     const item = await centre(ari, '[data-zone="obj-1911"]');
     const to = await centre(ari, '[data-zone="discard-treasure"]');
     await watchGone(ari, [1911]);
-    await ari.evaluate(([you, later]) => {
-      const s = window.fourSouls.inGame();
-      const held = structuredClone(s.game);
-      for (const p of held.view.players) {
+    await feed(ari, (game, [you, later], send) => {
+      for (const p of game.view.players) {
         p.in_play = [];
       }
-      const after = structuredClone(held);
-      after.view.discards[0] = { id: 1921, card: 'punching_bag', charged: false };
       const died = [
         { kind: 'object_died', player: -1, object: 1920, card: 'punching_bag', prev: 1911, text: 'item' },
         { kind: 'destroyed', player: you, object: 1920, card: 'punching_bag', prev: 1911 },
@@ -2274,12 +2140,14 @@ for (const later of [false, true]) {
       const reward = [{ kind: 'gained_cents', player: you, amount: 5 }];
       const discarded = [{ kind: 'discarded', player: -1, object: 1921, card: 'punching_bag', prev: 1920 }];
       if (later) {
-        s.receive({ type: 'update', data: { ...held, step: held.step + 1, events: died } });
-        s.receive({ type: 'update', data: { ...held, step: held.step + 2, events: reward } });
-        s.receive({ type: 'update', data: { ...after, step: held.step + 3, events: discarded } });
-      } else {
-        s.receive({ type: 'update', data: { ...after, step: held.step + 1, events: [...died, ...reward, ...discarded] } });
+        game.events = died;
+        send();
+        game.events = reward;
+        send();
       }
+      game.view.discards[0] = { id: 1921, card: 'punching_bag', charged: false };
+      game.events = later ? discarded : [...died, ...reward, ...discarded];
+      send();
     }, [you, later] as const);
     await expect(ari.locator('[data-zone="discard-treasure"] [data-zone="obj-1921"]')).toBeVisible();
     const got = await flights(ari);
@@ -2301,26 +2169,24 @@ test('each gained treasure flies in with its sound; a trinket and a starting ite
   await listenSounds(ola);
   // Replay the view with a shop buy, a treasure from the deck, and the
   // silent gains: a starting item and a trinket.
-  await ola.evaluate(() => {
+  await feed(ola, (game) => {
     const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    const [bought, other] = (game?.view.shop ?? []).map((slot) => slot.top?.card);
-    if (!game || !bought || !other) {
+    const [bought, other] = (game.view.shop ?? []).map((slot) => slot.top?.card);
+    if (!bought || !other) {
       throw new Error('no game');
     }
     const you = s.lobby.table?.you ?? 0;
-    const events = [
+    game.events = [
       { kind: 'purchased', player: you, object: 1001, card: bought },
       { kind: 'gained_treasure', player: you, object: 1002, card: other },
       { kind: 'gained_treasure', player: you, object: 1003, card: other, text: 'starting item' },
       { kind: 'gained_item', player: you, object: 1004, card: other },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events } });
   });
   await expect(ola.getByTestId('effect-fly')).toBeAttached();
   await expect(ola.locator('.effects')).toHaveCount(0);
   // One sound per treasure: the shop buy and the deck's.
-  expect(await played(ola)).toEqual(Array(2).fill('/cardimg/assets/sounds/treasure-gain.mp3'));
+  expect(await playedSounds(ola)).toEqual(Array(2).fill('/cardimg/assets/sounds/treasure-gain.mp3'));
 });
 
 // TurnWatch is what watchTurn saw of the next turn: its banner while
@@ -2375,10 +2241,7 @@ function turnWatch(page: Page): Promise<TurnWatch> {
 test('a turn starts with its banner; a pass during it is accepted (20.8)', async ({ browser }) => {
   const pages = await startGame(browser, ['Ola', 'Pim'], { animations: true });
   const active = await activePage(pages, click);
-  const next = pages.find((p) => p !== active);
-  if (!next) {
-    throw new Error('no pages');
-  }
+  const next = otherPage(pages, active);
   await listenSounds(next);
   await listenSounds(active);
   const before = await seen(next);
@@ -2415,8 +2278,8 @@ test('a turn starts with its banner; a pass during it is accepted (20.8)', async
   await shot(next, 'turn-banner-after');
   // Only the new active player hears the turn start (20.17).
   const turnStart = '/cardimg/assets/sounds/turn-start.mp3';
-  expect((await played(next)).filter((f) => f === turnStart)).toEqual([turnStart]);
-  expect((await played(active)).filter((f) => f === turnStart)).toEqual([]);
+  expect((await playedSounds(next)).filter((f) => f === turnStart)).toEqual([turnStart]);
+  expect((await playedSounds(active)).filter((f) => f === turnStart)).toEqual([]);
 });
 
 // cueTimes records when End turn's cue plays from now on, in ms of the
@@ -2443,22 +2306,20 @@ function cues(page: Page): Promise<number[]> {
 // call, with an attack added, so a play is left whatever the deal.
 // later adds to the turn's number, as a later own turn.
 async function feedTurn(page: Page, done: boolean, later = 0): Promise<number> {
-  return page.evaluate(
-    ({ done, later }) => {
+  return feed(
+    page,
+    (game, { done, later }) => {
       const w = window as unknown as Window & {
         fed?: { allowed: SentIntent[]; turn: number };
       };
       const s = w.fourSouls.atTable();
-      const game = structuredClone(s.game);
       const you = s.lobby.table?.you ?? 0;
-      if (!game) {
-        throw new Error('no game');
-      }
       const fed = (w.fed ??= { allowed: game.allowed ?? [], turn: game.view.turn.number });
       const own = fed.allowed.some((a) => a.kind === 5) ? fed.allowed : [...fed.allowed, { player: you, kind: 5 }];
       const allowed = done ? fed.allowed.filter((a) => a.kind === 0 || a.kind === 1) : own;
       const view = { ...game.view, turn: { ...game.view.turn, number: fed.turn + later } };
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [], allowed, view } });
+      game.allowed = allowed;
+      game.view = view;
       return performance.now();
     },
     { done, later },
@@ -2522,18 +2383,16 @@ test('End turn skips its cue if a play became possible meanwhile (20.10)', async
 // feedCents plays the viewer's game again as the next update, with
 // their cents changed by n (20.11), and says what they were.
 async function feedCents(page: Page, n: number): Promise<{ was: number; at: number }> {
-  return page.evaluate((n) => {
+  return feed(page, (game, n) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table?.you ?? 0;
-    const me = game?.view.players.find((p) => p.id === you);
-    if (!game || !me) {
+    const me = game.view.players.find((p) => p.id === you);
+    if (!me) {
       throw new Error('no game');
     }
     const was = me.cents;
     me.cents += n;
     const at = performance.now();
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     return { was, at };
   }, n);
 }

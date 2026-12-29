@@ -11,8 +11,7 @@ import { repeatNames, startGame, statMonsters } from './game';
 import { cardName, tr, trRe } from './locale';
 import { editSave, giveSouls, saveEditContinue } from './saves';
 import { shot } from './shot';
-import { activePage, Ask, asked as askedOf, canEndTurn, click, endTurn, gameOver, holds, Intent, may, Purpose, question, settle, throwButton, turnAction, untilPick } from './turn';
-
+import { activePage, Ask, asked as askedOf, canEndTurn, click, endTurn, gameOver, holds, Intent, may, otherPage, Purpose, question, settle, throwButton, turnAction, untilPick, untilTurnOrOver } from './turn';
 
 // The engine's numbers (statics.go, cards.go): the next attack roll's
 // boost, the damage-taken boost, the loot reward.
@@ -179,33 +178,6 @@ async function hostTrick(host: Page) {
   await shot(host, 'trick-host');
 }
 
-// turnOrOver: some page may end its turn, or the game is over.
-async function turnOrOver(pages: Page[]): Promise<boolean> {
-  for (const page of pages) {
-    if ((await gameOver(page)) || (await canEndTurn(page))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-// untilTurn plays until a page may end its turn, and returns it; none
-// once the game is over.
-async function untilTurn(pages: Page[]): Promise<Page | undefined> {
-  await settle(pages, click, () => turnOrOver(pages));
-  for (const page of pages) {
-    if (await gameOver(page)) {
-      return undefined;
-    }
-  }
-  for (const page of pages) {
-    if (await canEndTurn(page)) {
-      return page;
-    }
-  }
-  return undefined;
-}
-
 // asked is the page whose player the game asks this question (its
 // text key), if any.
 async function asked(pages: Page[], key: string): Promise<Page | undefined> {
@@ -280,7 +252,7 @@ test('Trick or Treat at Normal: the table, a flip at turn start, the timer runs 
     });
   });
   for (let i = 0; i < 4; i++) {
-    const active = await untilTurn(pages);
+    const active = await untilTurnOrOver(pages, click);
     if (!active) {
       break;
     }
@@ -357,10 +329,7 @@ test('fear on the character cards raises the shown evasion; damage gives fear; c
   await shot(active, 'trick-fear-card');
   await active.mouse.move(1, 1);
   // The other player sees the ghost on the active player's card.
-  const other = pages.find((p) => p !== active);
-  if (other) {
-    await shot(other, 'trick-fear-opponent');
-  }
+  await shot(otherPage(pages, active), 'trick-fear-opponent');
   await objectCard(active, target).hover();
   await expect(active.locator('.card-zoom .card-zoom-stats')).toContainText(trRe('stats.rewards_now'));
   await shot(active, 'trick-rewards');
@@ -442,7 +411,7 @@ test('the boss can be attacked once souls reach its trick counters; the challeng
   });
   const name = cardName(haunt);
   for (let i = 0; i < 6; i++) {
-    const active = await untilTurn(pages);
+    const active = await untilTurnOrOver(pages, click);
     if (!active) {
       break;
     }
@@ -456,7 +425,7 @@ test('the boss can be attacked once souls reach its trick counters; the challeng
         await shot(active, 'trick-boss-target');
       }
       await click(active, target);
-      await settle(pages, click, () => turnOrOver(pages));
+      await untilTurnOrOver(pages, click);
     }
     if (!(await gameOver(active)) && (await canEndTurn(active))) {
       await endTurn(active);
@@ -515,10 +484,7 @@ test('two 1-2 results of Ghostly Trickery show +2 damage taken on the character 
     }
   }
   await shot(active, 'trick-taken-own');
-  const other = pages.find((p) => p !== active);
-  if (other) {
-    await shot(other, 'trick-taken-opponent');
-  }
+  await shot(otherPage(pages, active), 'trick-taken-opponent');
   // The zoom says the sum and its source, once: "+2 Trick (this turn)",
   // not two "+1" lines (owner, 19.232).
   await active.locator(`[data-zone="obj-${String(character)}"]`).hover();

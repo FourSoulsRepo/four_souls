@@ -4,10 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-
-const fast = () => `${appURL()}&anim=off`;
 
 interface Wire {
   // held: new sockets reach nobody; opened counts the others.

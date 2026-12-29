@@ -5,13 +5,11 @@ import type { Page } from '@playwright/test';
 import type { GameView, StackItem } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click } from './turn';
+import { activePage, click, otherPage } from './turn';
 import { cardName, tr } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { feed } from './feed';
 
 // Table is what a test needs of the real update: the active seat, the
 // other seat and its name, and a monster in a slot.
@@ -48,16 +46,11 @@ interface Patch {
   activePlayer?: Record<string, unknown>;
 }
 
-// feed sends each page the next update: its own view with the patch.
-async function feed(pages: Page[], patch: Patch): Promise<void> {
-  for (const page of pages) {
-    await page.evaluate((p: Patch) => {
-      const store = window.fourSouls.store;
-      const s = store.getState();
-      const game = structuredClone(s.game);
-      if (!game) {
-        throw new Error('no game');
-      }
+// owe feeds each page its own view with the patch.
+async function owe(pages: Page[], patch: Patch): Promise<void> {
+  await feed(
+    pages,
+    (game, p) => {
       const { view } = game;
       view.turn = { ...view.turn, ...p.turn };
       if (p.attack) {
@@ -72,18 +65,15 @@ async function feed(pages: Page[], patch: Patch): Promise<void> {
       if (p.activePlayer) {
         view.players = view.players.map((pl) => (pl.id === view.turn.active ? { ...pl, ...p.activePlayer } : pl));
       }
-      s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
-    }, patch);
-  }
+    },
+    patch,
+  );
 }
 
 async function twoPages(browser: Parameters<typeof startGame>[0], names: string[]): Promise<{ active: Page; other: Page; t: Table }> {
   const pages = await startGame(browser, names, { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   return { active, other, t: await table(active) };
 }
 
@@ -92,7 +82,7 @@ const monsterCard = (page: Page, id: number) => page.locator(`.card[data-zone="o
 
 test('the monster a player must attack is marked, and the banner names it (19.180, 19.181)', async ({ browser }) => {
   const { active, other, t } = await twoPages(browser, ['Mia', 'Ned']);
-  await feed([active, other], { turn: { must_attack: t.monster.id, must_attacks: 2 } });
+  await owe([active, other], { turn: { must_attack: t.monster.id, must_attacks: 2 } });
   await shot(active, 'must-attack-monster');
   await expect(banner(active).locator('.prompt-hint')).toHaveText(tr('banner.must_attack_left', { target: cardName(t.monster.card), n: 2 }));
   // Everyone sees the mark on the monster.
@@ -100,14 +90,14 @@ test('the monster a player must attack is marked, and the banner names it (19.18
     await expect(monsterCard(page, t.monster.id)).toHaveClass(/\bmust-attack\b/);
   }
   // A forced attack with no monster named: only the count.
-  await feed([active, other], { turn: { must_attack: 0, must_attacks: 1 } });
+  await owe([active, other], { turn: { must_attack: 0, must_attacks: 1 } });
   await expect(banner(active).locator('.prompt-hint')).toHaveText(tr('banner.must_attack_any', { n: 1 }));
   await expect(monsterCard(active, t.monster.id)).not.toHaveClass(/\bmust-attack\b/);
 });
 
 test('forced attacks on the monster deck mark the deck (19.182)', async ({ browser }) => {
   const { active, other, t } = await twoPages(browser, ['Ola', 'Pim']);
-  await feed([active, other], { turn: { must_attacks: 2, must_attack_deck: 2 } });
+  await owe([active, other], { turn: { must_attacks: 2, must_attack_deck: 2 } });
   await shot(active, 'must-attack-deck');
   await expect(banner(active).locator('.prompt-hint')).toHaveText(tr('banner.must_attack_left', { target: tr('banner.monster_deck'), n: 2 }));
   for (const page of [active, other]) {
@@ -118,7 +108,7 @@ test('forced attacks on the monster deck mark the deck (19.182)', async ({ brows
 
 test('the attack count says which attacks are deck only (19.183)', async ({ browser }) => {
   const { active, other } = await twoPages(browser, ['Quin', 'Rex']);
-  await feed([active, other], { turn: { deck_attacks: 1 }, activePlayer: { attacks: 2 } });
+  await owe([active, other], { turn: { deck_attacks: 1 }, activePlayer: { attacks: 2 } });
   await shot(other, 'deck-attacks-other');
   await shot(active, 'deck-attacks-own');
   const line = tr('table.attacks_left_deck', { n: 2, deck: 1 });
@@ -130,7 +120,7 @@ test('the attack count says which attacks are deck only (19.183)', async ({ brow
 test('everyone sees who helps the next attack and shares its rewards (19.184, 19.185)', async ({ browser }) => {
   const { active, other, t } = await twoPages(browser, ['Sol', 'Tam']);
   const helper = t.otherName;
-  await feed([active, other], { turn: { next_helpers: [t.other], next_share: [t.other] } });
+  await owe([active, other], { turn: { next_helpers: [t.other], next_share: [t.other] } });
   await shot(active, 'next-attack-helpers');
   const help = `${tr('attack.helped_by', { players: helper })} · ${tr('attack.shared_with', { players: helper })}`;
   for (const page of [active, other]) {
@@ -141,7 +131,7 @@ test('everyone sees who helps the next attack and shares its rewards (19.184, 19
 test('a running attack shows its helpers on the stack (19.188)', async ({ browser }) => {
   const { active, other, t } = await twoPages(browser, ['Uma', 'Vic']);
   const helper = t.otherName;
-  await feed([active, other], { attack: { target: t.monster.id, helpers: [t.other], share: [t.other] } });
+  await owe([active, other], { attack: { target: t.monster.id, helpers: [t.other], share: [t.other] } });
   await shot(other, 'attack-helpers');
   const help = `${tr('attack.helped_by', { players: helper })} · ${tr('attack.shared_with', { players: helper })}`;
   for (const page of [active, other]) {
@@ -165,7 +155,7 @@ test('a roll result on the stack shows its number (19.186)', async ({ browser })
     ability: book,
     roll_for: { card: '', index: 0 },
   };
-  await feed([active, other], { stack: [item] });
+  await owe([active, other], { stack: [item] });
   await shot(other, 'stack-roll-result');
   for (const page of [active, other]) {
     const stack = page.getByRole('complementary', { name: tr('stack.title') });
@@ -175,7 +165,7 @@ test('a roll result on the stack shows its number (19.186)', async ({ browser })
 
 test('a kicked player shows as gone for good (19.187)', async ({ browser }) => {
   const { active, other, t } = await twoPages(browser, ['Yul', 'Zed']);
-  await feed([active], { seats: { [String(t.other)]: { connected: false, kicked: true } } });
+  await owe([active], { seats: { [String(t.other)]: { connected: false, kicked: true } } });
   await shot(active, 'kicked-seat');
   const seat = active.getByRole('region', { name: t.otherName, exact: true });
   await expect(seat.locator('.player-kicked')).toHaveText(tr('table.kicked'));

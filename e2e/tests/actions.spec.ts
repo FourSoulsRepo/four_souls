@@ -4,45 +4,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { giveLooks } from './looks';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { shot } from './shot';
-import {
-  activePage,
-  Ask,
-  asked,
-  canEndTurn,
-  click,
-  endTurn,
-  endTurnButton,
-  endTurnQuestion,
-  expectNextTurn,
-  gameOver,
-  holds,
-  Intent,
-  may,
-  passButton,
-  playLoot,
-  Purpose,
-  settle,
-  tablePicks,
-  tap,
-  throwButton,
-  turnAction,
-  turnNumber,
-  until,
-  untilAttackRoll,
-  untilPick,
-  type Tap,
-} from './turn';
+import { activePage, Ask, asked, canEndTurn, click, endTurn, endTurnButton, endTurnQuestion, expectNextTurn, holds, Intent, may, nameOf, otherPage, passButton, playLoot, Purpose, seen, sends, settle, tablePicks, tap, throwButton, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilPick, watchSent, type Tap } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
-// backToMe: the active player may end the turn again, or the turn or
-// game moved on (a death ends it early).
-function backToMe(active: Page, turn: number) {
-  return async () => (await canEndTurn(active)) || (await turnNumber(active)) !== turn || (await gameOver(active));
-}
+import { feed } from './feed';
 
 // attack declares an attack; settling picks the target on the table.
 async function attack(pages: Page[], active: Page, press: Tap, turn: number) {
@@ -50,7 +16,7 @@ async function attack(pages: Page[], active: Page, press: Tap, turn: number) {
     return;
   }
   await press(active, turnAction(active, 'Attack'));
-  await settle(pages, press, backToMe(active, turn));
+  await untilBack(pages, press, active, turn);
 }
 
 // endTurnIfMine ends the turn if it is still the active player's.
@@ -77,7 +43,7 @@ test('a full turn with the mouse: drag a loot card, attack, end the turn', async
     await active.mouse.down();
     await active.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
     await active.mouse.up();
-    await settle(pages, click, backToMe(active, turn));
+    await untilBack(pages, click, active, turn);
   }
   await attack(pages, active, click, turn);
   await endTurnIfMine(active, click);
@@ -92,7 +58,7 @@ test('a full turn with touch: tap a loot card to play it, attack, end the turn',
   const loot = active.locator('.hand .card.hl-act').first();
   if (await holds(active, may(Intent.playLoot))) {
     await playLoot(active, loot, tap);
-    await settle(pages, tap, backToMe(active, turn));
+    await untilBack(pages, tap, active, turn);
   }
   await attack(pages, active, tap, turn);
   await endTurnIfMine(active, tap);
@@ -103,10 +69,7 @@ test('a refused action shows the reason', async ({ browser }) => {
   const pages = await startGame(browser, ['Quin', 'Ray'], { url: fast() });
   const active = await activePage(pages, click);
   // Send what the server must refuse: the other player cannot end this turn.
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await other.evaluate(() => {
     const store = window.fourSouls.store;
     store.getState().act({ player: 0, kind: 1 });
@@ -114,22 +77,12 @@ test('a refused action shows the reason', async ({ browser }) => {
   await expect(other.getByRole('region', { name: tr('actions.label') }).getByRole('status')).toContainText(/\(R-[A-Z]+-\d+\)/);
 });
 
-// allowedKinds reads the intent kinds the engine allows this page now,
-// or none while the page may not act.
-async function allowedKinds(page: Page): Promise<number[]> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const ready = s.game !== null && !s.behind && s.sent !== s.game.step;
-    return ready ? (s.game?.allowed ?? []).map((a) => a.kind) : [];
-  });
-}
-
 test('buy and attack icons are lit only when the engine allows them; B buys', async ({ browser }) => {
   const pages = await startGame(browser, ['Sol', 'Tia'], { url: fast() });
   const active = await activePage(pages, click);
   const turn = await turnNumber(active);
   for (const page of pages) {
-    const kinds = await allowedKinds(page);
+    const kinds = (await seen(page)).allowed;
     const buy = turnAction(page, 'Buy');
     const attack = turnAction(page, 'Attack');
     await expect(buy).toBeVisible();
@@ -138,10 +91,7 @@ test('buy and attack icons are lit only when the engine allows them; B buys', as
     await (kinds.includes(5) ? expect(attack).toBeEnabled() : expect(attack).toBeDisabled());
   }
   await expect(turnAction(active, 'Buy')).toBeEnabled();
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await expect(turnAction(other, 'Buy')).toBeDisabled();
   await expect(turnAction(other, 'Attack')).toBeDisabled();
   await shot(active, 'turn-actions');
@@ -159,7 +109,7 @@ test('buy and attack icons are lit only when the engine allows them; B buys', as
     .getByRole('button', { name: tr('turn.choosing_buy') });
   await expect(choosing).toHaveAttribute('aria-pressed', 'true');
   await shot(active, 'turn-actions-buy');
-  await settle(pages, click, backToMe(active, turn));
+  await untilBack(pages, click, active, turn);
 });
 
 // 19.7: an update that lands after the done check must not be answered.
@@ -196,42 +146,14 @@ test('settle never answers a pick its done check has not seen (19.7)', async ({ 
   });
   await expect(tablePicks(active).first()).toBeVisible();
   lag = 0;
-  await settle(pages, click, backToMe(active, turn));
+  await untilBack(pages, click, active, turn);
 });
-
-// recordActs keeps every intent the page sends in window.acts.
-async function recordActs(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    interface I {
-      kind: number;
-    }
-    const w = window as unknown as Window & {
-      acts: I[];
-    };
-    const { store } = w.fourSouls;
-    const act = store.getState().act;
-    w.acts = [];
-    store.setState({
-      act: (i) => {
-        w.acts.push(i);
-        act(i);
-      },
-    });
-  });
-}
-
-async function lastAct(page: Page): Promise<number | undefined> {
-  return page.evaluate(() => (window as unknown as { acts: { kind: number }[] }).acts.at(-1)?.kind);
-}
 
 test('the big End turn button: E ends the turn, Space passes', async ({ browser }) => {
   const pages = await startGame(browser, ['Yan', 'Zoe'], { url: fast() });
   const active = await activePage(pages, click);
   const turn = await turnNumber(active);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await expect(endTurnButton(active)).toBeEnabled();
   await expect(endTurnButton(other, 'Their turn')).toBeDisabled();
   // The game's fonts are registered from their URLs; without the files
@@ -244,9 +166,6 @@ test('the big End turn button: E ends the turn, Space passes', async ({ browser 
   await shot(other, 'end-turn-theirs');
 
   // Space passes priority, like the Pass button (F-15).
-  for (const page of pages) {
-    await recordActs(page);
-  }
   await active.keyboard.press('b');
   const passing = async () => {
     for (const page of pages) {
@@ -262,20 +181,18 @@ test('the big End turn button: E ends the turn, Space passes', async ({ browser 
     throw new Error('nobody may pass');
   }
   await expect(passButton(page)).toBeEnabled();
-  await page.keyboard.press(' ');
-  expect(await lastAct(page)).toBe(0);
-  await settle(pages, click, backToMe(active, turn));
+  expect((await sends(page, () => page.keyboard.press(' '))).map((i) => i.kind)).toEqual([Intent.pass]);
+  await untilBack(pages, click, active, turn);
 
   // E ends the turn, like the button. With plays left it asks first,
   // and E again confirms (V-46).
   if (await canEndTurn(active)) {
     const asks = !(await endTurnButton(active).evaluate((b) => b.classList.contains('idle')));
-    await active.keyboard.press('e');
     if (asks) {
+      expect(await sends(active, () => active.keyboard.press('e'))).toEqual([]);
       await expect(endTurnQuestion(active)).toBeVisible();
-      await active.keyboard.press('e');
     }
-    expect(await lastAct(active)).toBe(1);
+    expect((await sends(active, () => active.keyboard.press('e'))).map((i) => i.kind)).toEqual([Intent.endTurn]);
     await expectNextTurn(pages, click, turn);
   }
 });
@@ -287,7 +204,7 @@ test('End turn asks first while plays are left (V-46)', async ({ browser }) => {
   const button = endTurnButton(active);
   // A turn starts with its attack left, so End turn does not glow.
   await expect(button).not.toHaveClass(/idle/);
-  await recordActs(active);
+  const sent = await watchSent(active);
 
   const question = endTurnQuestion(active);
   await button.click();
@@ -302,12 +219,12 @@ test('End turn asks first while plays are left (V-46)', async ({ browser }) => {
   await expect(question).toBeVisible();
   await active.keyboard.press('Escape');
   await expect(question).toBeHidden();
-  expect(await lastAct(active)).toBeUndefined();
+  expect(await sent()).toEqual([]);
   expect(await turnNumber(active)).toBe(turn);
 
   await button.click();
   await question.getByRole('button', { name: tr('turn.end') }).click();
-  expect(await lastAct(active)).toBe(1);
+  expect((await sent()).map((i) => i.kind)).toEqual([Intent.endTurn]);
   await expectNextTurn(pages, click, turn);
 });
 
@@ -317,9 +234,7 @@ test('with the question off in the settings, End turn ends at once (V-46)', asyn
   const turn = await turnNumber(active);
   const button = endTurnButton(active);
   await expect(button).not.toHaveClass(/idle/);
-  await recordActs(active);
-  await button.click();
-  expect(await lastAct(active)).toBe(1);
+  expect((await sends(active, () => button.click())).map((i) => i.kind)).toEqual([Intent.endTurn]);
   await expect(endTurnQuestion(active)).toHaveCount(0);
   await expectNextTurn(pages, click, turn);
 });
@@ -353,17 +268,17 @@ test('idle End turn glows softly and breathes, no ring (H-20, 19.76)', async ({ 
   await shot(active, 'end-turn-idle');
 });
 
-// feed plays the current view again as the next update, with events;
+// replay plays the current view again as the next update, with events;
 // player 'you' is the page's seat, 'other' the next one.
-async function feed(page: Page, events: Record<string, unknown>[]) {
-  await page.evaluate((events) => {
-    const s = window.fourSouls.atTable();
-    const you = s.lobby.table.you;
-    const g = structuredClone(s.game);
-    g.step += 1;
-    g.events = events.map((e) => ({ kind: '', ...e, player: e.player === 'you' ? you : 1 - you }));
-    s.receive({ type: 'update', data: g });
-  }, events);
+async function replay(page: Page, events: Record<string, unknown>[]) {
+  await feed(
+    page,
+    (game, events) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
+      game.events = events.map((e) => ({ kind: '', ...e, player: e.player === 'you' ? you : 1 - you }));
+    },
+    events,
+  );
 }
 
 test('a "look at the top card" effect shows the card until it is closed (V-07)', async ({ browser }) => {
@@ -373,16 +288,16 @@ test('a "look at the top card" effect shows the card until it is closed (V-07)',
   }
   // Forever Alone's "Look at the top card of a deck", as the server
   // sends it: the looker gets the card, the others only the event.
-  await feed(pip, [
+  await replay(pip, [
     { kind: 'stack_resolved', player: 'you', card: 'forever_alone' },
     { kind: 'looked_at', player: 'you', object: 900, card: 'a_dime', private: true },
   ]);
-  await feed(rue, [{ kind: 'looked_at', player: 'other', private: true }]);
+  await replay(rue, [{ kind: 'looked_at', player: 'other', private: true }]);
   const look = pip.getByRole('dialog', { name: tr('look.title') });
   await expect(look.getByRole('img', { name: cardName('a_dime') })).toBeVisible();
   await shot(pip, 'look-at');
   // It stays through the next update; only OK closes it.
-  await feed(pip, []);
+  await replay(pip, []);
   await expect(look).toBeVisible();
   await look.getByRole('button', { name: tr('look.ok') }).click();
   await expect(look).toHaveCount(0);
@@ -396,7 +311,7 @@ test('a look at hands groups the cards by whose hand they are (19.71)', async ({
   }
   // XXI. The World, as the server sends it to the looker: each other
   // hand's cards, with by naming the hand's owner (seat plus 1).
-  const [first, second] = await pip.evaluate(() => {
+  const [first, second] = await feed(pip, (g) => {
     const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
     const seats = (s.game.seats ?? []).filter((x) => x.seat !== you);
@@ -405,15 +320,12 @@ test('a look at hands groups the cards by whose hand they are (19.71)', async ({
     if (!a || !b) {
       throw new Error('no seats');
     }
-    const g = structuredClone(s.game);
-    g.step += 1;
     g.events = [
       { kind: 'stack_resolved', player: you, card: 'xxi_the_world' },
       look(a.seat, 900, 'a_dime'),
       look(a.seat, 901, 'a_penny'),
       look(b.seat, 902, 'a_nickel'),
     ];
-    s.receive({ type: 'update', data: g });
     return [a.name, b.name];
   });
   const look = pip.getByRole('dialog', { name: tr('look.title') });
@@ -439,9 +351,8 @@ test('a "look, you may put it on the bottom" question shows the card (19.11)', a
   }
   // Cain's Eye at the start of the turn, as the server sends it to the
   // chooser: the question names the deck top and the view holds it.
-  await opal.evaluate(() => {
+  await feed(opal, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const dime = { card: { card: 'a_dime' } };
     const options = [
@@ -452,7 +363,6 @@ test('a "look, you may put it on the bottom" question shows the card (19.11)', a
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'ask.put_bottom' }, options };
     game.view.options = options.map(() => ({ player: -1 }));
     game.allowed = options.map((_, i) => ({ player: you, kind: 4, choice: i }));
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = opal.getByRole('dialog', { name: tr('ask.put_bottom') });
   await expect(dialog).toBeVisible();
@@ -470,10 +380,9 @@ test('"put them back in any order" shows each card in its place (19.16)', async 
   // Sleight of Hand's order prompt, as the server sends it to the
   // chooser. act is caught, so the test reads the intent it would send.
   const title = tr('ask.put_back');
-  await olaf.evaluate(() => {
+  await feed(olaf, (game) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const refs = ['a_dime', 'a_penny', 'bomb'];
     game.view.ordering = refs.map((card, i) => ({ id: 901 + i, card, charged: false }));
@@ -484,7 +393,6 @@ test('"put them back in any order" shows each card in its place (19.16)', async 
         (window as unknown as { sentOrder: unknown }).sentOrder = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = olaf.getByRole('dialog', { name: title });
   await expect(dialog).toBeVisible();
@@ -522,10 +430,9 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
   // Bum-Bo! and Counterfeit Penny replace a gain of 10¢; the order
   // prompt as the server sends it to the chooser. act is caught.
   const title = tr('prompt.replacement_cents', { n: 10 });
-  await ugo.evaluate(() => {
+  await feed(ugo, (game) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
     game.view.waiting = { kind: 4, player: you, purpose: 0, options: [card('counterfeit_penny'), card('bum_bo')], text: { key: 'prompt.replacement_cents', args: { n: 10 } } };
@@ -546,7 +453,6 @@ test('two "instead" effects: each card says what it gives first (19.17)', async 
         (window as unknown as { sentChoice: unknown }).sentChoice = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = ugo.getByRole('dialog', { name: title });
   await expect(dialog).toBeVisible();
@@ -573,16 +479,15 @@ test('two "instead" effects: who gains, and both answers of an optional one (37.
   }
   // ask shows an order prompt as the server sends it to the chooser.
   const ask = (cards: [string, string], outcomes: [object, object]) =>
-    ugo.evaluate(
-      ({ cards, outcomes }) => {
+    feed(
+      ugo,
+      (game, { cards, outcomes }) => {
         const s = window.fourSouls.atTable();
-        const game = structuredClone(s.game);
         const you = s.lobby.table.you;
         const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
         game.view.waiting = { kind: 4, player: you, purpose: 0, options: cards.map(card), text: { key: 'prompt.replacement' } };
         game.view.options = outcomes.map((outcome, i) => ({ object: 901 + i, player: -1, outcome }));
         game.allowed = [0, 1].map((choice) => ({ player: you, kind: 4, choice }));
-        s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
       },
       { cards, outcomes },
     );
@@ -616,10 +521,9 @@ test('damage order: each card says the damage then taken (19.286)', async ({ bro
   // Dry Baby first leaves 1, then the shield prevents it: 0. The shield
   // first prevents 1, then Dry Baby has nothing to cut: 1. act is caught.
   const title = tr('prompt.replacement_damage', { n: 2 });
-  await ugo.evaluate(() => {
+  await feed(ugo, (game) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const card = (ref: string) => ({ key: 'ask.card', args: { card: { card: ref } } });
     game.view.waiting = { kind: 4, player: you, purpose: 0, options: [card('dry_baby'), card('the_poop')], text: { key: 'prompt.replacement_damage', args: { n: 2 } } };
@@ -636,7 +540,6 @@ test('damage order: each card says the damage then taken (19.286)', async ({ bro
         (window as unknown as { sentChoice: unknown }).sentChoice = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = ugo.getByRole('dialog', { name: title });
   await expect(dialog).toBeVisible();
@@ -656,10 +559,9 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
   }
   // Cain's Eye and Golden Horseshoe trigger at the start of the turn;
   // the order prompt as the server sends it to the chooser. act is caught.
-  await quill.evaluate(() => {
+  await feed(quill, (game) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = {
       kind: 4,
@@ -683,7 +585,6 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
         (window as unknown as { sentChoice: unknown }).sentChoice = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = quill.getByRole('dialog', { name: trRe('choice.title.trigger_order') });
   await shot(quill, 'trigger-order');
@@ -735,10 +636,7 @@ test('an attack waits for the roller to throw; the die shows the engine\'s value
   // Animations on: the thrown die is an effect.
   const pages = await startGame(browser, ['Thea', 'Ruan'], { animations: true });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await until(active, may(Intent.attack));
   await click(active, turnAction(active, 'Attack'));
   // Settle stops before the throw: the attack's target is picked first.
@@ -779,7 +677,7 @@ test('an attack waits for the roller to throw; the die shows the engine\'s value
 
   // Once the attack is over, the last roll stays as a small die by the
   // stack with its final value (15.63); hover names the roller.
-  await settle(pages, click, backToMe(active, await turnNumber(active)));
+  await untilBack(pages, click, active, await turnNumber(active));
   for (const page of pages) {
     const last = stack(page).getByRole('group', { name: tr('stack.last_roll') });
     const final = await page.evaluate(() => (window as unknown as { finals: number[] }).finals.at(-1));
@@ -797,10 +695,7 @@ test("every screen draws a roll with the roller's dice look (15.6)", async ({ br
   // Animations on: the thrown die is an effect.
   const pages = await startGame(browser, ['Odile', 'Pavo'], { animations: true });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   // Both said hello with the default look; each seat lists it.
   for (const page of pages) {
     const looks = await page.evaluate(() => {
@@ -828,17 +723,9 @@ test("every screen draws a roll with the roller's dice look (15.6)", async ({ br
   const landed = active.getByTestId('effect-dice').locator('.die-top');
   await expect(landed).toBeVisible();
   expect(await image(landed)).toBe(images.tear);
-  await settle(pages, click, backToMe(active, await turnNumber(active)));
+  await untilBack(pages, click, active, await turnNumber(active));
   for (const page of pages) {
     const last = page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('stack.last_roll') }).locator('.die');
     expect(await image(last)).toBe(images.tear);
   }
 });
-
-// nameOf is the page's own nickname, from the seats of its update.
-async function nameOf(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return s.game?.seats?.find((x) => x.seat === s.lobby.table?.you)?.name;
-  });
-}

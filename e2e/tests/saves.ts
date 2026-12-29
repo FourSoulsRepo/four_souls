@@ -3,18 +3,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { untilCardsStill } from './game';
+import { gameId, untilCardsStill } from './game';
 import { serverPort } from './server';
 import { serverDir } from './run';
 import { tr, trRe } from './locale';
-
-// gameID is the id of the page's table, which names its save file.
-export async function gameID(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const store = window.fourSouls.store;
-    return store.getState().lobby.table?.game ?? '';
-  });
-}
+import { untilIdle } from './turn';
 
 // NEXT_ATTACK_ROLL is the engine's StatNextAttackRoll (statics.go).
 const NEXT_ATTACK_ROLL = 18;
@@ -150,7 +143,7 @@ export async function continueSave(page: Page, game: string): Promise<void> {
   const go = savedRow(page, game).getByRole('button', { name: tr('lobby.games.continue') });
   await expect(go).toBeEnabled();
   await go.dispatchEvent('click');
-  await expect.poll(() => gameID(page), { message: `the page sits at saved game ${game}` }).toBe(game);
+  await expect.poll(() => page.evaluate(() => window.fourSouls.store.getState().lobby.table?.game), { message: `the page sits at saved game ${game}` }).toBe(game);
 }
 
 // saveEditContinue: the host saves, edit changes the save of that game
@@ -160,7 +153,7 @@ export async function saveEditContinue(pages: Page[], edit: (game: string) => vo
   if (!host) {
     throw new Error('no pages');
   }
-  const game = await gameID(host);
+  const game = await gameId(host);
   await host.getByRole('button', { name: tr('game_menu.button') }).click();
   await host.getByRole('button', { name: tr('game_menu.save') }).click();
   for (const page of pages) {
@@ -179,6 +172,7 @@ export async function saveEditContinue(pages: Page[], edit: (game: string) => vo
   for (const page of pages) {
     await expect(page.getByRole('main', { name: new RegExp(`^${trRe('game.turn').source}`) })).toBeVisible();
   }
+  await untilIdle(pages);
   // The table is drawn anew: with animations, its cards pop in (19.247).
   await Promise.all(pages.map((page) => untilCardsStill(page)));
 }

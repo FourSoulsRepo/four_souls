@@ -6,7 +6,8 @@ import { tr } from './locale';
 import { play } from './menu';
 import { shot } from './shot';
 import { endTurnButton, endTurnQuestion, Intent } from './turn';
-import { acts, bone, fast, host, inside, live, named, openMenu, show, windows } from './windowCases';
+import { fast } from './server';
+import { acts, bone, host, inside, live, named, openMenu, show, windows } from './windowCases';
 
 
 test('no table hotkey works under an open window (FR-18)', async ({ browser }) => {

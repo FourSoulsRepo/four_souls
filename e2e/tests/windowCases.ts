@@ -6,10 +6,8 @@ import type { Intent as SentIntent, Update } from '../../frontend/src/protocol';
 import { expect } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
-import { appURL } from './server';
+import { fast } from './server';
 import { Ask, Intent, Purpose } from './turn';
-
-export const fast = () => `${appURL()}&anim=off`;
 
 interface W {
   acts: number[];

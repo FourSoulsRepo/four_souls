@@ -10,8 +10,7 @@ import { tr } from './locale';
 import { play } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
-import { Ask, asked, type Check, endTurnQuestion, holds, Intent, playLoot, Purpose, seen, turnAction, until } from './turn';
-
+import { act, Ask, asked, endTurnQuestion, follow, Intent, playLoot, Purpose, seen, sends, turnAction, until, type Check } from './turn';
 
 function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });
@@ -107,25 +106,20 @@ async function next(page: Page): Promise<void> {
   await bubble(page).getByRole('button', { name: tr('tutorial.next') }).click();
 }
 
-// sentNothing: the page sent no intent for the shown game step.
-async function sentNothing(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    return s.sent !== s.game?.step;
-  });
-}
-
 // passWhile presses Pass (Space) whenever the game asks the player to
 // answer, while the guide shows step id; the step ends on the store,
 // however many Passes the engine asks (30.5, 30.6). Throws too, when
 // throws is set: a roll's Throw is Space as well.
 async function passWhile(page: Page, id: string, throws = false): Promise<void> {
-  for (let i = 0; i < 300 && (await stepId(page)) === id; i++) {
-    if ((await holds(page, asked(Ask.priority))) || (throws && (await holds(page, asked(Ask.throw))))) {
-      await page.keyboard.press(' ');
+  await follow([page], `the step ${id} never ended`, async ([s]) => {
+    if ((await stepId(page)) !== id) {
+      return true;
     }
-    await page.waitForTimeout(100);
-  }
+    if (s && (asked(Ask.priority)(s) || (throws && asked(Ask.throw)(s)))) {
+      await act(page, () => page.keyboard.press(' '));
+    }
+    return false;
+  });
 }
 
 // player is the tutorial player's own view: HP, ¢, souls, hand and
@@ -178,8 +172,7 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   // The game waits for Isaac's first-player throw (Script 3.1); a text
   // step lets no Space through to it.
   await until(page, asked(Ask.throw));
-  await page.keyboard.press(' ');
-  expect(await sentNothing(page)).toBe(true);
+  expect(await sends(page, () => page.keyboard.press(' '))).toEqual([]);
   await next(page);
 
   // Script 2 – 3: the table, the deal.
@@ -217,12 +210,7 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   const s = await seen(page);
   expect([s.turn, s.active]).toEqual([1, s.you]);
   await shot(page, 'tutorial-turn-start');
-  for (let i = 0; i < 300 && (await stepId(page)) === 'turn-start'; i++) {
-    if (await holds(page, asked(Ask.priority))) {
-      await page.keyboard.press(' ');
-    }
-    await page.waitForTimeout(100);
-  }
+  await passWhile(page, 'turn-start');
 
   // Script 6 – 13, one place each.
   await atStep(page, 'stats', 6, tr('tutorial.controls.stats'), 30_000);

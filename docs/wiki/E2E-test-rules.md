@@ -4,7 +4,7 @@ Rules for writing and changing the Playwright tests in `e2e/`. How the suite is 
 
 A test must give the same answer on an idle machine and on one where every page stalls for a second. It fails only when the app is wrong, and it does fail then.
 
-**Lint** marks a rule a linter can check; step 40.15 adds those checks. A rule that needs a helper which does not exist yet names the sub-step that adds it, and says what to do until then.
+**Lint** marks a rule a linter can check; step 40.15 adds those checks. The helpers named here are described in [Frontend tests](Frontend-tests#helpers-404).
 
 ## Before you write one
 
@@ -24,8 +24,8 @@ A test must give the same answer on an idle machine and on one where every page 
 
 ## Acting
 
-5. **Every act has a result, and you wait for it on the page that acted.** A click that returned proves nothing. Wait for the state it causes before the next act or the next page.
-6. **Press once.** Never press again because nothing happened: a button that needs two clicks is an app bug (19.316). No acting inside `toPass` or `expect.poll`. (Lint)
+5. **Every act has a result, and you wait for it on the page that acted.** A click that returned proves nothing. Wait for the state it causes before the next act or the next page. For an intent, `act(page, press)` presses once and waits for the server's answer.
+6. **Press once.** Never press again because nothing happened: a button that needs two clicks is an app bug (19.316). No acting inside `toPass` or `expect.poll`. `act`, `settle` and `playLoot` press once, and fail when the press sent nothing. (Lint)
 7. **Never click by position in a list other tests change**, such as games and saves. Find the row by its id and send the event to the button, as `startGame` does for Join. One test of the lobby itself keeps the real click. (Lint)
 8. **Real input where the input is the subject.** Hand, aim, hover and window tests use the real mouse. `dispatchEvent` and `force` need a reason in a comment. (Lint)
 
@@ -35,11 +35,11 @@ A test must give the same answer on an idle machine and on one where every page 
 10. **Wait for the state, not for a sign of it.** Game state is read from the store with the named waits of `turn.ts`; then the DOM is asserted.
 11. **A wait must be false before the act.** If it is already true, it waits for nothing: after `drop()`, "no dialog shows" is true at once. First wait for proof that the break happened, then for the recovery (`markGame`, then `untilResynced`).
 12. **Assert with something that retries.** Use `await expect(locator).toHaveCount(0)`, not `expect(await locator.count()).toBe(0)`. Several values that belong together come from one `evaluate` inside `expect.poll`. (Lint)
-13. **Feed a made-up update only when all pages are at one step** (`untilSameStep`); else a late real one replaces it. Send it with `receive`, typed, at `step + 1`; never `setState({ game })`. (Lint; one `feed` helper: 40.4)
+13. **Feed a made-up update with `feed(pages, change)`** (`e2e/tests/feed.ts`). It first waits until the pages are at rest at one step (`untilIdle`); else a late real update replaces the made-up one. It sends the update as the server would, typed, at the next step. Never call `receive` with an update, and never `setState({ game })`. (Lint)
 
 ## Time and motion
 
-14. **What ends by itself is recorded in the page.** An effect, a glow, a note or a zoom may be over before the test looks: Playwright looks again only every 0.5 to 1 s. Start a recorder in the page before the act (a store subscription or a `MutationObserver`), read it after. `watchTurn` in `playback.spec.ts` is an example. (Lint; one `record` helper: 40.4)
+14. **What ends by itself is recorded in the page.** An effect, a glow, a note or a zoom may be over before the test looks: Playwright looks again only every 0.5 to 1 s. Start `record(page, look)` before the act and read it after. (Lint)
 15. **Check order, not duration.** "The hit comes before the death", not "the death comes within 500 ms".
 16. **No upper limit on real time.** A lower limit is allowed, measured in the page from the moment the timer starts. For an animation that is `document.timeline.currentTime`, not `performance.now()` (19.324).
 17. **To look at the middle of a motion, stop it there.** Pause the animation when it is added and set its `currentTime`. Never "after n frames", never the first or last frame you happened to see.
@@ -48,8 +48,8 @@ A test must give the same answer on an idle machine and on one where every page 
 
 ## Proving that nothing happened
 
-20. **"Nothing happened" needs proof that it could have.** Wait for a later event that shows the moment has passed, then read a record of the whole time.
-21. **"Nothing was sent" counts what was sent**, at the socket or at the store's `act`. The store's `sent` goes back to empty after a refusal.
+20. **"Nothing happened" needs proof that it could have.** Wait for a later event that shows the moment has passed, then read a record of the whole time (`record`, `watchSent`).
+21. **"Nothing was sent" counts what was sent**, at the socket: `expect(await sends(page, press)).toEqual([])`, or `watchSent(page)` before several acts. The store's `sent` goes back to empty after a refusal.
 22. **"It cannot be clicked" is a hit test**, not a click that times out. (Lint)
 
 ## Keeping it honest
@@ -61,7 +61,7 @@ A test must give the same answer on an idle machine and on one where every page 
 
 ## Limits and isolation
 
-27. **A time limit is a guard against hanging.** It lives in `playwright.config.ts`. Do not set one by hand at or below the config's: a shorter one is a check of speed. (Lint)
+27. **A time limit is a guard against hanging.** It lives in `playwright.config.ts`. Do not set one by hand at or below the config's: a shorter one is a check of speed. (Lint) `settle` and the other waits of `turn.ts` give up only when no page moves for as long as one action may take, and say what each page shows.
 28. **Never raise a limit to fix a failed check.** Name the state the test missed.
 29. **Expect other tests to run at the same moment**, and a second copy of your own. Games and saves are found by id, or by names from `repeatNames`. A port, folder or process of its own is unique for each worker; a started process is checked to be alive, and its log is kept.
 30. **A test over 10 s on a calm machine needs a reason** in a comment.

@@ -6,14 +6,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { saveAndContinue } from './saves';
 import { shot } from './shot';
-import { activePage, click, settle } from './turn';
+import { activePage, click, otherPage, settle, watchSent } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { middle } from './boxes';
 
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
@@ -44,13 +42,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   }
   const clickBomb = () => active.mouse.click(box.x + box.width / 2, box.y + 30);
 
-  // What was sent and at which step, to see that nothing goes out.
-  const sent = () =>
-    active.evaluate(() => {
-      const s = window.fourSouls.store.getState();
-      return { sent: s.sent, step: s.game?.step };
-    });
-  const before = await sent();
+  const sent = await watchSent(active);
 
   // A right click cancels aiming; nothing is sent.
   await clickBomb();
@@ -60,7 +52,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   await expect(lifted).toHaveCount(0);
   await expect(monster).not.toHaveClass(/hl-aim/);
   await expect(active.getByRole('menu')).toHaveCount(0);
-  expect(await sent()).toEqual(before);
+  expect(await sent()).toEqual([]);
 
   // A shop item is no target for a bomb: the reason shows beside the
   // click, and aiming goes on. Clicking the bomb again does nothing;
@@ -91,7 +83,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   await expect(lifted).toHaveCount(0);
   await expect(why).toHaveCount(0);
   await expect(active.getByRole('menu')).toHaveCount(0);
-  expect(await sent()).toEqual(before);
+  expect(await sent()).toEqual([]);
 
   // One click starts aiming: the card stays lifted, the targets glow, and
   // an arrow runs from the card's middle to the pointer.
@@ -415,10 +407,7 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   await activePage(pages, click);
   await saveAndContinue(pages);
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no waiting player');
-  }
+  const other = otherPage(pages, active);
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
   const item = active.getByRole('group', { name: tr('board.shop') }).locator('.card').first();
@@ -426,13 +415,6 @@ test('the other player sees the arrow and the red mark', async ({ browser }) => 
   const lifted = other.locator('.hidden-back[data-presence~="from"]');
   // The same card on the other screen, by its zone.
   const there = async (l: Locator) => other.locator(`[data-zone="${(await l.getAttribute('data-zone')) ?? ''}"]`);
-  const middle = async (l: Locator) => {
-    const b = await l.boundingBox();
-    if (!b) {
-      throw new Error('no box');
-    }
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  };
   // Empty board below the stack panel: no card, pile, or row.
   const space = { x: 300, y: 420 };
   const b = await bomb.boundingBox();
@@ -509,10 +491,7 @@ test('the other player sees a hovered hand card lift and a dragged one float', a
   await activePage(pages, click);
   await saveAndContinue(pages, 'a_penny');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no waiting player');
-  }
+  const other = otherPage(pages, active);
   const penny = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_penny') }).first();
   await expect(penny).toBeVisible();
   const backs = other.locator('.hidden-back');

@@ -9,8 +9,7 @@ import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, click, playLoot, seen, settle } from './turn';
-
+import { activePage, click, holds, playLoot, quiet, settle } from './turn';
 
 // The engine's numbers (state.go): the monster deck and the discard zone.
 const MONSTER_DECK = 2;
@@ -44,12 +43,6 @@ function characterOf(page: Page, id: number) {
 // ownItem is a card in the page's own items.
 function ownItem(page: Page, card: string) {
   return page.getByRole('group', { name: tr('table.your_items') }).getByRole('button', { name: cardName(card), exact: true });
-}
-
-// quiet: the stack is empty and the page may act again.
-async function quiet(page: Page): Promise<boolean> {
-  const s = await seen(page);
-  return s.ready && s.stack.length === 0;
 }
 
 const thisTurn = (effect: string) => tr('stats.this_turn_effect', { effect });
@@ -136,7 +129,7 @@ test('A Lucky Penny!: rewards doubled for every player, on its user only (18.37)
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('a_lucky_penny') }).first(), click);
   // Wait for the exact state (5.16.10): the penny resolved and in the
   // loot discard, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).lootDiscard === 'a_lucky_penny' && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).lootDiscard === 'a_lucky_penny' && (await holds(active, quiet)));
   const seenNow = await seenOf(active);
   const seat = pages.indexOf(active);
   const own = seenNow.characters[seat]?.id ?? -1;
@@ -173,7 +166,7 @@ test('Blank Card: the next loot copied shows as an icon (18.37)', async ({ brows
   await click(active, active.getByRole('menu').getByRole('menuitem').first());
   // Wait for the exact state (5.16.10): the card spent, its ability
   // resolved, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'blank_card' && !c.charged) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'blank_card' && !c.charged) && (await holds(active, quiet)));
   const seenNow = await seenOf(active);
   const own = seenNow.characters[pages.indexOf(active)]?.id ?? -1;
   await active.mouse.move(1, 1);
@@ -202,7 +195,7 @@ test("Red Candle: the chosen number is a die on its card, on no character (18.37
   const dialog = active.getByRole('dialog', { name: tr(text) });
   await settle(pages, click, () => dialog.isVisible());
   await dialog.getByRole('button', { name: '4', exact: true }).click();
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'red_candle' && c.dice?.includes(4) === true) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'red_candle' && c.dice?.includes(4) === true) && (await holds(active, quiet)));
   const candle = (await seenOf(active)).items.find((c) => c.card === 'red_candle')?.id ?? -1;
   await active.mouse.move(1, 1);
   await shot(active, 'effects-red-candle');
@@ -242,7 +235,7 @@ test("Sibling Rivalry: the chosen player shows it, the user does not (18.38)", a
   await click(active, characterOf(active, chosen));
   // Wait for the exact state (5.16.10): the card spent, its ability
   // resolved, the stack empty.
-  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'sibling_rivalry' && !c.charged) && (await quiet(active)));
+  await settle(pages, click, async () => (await seenOf(active)).items.some((c) => c.card === 'sibling_rivalry' && !c.charged) && (await holds(active, quiet)));
   await active.mouse.move(1, 1);
   await shot(active, 'effects-sibling-rivalry');
   // The line names the active player; it says when itself, so no

@@ -1,114 +1,59 @@
 // Each client shows the server's lines in its own language (16.4,
 // LO-04): two players, one in the tests' language, one in another.
 import type { Page } from '@playwright/test';
-import type { Block, Prompt } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { abilityWordsOf, locale, trIn } from './locale';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { enabled } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { act, Ask, click, follow, Intent, otherPage, quiet, seen, settle } from './turn';
 
 // other is the second page's language: the test language when the
 // tests run in English, else English.
 const other = locale === 'qps' ? 'en' : 'qps';
 
-interface Seen {
-  you: number;
-  step: number;
-  idle: boolean;
-  turn: number;
-  active: number;
-  waiting: Prompt;
-  stack: number;
-  hand: number[];
-  blocked: Block[];
-  character: number;
+// send sends an intent for the page's own seat, as its buttons would,
+// and waits for the answer.
+async function send(page: Page, intent: { kind: number; objects?: number[]; choice?: number }): Promise<void> {
+  await act(page, () =>
+    page.evaluate((i) => {
+      const s = window.fourSouls.atTable();
+      s.act({ ...i, player: s.lobby.table.you });
+    }, intent),
+  );
 }
 
-// look reads what a page's store holds now.
-function look(page: Page): Promise<Seen> {
-  return page.evaluate(() => {
+// useCharacter uses the ↷ of the page's own character.
+async function useCharacter(page: Page): Promise<void> {
+  const character = await page.evaluate(() => {
     const s = window.fourSouls.atTable();
-    const { view } = s.game;
-    const you = s.lobby.table.you;
-    return {
-      you,
-      step: s.game.step,
-      idle: s.playing === null && !s.behind && s.sent !== s.game.step,
-      turn: view.turn.number,
-      active: view.turn.active,
-      waiting: view.waiting,
-      stack: (view.stack ?? []).length,
-      hand: (view.players[you]?.hand ?? []).map((c) => c.id),
-      blocked: s.game.blocked ?? [],
-      character: view.players[you]?.character.id ?? 0,
-    };
+    return s.game.view.players[s.lobby.table.you]?.character.id ?? 0;
   });
+  await send(page, { kind: Intent.activate, objects: [character], choice: 0 });
 }
 
-// act sends an intent for the page's own seat, as its buttons would.
-async function act(page: Page, intent: { kind: number; objects?: number[]; choice?: number }): Promise<void> {
-  await page.evaluate((i) => {
-    const s = window.fourSouls.atTable();
-    s.act({ ...i, player: s.lobby.table.you });
-  }, intent);
-}
-
-// answerUntil makes the page whose move it is throw, pass, or pick the
-// first option, until done (a deal may ask, e.g. Eden's starting item).
-async function answerUntil(pages: Page[], done: (seen: Seen[]) => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    const seen = await Promise.all(pages.map(look));
-    if (done(seen)) {
-      return;
+// untilFree throws, passes and picks the first option until the active
+// player is free to act on every page, and returns their page. settle
+// can't: it finds the buttons by their words, in the tests' language.
+async function untilFree(pages: Page[]): Promise<Page> {
+  let active: Page | undefined;
+  await follow(pages, 'no player became free to act', async (all) => {
+    if (all.every((s) => quiet(s) && s.turn >= 1 && s.prompt.kind === Ask.priority && s.waiting === s.active)) {
+      active = pages[all.findIndex((s) => s.active === s.you)];
+      return true;
     }
-    // Throw a die, pick, or pass on a stack; never pass on an empty one.
-    const j = seen.findIndex((s) => s.idle && s.waiting.player === s.you && (s.waiting.kind === 6 || s.waiting.kind === 4 || (s.waiting.kind === 1 && s.stack > 0)));
-    const page = pages[j];
-    const s = seen[j];
+    // Never a pass on an empty stack.
+    const i = all.findIndex((s) => s.ready && s.waiting === s.you && (s.prompt.kind === Ask.throw || s.prompt.kind === Ask.choose || s.stack.length > 0));
+    const [page, s] = [pages[i], all[i]];
     if (page && s) {
-      await act(page, s.waiting.kind === 6 ? { kind: 9 } : s.waiting.kind === 4 ? { kind: 4, choice: 0 } : { kind: 0 });
-      await expect.poll(async () => (await look(page)).step).toBeGreaterThan(s.step);
-    } else {
-      await pages[0]?.waitForTimeout(100);
+      await send(page, s.prompt.kind === Ask.throw ? { kind: Intent.throw } : s.prompt.kind === Ask.choose ? { kind: Intent.choose, choice: 0 } : { kind: Intent.pass });
     }
+    return false;
+  });
+  if (!active) {
+    throw new Error('no active page');
   }
-  throw new Error(`the game never got there: ${JSON.stringify(await Promise.all(pages.map(look)))}`);
-}
-
-// untilRollBanner answers Eden's starting-item choice when the deal gives
-// her one: it comes before the first-player roll (R-SETUP-09, 19.94). It
-// returns once every page shows the wanted banner text, so a deal with
-// Eden and one without both end on the roll's prompt.
-async function untilRollBanner(pages: Page[], want: (page: Page, s: Seen) => string): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    const seen = await Promise.all(pages.map(look));
-    const shown = await Promise.all(pages.map((page) => page.locator('.prompt-banner .prompt-hint').textContent({ timeout: 300 }).catch(() => null)));
-    const done = pages.every((page, j) => {
-      const s = seen[j];
-      return s !== undefined && shown[j] === want(page, s);
-    });
-    if (done) {
-      return;
-    }
-    // The page that rolls may sit on Eden's choice; pick its first
-    // option, then Confirm (20.22).
-    const j = seen.findIndex((s) => s.waiting.player === s.you && s.turn < 1);
-    const eden = pages[j]?.locator('.choice:not(.look) .choice-option button').first();
-    const confirm = pages[j]?.locator('.choice .choice-confirm');
-    if (confirm && (await enabled(confirm))) {
-      await confirm.click();
-    } else if (eden && (await enabled(eden))) {
-      await eden.click();
-    } else {
-      await pages[0]?.waitForTimeout(100);
-    }
-  }
-  throw new Error(`the roll banner never showed: ${JSON.stringify(await Promise.all(pages.map(look)))}`);
+  return active;
 }
 
 test('two players see the server in their own languages (16.4)', async ({ browser }) => {
@@ -131,31 +76,26 @@ test('two players see the server in their own languages (16.4)', async ({ browse
   // each page's language, for the roller and for the one who waits.
   const label = (page: Page) => trIn(langOf(page), 'event.first_player_roll');
   // The wait ends on the roll's banner; Eden's choice, if dealt, is made first.
-  await untilRollBanner(pages, (page, s) => trIn(langOf(page), s.waiting.player === s.you ? 'banner.throw_for' : 'banner.throw_for_other', { label: label(page) }));
+  await settle(pages, click, (all) => all.every((s) => s.prompt.kind === Ask.throw));
   for (const page of pages) {
-    const s = await look(page);
+    const s = await seen(page);
     const hint = page.locator('.prompt-banner .prompt-hint');
-    const want = s.waiting.player === s.you ? 'banner.throw_for' : 'banner.throw_for_other';
+    const want = s.waiting === s.you ? 'banner.throw_for' : 'banner.throw_for_other';
     await expect(hint).toHaveText(trIn(langOf(page), want, { label: label(page) }));
   }
   await shot(second, `languages-${other}-throw`);
   // Turn 1 starts with the active player free to act.
-  const free = (s: Seen) => s.idle && s.turn >= 1 && s.stack === 0 && s.waiting.kind === 1 && s.waiting.player === s.active;
-  await answerUntil(pages, (seen) => seen.every(free));
+  const active = await untilFree(pages);
+  const waiter = otherPage(pages, active);
 
   // A refusal: the player who waits for their turn can't play loot; the
   // card's zoom says why in that page's language.
-  const seen = await Promise.all(pages.map(look));
-  const activeAt = seen.findIndex((s) => s.active === s.you);
-  const active = pages[activeAt];
-  const waiter = pages[1 - activeAt];
-  const w = seen[1 - activeAt];
-  if (!active || !waiter || !w) {
-    throw new Error('no active page');
-  }
   // A click asks why; the answer shows at the card, in that page's
   // language, and the zoom says it after (15.29).
-  const id = w.hand[0] ?? 0;
+  const id = await waiter.evaluate(() => {
+    const s = window.fourSouls.atTable();
+    return s.game.view.players[s.lobby.table.you]?.hand?.[0]?.id ?? 0;
+  });
   const loot = waiter.locator(`.card[data-zone="obj-${String(id)}"]`);
   await loot.click();
   await expect(waiter.locator('.aim-why')).toHaveText(trIn(langOf(waiter), 'refuse.loot_your_turn'));
@@ -168,9 +108,8 @@ test('two players see the server in their own languages (16.4)', async ({ browse
   // A history line from a server event: the active player uses their
   // character's ↷; once it resolves, each History names its words with
   // the server's label line in that page's language.
-  const a = seen[activeAt];
-  await act(active, { kind: 7, objects: [a?.character ?? 0], choice: 0 });
-  await answerUntil(pages, (now) => now.every((s) => free(s) && s.step > (a?.step ?? 0)));
+  await useCharacter(active);
+  await untilFree(pages);
   const words = '↷: Play an additional loot card this turn.';
   for (const page of pages) {
     const lang = langOf(page);
@@ -196,19 +135,11 @@ test("each player sees an ability's words in their card language (29.11)", async
     await s.patchSettings({ language: 'ru' });
   });
   const langOf = (page: Page) => (page === second ? 'ru' : locale);
-  const free = (s: Seen) => s.idle && s.turn >= 1 && s.stack === 0 && s.waiting.kind === 1 && s.waiting.player === s.active;
-  await answerUntil(pages, (seen) => seen.every(free));
-  const seen = await Promise.all(pages.map(look));
-  const activeAt = seen.findIndex((s) => s.active === s.you);
-  const active = pages[activeAt];
-  const a = seen[activeAt];
-  if (!active || !a) {
-    throw new Error('no active page');
-  }
+  const active = await untilFree(pages);
   // The active player uses their character's ↷; once it resolves, each
   // History names its words.
-  await act(active, { kind: 7, objects: [a.character], choice: 0 });
-  await answerUntil(pages, (now) => now.every((s) => free(s) && s.step > a.step));
+  await useCharacter(active);
+  await untilFree(pages);
   // Every b2 character's first line in b2.json: text.en as the engine
   // writes it; text.ru.effects[0] with ↷ as the engine writes it.
   const words = (lang: string) => (lang === 'ru' ? '↷: Разыграй дополнительную карту добычи в этом ходу.' : '↷: Play an additional loot card this turn.');

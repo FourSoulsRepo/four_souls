@@ -1,0 +1,166 @@
+// The shared helpers tell the truth (40.4): each one is given a page
+// with a fault, and has to see it.
+import type { Page } from '@playwright/test';
+import { feed, record } from './feed';
+import { expect, test } from './fixtures';
+import { startGame } from './game';
+import { fast } from './server';
+import { act, activePage, click, enabled, Intent, otherPage, passButton, seen, sends, settle, untilIdle } from './turn';
+
+// why is the message a helper fails with.
+async function why(run: Promise<unknown>): Promise<string> {
+  return run.then(
+    () => 'it passed',
+    (e: unknown) => String(e),
+  );
+}
+
+// setBehind marks the page as behind the server, or not.
+async function setBehind(page: Page, behind: boolean): Promise<void> {
+  await page.evaluate((behind) => {
+    window.fourSouls.store.setState({ behind });
+  }, behind);
+}
+
+// endTurnOf sends End turn for the page's player, whoever's turn it is.
+const endTurnOf = (page: Page) =>
+  page.evaluate((kind) => {
+    const s = window.fourSouls.atTable();
+    s.act({ player: s.lobby.table.you, kind });
+  }, Intent.endTurn);
+
+test('act fails when the press sends nothing, or the server refuses; it presses once', async ({ browser }) => {
+  const pages = await startGame(browser, ['Ann', 'Bo'], { url: fast() });
+  const active = await activePage(pages, click);
+  const other = otherPage(pages, active);
+  let presses = 0;
+  const press = (run: () => Promise<unknown>) => () => {
+    presses++;
+    return run();
+  };
+  expect(await why(act(active, press(() => active.mouse.click(1, 1))))).toMatch(/the press sent nothing: .*"step":/);
+  expect(presses).toBe(1);
+  // Only the active player may end the turn.
+  expect(await why(act(other, press(() => endTurnOf(other))))).toContain('the server refused: ');
+  expect(presses).toBe(2);
+  // A press that is answered: the page shows a new step.
+  const { step } = await seen(active);
+  await act(active, press(() => endTurnOf(active)));
+  expect((await seen(active)).step).toBeGreaterThan(step);
+  expect(presses).toBe(3);
+});
+
+test('sends counts an intent the server refused', async ({ browser }) => {
+  const pages = await startGame(browser, ['Cid', 'Dee'], { url: fast() });
+  const other = otherPage(pages, await activePage(pages, click));
+  expect(await sends(other, () => other.mouse.click(1, 1))).toEqual([]);
+  const sent = await sends(other, async () => {
+    await endTurnOf(other);
+    await expect.poll(() => other.evaluate(() => window.fourSouls.store.getState().error)).not.toBe('');
+  });
+  expect(sent.map((i) => i.kind)).toEqual([Intent.endTurn]);
+  // The store has forgotten it: a check of its sent would pass.
+  expect(await other.evaluate(() => window.fourSouls.store.getState().sent)).toBeNull();
+});
+
+test('settle names the state of a stuck game, and presses nothing twice', async ({ browser }) => {
+  const pages = await startGame(browser, ['Eli', 'Fay'], { url: fast() });
+  const active = await activePage(pages, click);
+  const never = () => false;
+  // Nobody can move: the page waits for an update that never comes.
+  await setBehind(active, true);
+  expect(await why(settle(pages, click, never, 1000))).toMatch(/the game never settled: no page moved for 1 s: .*"step":\d+.*"behind":true/);
+  await setBehind(active, false);
+  // A Pass that does nothing is pressed once.
+  await act(active, () => active.keyboard.press('b'));
+  await expect(passButton(active)).toBeEnabled();
+  let presses = 0;
+  const dead = () => {
+    presses++;
+    return Promise.resolve();
+  };
+  expect(await why(settle(pages, dead, never))).toContain('sent nothing');
+  expect(presses).toBe(1);
+  // So is one whose intent the server refuses.
+  const refused = async () => {
+    presses++;
+    await active.evaluate(() => {
+      window.fourSouls.store.getState().act({ player: 0, kind: 99 });
+    });
+  };
+  expect(await why(settle(pages, refused, never))).toContain('the server took no answer to step');
+  expect(presses).toBe(2);
+});
+
+test('untilIdle and feed wait for a page that is behind, and for pages at different steps', async ({ browser }) => {
+  const pages = await startGame(browser, ['Gil', 'Hal'], { url: fast() });
+  const [gil, hal] = pages;
+  if (!gil || !hal) {
+    throw new Error('no pages');
+  }
+  await setBehind(hal, true);
+  // The update waits until the page is at rest: the one on its way comes
+  // first, so it does not replace the made-up one (19.279).
+  const fed = feed(pages, (game, turn) => {
+    game.view.turn.number = turn;
+    return game.step;
+  }, 7);
+  expect(await why(untilIdle(pages, 500))).toContain('the pages never came to rest');
+  expect((await Promise.all(pages.map(seen))).map((s) => s.turn)).toEqual([1, 1]);
+  await hal.evaluate(() => {
+    const { store, inGame } = window.fourSouls;
+    const { game } = inGame();
+    store.getState().receive({ type: 'update', data: { ...game, events: [] } });
+  });
+  const step = await fed;
+  for (const page of pages) {
+    await expect.poll(async () => (await seen(page)).step).toBe(step);
+    expect((await seen(page)).turn).toBe(7);
+  }
+  // Two updates in one go, on one page: the pages are apart now.
+  await feed(gil, (game, _, send) => {
+    game.view.turn.number = 8;
+    send();
+    game.view.turn.number = 9;
+    send();
+  });
+  await untilIdle([gil]);
+  expect(await seen(gil)).toMatchObject({ step: step + 2, turn: 9 });
+  expect(await why(untilIdle(pages, 500))).toContain('the pages never came to rest');
+});
+
+test('record keeps what was over before the test could look', async ({ browser }) => {
+  const [page] = await startGame(browser, ['Ivo', 'Jo'], { url: fast() });
+  if (!page) {
+    throw new Error('no pages');
+  }
+  const notes = await record(page, () => document.querySelector('#short')?.textContent ?? undefined);
+  const turns = await record(page, (plus) => (window.fourSouls.store.getState().game?.view.turn.number ?? 0) + plus, 10);
+  // Each note is there for one task: no look from outside finds it.
+  await page.evaluate(async () => {
+    for (const text of ['one', 'two', 'two']) {
+      const el = document.createElement('p');
+      el.id = 'short';
+      el.textContent = text;
+      document.body.append(el);
+      await new Promise((r) => setTimeout(r, 0));
+      el.remove();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  });
+  await expect(page.locator('#short')).toHaveCount(0);
+  expect(await notes()).toEqual(['one', 'two', 'two']);
+  await feed(page, (game) => {
+    game.view.turn.number = 5;
+  });
+  await expect.poll(turns).toEqual([11, 15]);
+});
+
+test('enabled answers at once for a button that is gone', async ({ page }) => {
+  await page.setContent('<button>on</button><button disabled>off</button><button aria-disabled="true">dim</button>');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  expect(await enabled(button('on'))).toBe(true);
+  expect(await enabled(button('off'))).toBe(false);
+  expect(await enabled(button('dim'))).toBe(false);
+  expect(await enabled(button('gone'))).toBe(false);
+});

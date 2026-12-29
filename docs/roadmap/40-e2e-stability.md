@@ -265,7 +265,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
       1. The 5 are one test, "a resolved stack row fades…", in the baseline; it waits for 40.8.
       2. No lost click, and no page left on the Games list.
 
-### [ ] 40.4 Helpers that tell the truth (ET-04, ET-12, ET-17, ET-18, ET-19, ET-37)
+### [x] 40.4 Helpers that tell the truth (ET-04, ET-12, ET-17, ET-18, ET-19, ET-37)
 
 1. Goal: a small set of shared helpers; no private copies.
 2. Tasks:
@@ -283,6 +283,39 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
 3. Done when:
    1. Every helper has a test with a planted fault.
    2. No spec calls `receive(` by itself.
+
+4. Result (2026-12-29)
+   1. The helpers are in `turn.ts` and `feed.ts`; the wiki lists them (Frontend tests, Helpers).
+      1. `untilIdle`, `act`, `sends`, `watchSent`, `feed`, `record`.
+      2. `settle`, `throwFirstRoll` and the private loops stand on one wait, `follow`.
+      3. It fails when no page moves for 30 s, the config's limit of one action, and names the state.
+   2. `settle` acts only when all pages show one step, and presses each answer once.
+   3. `helpers.spec.ts` gives each helper a page with a fault. Faults planted in the code besides:
+
+| Planted fault | What failed |
+|---|---|
+| Pass needs two clicks (app) | 4 of 4 tests: "a press on … Pass … sent nothing", with the state |
+| A cancelled aim sends an intent the server refuses (app) | "a bomb aimed at a monster…": the intent is in the list |
+| The first click on a target is ignored (app, `playAt`) | a test that plays an aimed card: "the press sent nothing" |
+| `feed` does not wait | its test in `helpers.spec.ts`; the first version of that test passed, so it was fixed |
+| Helpers accept a press that sent nothing, a refusal, a page behind | 3 of 6 tests of `helpers.spec.ts` |
+
+   4. Replaced: 97 of the 104 `receive(` in specs became `feed`; the private copies of `helpers-purpose.md` are gone.
+   5. Left as they were, with the reason:
+      1. `receive` of messages that are no update: `arrow`, `layers` (presence), `restart` (notice), `save` (games).
+      2. `crash.spec.ts`, the rollback: it has to come while effects play, and `feed` waits for their end.
+      3. `windowCases.ts` and `setState({ game })` in specs: 40.5 and 40.13 (ET-16).
+      4. The clicks inside `toPass` in `pause` and `reconnect`: 40.9 (ET-07).
+      5. Recorders made by hand for effects: 40.6 moves them to `record`.
+   6. The tests that host by hand in `bots` and `teams` got a fixed deal (ET-37).
+   7. `mise run e2e-stress`, the 42 changed specs, twice, both browsers: 1,266 of 1,284 passed.
+      1. 11 of the 18 are the five tests of the 40.2 baseline.
+      2. 6 are two more `playback` tests that need a frame near a motion's end (ET-06).
+         1. "cards that leave the game fade…" and "an attackable item that dies flies once…".
+         2. Eight times each under the load, before this change and after it: 14 and 12 of 64 failed.
+      3. 1 is "another player's arrow glides out…", its wait of 0.5 s in real time (ET-05).
+      4. All three wait for 40.8.
+   8. Full `mise run e2e`: 1,003 passed, 27 skipped, 12.2 min. No app bug found.
 
 ### [ ] 40.5 Tests that check nothing (ET-10 to ET-16)
 

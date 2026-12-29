@@ -5,12 +5,13 @@
 // server.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { addBot, startGame, tableSeat, throwFirstRoll } from './game';
+import { addBot, createOptions, startGame, tableSeat, testSeed, throwFirstRoll } from './game';
 import { tr, trRe } from './locale';
 import { openHost } from './menu';
 import { appURL } from './server';
 import { realAssets, shot } from './shot';
 import { seen, until } from './turn';
+import { feed } from './feed';
 
 // Played is the started game's seats, as the page's store has them.
 interface Played {
@@ -39,6 +40,8 @@ function moveButtons(page: Page): Locator {
 test('the host makes a 2 vs 2 table, moves a bot into Team A and starts', async ({ browser }) => {
   const ann = await (await browser.newContext()).newPage();
   await realAssets(ann);
+  // The test's own deal, the same on every run (ADR 032).
+  await createOptions(ann, { seed: testSeed() });
   await ann.goto(appURL());
   await openHost(ann);
   await ann.getByLabel(tr('lobby.nickname')).fill('Ann');
@@ -151,14 +154,10 @@ test('a guest sees the 2 vs 2 mode and the teams, with no swap buttons', async (
 // a whole game takes long. winners are the engine's, the teammate's
 // win included (R-WIN-07).
 async function end(page: Page, winners: number[]): Promise<void> {
-  await page.evaluate((won) => {
-    const s = window.fourSouls.inGame();
-    const g = structuredClone(s.game);
-    g.step += 1;
+  await feed(page, (g, won) => {
     g.events = won.map((w) => ({ kind: 'game_won', player: w }));
     g.view.over = true;
     g.view.winners = won;
-    s.receive({ type: 'update', data: g });
   }, winners);
 }
 

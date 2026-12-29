@@ -2,13 +2,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { realAssets, shot } from './shot';
 import { openOnline } from './menu';
 import { locale, tr, trRe } from './locale';
 import { activePage, attackRoll, click, markGame, throwButton, turnAction, until, untilAttackRoll, untilResynced } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
+import { feed } from './feed';
 
 test('a dropped player reconnects by itself to the same seat', async ({ browser }) => {
   const [amy, ben] = await startGame(browser, ['Amy', 'Ben'], { url: fast() });
@@ -99,14 +98,11 @@ test('the end screen names the winner and saves the record', async ({ browser })
     throw new Error('no pages');
   }
   // Finishing a real game takes long; play its last update instead.
-  await eli.evaluate(() => {
+  await feed(eli, (g) => {
     const s = window.fourSouls.atTable();
-    const g = structuredClone(s.game);
-    g.step += 1;
     g.events = [{ kind: 'game_won', player: s.lobby.table.you }];
     g.view.over = true;
     g.view.winners = [s.lobby.table.you];
-    s.receive({ type: 'update', data: g });
   });
   const end = eli.getByRole('dialog', { name: tr('over.title') });
   await expect(end).toContainText(tr('over.you_win'));
@@ -165,14 +161,9 @@ test('a restarted app offers Rejoin in the menu, until the seat is left (15.99)'
   await expect(ann3.getByRole('button', { name: new RegExp(`^${trRe('menu.rejoin').source}`) })).toHaveCount(0);
 
   // The game ends for Bo: the seat is forgotten.
-  await bo2.evaluate(() => {
-    const s = window.fourSouls.inGame();
-    const g = structuredClone(s.game);
-    g.step += 1;
-    g.events = [];
+  await feed(bo2, (g) => {
     g.view.over = true;
     g.view.winners = [0];
-    s.receive({ type: 'update', data: g });
   });
   await expect(bo2.getByRole('dialog', { name: tr('over.title') })).toBeVisible();
   await expect.poll(() => savedSeat(bo2)).toBe('');

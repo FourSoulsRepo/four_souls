@@ -6,26 +6,9 @@ import { expectFits, repeatNames, startGame, statMonsters } from './game';
 import { editSave, giveSouls, giveZeroSoul, saveEditContinue, type SoulSave } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
-import { activePage, click, seen } from './turn';
+import { activePage, click } from './turn';
 import { abilityWords, anyOf, cardName, tr, trRe, whole } from './locale';
-
-// settled waits until the page has played every update and no new one
-// came for a moment: while the start of the game plays, its effects
-// still move cards in and out of the player areas (19.28).
-async function settled(page: Page): Promise<void> {
-  let last = -1;
-  await expect
-    .poll(
-      async () => {
-        const s = await seen(page);
-        const still = s.ready && s.step === last;
-        last = s.ready ? s.step : -1;
-        return still;
-      },
-      { intervals: [300] },
-    )
-    .toBe(true);
-}
+import { feed } from './feed';
 
 // plainBoard bans Eden from tests that check a clear board: Eden's
 // starting choice opens over the whole table (15.29, H-11) and covers
@@ -183,7 +166,6 @@ test('two players face each other; the table fits 1280x720', async ({ browser })
     await expect(page.getByRole('group', { name: whole(trRe('deck.loot')) })).toBeVisible();
     await expect(page.getByRole('group', { name: tr('board.shop') }).getByRole('img')).not.toHaveCount(0);
     await expect(page.getByRole('group', { name: tr('board.monsters') }).getByRole('img')).not.toHaveCount(0);
-    await settled(page);
     await expectFits(page);
     await expectDecksClear(page);
     await expectOwnArea(page);
@@ -256,7 +238,6 @@ test('four players sit left, top and right in turn order', async ({ browser }) =
   await expect(hal.locator('.player-top')).toHaveAccessibleName('Jo');
   await expect(hal.locator('.player-right')).toHaveAccessibleName('Gus');
   for (const page of pages) {
-    await settled(page);
     await expectFits(page);
     await expectDecksClear(page);
     await expectOwnArea(page);
@@ -274,7 +255,6 @@ test('three players sit left and right; nothing covers the decks', async ({ brow
   await expect(kip.locator('.player-left')).toHaveAccessibleName('Lea');
   await expect(kip.locator('.player-right')).toHaveAccessibleName('Max');
   for (const page of pages) {
-    await settled(page);
     await expectFits(page);
     await expectDecksClear(page);
     await expectOpponents(page);
@@ -688,10 +668,9 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
   // player gains Pin, and a target prompt names it, as the server sends
   // it to the chooser. act is caught. (The choice dialog stands over
   // the own area, so the other player's soul is the one clicked.)
-  await page.evaluate(() => {
+  await feed(page, (game) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.players = game.view.players.map((p) =>
       p.id === you
@@ -713,7 +692,6 @@ test('soul cards hide behind the crystals; hovering one zooms its card (15.56)',
         (window as unknown as { sentChoice: unknown }).sentChoice = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const pin = page.locator('.player-top .soul-slot.filled');
   await expect(pin).toHaveAttribute('data-zone', 'obj-9103');
@@ -792,10 +770,9 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
   // It can be picked as any soul: a target prompt names it, as the
   // server sends it to the chooser ("destroy a soul" may pick it). act
   // is caught.
-  await active.evaluate((id) => {
+  await feed(active, (game, id) => {
     const store = window.fourSouls.store;
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 6, options: [{ key: 'ask.card', args: { card: { card: 'pooter' } } }] };
     game.view.options = [{ object: id, player: -1 }];
@@ -805,7 +782,6 @@ test('a soul worth 0 is one more crystal, grey and empty; it never counts (19.26
         (window as unknown as { sentChoice: unknown }).sentChoice = intent;
       },
     });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   }, zero);
   const grey = own.locator('.soul-slot.zero');
   await expect(grey).toHaveClass(/hl-pick/);

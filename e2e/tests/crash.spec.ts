@@ -3,13 +3,11 @@
 // errors are injected through the store: no natural one is known.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { setSpeed, startGame } from './game';
 import { tr } from './locale';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { feed } from './feed';
 
 interface W {
   marks: number;
@@ -25,43 +23,27 @@ const button = (page: Page, key: string) => crash(page).getByRole('button', { na
 // one step on, with a hit on a monster, a roll and a new turn. A combat
 // hit is a lunge; any other flies a shot.
 async function hit(page: Page, combat: boolean): Promise<void> {
-  await page.evaluate((combat) => {
-    const { store } = window.fourSouls;
-    const s = store.getState();
-    const g = s.game;
-    const from = g?.view.players[0]?.character;
-    const to = g?.view.monsters?.find((m) => m.top)?.top;
-    if (!g || !from || !to) {
+  await setSpeed(page, 'normal');
+  await feed(page, (game, combat) => {
+    const from = game.view.players[0]?.character;
+    const to = game.view.monsters?.find((m) => m.top)?.top;
+    if (!from || !to) {
       throw new Error('no game');
     }
-    store.setState({ settings: { ...s.settings, animation: 'normal' } });
-    s.receive({
-      type: 'update',
-      data: {
-        ...g,
-        step: g.step + 1,
-        events: [
-          { kind: 'damaged', player: -1, object: to.id, amount: 1, source: from.id, ...(combat ? { text: 'combat' } : {}) },
-          { kind: 'dice_rolled', player: 0, amount: 4 },
-          { kind: 'turn_started', player: 0 },
-        ],
-      },
-    });
+    game.events = [
+      { kind: 'damaged', player: -1, object: to.id, amount: 1, source: from.id, ...(combat ? { text: 'combat' } : {}) },
+      { kind: 'dice_rolled', player: 0, amount: 4 },
+      { kind: 'turn_started', player: 0 },
+    ];
   }, combat);
 }
 
 // breakTable gives the page an update it cannot draw.
 async function breakTable(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const s = window.fourSouls.store.getState();
-    const game = structuredClone(s.game);
-    if (!game) {
-      throw new Error('no game');
-    }
+  await feed(page, (game) => {
     for (const p of game.view.players) {
       p.character = null as never;
     }
-    s.receive({ type: 'update', data: { ...game, events: null } });
   });
 }
 

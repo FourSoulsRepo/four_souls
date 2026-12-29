@@ -8,7 +8,7 @@ import { cardName, tr } from './locale';
 import { saveAndContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, click, settle } from './turn';
+import { activePage, click, otherPage, settle } from './turn';
 
 // ownsInPlay: the page's own player has this card in play, up (the
 // store's view).
@@ -19,7 +19,6 @@ function ownsInPlay(page: Page, card: string): Promise<boolean> {
     return (me?.in_play ?? []).some((c) => c.card === card);
   }, card);
 }
-
 
 // countFlips counts the card-flip animations the page starts from now.
 async function countFlips(page: Page): Promise<void> {
@@ -59,10 +58,7 @@ test('Anima Sola flips to The Revenant and back (14.15)', async ({ browser }) =>
   // The starting item becomes Anima Sola; its set joins the game.
   await saveAndContinue(pages, 'a_penny', 'anima_sola', false, { r: 'Requiem' });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = names[pages.indexOf(active)] ?? '';
   const mine = active.getByRole('group', { name: tr('table.your_items') });
   const theirs = other.getByRole('group', { name: tr('table.items_of', { player: name }) });

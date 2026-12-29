@@ -9,8 +9,7 @@ import { cardName, tr } from './locale';
 import { editSave, saveAndContinue, saveEditContinue } from './saves';
 import { appURL } from './server';
 import { shot } from './shot';
-import { activePage, canEndTurn, click, Intent, Purpose, seen, settle, turnAction, untilPick } from './turn';
-
+import { activePage, canEndTurn, click, Intent, otherPage, Purpose, seen, settle, turnAction, untilPick } from './turn';
 
 // The engine's monster deck (state.go).
 const MONSTER_DECK = 2;
@@ -57,10 +56,7 @@ test('Monster Manual: the attack button is red and names the monster (18.35)', a
   // Monster Manual in play; Fatty, a plain monster, in the first slot.
   await saveAndContinue(pages, 'bomb', 'monster_manual', false, {}, undefined, 'fatty');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const fatty = (await owed(active)).monster;
   await active.mouse.move(1, 1);
   await shot(active, 'must-attack-none');

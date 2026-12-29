@@ -11,25 +11,16 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { cardName, tr } from './locale';
 import { saveAndContinue } from './saves';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { shot } from './shot';
-import { activePage, click, Purpose, turnAction, untilPick } from './turn';
+import { activePage, click, otherPage, Purpose, turnAction, untilPick } from './turn';
+import { middle } from './boxes';
 
-const fast = () => `${appURL()}&anim=off`;
 const monsters = ['fatty', 'pale_fatty'];
-
 
 interface Box {
   x: number;
   y: number;
-}
-
-async function middle(l: Locator): Promise<Box> {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
 // ends reads where an arrow starts and where its tip is: the chain's
@@ -165,10 +156,7 @@ test("an attack's pick aims an arrow from the character; the other player sees i
   await activePage(pages, click);
   await saveAndContinue(pages, 'bomb', undefined, false, {}, undefined, monsters);
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   await turnAction(active, 'Attack').click();
   await untilPick(pages, click, active, Purpose.attackTarget);
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();

@@ -5,15 +5,13 @@
 import type { Browser, Locator, Page } from '@playwright/test';
 import type { Intent } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { repeatNames, startGame } from './game';
 import { saveAndContinue } from './saves';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click, turnAction, untilAttackRoll } from './turn';
+import { activePage, click, nameOf, otherPage, turnAction, untilAttackRoll } from './turn';
 import { lineRe, tr, trRe } from './locale';
-
-const fast = () => `${appURL()}&anim=off`;
-
+import { feed } from './feed';
 
 // Ask is a prompt fed to a page as the server would send it: waiting
 // is the prompt; mine says whether it asks this page's player or the
@@ -26,12 +24,11 @@ interface Ask {
 }
 
 // ask feeds the prompt to the page's store and returns the ids it used.
-async function ask(page: Page, a: Ask, step: number): Promise<{ monster: number; character: number }> {
-  return page.evaluate(
-    ({ a, step }) => {
-      const s = window.fourSouls.atTable();
-      const game = structuredClone(s.game);
-      const you = s.lobby.table.you;
+async function ask(page: Page, a: Ask): Promise<{ monster: number; character: number }> {
+  return feed(
+    page,
+    (game, a) => {
+      const { you } = window.fourSouls.atTable().lobby.table;
       const v = game.view;
       const asker = a.mine ? you : 1 - you;
       const hand = v.players[you]?.hand ?? [];
@@ -55,10 +52,9 @@ async function ask(page: Page, a: Ask, step: number): Promise<{ monster: number;
         throw: [{ player: you, kind: 9 }],
       };
       game.allowed = a.mine ? answers[a.answer] : [];
-      s.receive({ type: 'update', data: { ...game, step, events: [] } });
       return { monster: monster.id, character };
     },
-    { a, step },
+    a,
   );
 }
 
@@ -72,21 +68,10 @@ async function dimmed(l: Locator): Promise<boolean> {
   return l.evaluate((el) => getComputedStyle(el).filter.includes('brightness(0.45)'));
 }
 
-// nameOf is the page's own nickname, from the seats of its update.
-async function nameOf(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const s = window.fourSouls.atTable();
-    return (s.game.seats ?? []).find((x) => x.seat === s.lobby.table.you)?.name ?? '';
-  });
-}
-
 test('the banner says what to do, or whom the game waits for (15.28)', async ({ browser }) => {
   const pages = await startGame(browser, ['Pell', 'Brin'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const me = await nameOf(active);
 
   // The turn: the active player is told it is theirs and what they may do.
@@ -121,11 +106,9 @@ test('the banner says what to do, or whom the game waits for (15.28)', async ({ 
       other: tr('banner.throw_for_other', { label: tr('event.attack_roll') }),
     },
   ];
-  let step = 100;
   for (const p of prompts) {
-    step++;
-    await ask(active, { ...p.a, mine: true }, step);
-    await ask(other, { ...p.a, answer: 'none', mine: false }, step);
+    await ask(active, { ...p.a, mine: true });
+    await ask(other, { ...p.a, answer: 'none', mine: false });
     await expect(banner(active), p.name).toHaveClass(/mine/);
     await expect(banner(active).locator('.prompt-title'), p.name).toHaveText(p.title);
     if (p.hint) {
@@ -148,11 +131,11 @@ test('answers glow and the rest dims while the player picks (15.28)', async ({ b
   const active = await activePage(pages, click);
 
   // A response: Pass answers it, so it glows.
-  await ask(active, { waiting: { kind: 1 }, answer: 'pass', mine: true, stack: true }, 100);
+  await ask(active, { waiting: { kind: 1 }, answer: 'pass', mine: true, stack: true });
   await expect(active.locator('.stack-pass')).toHaveClass(/answer/);
 
   // A target on the table: it glows; the player's own cards dim.
-  const { monster, character } = await ask(active, { waiting: { kind: 4, purpose: 6 }, answer: 'choose', mine: true }, 101);
+  const { monster, character } = await ask(active, { waiting: { kind: 4, purpose: 6 }, answer: 'choose', mine: true });
   await expect(active.locator('main.game')).toHaveClass(/picking/);
   await expect(card(active, monster)).toHaveClass(/hl-pick/);
   await expect.poll(() => dimmed(card(active, monster))).toBe(false);
@@ -162,7 +145,7 @@ test('answers glow and the rest dims while the player picks (15.28)', async ({ b
 
   // The player's own aim: only its targets glow, and the banner says how
   // to cancel it.
-  await ask(active, { waiting: { kind: 1 }, answer: 'pass', mine: true }, 102);
+  await ask(active, { waiting: { kind: 1 }, answer: 'pass', mine: true });
   await expect(active.locator('main.game')).not.toHaveClass(/picking/);
   await expect.poll(() => dimmed(card(active, character))).toBe(false);
   await active.evaluate(
@@ -189,10 +172,7 @@ async function halo(page: Page): Promise<number> {
 test('the board glows for the asked player; every seat marks them (15.95)', async ({ browser }) => {
   const pages = await startGame(browser, ['Rook', 'Wren'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const hourglass = (page: Page) => page.locator('.player .player-asked');
 
   // The active player's turn: their board glows, the other's stays
@@ -211,8 +191,8 @@ test('the board glows for the asked player; every seat marks them (15.95)', asyn
 
   // A response asks the other player: now their board glows, out of
   // turn, and the hourglass moves to their seat.
-  await ask(other, { waiting: { kind: 1 }, answer: 'pass', mine: true, stack: true }, 100);
-  await ask(active, { waiting: { kind: 1 }, answer: 'none', mine: false, stack: true }, 100);
+  await ask(other, { waiting: { kind: 1 }, answer: 'pass', mine: true, stack: true });
+  await ask(active, { waiting: { kind: 1 }, answer: 'none', mine: false, stack: true });
   await expect(other.locator('.board')).toHaveClass(/my-move/);
   await expect(active.locator('.board')).not.toHaveClass(/my-move/);
   for (const page of pages) {
@@ -224,7 +204,7 @@ test('the board glows for the asked player; every seat marks them (15.95)', asyn
   await shot(active, 'priority-respond-waiting');
 
   // Picking a target on the table: only the answers glow, not the board.
-  await ask(active, { waiting: { kind: 4, purpose: 6 }, answer: 'choose', mine: true }, 101);
+  await ask(active, { waiting: { kind: 4, purpose: 6 }, answer: 'choose', mine: true });
   await expect(active.locator('main.game')).toHaveClass(/picking/);
   await expect(active.locator('.board')).not.toHaveClass(/my-move/);
 });
@@ -233,7 +213,7 @@ test('the board glows for the asked player; every seat marks them (15.95)', asyn
 // the monster, as the stack's roll does. item, if given, becomes the
 // active player's first item in play, through a saved game; that run
 // takes no screenshots, so the plain run's stay.
-async function attackActivity(browser: Browser, names: [string, string], item?: string) {
+async function attackActivity(browser: Browser, names: string[], item?: string) {
   const snap = item === undefined ? shot : () => Promise.resolve();
   // Pride's trigger resolves before the attack roll (R-ATK-25, 19.151):
   // it no longer hides the attack line, so no ban.
@@ -246,10 +226,7 @@ async function attackActivity(browser: Browser, names: [string, string], item?: 
     await saveAndContinue(pages, 'bomb', item, false, {}, undefined, ['fatty', 'pale_fatty', 'conjoined_fatty', 'monstro']);
   }
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = await nameOf(active);
   const doing = other.locator('.player.active .player-activity');
   // Holding priority on their turn: thinking. The own seat says nothing.
@@ -274,11 +251,7 @@ test('the others see what the active player does (15.30)', async ({ browser }) =
 });
 
 test('the attack line waits for a roll the attack triggers: Bob\'s Brain (19.85)', async ({ browser }) => {
-  // A repeat (--repeat-each) gets its own names: the saved games list
-  // keeps the earlier repeats' games.
-  const r = test.info().repeatEachIndex;
-  const n = r > 0 ? String(r) : '';
-  await attackActivity(browser, [`Vik${n}`, `Wyn${n}`], 'bobs_brain');
+  await attackActivity(browser, repeatNames(['Vik', 'Wyn']), 'bobs_brain');
 });
 
 test('a word answer is a plain button, not a card (19.42)', async ({ browser }) => {
@@ -288,13 +261,11 @@ test('a word answer is a plain button, not a card (19.42)', async ({ browser }) 
   }
   // P.H.D.'s question as the server sends it: word options, no card
   // (before 16.4 the word "no" was also the ref of No!).
-  await lyra.evaluate(() => {
+  await feed(lyra, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.phd.change_your_roll' }, options: [{ key: 'ask.plus_one' }, { key: 'ask.minus_one' }, { key: 'ask.no' }] };
     game.allowed = [0, 1, 2].map((choice) => ({ player: you, kind: 4, choice }));
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const options = lyra.locator('.choice-options');
   await expect(options.getByRole('button', { name: tr('ask.no'), exact: true })).toBeVisible();

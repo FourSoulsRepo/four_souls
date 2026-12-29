@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr, trIn } from './locale';
+import { feed } from './feed';
 
 interface Draws {
   table: number;
@@ -16,15 +17,12 @@ interface Draws {
 // drawsOf is what the page draws for one update: the state on screen a
 // step later, changed by change. Animations are off (startGame).
 function drawsOf(page: Page, change: 'nothing' | 'cents' | 'health' | 'line'): Promise<Draws> {
-  return page.evaluate(async (change) => {
-    const { store, draws } = window.fourSouls;
+  return feed(page, async (data, change, send) => {
+    const { draws } = window.fourSouls;
     // Two frames: every draw the update asks for is over.
     const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await drawn();
     draws.clear();
-    // As from the server: nothing in it is an object the app has seen.
-    const data = structuredClone(window.fourSouls.inGame().game);
-    data.step++;
     const other = data.view.players[1];
     if (change === 'cents' && other) {
       other.cents++;
@@ -33,8 +31,8 @@ function drawsOf(page: Page, change: 'nothing' | 'cents' | 'health' | 'line'): P
       other.hp--;
     }
     // The history tells of cents gained; nothing plays at speed "off".
-    const events = change === 'line' ? [{ kind: 'gained_cents', player: 1, amount: 1 }] : [];
-    store.getState().receive({ type: 'update', data: { ...data, events } });
+    data.events = change === 'line' ? [{ kind: 'gained_cents', player: 1, amount: 1 }] : [];
+    send();
     await drawn();
     return { table: draws.get('table') ?? 0, card: draws.get('card') ?? 0, row: draws.get('row') ?? 0 };
   }, change);
@@ -80,7 +78,7 @@ test('a card not drawn for new actions sends the new one', async ({ browser }) =
   // offer lets the player pick a monster or a hand card, each of them by
   // the option of its place in picks; it tells how many cards were drawn.
   const offer = (picks: number[]) =>
-    page.evaluate(async (picks) => {
+    feed(page, async (data, picks, send) => {
       const w = window as unknown as Window & { sent?: unknown[] };
       const { store, draws } = w.fourSouls;
       // What the player sends stays here: the server offered nothing.
@@ -92,15 +90,14 @@ test('a card not drawn for new actions sends the new one', async ({ browser }) =
       const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await drawn();
       draws.clear();
-      const data = structuredClone(window.fourSouls.inGame().game);
       const monster = data.view.monsters?.[0]?.top?.id ?? 0;
       const card = data.view.players[0]?.hand?.[0]?.id ?? 0;
       // Options 0 and 1 are the monster, 2 and 3 the hand card. Kind 4:
       // a choice; purpose 2: a monster slot, picked on the table.
-      const options = [monster, monster, card, card].map((object) => ({ player: -1, object }));
-      const view = { ...data.view, waiting: { kind: 4, player: 0, purpose: 2 }, options };
-      const allowed = picks.map((choice) => ({ player: 0, kind: 4, choice }));
-      store.getState().receive({ type: 'update', data: { ...data, step: data.step + 1, view, allowed, events: [] } });
+      data.view.options = [monster, monster, card, card].map((object) => ({ player: -1, object }));
+      data.view.waiting = { kind: 4, player: 0, purpose: 2 };
+      data.allowed = picks.map((choice) => ({ player: 0, kind: 4, choice }));
+      send();
       await drawn();
       return { drawn: draws.get('card') ?? 0, monster, card };
     }, picks);

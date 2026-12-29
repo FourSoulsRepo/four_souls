@@ -5,9 +5,9 @@ import type { Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { gameId, startGame } from './game';
 import { cardName, tr } from './locale';
-import { continueSave, gameID } from './saves';
+import { continueSave } from './saves';
 import { appURL, serverPort } from './server';
 import { shot } from './shot';
 import { Intent, may, seen, throwButton, until } from './turn';
@@ -173,7 +173,7 @@ test('two Edens choose at the same time; the roll waits for both (20.22)', async
   if (!cyd || !dot) {
     throw new Error('no pages');
   }
-  const game = await gameID(cyd);
+  const game = await gameId(cyd);
   await cyd.getByRole('button', { name: tr('game_menu.button') }).click();
   await cyd.getByRole('button', { name: tr('game_menu.save') }).click();
   for (const page of pages) {

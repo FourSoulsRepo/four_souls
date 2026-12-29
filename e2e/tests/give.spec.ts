@@ -5,8 +5,7 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { tr } from './locale';
 import { shot } from './shot';
-import { activePage, Ask, asked, click, holds, Intent, may, Purpose, seen, until } from './turn';
-
+import { activePage, Ask, asked, click, holds, Intent, may, otherPage, Purpose, seen, until } from './turn';
 
 const names = ['Ann', 'Bo'];
 
@@ -40,7 +39,7 @@ test('an offer of ¢ is accepted, another declined; the ¢ match on both sides',
   // Animated: the accepted ¢ fly as coins from mat to mat (cents-flight).
   const pages = await startGame(browser, names, { animations: true });
   const giver = await activePage(pages, click);
-  const receiver = pages.find((p) => p !== giver) ?? giver;
+  const receiver = otherPage(pages, giver);
   const g = (await seen(giver)).you;
   const r = (await seen(receiver)).you;
   const giverName = names[g] ?? '';

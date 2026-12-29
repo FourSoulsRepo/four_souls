@@ -6,9 +6,8 @@ import { startGame } from './game';
 import { appURL } from './server';
 import { shot } from './shot';
 import { saveAndContinue } from './saves';
-import { activePage, answerPlay, attackRoll, click, holds, Intent, may, playLoot, settle, throwButton, turnAction, turnFree, until, untilAttackRoll } from './turn';
+import { activePage, answerPlay, attackRoll, click, holds, Intent, may, otherPage, playLoot, settle, throwButton, turnAction, turnFree, until, untilAttackRoll } from './turn';
 import { cardName, lineRe, tr, trRe } from './locale';
-
 
 const god = { rollback: 'god' };
 
@@ -75,10 +74,7 @@ test('in Godmode each Undo undoes one move, by the author or another player (17.
   // this test undoes.
   const pages = await startGame(browser, names, { options: god, bans: ['pride'], animations: true });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = names[pages.indexOf(active)] ?? '';
   const otherName = names[pages.indexOf(other)] ?? '';
   await attackToThrow(pages, active);
@@ -212,10 +208,7 @@ test('in Soft a declined ask leaves the move; the author may ask again (17.4)', 
   // this ask undoes (19.158, 19.169).
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off`, setup: pickSoft, bans: ['pride'] });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = names[pages.indexOf(active)] ?? '';
   await attackToThrow(pages, active);
   for (const page of pages) {
@@ -254,10 +247,7 @@ test('in Soft with two players Undo rolls back at once; after a roll it is greye
   // this Undo rolls back (19.163).
   const pages = await startGame(browser, names, { url: `${appURL()}&anim=off`, options: { rollback: 'soft' }, bans: ['pride'] });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const otherName = names[pages.indexOf(other)] ?? '';
   await attackToThrow(pages, active);
   for (const page of pages) {
@@ -290,10 +280,7 @@ async function giveAndPlay(pages: Page[], names: string[], ref: string, card: st
   await activePage(pages, click);
   await saveAndContinue(pages, ref);
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   // The deal may have given the card too: count the copies. A card is
   // a button only while it can be played, so count by name.
   const group = active.getByRole('group', { name: tr('table.your_hand') });
@@ -384,10 +371,7 @@ test("Bum Friend's put-back pick has no line of its own: Undo names it a choice 
   // The starting item becomes Bum Friend: loot 1, then put a hand card back.
   await saveAndContinue(pages, 'a_penny', 'bum_friend');
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const name = names[pages.indexOf(active)] ?? '';
   await click(active, active.getByRole('group', { name: tr('table.your_items') }).getByRole('button', { name: cardName('bum_friend') }));
   await click(active, active.getByRole('menu').getByRole('menuitem').first());

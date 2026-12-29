@@ -6,28 +6,19 @@ import type { Locator, Page } from '@playwright/test';
 import type { CardView } from '../../frontend/src/protocol';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL } from './server';
+import { fast } from './server';
 import { shot } from './shot';
-import { activePage, click } from './turn';
+import { activePage, click, otherPage } from './turn';
 import { cardName, keywordOf, tr } from './locale';
+import { box } from './boxes';
 
-const fast = () => `${appURL()}&anim=off`;
 const gallery = '/?fake&nosplash&screen=cards';
 // green is the halo behind a playable hand card.
 const green = /rgba\(110, 255, 70, /;
 
-
 // glow is the halo behind a hand card, drawn by its slot in the fan.
 function glow(card: Locator): Promise<string> {
   return card.evaluate((el) => (el.parentElement ? getComputedStyle(el.parentElement, '::before').boxShadow : ''));
-}
-
-async function box(l: Locator) {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return b;
 }
 
 // hoverTop hovers a hand card by its visible top: it hangs past the
@@ -40,10 +31,7 @@ async function hoverTop(page: Page, card: Locator) {
 test('playable hand cards glow green; a hovered one rises large (15.27)', async ({ browser }) => {
   const pages = await startGame(browser, ['Glo', 'Hov'], { url: fast() });
   const active = await activePage(pages, click);
-  const other = pages.find((p) => p !== active);
-  if (!other) {
-    throw new Error('no other page');
-  }
+  const other = otherPage(pages, active);
   const hand = (p: Page) => p.getByRole('group', { name: tr('table.your_hand') }).locator('.card');
   const playable = active.locator('.hand .card.hl-act');
 

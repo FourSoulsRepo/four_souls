@@ -5,22 +5,13 @@ import type { Locator, Page } from '@playwright/test';
 import { trapsLayers } from '../../frontend/src/traps';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
-import { appURL, serverPort } from './server';
+import { fast, serverPort } from './server';
 import { shot } from './shot';
 import { stackingFaults } from './stacking';
 import { tr, trRe } from './locale';
 import { activePage, click, endTurnButton, endTurnQuestion, Intent, may, until } from './turn';
-
-const fast = () => `${appURL()}&anim=off`;
-
-
-async function box(l: Locator) {
-  const b = await l.boundingBox();
-  if (!b) {
-    throw new Error('no box');
-  }
-  return b;
-}
+import { box } from './boxes';
+import { feed } from './feed';
 
 // onTop is true when the element drawn at the middle of where a and b
 // overlap belongs to a. Some layers let the pointer through (the zoom,
@@ -58,14 +49,12 @@ test('a card zoomed from the discard window shows above it (19.26)', async ({ br
     throw new Error('no pages');
   }
   // The discard prompt as the server sends it: one card from the hand.
-  await lyra.evaluate(() => {
+  await feed(lyra, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const hand = (game.view.players[you]?.hand ?? []).map((c) => c.id);
     game.view.waiting = { kind: 2, player: you, count: 1 };
     game.allowed = [{ player: you, kind: 2, objects: hand }];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = lyra.getByRole('dialog', { name: tr('discard.label'), exact: true });
   const card = dialog.locator('.card').first();
@@ -83,16 +72,14 @@ test('the Menu button stays above a choice and opens over it (15.29)', async ({ 
     throw new Error('no pages');
   }
   // A choice as the server sends it: its backdrop dims the whole table.
-  await tamsin.evaluate(() => {
+  await feed(tamsin, (game) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.sack_of_pennies.recharge_sack_of_pennies' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
     game.allowed = [
       { player: you, kind: 4, choice: 0 },
       { player: you, kind: 4, choice: 1 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const backdrop = tamsin.locator('.choice-backdrop');
   await expect(backdrop).toBeVisible();
@@ -108,11 +95,10 @@ test('the rollback vote covers the table; the game menu opens over it (17.4)', a
     throw new Error('no pages');
   }
   // A Soft vote as the server sends it: Vik asks to undo a step.
-  await uma.evaluate(() => {
-    const s = window.fourSouls.atTable();
-    const you = s.lobby.table.you;
-    const vote = { step: s.game.step, seat: 1 - you, author: 1 - you, undo: 1, voters: [you], votes: [], need: 1 };
-    s.receive({ type: 'update', data: { ...structuredClone(s.game), events: [], rollback_mode: 'soft', rollback_vote: vote } });
+  await feed(uma, (game) => {
+    const { you } = window.fourSouls.atTable().lobby.table;
+    game.rollback_mode = 'soft';
+    game.rollback_vote = { step: game.step - 1, seat: 1 - you, author: 1 - you, undo: 1, voters: [you], votes: [], need: 1 };
   });
   const panel = uma.getByRole('dialog', { name: tr('rollback.label') });
   await expect(panel).toBeVisible();
@@ -165,9 +151,8 @@ test("another player's arrow stays under a choice (15.36)", async ({ browser }) 
   }
   // A choice for this player, while the other one aims from their
   // character at the board's middle, as the server relays it.
-  await wren.evaluate(() => {
+  await feed(wren, (game, _, send) => {
     const s = window.fourSouls.atTable();
-    const game = structuredClone(s.game);
     const you = s.lobby.table.you;
     const other = 1 - you;
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.sack_of_pennies.recharge_sack_of_pennies' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
@@ -175,7 +160,7 @@ test("another player's arrow stays under a choice (15.36)", async ({ browser }) 
       { player: you, kind: 4, choice: 0 },
       { player: you, kind: 4, choice: 1 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
+    send();
     const from = game.view.players[other]?.character.id ?? 0;
     s.receive({ type: 'presence', data: { seat: other, from: { object: from }, point: { x: 0.5, y: 0.5 } } });
   });
@@ -465,17 +450,15 @@ test('a look, the effects, the lunge, the arrow and its note cover what lies und
   const mid = { x: v.width / 2, y: v.height / 2 };
   // A choice with a look over it, a held zoom, a card an effect placed,
   // and the lunge's layer as lunge.ts makes it, all in the middle.
-  await quin.evaluate(() => {
+  await feed(quin, (game) => {
     const { store } = window.fourSouls;
     const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
-    const game = structuredClone(s.game);
     game.view.waiting = { kind: 4, player: you, purpose: 9, text: { key: 'card.sack_of_pennies.recharge_sack_of_pennies' }, options: [{ key: 'ask.yes' }, { key: 'ask.no' }] };
     game.allowed = [
       { player: you, kind: 4, choice: 0 },
       { player: you, kind: 4, choice: 1 },
     ];
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
     store.setState({ looking: (game.view.players[you]?.hand ?? []).map((c) => ({ id: c.id, card: c.card })) });
   });
   const backdrop = quin.locator('.choice-backdrop');
@@ -576,17 +559,15 @@ test('cards flying back to their deck cross the table, under a look (37.17)', as
   }
   // An order of the monster deck's top cards, as the server sends it.
   // The answer is caught, so nothing is sent.
-  await una.evaluate(() => {
+  await feed(una, (game) => {
     const { store } = window.fourSouls;
     const s = window.fourSouls.atTable();
     const you = s.lobby.table.you;
-    const game = structuredClone(s.game);
     const refs = ['fly', 'pooter'];
     game.view.ordering = refs.map((card, i) => ({ id: 901 + i, card, charged: false }));
     game.view.waiting = { kind: 5, player: you, purpose: 17, count: 2, text: { key: 'ask.put_back' }, look: { deck: 2, count: 2 } };
     game.allowed = [{ player: you, kind: 8, objects: [901, 902] }];
     store.setState({ act: () => undefined });
-    s.receive({ type: 'update', data: { ...game, step: game.step + 1, events: [] } });
   });
   const dialog = una.getByRole('dialog', { name: tr('ask.put_back') });
   await expect(una.locator('.choice.dealing')).toHaveCount(0);
