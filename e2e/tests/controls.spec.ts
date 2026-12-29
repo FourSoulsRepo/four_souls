@@ -9,8 +9,9 @@ import { expect, test } from './fixtures';
 import { tr } from './locale';
 import { play } from './menu';
 import { appURL } from './server';
-import { realAssets, shot } from './shot';
+import { realAssets, shot, shotWhen } from './shot';
 import { act, Ask, asked, endTurnQuestion, follow, Intent, playLoot, Purpose, seen, sends, turnAction, until, type Check } from './turn';
+import { record, recordEach } from './feed';
 
 function bubble(page: Page): Locator {
   return page.getByRole('dialog', { name: tr('tutorial.label') });
@@ -32,42 +33,25 @@ async function barInCorner(page: Page): Promise<boolean> {
   });
 }
 
-// rollHides waits until a die's effect plays on the table while the
-// bubble is hidden: both at once, on the page (30.9).
-async function rollHides(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => {
-      const s = window.fourSouls.store.getState();
-      const b = document.querySelector('.tutorial-bubble');
-      return s.playing?.effect.kind === 'dice' && b !== null && getComputedStyle(b).visibility === 'hidden';
-    },
-    undefined,
-    { polling: 'raf', timeout: 30_000 },
-  );
+// Rolling is one look at the guide: its step, if a die's effect plays on
+// the table, and if the bubble is hidden.
+interface Rolling {
+  step: string | null;
+  die: boolean;
+  hidden: boolean;
 }
 
-// staysHidden: from now until the step id leaves the screen, the bubble
-// never shows, checked on every frame (30.9, hideAfterRoll).
-async function staysHidden(page: Page, id: string): Promise<boolean> {
-  return page.evaluate(
-    (id) =>
-      new Promise<boolean>((done) => {
-        const tick = () => {
-          if (document.querySelector('.tutorial')?.getAttribute('data-step') !== id) {
-            done(true);
-            return;
-          }
-          const b = document.querySelector('.tutorial-bubble');
-          if (b !== null && getComputedStyle(b).visibility !== 'hidden') {
-            done(false);
-            return;
-          }
-          requestAnimationFrame(tick);
-        };
-        tick();
-      }),
-    id,
-  );
+// recordRolling keeps each new look from now on: a roll is over before
+// the test may look (30.9).
+function recordRolling(page: Page): Promise<() => Promise<Rolling[]>> {
+  return record(page, () => {
+    const b = document.querySelector('.tutorial-bubble');
+    return {
+      step: document.querySelector('.tutorial')?.getAttribute('data-step') ?? null,
+      die: window.fourSouls.store.getState().playing?.effect.kind === 'dice',
+      hidden: b !== null && getComputedStyle(b).visibility === 'hidden',
+    };
+  });
 }
 
 // holdsForNext: the hold step id stays on screen after the app did its
@@ -192,14 +176,9 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   await expect(bubble(page).getByRole('button')).toHaveCount(0);
   expect(await barInCorner(page)).toBe(true);
   await shot(page, 'tutorial-throw');
+  const thrown = await recordRolling(page);
   await page.keyboard.press(' ');
-  // The bubble hides while the die rolls (30.9).
-  await rollHides(page);
-  // It stays hidden until the step ends: no flash between Isaac's die
-  // and Judas's (owner, 30.9).
-  const hidden = staysHidden(page, 'throw');
-  await shot(page, 'tutorial-throw-rolling');
-  expect(await hidden).toBe(true);
+  await shotWhen(page.getByTestId('thrown-die'), 'tutorial-throw-rolling');
 
   // Script 5: the turn start; Pass (Space) through it to the action
   // phase. The step ends on the store, however many passes it asks.
@@ -207,6 +186,12 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   await atStep(page, 'turn-start', 5, tr('tutorial.controls.turn_start', { pass: tr('stack.pass') }), 30_000);
   // The dice are done: the bubble is back.
   await expect(bubble(page)).toBeVisible();
+  // The bubble hid while the die rolled (30.9), and stayed hidden until
+  // the step ended: no flash between Isaac's die and Judas's (owner).
+  const looks = (await thrown()).filter((l) => l.step === 'throw');
+  const hid = looks.findIndex((l) => l.die && l.hidden);
+  expect(hid).toBeGreaterThanOrEqual(0);
+  expect(looks.slice(hid).filter((l) => !l.hidden)).toEqual([]);
   const s = await seen(page);
   expect([s.turn, s.active]).toEqual([1, s.you]);
   await shot(page, 'tutorial-turn-start');
@@ -285,8 +270,9 @@ test("the controls tutorial from the menu to its last step: the table, the playe
 
   // Script 17: 2 Cents! is refused; the reason shows where it was
   // clicked. One loot play a turn (R-TURN-05): "No loot plays left".
+  const notes = await recordEach(page, '.aim-why', (el) => el.textContent);
   await card('two_cents').click();
-  await expect(page.locator('.aim-why')).toHaveText(tr('refuse.no_loot_plays'));
+  await expect.poll(notes).toEqual([tr('refuse.no_loot_plays')]);
   // The step ends only when the zoom closes, so its bubble shows clear.
   await page.mouse.move(1, 1);
   await atStep(page, 'why', 23, tr('tutorial.controls.why', { reason: tr('refuse.no_loot_plays') }));
@@ -329,10 +315,11 @@ test("the controls tutorial from the menu to its last step: the table, the playe
   // Script 20: Throw (Space) a 6 (Script 3.2: rolls 1, 6, 6, 6), Pass;
   // a hit (DC 6) puts Isaac's 1 ATK on Little Horn.
   await atStep(page, 'roll', 29, tr('tutorial.controls.roll', { throw: tr('throw.button'), pass: tr('stack.pass') }), 30_000);
+  const attack = await recordRolling(page);
   await page.keyboard.press(' ');
-  // The attack roll's die hides the bubble too (30.9).
-  await rollHides(page);
   await until(page, (s) => s.stack.some((it) => it.attack && it.thrown), 30_000);
+  // The attack roll's die hid the bubble too (30.9).
+  expect((await attack()).filter((l) => l.step === 'roll' && l.die && l.hidden)).not.toEqual([]);
   await shot(page, 'tutorial-roll');
   await passWhile(page, 'roll', true);
 

@@ -1,6 +1,8 @@
 // What a test puts into a page and keeps from it: a made-up update as
 // the server would send it, and a record of what a page showed.
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import type { Effect } from '../../frontend/src/effects';
 import type { GameEvent, Update } from '../../frontend/src/protocol';
 import { seen, untilIdle } from './turn';
 
@@ -76,6 +78,51 @@ export async function record<T, A = undefined>(page: Page, look: (arg: A) => T |
     { look: String(look), arg },
   );
   return () => page.evaluate((id) => (window as unknown as { records: unknown[][] }).records[id] ?? [], id) as Promise<T[]>;
+}
+
+// recordEach keeps what read gives for each element the selector finds,
+// once for each, in the order they came: as it joins the page, before
+// any motion moves it; so one that grows may have no size yet. A hidden
+// element (display, visibility) counts once it shows. An effect that
+// plays twice is in it twice. read sees no value of the test but arg.
+export async function recordEach<T, A = undefined>(
+  page: Page,
+  selector: string,
+  read: (el: Element, arg: A) => T,
+  ...[arg]: A extends undefined ? [] : [arg: A]
+): Promise<() => Promise<T[]>> {
+  const came = await record(
+    page,
+    ({ selector, read, arg, id }) => {
+      const w = window as unknown as { met?: Record<string, { n: number; els: WeakSet<Element> }> };
+      const met = ((w.met ??= {})[id] ??= { n: 0, els: new WeakSet() });
+      const fresh = [...document.querySelectorAll(selector)].filter((el) => !met.els.has(el) && el.checkVisibility({ visibilityProperty: true }));
+      if (fresh.length === 0) {
+        return undefined;
+      }
+      const run = new Function(`return (${read})`)() as (el: Element, arg: unknown) => T;
+      // n: the same again right after is another one, not the same look.
+      met.n++;
+      return {
+        n: met.n,
+        got: fresh.map((el) => {
+          met.els.add(el);
+          return run(el, arg);
+        }),
+      };
+    },
+    { selector, read: String(read), arg, id: randomUUID() },
+  );
+  return async () => (await came()).flatMap((c) => c.got);
+}
+
+// recordEffects keeps every effect the playback plays, in order
+// (frontend/src/effects.ts). It says what was meant to play; what the
+// page drew is for recordEach.
+export function recordEffects(page: Page): Promise<() => Promise<Effect[]>> {
+  // Nothing plays for a moment between two effects, so two alike count
+  // twice.
+  return record(page, () => window.fourSouls.store.getState().playing?.effect);
 }
 
 // recordEvents keeps the game events of every update that comes after the

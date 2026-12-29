@@ -5,13 +5,16 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
-import { shot } from './shot';
+import { shot, shotWhen } from './shot';
 import { activePage, click, otherPage, reachable, turnAction } from './turn';
 import { tr } from './locale';
-import { feed } from './feed';
+import { feed, recordEach } from './feed';
 
 const card = (page: Page, id: number) => page.locator(`.card[data-zone="obj-${String(id)}"]`);
 const note = (page: Page) => page.locator('.aim-why');
+
+// recordNotes keeps the notes the page shows: one goes after 2.5 s.
+const recordNotes = (page: Page) => recordEach(page, '.aim-why', (el) => el.textContent);
 
 // hand lists the ids of the player's hand cards, from the store.
 async function hand(page: Page): Promise<number[]> {
@@ -42,11 +45,12 @@ test("an unusable card's zoom and a click on it say why (15.29)", async ({ brows
     throw new Error('no hand card');
   }
   const loot = card(other, id);
+  const notes = await recordNotes(other);
   await loot.click();
   await expect.poll(() => explained(other, id)).toBe('refuse.loot_your_turn');
+  await shotWhen(note(other), 'why-click');
   // The answer shows at the card, where it was clicked, then fades.
-  await expect(note(other)).toHaveText(tr('refuse.loot_your_turn'));
-  await shot(other, 'why-click');
+  await expect.poll(notes).toEqual([tr('refuse.loot_your_turn')]);
   await expect(note(other)).toHaveCount(0);
 
   // Its zoom says it from now on, for as long as the answer holds.
@@ -60,7 +64,7 @@ test("an unusable card's zoom and a click on it say why (15.29)", async ({ brows
   const attack = turnAction(other, 'Attack');
   await expect(attack).toBeDisabled();
   await attack.click({ force: true });
-  await expect(note(other)).toHaveText(tr('refuse.not_your_turn'));
+  await expect.poll(notes).toEqual([tr('refuse.loot_your_turn'), tr('refuse.not_your_turn')]);
 });
 
 test('"View board" hides a choice and brings it back (15.29)', async ({ browser }) => {

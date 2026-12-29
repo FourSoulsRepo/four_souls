@@ -7,6 +7,7 @@ import { startGame } from './game';
 import { shot } from './shot';
 import { clickAway, Intent, may, seen, settle, throwButton, until } from './turn';
 import { tr, trRe } from './locale';
+import { recordEach } from './feed';
 
 function rollList(page: Page) {
   return page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('first_roll.label') });
@@ -17,25 +18,9 @@ function rollRow(page: Page, name: string) {
   return rollList(page).getByRole('listitem', { name: new RegExp(`^(${name}: |${trRe('first_roll.not_rolled', { player: name }).source})`) });
 }
 
-// recordBanners keeps the text of every banner the page plays.
-async function recordBanners(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as Window & { banners: string[] };
-    w.banners = [];
-    let last = 0;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.playing && s.playing.key !== last) {
-        last = s.playing.key;
-        if (s.playing.effect.kind === 'banner') {
-          w.banners.push(s.playing.effect.text ?? '');
-        }
-      }
-    });
-  });
-}
-
-function banners(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window as unknown as { banners: string[] }).banners);
+// recordBanners keeps the text of every banner the page shows.
+function recordBanners(page: Page): Promise<() => Promise<string[]>> {
+  return recordEach(page, '[data-testid="effect-banner"] .effect-banner', (el) => el.textContent);
 }
 
 // bannerShot saves the banner once it has faded in, if one with this
@@ -58,8 +43,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
   // roll. Eden's starting-item dialog comes before the roll and covers
   // the History button this test opens. With this seed two players tie.
   const pages = await startGame(browser, names, { roll: false, bans: ['cain', 'eden'], animations: true, seed: 5 });
+  const banners = await Promise.all(pages.map(recordBanners));
   for (const page of pages) {
-    await recordBanners(page);
     await expect(page.getByRole('status', { name: tr('turn_badge.label') })).toHaveText(tr('turn_badge.first_roll'));
     await expect(rollList(page).getByRole('listitem')).toHaveCount(3);
     // Nobody has a turn yet: no End turn, no active seat.
@@ -105,8 +90,8 @@ test("every player's first-player roll shows before the first turn", async ({ br
 
   // Every page named who goes first, and why; the tie of this deal too.
   const ties: number[] = [];
-  for (const page of pages) {
-    const shown = await banners(page);
+  for (const read of banners) {
+    const shown = await read();
     expect(shown.filter((b) => winner.test(b))).toHaveLength(1);
     ties.push(shown.filter((b) => tie.test(b)).length);
   }

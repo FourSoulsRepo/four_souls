@@ -4,7 +4,7 @@
 // tips stand beside the zoom.
 import type { Locator, Page } from '@playwright/test';
 import type { CardView } from '../../frontend/src/protocol';
-import { feed } from './feed';
+import { feed, recordEach } from './feed';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
@@ -111,14 +111,15 @@ test('a table card zooms after a pause; the next one at once (20.5)', async ({ p
   const row = page.getByLabel('Table size');
   const zoom = page.getByTestId('card-zoom').locator('.card.size-zoom');
   const isaac = await box(row.getByRole('img', { name: cardName('isaac') }));
+  // The zoom's motions as it opens: it grows out of the card (0.15 s).
+  const grows = await recordEach(page, '.card-zoom-body', (el) => el.getAnimations().length);
   const start = Date.now();
   await page.mouse.move(isaac.x + isaac.width / 2, isaac.y + isaac.height / 2);
   await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
   expect(await zoom.count()).toBe(0);
-  // It grows out of the card (0.15 s): caught while it runs.
-  await page.waitForFunction(() => (document.querySelector('.card-zoom-body')?.getAnimations().length ?? 0) > 0, undefined, { polling: 'raf' });
   await page.waitForTimeout(Math.max(0, 600 - (Date.now() - start)));
   expect(await zoom.isVisible()).toBe(true);
+  expect(await grows()).toEqual([1]);
   await shot(page, 'zoom-after-pause');
   const d6 = await box(row.getByRole('img', { name: cardName('the_d6') }));
   await page.mouse.move(d6.x + d6.width / 2, d6.y + d6.height / 2);
@@ -133,10 +134,11 @@ test('a table card zooms after a pause; the next one at once (20.5)', async ({ p
 test('with animations off a table zoom does not grow (20.5)', async ({ page }) => {
   await page.goto(`${gallery}&anim=off`);
   const card = page.getByLabel('Table size').getByRole('img', { name: cardName('isaac') });
+  await expect(card).toBeVisible(); // the page is there to record
+  const grows = await recordEach(page, '.card-zoom-body', (el) => el.getAnimations().length);
   await card.hover();
-  const body = page.getByTestId('card-zoom').locator('.card-zoom-body');
-  await expect(body).toBeVisible();
-  expect(await body.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await expect(page.getByTestId('card-zoom').locator('.card-zoom-body')).toBeVisible();
+  expect(await grows()).toEqual([0]);
 });
 
 test('the zoom shows keyword tips beside the card (15.27)', async ({ page }) => {

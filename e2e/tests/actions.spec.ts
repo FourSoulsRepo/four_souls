@@ -6,9 +6,9 @@ import { startGame } from './game';
 import { giveLooks } from './looks';
 import { fast, serverPort } from './server';
 import { shot } from './shot';
-import { act, activePage, Ask, asked, canEndTurn, click, endTurn, endTurnButton, endTurnQuestion, expectNextTurn, holds, Intent, may, nameOf, otherPage, passButton, playLoot, playSpot, Purpose, seen, sends, settle, tablePicks, tap, throwButton, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilPick, watchSent, type Tap } from './turn';
+import { act, activePage, Ask, asked, canEndTurn, click, endTurn, endTurnButton, endTurnQuestion, expectNextTurn, holds, Intent, may, nameOf, otherPage, passButton, playLoot, playSpot, Purpose, seen, sends, settle, tablePicks, tap, throwButton, turnAction, turnNumber, until, untilAttackRoll, untilBack, untilPick, watchSent, type Tap, untilIdle } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
-import { feed, recordEvents } from './feed';
+import { feed, recordEvents, recordEach } from './feed';
 import { saveAndContinue } from './saves';
 import { box, middle } from './boxes';
 
@@ -605,34 +605,13 @@ test('trigger order: the title says the first one resolves last (19.19)', async 
   expect(sent).toMatchObject({ kind: 4, choice: 1 });
 });
 
-// recordRolls keeps every dice_rolled the page's updates bring, in
-// window.rolls: the values the engine drew.
-async function recordRolls(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as Window & {
-      rolls: number[];
-      finals: number[];
-    };
-    w.rolls = [];
-    w.finals = [];
-    w.fourSouls.store.subscribe((s, old) => {
-      if (s.game && s.game.step !== old.game?.step) {
-        for (const e of s.game.events ?? []) {
-          if (e.kind === 'dice_rolled' && e.amount !== undefined) {
-            w.rolls.push(e.amount);
-          }
-          // Every value a roll takes; the last one is the final (15.63).
-          if (['dice_rolled', 'roll_changed', 'roll_resolved'].includes(e.kind) && e.amount) {
-            w.finals.push(e.amount);
-          }
-        }
-      }
-    });
-  });
-}
-
-async function rolls(page: Page): Promise<number[]> {
-  return page.evaluate(() => (window as unknown as { rolls: number[] }).rolls);
+// recordDice keeps each thrown die the page shows, in order: its label,
+// and the image on its top face (15.69, 15.82).
+function recordDice(page: Page) {
+  return recordEach(page, '[data-testid="thrown-die"]', (el) => ({
+    label: el.querySelector('.die')?.getAttribute('aria-label') ?? '',
+    top: el.querySelector('.die-top img')?.getAttribute('src') ?? '',
+  }));
 }
 
 test('an attack waits for the roller to throw; the die shows the engine\'s value; the last roll stays (15.61, 15.63)', async ({ browser }) => {
@@ -665,25 +644,22 @@ test('an attack waits for the roller to throw; the die shows the engine\'s value
 
   // Space throws. The die that lands shows the engine's value, the same
   // on both screens.
-  for (const page of pages) {
-    await recordRolls(page);
-  }
+  const seenDice = await Promise.all(pages.map(async (page) => ({ page, events: await recordEvents(page), dice: await recordDice(page) })));
   await active.keyboard.press(' ');
-  const effect = active.getByTestId('effect-dice').locator('.die');
-  await expect(effect).toBeVisible();
-  const label = await effect.getAttribute('aria-label');
   await expect(active.getByRole('region', { name: tr('throw.label') })).toHaveCount(0);
   await expect(other.getByRole('region', { name: tr('throw.label') })).toHaveCount(0);
-  for (const page of pages) {
-    await expect.poll(async () => (await rolls(page)).map((v) => tr('dice.rolled', { n: v }))).toEqual([label]);
-  }
 
   // Once the attack is over, the last roll stays as a small die by the
   // stack with its final value (15.63); hover names the roller.
   await untilBack(pages, click, active, await turnNumber(active));
-  for (const page of pages) {
+  await untilIdle(pages);
+  for (const { page, events, dice } of seenDice) {
+    const rolled = (await events()).filter((e) => e.kind === 'dice_rolled').map((e) => tr('dice.rolled', { n: e.amount ?? 0 }));
+    expect(rolled.length).toBeGreaterThan(0);
+    expect((await dice()).map((d) => d.label)).toEqual(rolled);
     const last = stack(page).getByRole('group', { name: tr('stack.last_roll') });
-    const final = await page.evaluate(() => (window as unknown as { finals: number[] }).finals.at(-1));
+    // Every value a roll takes; the last one is the final (15.63).
+    const final = (await events()).filter((e) => ['dice_rolled', 'roll_changed', 'roll_resolved'].includes(e.kind) && e.amount).at(-1)?.amount;
     await expect(last.locator('.die')).toHaveAttribute('aria-label', tr('dice.rolled', { n: String(final) }));
     await last.hover();
     await expect(last.getByRole('tooltip')).toBeVisible();
@@ -721,13 +697,15 @@ test("every screen draws a roll with the roller's dice look (15.6)", async ({ br
   await shot(other, 'dice-roller-look');
 
   await expect(throwButton(active)).toBeEnabled();
+  const thrown = await Promise.all(pages.map(recordDice));
   await active.keyboard.press(' ');
-  // A thrown die is a cube; its top face shows the roll (15.69, 15.82).
-  const landed = active.getByTestId('effect-dice').locator('.die-top');
-  await expect(landed).toBeVisible();
-  expect(await image(landed)).toBe(images.tear);
   await untilBack(pages, click, active, await turnNumber(active));
-  for (const page of pages) {
+  await untilIdle(pages);
+  for (const [i, page] of pages.entries()) {
+    // A thrown die is a cube; its top face shows the roll (15.69, 15.82).
+    const tops = (await thrown[i]?.())?.map((d) => d.top) ?? [];
+    expect(tops.length).toBeGreaterThan(0);
+    expect(new Set(tops)).toEqual(new Set([images.tear]));
     const last = page.getByRole('complementary', { name: tr('stack.title') }).getByRole('group', { name: tr('stack.last_roll') }).locator('.die');
     expect(await image(last)).toBe(images.tear);
   }

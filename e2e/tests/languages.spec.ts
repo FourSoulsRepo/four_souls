@@ -7,6 +7,7 @@ import { abilityWordsOf, locale, trIn } from './locale';
 import { fast } from './server';
 import { shot } from './shot';
 import { act, Ask, click, follow, Intent, otherPage, quiet, seen, settle } from './turn';
+import { recordEach } from './feed';
 
 // other is the second page's language: the test language when the
 // tests run in English, else English.
@@ -97,8 +98,9 @@ test('two players see the server in their own languages (16.4)', async ({ browse
     return s.game.view.players[s.lobby.table.you]?.hand?.[0]?.id ?? 0;
   });
   const loot = waiter.locator(`.card[data-zone="obj-${String(id)}"]`);
+  const notes = await recordEach(waiter, '.aim-why', (el) => el.textContent);
   await loot.click();
-  await expect(waiter.locator('.aim-why')).toHaveText(trIn(langOf(waiter), 'refuse.loot_your_turn'));
+  await expect.poll(notes).toEqual([trIn(langOf(waiter), 'refuse.loot_your_turn')]);
   await waiter.mouse.move(1, 1);
   await loot.hover();
   await expect(waiter.getByTestId('card-zoom').locator('.card-zoom-why')).toHaveText(trIn(langOf(waiter), 'refuse.loot_your_turn'));

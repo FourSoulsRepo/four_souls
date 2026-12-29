@@ -13,6 +13,7 @@ import { shot } from './shot';
 import { cardName, tr, trRe } from './locale';
 import { activePage, click, endTurn, expectNextTurn, outlast } from './turn';
 import { serverDir } from './run';
+import { record, recordEach } from './feed';
 
 // watch opens the Records screen and watches the record of exactly
 // these players.
@@ -58,9 +59,10 @@ test('Watch puts the record on the table; forward plays, back shows at once', as
   await forward.click();
   await expect(where(page)).toHaveText(tr('replay.where', { i: 3, n: 12, turn: 1 }));
   // Step 4 plays its effect: Ann's cent pops up, then the view shows it.
+  const popups = await recordEach(page, '.effect-popup', (el) => el.textContent);
   await forward.click();
-  await expect(page.getByText('+1¢')).toBeVisible();
   await expect(cents(page, 'Ann', 4)).toBeVisible();
+  expect(await popups()).toEqual(['+1¢']);
   await shot(page, 'replay');
 
   // Back shows step 3 at once.
@@ -91,8 +93,9 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await expect(where(page)).toHaveText(tr('replay.where', { i: 831, n: 840, turn: 84 }));
   await bar(page).getByRole('button', { name: tr('replay.speed_n', { n: 4 }) }).click();
   await expect(bar(page).getByRole('button', { name: tr('replay.speed_n', { n: 4 }) })).toHaveAttribute('aria-pressed', 'true');
+  // The one button says what it does: Pause only while it plays.
+  const button = await record(page, () => document.querySelector('.replay-play')?.getAttribute('aria-label') ?? undefined);
   await bar(page).getByRole('button', { name: tr('replay.play') }).click();
-  await expect(bar(page).getByRole('button', { name: tr('replay.pause') })).toBeVisible();
   await shot(page, 'replay-playing');
   // The player stops at the end, on the last step's view: the game is
   // over. Its short winner banner is not waited for (18.10).
@@ -108,19 +111,23 @@ test('autoplay at 4× plays the last turn to the end and stops', async ({ page }
   await expect(bar(page).getByRole('button', { name: tr('replay.play') })).toBeDisabled();
   await expect(bar(page).getByRole('button', { name: tr('replay.forward') })).toBeDisabled();
   await shot(page, 'replay-end');
+  expect(await button()).toEqual([tr('replay.play'), tr('replay.pause'), tr('replay.play')]);
 
   await bar(page).getByRole('button', { name: tr('replay.leave') }).click();
   await expect(page.getByRole('list', { name: tr('records.list_label') })).toBeVisible();
 });
 
 test('pause stops the autoplay where it is', async ({ page }) => {
-  await watch(page, 'Ann, Bo');
+  // The long record: it still plays, however late the pause comes.
+  await watch(page, 'Ann, Bo, Cy');
+  const first = tr('replay.where', { i: 1, n: 840, turn: 1 });
+  await expect(where(page)).toHaveText(first);
   await bar(page).getByRole('button', { name: tr('replay.play') }).click();
-  // Step 4 has an effect and the longer pause after it.
-  await expect(where(page)).toHaveText(tr('replay.where', { i: 4, n: 12, turn: 1 }));
+  await expect(where(page)).not.toHaveText(first);
   await bar(page).getByRole('button', { name: tr('replay.pause') }).click();
+  await expect(bar(page).getByRole('button', { name: tr('replay.play') })).toBeVisible();
   const at = await where(page).textContent();
-  // It came to step 4 by itself; now its next step would be due.
+  // It went on by itself; now its next step would be due.
   await outlast(page, 1500);
   await expect(where(page)).toHaveText(at ?? '');
 });

@@ -1,9 +1,9 @@
 // The shared helpers tell the truth (40.4): each one is given a page
 // with a fault, and has to see it.
 import type { Page } from '@playwright/test';
-import { feed, record, recordEvents } from './feed';
+import { feed, record, recordEach, recordEffects, recordEvents } from './feed';
 import { expect, test } from './fixtures';
-import { startGame } from './game';
+import { setSpeed, startGame } from './game';
 import { fast } from './server';
 import { act, activePage, click, enabled, Intent, otherPage, outlast, passButton, seen, sends, settle, untilIdle } from './turn';
 
@@ -154,6 +154,62 @@ test('record keeps what was over before the test could look', async ({ browser }
     game.view.turn.number = 5;
   });
   await expect.poll(turns).toEqual([11, 15]);
+});
+
+test('recordEach keeps each element once, as it came, also two alike in a row', async ({ browser }) => {
+  const [page] = await startGame(browser, ['Mia', 'Ned'], { url: fast() });
+  if (!page) {
+    throw new Error('no pages');
+  }
+  const marks = await recordEach(page, '.short', (el, tag) => `${tag} ${el.textContent}`, 'saw');
+  await page.evaluate(async () => {
+    const task = () => new Promise((r) => setTimeout(r, 0));
+    const add = (text: string, look = '') => {
+      const el = document.createElement('p');
+      el.className = 'short';
+      el.textContent = text;
+      el.style.cssText = look;
+      document.body.append(el);
+      return el;
+    };
+    // The second one replaces the first: the page is never without one.
+    const one = add('hit');
+    await task();
+    one.replaceWith(add('hit'));
+    await task();
+    // Two at once; a change of one is no new one.
+    add('left');
+    add('right').dataset.n = '1';
+    await task();
+    // A hidden one counts once it shows; one with no size counts.
+    const late = add('late', 'visibility: hidden');
+    add('small', 'transform: scale(0)');
+    await task();
+    late.style.visibility = 'visible';
+    await task();
+    add('never', 'display: none');
+    await task();
+    for (const el of document.querySelectorAll('.short')) {
+      el.remove();
+    }
+  });
+  await expect(page.locator('.short')).toHaveCount(0);
+  expect(await marks()).toEqual(['saw hit', 'saw hit', 'saw left', 'saw right', 'saw small', 'saw late']);
+});
+
+test('recordEffects keeps every effect played, in order, also one that plays twice', async ({ browser }) => {
+  const [page] = await startGame(browser, ['Ola', 'Pia'], { url: fast() });
+  if (!page) {
+    throw new Error('no pages');
+  }
+  await setSpeed(page, 'fast');
+  const effects = await recordEffects(page);
+  await feed(page, (game) => {
+    const cent = { kind: 'gained_cents', player: 0, amount: 1 };
+    game.events = [cent, cent, { kind: 'lost_cents', player: 1, amount: 2 }];
+  });
+  await untilIdle([page]);
+  expect((await effects()).map((e) => e.kind === 'popup' && e.text)).toEqual(['+1¢', '+1¢', '−2¢']);
 });
 
 test('recordEvents keeps the events of each update, also of two at once', async ({ browser }) => {

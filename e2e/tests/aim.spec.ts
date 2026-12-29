@@ -8,28 +8,18 @@ import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { fast } from './server';
 import { saveAndContinue } from './saves';
-import { shot } from './shot';
+import { shot, shotWhen } from './shot';
 import { activePage, click, otherPage, settle, watchSent } from './turn';
 import { abilityWords, cardName, tr, trRe } from './locale';
 import { middle } from './boxes';
+import { recordEach, recordEvents } from './feed';
 
 test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) => {
   const pages = await startGame(browser, ['Bom', 'Cid'], { url: fast() });
   await activePage(pages, click);
   await saveAndContinue(pages);
   const active = await activePage(pages, click);
-  // Damage events are kept as they show, update by update.
-  await active.evaluate(() => {
-    const w = window as unknown as Window & { damaged: number[] };
-    w.damaged = [];
-    let step = -1;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.game && s.game.step !== step) {
-        step = s.game.step;
-        w.damaged.push(...(s.game.events ?? []).filter((e) => e.kind === 'damaged').map((e) => e.object ?? -1));
-      }
-    });
-  });
+  const events = await recordEvents(active);
 
   const bomb = active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name: cardName('bomb') }).first();
   const monster = active.getByRole('group', { name: tr('board.monsters') }).locator('.card').first();
@@ -64,11 +54,16 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
   if (!at) {
     throw new Error('no shop item box');
   }
+  // The note goes by itself after 2.5 s (feel.why).
+  const notes = await recordEach(active, '.aim-why > div', (el) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { text: el.textContent, x, y, width, height };
+  });
   await active.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
   const why = active.locator('.aim-why');
-  await expect(why).toHaveText(tr('refuse.pick.monster_or_player'));
-  await shot(active, 'aim-wrong');
-  const note = await why.locator('div').boundingBox();
+  await shotWhen(why, 'aim-wrong');
+  await expect.poll(async () => (await notes()).map((n) => n.text)).toEqual([tr('refuse.pick.monster_or_player')]);
+  const [note] = await notes();
   if (!note) {
     throw new Error('no reason box');
   }
@@ -139,7 +134,7 @@ test('a bomb aimed at a monster by two clicks damages it', async ({ browser }) =
       }, id),
     )
     .toBe(true);
-  const damaged = () => active.evaluate((obj) => (window as unknown as { damaged: number[] }).damaged.includes(obj), id);
+  const damaged = async () => (await events()).some((e) => e.kind === 'damaged' && e.object === id);
   await settle(pages, click, damaged);
   expect(await damaged()).toBe(true);
 });
@@ -189,21 +184,9 @@ test('a loot card with no target dragged onto the board plays', async ({ browser
   const penny = hand.getByLabel(cardName('a_penny'), { exact: true });
   const before = await penny.count();
 
-  // Played loot is kept as it shows: the stack may resolve at once.
-  await active.evaluate(() => {
-    const w = window as unknown as Window & { played: string[] };
-    w.played = [];
-    let step = -1;
-    w.fourSouls.store.subscribe((s) => {
-      if (s.game && s.game.step !== step) {
-        step = s.game.step;
-        w.played.push(...(s.game.events ?? []).filter((e) => e.kind === 'loot_played').map((e) => e.card ?? ''));
-      }
-    });
-  });
-
+  const events = await recordEvents(active);
   await dragToBoard(active, cardName('a_penny'));
-  await expect.poll(() => active.evaluate(() => (window as unknown as { played: string[] }).played)).toContain('a_penny');
+  await expect.poll(async () => (await events()).filter((e) => e.kind === 'loot_played').map((e) => e.card)).toContain('a_penny');
   await expect(penny).toHaveCount(before - 1);
   // No arrow, no dialog: the card went straight to the stack.
   await expect(active.locator('.aim-arrow')).toHaveCount(0);

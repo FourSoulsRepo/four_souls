@@ -390,7 +390,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
          1. After the fix: `actions`, `save`, `start`, `lobby`, `aim`, 3 times: 342 of 342.
    12. Full `mise run e2e`: 1007 passed, 27 skipped, 12.7 min. No app or engine bug found.
 
-### [ ] 40.6 Short effects are recorded (ET-03)
+### [x] 40.6 Short effects are recorded (ET-03)
 
 1. Goal: no short effect is looked for from the test side.
 2. Tasks:
@@ -398,6 +398,73 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    2. Remove the hand-made recorders it replaces.
 3. Done when:
    1. The changed specs pass `mise run e2e-stress`.
+
+4. Result (2026-12-29)
+   1. Two readers on top of `record` (`feed.ts`), as many places needed them:
+      1. `recordEach`: each element once, as it joins the page; what came, how often, from where.
+      2. `recordEffects`: every effect the playback plays, in order.
+      3. `shotWhen` (`shot.ts`): only a picture still waits for the effect itself.
+   2. Converted; the record is read once playback is at rest:
+
+| Spec | What is recorded now |
+|---|---|
+| `playback` | dice, draws, skulls, shots, bursts, popups, coins, flights, the big card, the changed die |
+| `motion` | the shot, the backs a tuck hides, the played card's copy and its arrival |
+| `choice` | the deal, the growth, the flight back, the tucks |
+| `actions` | every thrown die on both pages: its value, its look |
+| `give`, `fight`, `first-roll`, `replay` | the coins and texts, the big card, the banners, the popup and Pause |
+| `reasons`, `languages`, `aim`, `rollback`, `controls` | the note at a refused click |
+| `controls` | the bubble hidden while a die rolls, with no flash before the step ends |
+| `hover`, `arrow` | the zoom's growth; the zoom that closes and opens again |
+| `crash` | the act runs in the task that shows the shot or the burst |
+
+   3. Removed: `trackCards`, `trackFlight`, `flown`, `trackDraws` (its widths stay), `watchDeal`'s and `watchTucks`' own observers, `recordRolls`, `rollHides`, `staysHidden`, and eight lists of effects or events made in a test.
+   4. The two throw tests pause the throw as it starts, no longer after a look for it.
+   5. `replay` "pause…" uses the long record, so a late Pause still finds it playing.
+   6. Planted faults, all in the app; each failed in Chromium and in WebKit:
+
+| Planted fault | Tests that failed for it |
+|---|---|
+| No cents popup | lost cents; number stays; both 20.9; both resolved loot; `replay` forward |
+| One coin only; twice the coins | `give`; stolen cents |
+| The die says one more; has the viewer's look | burst, both throws, `actions` attack; `actions` dice look |
+| Skull 100 px off; played twice | dying, dead and soul monster; also 18.8, 19.72, 20.12, 20.14 |
+| Shot 60 px off; played twice | card damage; 15.77; `motion` shot |
+| The reveal does not leave its deck | refilled slot; back to its deck |
+| A card an effect brought pops in again | 19.6; the curse; `motion` FR-44, both |
+| The card stays where its flight took it from | the curse; resolved loot; destroyed cards; attackable item |
+| The placed card does not stay | deck attack places |
+| A shown card is shown again | 19.4; 19.9 |
+| The changed die starts at its new value | changed roll |
+| Half the wait for the big card; own play shown; a wrong name | 20.9; 20.9 own and `fight`; `fight` |
+| No landing wait; no face from the discard; own and other swapped | the own draw; 20.16; 18.7 and every draw |
+| A lunge, or no burst, with reduced motion | 20.2 |
+| A bonus soul, a starting item do not fly | 18.13; 18.9 |
+| No flight back; a deal from the corner; no growth; motion at "off" | `choice`: Moon, Sleight, card choice, the "off" order |
+| Top and Bottom swapped; the backs stay in view | Hanged Man; `motion` FR-45 |
+| The copy flies to a card an effect took | `motion` FR-44, the last |
+| No note | `reasons`, `languages`, `aim`, `rollback`, `controls` |
+| The bubble shows during a roll | `controls`, at both rolls |
+| An empty tie banner | `first-roll` |
+| Marks are never stopped; no burst | `crash`: leaving, rollback; the skipped effect |
+| The button always says Play; Pause does nothing | `replay`: autoplay; pause |
+| The zoom grows only at "off"; a move does not close it | `hover`, both; `arrow` |
+
+   7. The faults of `recordEach` itself are in `helpers.spec.ts`; two were planted, both seen.
+   8. Left for 40.7 and 40.8, as the test needs the middle or the end of a motion:
+      1. Where a flight ends: `trackBoxes` (`at(-1)`) in the flights, the loot, the coin, the roll's shot and the reveal.
+      2. `watchGone` (37.30), the fades (37.9), "from outside the game" (37.26), the widths of drawn cards.
+      3. The two throws: a held throw is taken off by the playback's own guard after 4 s; four clatters keep real time.
+      4. `stack` "a resolved stack row fades…", `calm`, `strip`, the glide in `arrow`, the times in `hover` and `shell`.
+      5. `layers`: the note under the arrow has to be on screen for its hit test (2.5 s).
+   9. `mise run e2e-stress`, the 17 changed specs, 3 times, both browsers: 889 of 906 passed.
+      1. No failure is a short effect that was missed.
+      2. 3 are the clatters of "a roll of several dice…": 3 of 4 heard. The die is no longer gone.
+      3. 14 read the last sampled frame of a motion (ET-06, 40.8).
+         1. In the 40.2 baseline or the 40.4 result: "destroyed cards…", "a curse flies…", "another player's loot card…", "cards that leave the game fade…", "an attackable item…".
+         2. Two are new to that list, in WebKit: "a dead monster flies…", "a revealed card that stays…".
+         3. Both 12 times in each browser under the load: 8 of 48 failed before this change, 6 of 48 after.
+   10. Full `mise run e2e`: 1,011 passed, 27 skipped, 12.8 min. No app bug found.
 
 ### [ ] 40.7 Trial: one clock for all motion (ET-05, ET-06)
 

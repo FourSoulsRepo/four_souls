@@ -191,6 +191,8 @@ A changed helper takes every spec that imports it, which can be the whole suite.
 | `follow(pages, what, look)` | `turn.ts` | under `settle` and `untilIdle`: gives `look` every page's state until it returns true; fails when nothing moves. For a loop with answers of its own |
 | `feed(pages, change, arg)` | `feed.ts` | `untilIdle`, then a made-up update for each page |
 | `record(page, look, arg)` | `feed.ts` | keeps each new value `look` gives, on every change of the store and the page. Returns what reads them |
+| `recordEach(page, selector, read, arg)` | `feed.ts` | keeps what `read` gives for each element the selector finds, once for each, in order, as it joins the page. For an effect: what came, how often, with which text, from which place |
+| `recordEffects(page)` | `feed.ts` | keeps every effect the playback plays, in order (`effects.ts`) |
 | `recordEvents(page)` | `feed.ts` | keeps the game events of every update from now on: proof that a card was played, an attack declared, or what a roll gave |
 
 `feed` hands `change` a copy of the update on screen, at the next step and with no events; `change` edits it, in the page. It can return a value, which `feed` returns for the first page. `send`, its third argument, lets the update go before `change` returns, so one feed sends several updates in one task, or watches what the update does:
@@ -212,6 +214,21 @@ const dice = await record(page, () => document.querySelector('[data-testid="effe
 expect(await dice()).toEqual([…]);
 ```
 
+An effect is over before a slow test looks, so it is read from a record when playback is at rest (40.6):
+
+```ts
+const coins = await recordEach(page, '[data-testid="cents-coin"]', (el) => el.getBoundingClientRect().x);
+await feed(page, …);
+await untilIdle([page]);
+expect(await coins()).toHaveLength(2);
+```
+
+* `read` runs in the task that adds the element, before a motion moves it: its box is where the motion starts. Where a motion ends or passes is not in it (40.8).
+* An element that grows from nothing has no size yet then, so a size of 0 says nothing.
+* The wrapper `.effects` stays from one effect to the next. Select what is in it: `thrown-die`, `.effect-fly`, `.effect-popup`.
+* A mark in `.effects-trail` (a burst, a turn banner) outlives its effect; `ended` in `playback.spec.ts` waits for both.
+* A picture still needs the effect on screen: `shotWhen(locator, name)` waits for it, with `SCREENSHOTS` only.
+
 A few specs still call `receive` themselves: messages that are no update (`presence`, `notice`, `games`), and the rollback in `crash.spec.ts`, which has to come while effects play.
 
 Small ones: `leaveGames` (`menu.ts`: Back on a server's Games list, 19.327), `otherPage`, `nameOf` (`turn.ts`), `box`, `middle` (`boxes.ts`), `listenSounds`, `playedSounds`, `timesPlayed`, `spy`, `anims` (`spy.ts`), `fast` (`server.ts`), `gameId`, `repeatNames` (`game.ts`). Look here before you write one in a spec.
@@ -220,7 +237,7 @@ Small ones: `leaveGames` (`menu.ts`: Back on a server's Games list, 19.327), `ot
 
 A wait that stands for game state reads the store, never a button, a text or a class (TS-08). Whose turn it is, what the stack holds, which prompt waits, whether an attack roll waits for its throw: each is in the page's store (`window.fourSouls.store`), and a button or a glow only follows it. Waiting for "a Throw button shows" stopped at the wrong roll (19.85); waiting for "a target glows" or "a dialog shows" missed a card that asked one more question (19.10, 19.18, 19.21, 19.58). The rule: wait for the state through the store, then assert the DOM. A check of what the screen shows (the thing under test) stays a DOM check.
 
-A check inside a short window runs in the page, not from the test side (19.246). The turn banner shows for 0.75 s after the turn is drawn: `settle`, two checks and a 0.6 s wait from the test left 80 ms on a quiet machine, and a full run's load took it. `watchTurn` in `playback.spec.ts` puts a `MutationObserver` on the page before End turn; on every change it reads the store and the page, notes the banner, and clicks Pass in the same task that draws the turn. The test then reads what it noted. `first-roll.spec.ts` records its banners the same way.
+A check inside a short window runs in the page, not from the test side (19.246). The turn banner shows for 0.75 s after the turn is drawn: `settle`, two checks and a 0.6 s wait from the test left 80 ms on a quiet machine, and a full run's load took it. `watchTurn` in `playback.spec.ts` puts a `MutationObserver` on the page before End turn; on every change it reads the store and the page, notes the banner, and clicks Pass in the same task that draws the turn. The test then reads what it noted. A test that only reads, and does not act in that moment, uses `recordEach` ([Helpers](#helpers-404)).
 
 A box read as a baseline waits until the cards stand still (19.247). Animated, a table drawn anew pops every card in from 60 % (`card-pop`, 0.25 s); the first-player roll's speed "off" does not stop it, and `startGame` returns with about 60 ms of it left on a quiet machine. The strike test read its target's home in that tail, a little small around the same centre, and failed when it compared it later. `startGame` with `animations: true` and `saveEditContinue` now end with `untilCardsStill` (`game.ts`): it waits, in the page, for every card's own animation that ends; a loop is not waited for. A test that draws the table another way (a reload, a store-fed table) calls it before it reads a box.
 

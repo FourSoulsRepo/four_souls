@@ -15,6 +15,7 @@ import { fast, serverPort } from './server';
 import { shot } from './shot';
 import { activePage, click, otherPage, Purpose, turnAction, untilPick } from './turn';
 import { middle } from './boxes';
+import { record } from './feed';
 
 const monsters = ['fatty', 'pale_fatty'];
 
@@ -136,9 +137,10 @@ test('the own arrow bows up, marches, hides the pointer, and zooms a card only a
     throw new Error('no head or zoom');
   }
   expect(m.x < body.x || m.x > body.x + body.width).toBe(true);
-  // Any move closes it.
+  // Any move closes it; at rest there it opens again after 0.8 s.
+  const zooms = await record(active, () => document.querySelector('[data-testid="card-zoom"]') !== null);
   await active.mouse.move(m.x + 3, m.y + 2);
-  await expect(zoom).toHaveCount(0);
+  await expect.poll(async () => (await zooms()).slice(0, 2)).toEqual([true, false]);
 
   // Off the target its glow goes back; a right click cancels, and the
   // pointer comes back.

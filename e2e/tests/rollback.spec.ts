@@ -4,10 +4,11 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startGame } from './game';
 import { appURL } from './server';
-import { shot } from './shot';
+import { shot, shotWhen } from './shot';
 import { saveAndContinue } from './saves';
 import { activePage, answerPlay, attackRoll, click, holds, Intent, may, otherPage, playLoot, settle, throwButton, turnAction, turnFree, until, untilAttackRoll } from './turn';
 import { cardName, lineRe, tr, trRe } from './locale';
+import { recordEach } from './feed';
 
 const god = { rollback: 'god' };
 
@@ -268,9 +269,10 @@ test('in Soft with two players Undo rolls back at once; after a roll it is greye
   }
   // A click on the greyed button says why, where it was clicked. It is
   // aria-disabled only, which Playwright counts as disabled.
+  const notes = await recordEach(other, '.aim-why', (el) => el.textContent);
   await undo(other).click({ force: true });
-  await expect(other.getByRole('status').getByText(greyed)).toBeVisible();
-  await shot(other, 'rollback-undo-greyed');
+  await shotWhen(other.locator('.aim-why'), 'rollback-undo-greyed');
+  await expect.poll(async () => (await notes()).map((n) => greyed.test(n))).toEqual([true]);
 });
 
 // giveAndPlay gives the active player a loot card by a saved game

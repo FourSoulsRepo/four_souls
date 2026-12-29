@@ -7,7 +7,7 @@ import { setSpeed, startGame } from './game';
 import { tr } from './locale';
 import { fast } from './server';
 import { shot } from './shot';
-import { feed } from './feed';
+import { feed, recordEach } from './feed';
 import { outlast } from './turn';
 
 interface W {
@@ -39,6 +39,24 @@ async function hit(page: Page, combat: boolean): Promise<void> {
   }, combat);
 }
 
+// whenShown runs act in the page, once, in the task that puts the next
+// mark with this test id there. act sees no value of the test.
+async function whenShown(page: Page, mark: string, act: () => void | Promise<void>): Promise<void> {
+  await page.evaluate(
+    ({ mark, act }) => {
+      const run = new Function(`return (${act})`)() as () => void | Promise<void>;
+      const seen = new MutationObserver(() => {
+        if (document.querySelector(`[data-testid="${mark}"]`)) {
+          seen.disconnect();
+          void run();
+        }
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    },
+    { mark, act: String(act) },
+  );
+}
+
 // breakTable gives the page an update it cannot draw.
 async function breakTable(page: Page): Promise<void> {
   await feed(page, (game) => {
@@ -53,23 +71,20 @@ test('leaving while a shot flies: nothing lands on the menu, and the game stays 
   if (!page) {
     throw new Error('no pages');
   }
-  await hit(page, false);
-  // Leave in the frame that shows the shot.
-  await page.evaluate(async () => {
+  // Leave in the task that shows the shot: it flies 0.45 s.
+  await whenShown(page, 'shot', () => {
     const w = window as unknown as Window & W;
-    const trail = () => document.querySelector('.effects-trail');
-    while (!trail()?.querySelector('[data-testid="shot"]')) {
-      await new Promise(requestAnimationFrame);
-    }
+    const trail = document.querySelector('.effects-trail');
     void w.fourSouls.store.getState().quit();
-    w.marks = trail()?.childElementCount ?? 0;
+    w.marks = trail?.childElementCount ?? 0;
     new MutationObserver((list) => {
       w.marks += list.reduce((n, m) => n + m.addedNodes.length, 0);
-    }).observe(trail() ?? document.body, { childList: true });
+    }).observe(trail ?? document.body, { childList: true });
     w.fourSouls.store.subscribe((s) => {
       w.marks += s.playing || s.game ? 1 : 0;
     });
   });
+  await hit(page, false);
   await expect(menuPlay(page)).toBeVisible();
   // The shot, the dice and the banner would have played by now.
   await outlast(page, 4000);
@@ -83,11 +98,9 @@ test('a rollback takes the undone marks off the table (FR-46)', async ({ browser
   if (!page) {
     throw new Error('no pages');
   }
-  await hit(page, true);
-  await expect(page.getByTestId('burst')).toBeVisible();
-  // The burst stays 3 s and nothing waits for it: end the rest, then
-  // undo the step.
-  await page.evaluate(async () => {
+  // The burst stays 3 s and nothing waits for it: as it shows, end the
+  // rest, then undo the step.
+  await whenShown(page, 'burst', async () => {
     const { store } = window.fourSouls;
     const before = store.getState().game?.step ?? 0;
     store.setState({ settings: { ...store.getState().settings, animation: 'off' } });
@@ -97,8 +110,10 @@ test('a rollback takes the undone marks off the table (FR-46)', async ({ browser
       (store.getState().playing as { done?: () => void } | null)?.done?.();
       await new Promise((r) => setTimeout(r, 0));
     }
+    (window as unknown as { left: number }).left = document.querySelectorAll('.effects-trail > *').length;
   });
-  expect(await page.locator('.effects-trail > *').count()).toBe(0);
+  await hit(page, true);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { left?: number }).left)).toBe(0);
   await expect(table(page)).toBeVisible();
 });
 
@@ -181,8 +196,9 @@ test('an effect or a zoom that cannot be drawn is skipped; the table stays (FR-1
   await expect(table(page)).toBeVisible();
   await expect(crash(page)).toHaveCount(0);
   // The next ones show.
+  const bursts = await recordEach(page, '[data-testid="burst"]', (el) => el.textContent);
   await hit(page, true);
-  await expect(page.getByTestId('burst')).toBeVisible();
+  await expect.poll(bursts).toEqual(['−1']);
 });
 
 test('a menu screen that cannot be drawn offers the main menu only (FR-11)', async ({ page }) => {

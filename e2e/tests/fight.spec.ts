@@ -4,9 +4,10 @@ import { expect, test } from './fixtures';
 import { repeatNames, startGame } from './game';
 import { saveAndContinue } from './saves';
 import { fast } from './server';
-import { shot } from './shot';
+import { shot, shotWhen } from './shot';
 import { activePage, click, otherPage, playLoot, throwButton, turnAction, untilAttackRoll } from './turn';
 import { cardName, tr, trRe } from './locale';
+import { recordEach } from './feed';
 
 test('a second player sees the fight mark and the attack roll (15.31)', async ({ browser }) => {
   const pages = await startGame(browser, ['Vea', 'Wim'], { url: fast() });
@@ -46,32 +47,25 @@ test("another player's loot card shows large, then by the stack (15.31)", async 
   const other = otherPage(pages, active);
   const player = names[pages.indexOf(active)] ?? '';
   const name = cardName('a_penny');
-  // The player's own play is never shown back to them large (20.9): the
-  // page notes any big card from now on.
-  await active.evaluate(() => {
-    const w = window as unknown as { bigSeen: boolean };
-    w.bigSeen = false;
-    new MutationObserver(() => {
-      if (document.querySelector('[data-testid="played-pop"], .played')) {
-        w.bigSeen = true;
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-  });
+  // The player's own play is never shown back to them large (20.9).
+  const own = await recordEach(active, '[data-testid="played-pop"], .played', (el) => el.className);
+  const big = await recordEach(other, '[data-testid="played-pop"]', (el) => ({
+    says: el.querySelector('.effect-label')?.textContent,
+    card: el.querySelector('.card')?.getAttribute('aria-label'),
+  }));
   await playLoot(active, active.getByRole('group', { name: tr('table.your_hand') }).getByRole('button', { name }).first(), click);
 
-  // The other sees it large in the middle, named as the player's play.
-  const pop = other.getByTestId('played-pop');
-  await expect(pop).toBeVisible();
-  await expect(pop.getByRole('img', { name })).toBeVisible();
-  await expect(pop).toContainText(tr('effect.plays', { player }));
   // Let it grow for the picture.
-  await shot(other, 'played-pop', 400);
+  await shotWhen(other.getByTestId('played-pop'), 'played-pop', 400);
+  // The other sees it large in the middle, once, named as the player's
+  // play.
+  await expect.poll(big).toEqual([{ says: tr('effect.plays', { player }), card: name }]);
   // Then it shrinks into the stack, and stays large by it while it waits.
   const kept = other.getByRole('figure', { name: tr('stack.played_label', { player, card: name }) });
-  await expect(pop).toHaveCount(0);
+  await expect(other.getByTestId('played-pop')).toHaveCount(0);
   await expect(kept).toBeVisible();
   await expect(kept.getByRole('img', { name })).toBeVisible();
   await expect(other.getByRole('complementary', { name: tr('stack.title') })).toContainText(trRe('stack.loot', { card: name }));
   await shot(other, 'played-card');
-  expect(await active.evaluate(() => (window as unknown as { bigSeen: boolean }).bigSeen)).toBe(false);
+  expect(await own()).toEqual([]);
 });
