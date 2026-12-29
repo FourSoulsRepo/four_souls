@@ -1,5 +1,5 @@
 // App shell (7.2): splash, main menu, settings.
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { frameEvery } from './frames';
 import { backToMenu, openHost } from './menu';
@@ -17,40 +17,46 @@ test('splash shows the fan-game notice, then the menu', async ({ page }) => {
 });
 
 // Any key or mouse button skips the notice (19.251). The notice stays
-// 5 s (L-01), so a menu within 3 s came from the skip.
+// 5 s (L-01). The page's time stands still here until the test lets it
+// go, so a menu without that came from the skip.
 const notice = 'Four Souls is an unofficial';
-const skipped = { timeout: 3000 };
 
-test('a key skips the notice, and the next screen shows once (19.251)', async ({ page }) => {
-  const start = Date.now();
+async function openNotice(page: Page): Promise<void> {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   await page.goto('/?fake');
   await expect(page.getByText(notice)).toBeVisible();
+}
+
+test('a key skips the notice, and the next screen shows once (19.251)', async ({ page }) => {
+  await openNotice(page);
   await page.keyboard.press('a');
-  await page.getByRole('button', { name: tr('menu.settings') }).click(skipped);
+  await page.getByRole('button', { name: tr('menu.settings') }).click();
   await expect(page.getByRole('combobox', { name: tr('settings.mat') })).toBeVisible();
   // Past the notice's 5 s: its timer must not show the menu again (task 2).
-  await page.waitForTimeout(Math.max(0, start + 6000 - Date.now()));
+  await page.clock.runFor(6000);
   await expect(page.getByRole('combobox', { name: tr('settings.mat') })).toBeVisible();
 });
 
 for (const button of ['left', 'right', 'middle'] as const) {
   test(`a ${button} click skips the notice (19.251)`, async ({ page }) => {
-    await page.goto('/?fake');
+    await openNotice(page);
     await page.getByText(notice).click({ button });
-    await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible(skipped);
+    await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
   });
 }
 
 // A link opens and does not skip (19.251, Decision 2), nor does a held
 // key's repeat (Decision 3): the menu comes by the 5 s timer, not before.
 test('a link in the notice, or a held key, does not skip it (19.251)', async ({ page }) => {
-  const start = Date.now();
-  await page.goto('/?fake');
+  await openNotice(page);
   await page.getByRole('link', { name: 'Edmund McMillen' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { fakeBrowsed: string[] }).fakeBrowsed)).toEqual(['https://foursouls.com']);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', repeat: true })));
+  await page.clock.runFor(4900);
+  await expect(page.getByText(notice)).toBeVisible();
+  await page.clock.runFor(200);
   await expect(page.getByRole('button', { name: tr('menu.play'), exact: true })).toBeVisible();
-  expect(Date.now() - start).toBeGreaterThanOrEqual(5000);
 });
 
 // The menu buttons stay put once they show: a title that changed size

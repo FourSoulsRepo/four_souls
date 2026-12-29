@@ -10,7 +10,7 @@ import { editSave, giveCard, saveAndContinue, saveEditContinue } from './saves';
 import { appURL, fast } from './server';
 import { shot, shotWhen } from './shot';
 import { activePage, click, drawn, endTurn, Intent, may, nameOf, otherPage, passButton, playLoot, throwButton, turnAction, until, untilAttackRoll, untilQuestion, untilStackWaits } from './turn';
-import { listenSounds, timesPlayed } from './spy';
+import { listenSounds, timesPlayed, zoomsAtOnce } from './spy';
 import { feed, recordEach } from './feed';
 
 // playMoon gives the active player XVIII The Moon by a saved game and
@@ -122,8 +122,8 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   const cards = dialog.locator('.choice-option > button.choice-card');
   await expect(cards).toHaveCount(5);
   await expect(dialog.locator('.choice-option > button:not(.choice-card)')).toHaveCount(0);
-  const tops = await cards.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  // The last one may still land as the deal ends (0.10.1).
+  await expect.poll(() => cards.evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size)).toBe(1);
   await expect.poll(() => timesPlayed(active, 'choice-deal')).toBeGreaterThan(0);
   await shot(active, '20.18-moon-choice');
 
@@ -141,8 +141,10 @@ test('The Moon deals its cards from the loot deck; a pick sends them back; other
   await shot(active, '20.18-moon-choice-hover');
   await active.mouse.move(5, 5);
   await expect(active.getByTestId('card-zoom')).toHaveCount(0);
+  const zooms = await zoomsAtOnce(active, 'contextmenu');
   await cards.nth(1).click({ button: 'right' });
-  await expect(active.getByTestId('card-zoom')).toBeVisible({ timeout: 300 });
+  await expect(active.getByTestId('card-zoom')).toBeVisible();
+  expect((await zooms()).filter((ref) => ref !== '')).toHaveLength(1);
   await active.mouse.move(5, 5);
 
   // View board shrinks the cards away; back, they grow in with no deal.

@@ -16,6 +16,7 @@ import { activePage, click, drawn } from './turn';
 import { box } from './boxes';
 import { anims, spy, timesPlayed } from './spy';
 import { feed, record } from './feed';
+import { ownTime, pass, withClock } from './clock';
 
 const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -200,25 +201,29 @@ test("an attack's popout: the attacker large, swords, the monster with its marks
 });
 
 test('a new tile slides in from the left while the rest move down; speed scales it (20.21)', async ({ browser }) => {
-  const pages = await startGame(browser, repeatNames(['Eli', 'Fay']), { animations: true });
+  const pages = await startGame(browser, repeatNames(['Eli', 'Fay']), { animations: true, open: withClock });
   const page = pages[0];
   if (!page) {
     throw new Error('no page');
   }
+  await page.mouse.move(900, 700);
+  // On the test's time: a late frame would show the slide near its end.
+  await ownTime(page);
   await addTiles(page, 3);
+  await pass(page, 1200);
   const tiles = strip(page).locator('.strip-item');
   await expect(tiles.first()).toHaveAttribute('aria-label', /tile/);
-  await page.mouse.move(900, 700);
-  await page.waitForTimeout(1200);
   await spy(page);
   // Just after it comes, the new tile is still left of the one below it,
   // which keeps its x; the list moves down, so nothing goes up.
-  const xs = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const store = window.fourSouls.store;
     const s = store.getState();
     const key = (s.history.at(-1)?.key ?? 0) + 1;
     store.setState({ history: [...s.history, { key, turn: s.history.at(-1)?.turn ?? 1, icon: '¢', text: 'new tile', card: 'bomb', headline: true, badge: 'buy' }] });
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+  await pass(page, 32);
+  const xs = await page.evaluate(() => {
     const [a, b] = [...document.querySelectorAll('.history-strip .strip-item')].map((el) => el.getBoundingClientRect().left);
     return { a: a ?? 0, b: b ?? 0 };
   });
@@ -227,6 +232,7 @@ test('a new tile slides in from the left while the rest move down; speed scales 
   expect(await anims(page, 'strip-item')).toEqual([{ ms: 1000, easing: expoOut }]);
   expect(await anims(page, 'strip-list')).toEqual([{ ms: 1000, easing: expoOut }]);
   // Settled: in line with the rest.
+  await pass(page, 1200);
   await expect.poll(async () => Math.abs((await box(tiles.nth(0))).x - (await box(tiles.nth(1))).x)).toBeLessThan(1);
 });
 

@@ -575,6 +575,16 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
       3. `stack` "a resolved stack row fades…": no more looks taken again.
    3. With stops of 300 ms, both browsers: 32 of 32 and 90 of 90. On Linux: 28 of 28 in WebKit, and in Chromium too.
    4. Planted, seen to fail in both browsers: a flight, the big card and the reveal land 60 px off; the fade starts at 0.6; a row goes at once.
+   5. The first tag of 0.10.1 failed in GitHub's WebKit job (2026-12-30).
+      1. Which test failed there is not known here: its evidence needs a signed-in user.
+      2. The same suite in Docker with stops of 300 ms: 503 passed, 2 failed ("another player's arrow glides out…", "a new tile slides in…").
+   6. So these are done too:
+      1. On the clock: both of those; `calm`, three tests (the longest took 45 s, now 4 s); `hover` "a table card zooms…"; `shell`, the notice (5 tests).
+      2. "At once" is the same task, no more "within 250 ms": `zoomsAtOnce`, in `hover` and `choice`.
+      3. `motion` "every effect ends…": an end is late against a timer of the same page. `stack`, the response timer: against the clock at that moment.
+      4. `choice`, the Moon: the row of dealt cards is waited for.
+   7. Planted in the app, Chromium: no glide, no linger, no slide, a zoom sooner or later, a notice of 4.5 s, no skip, an end 0.7 s late, motion with "reduce". Each changed test failed on one; only the response timer had none.
+   8. With stops of 600 ms on Linux WebKit, 14 specs: 92 of 93 passed; the 93rd was the Moon's row, before its fix.
 
 ### [ ] 40.9 Network tests own their time and server (ET-07, ET-24, ET-26, ET-34)
 

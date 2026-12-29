@@ -12,6 +12,7 @@ import { shot } from './shot';
 import { activePage, click, otherPage } from './turn';
 import { cardName, keywordOf, tr } from './locale';
 import { box } from './boxes';
+import { zoomsAtOnce } from './spy';
 
 const gallery = '/?fake&nosplash&screen=cards';
 // green is the halo behind a playable hand card.
@@ -70,10 +71,12 @@ test('playable hand cards glow green; a hovered one rises large (15.27)', async 
   // 150 ms. Only the cards' own transitions count, not their glow.
   await expect.poll(() => others.evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length)).toBe(0);
   const before = await edges();
+  const zooms = await zoomsAtOnce(active);
   await hoverTop(active, card);
   const zoom = active.getByTestId('card-zoom').locator('.card.size-zoom');
   // A hand card answers at once, with no wait (20.5, ADR 027).
-  await expect(zoom).toBeVisible({ timeout: 250 });
+  await expect(zoom).toBeVisible();
+  expect((await zooms()).at(-1)).not.toBe('');
   const after = await edges();
   expect(after).toHaveLength(before.length);
   after.forEach((v, i) => {
@@ -104,26 +107,29 @@ test('playable hand cards glow green; a hovered one rises large (15.27)', async 
 });
 
 // A table card's zoom waits for the pointer to rest (20.5, ADR 027
-// principle 2): none at 0.2 s, there at 0.6 s. While it shows, the
-// next card's comes at once.
+// principle 2): none before 0.4 s (feel.zoom.delay), there after it.
+// While it shows, the next card's comes at once. On the test's time.
 test('a table card zooms after a pause; the next one at once (20.5)', async ({ page }) => {
+  await page.clock.install({ time: 0 });
   await page.goto(gallery);
   const row = page.getByLabel('Table size');
   const zoom = page.getByTestId('card-zoom').locator('.card.size-zoom');
   const isaac = await box(row.getByRole('img', { name: cardName('isaac') }));
   // The zoom's motions as it opens: it grows out of the card (0.15 s).
   const grows = await recordEach(page, '.card-zoom-body', (el) => el.getAnimations().length);
-  const start = Date.now();
+  const zooms = await zoomsAtOnce(page);
+  await page.clock.pauseAt(3_600_000);
   await page.mouse.move(isaac.x + isaac.width / 2, isaac.y + isaac.height / 2);
-  await page.waitForTimeout(Math.max(0, 200 - (Date.now() - start)));
-  expect(await zoom.count()).toBe(0);
-  await page.waitForTimeout(Math.max(0, 600 - (Date.now() - start)));
-  expect(await zoom.isVisible()).toBe(true);
+  await page.clock.runFor(380);
+  await expect(zoom).toHaveCount(0);
+  await page.clock.runFor(40);
+  await expect(zoom).toBeVisible();
   expect(await grows()).toEqual([1]);
   await shot(page, 'zoom-after-pause');
   const d6 = await box(row.getByRole('img', { name: cardName('the_d6') }));
   await page.mouse.move(d6.x + d6.width / 2, d6.y + d6.height / 2);
-  await expect(zoom).toHaveAttribute('aria-label', cardName('the_d6'), { timeout: 250 });
+  await expect(zoom).toHaveAttribute('aria-label', cardName('the_d6'));
+  expect((await zooms()).at(-1)).toBe('the_d6');
   // Away from every card, it closes.
   await page.mouse.move(2, 2);
   await expect(zoom).toHaveCount(0);

@@ -181,17 +181,22 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
   const took = await page.evaluate(async (effects) => {
     const { getState, setState } = window.fourSouls.store;
     const card = getState().game?.view.players[0]?.hand?.[0]?.card ?? 'bomb';
-    const out: number[] = [];
-    for (const [i, [, , effect]] of effects.entries()) {
+    const out: { took: number; late: number }[] = [];
+    for (const [i, [, ms, effect]] of effects.entries()) {
       out.push(
-        await new Promise<number>((resolve) => {
+        await new Promise<{ took: number; late: number }>((resolve) => {
           // The frame's time, which an effect counts from: it is behind
           // the clock by as much as that frame is late (19.324).
           const start = Number(document.timeline.currentTime);
+          // A timer for the motion's own time: a page that stands still
+          // has it late too, and that is not the effect's fault.
+          let due = ms;
+          window.setTimeout(() => (due = Math.max(ms, performance.now() - start)), ms);
           const end = () => {
             window.clearTimeout(limit);
             setState({ playing: null, placed: [] });
-            resolve(performance.now() - start);
+            const took = performance.now() - start;
+            resolve({ took, late: took - due });
           };
           const limit = window.setTimeout(end, 4000);
           setState({ playing: { key: 100_000 + i, scale: 1, effect: { card, ...effect } as Effect, done: end } });
@@ -201,8 +206,8 @@ test('every effect ends when its motion does (19.315)', async ({ browser }) => {
     return out;
   }, effects);
   for (const [i, [name, ms]] of effects.entries()) {
-    expect.soft(took[i], name).toBeGreaterThan(ms - 50);
-    // Room for a busy machine; the late end came 700 ms late or more.
-    expect.soft(took[i], name).toBeLessThan(ms + 500);
+    expect.soft(took[i]?.took, name).toBeGreaterThan(ms - 50);
+    // The late end of 19.315 came 700 ms late or more.
+    expect.soft(took[i]?.late, name).toBeLessThan(500);
   }
 });
