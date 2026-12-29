@@ -1,4 +1,4 @@
-// What the build leaves out, and its own check (vite.config.ts, FR-32,
+// What the build leaves out, and its own check (vite.shared.ts, FR-32,
 // FR-37); no page code. Three things stay in the repo and never ship:
 // the translator notes of en.json (ADR 021), locales/server-keys.json,
 // which only a unit test reads, and the card gallery, a test screen.

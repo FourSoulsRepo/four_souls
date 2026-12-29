@@ -1,6 +1,6 @@
 # UC-50: Build a situation on the website
 
-**Module:** `frontend/src/site`
+**Module:** `frontend/site`
 **Status:** In progress
 **Actors:** Player, rules judge, developer
 **Goal:** A situation built step by step, without writing JSON

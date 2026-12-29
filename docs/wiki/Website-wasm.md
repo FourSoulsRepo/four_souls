@@ -8,7 +8,7 @@ The rules website (step 12, ADR 026) runs the rules engine in the browser as Web
 * `cmd/website/images.go`, `noimages.go` — the card thumbnails with `-tags cardimages`, none without (see [Card images](#card-images)).
 * `internal/website/` — what each function answers, as plain Go, so `go test` covers it.
 * `internal/cardinfo/` — builds `CardInfo` from card_db; the app's `Cards()` uses it too.
-* `frontend/site.html`, `frontend/src/site/` — the page: a second Vite entry next to the app (12.2).
+* `frontend/site/` — the page, next to the app's `frontend/src/`, with its own `index.html` and `vite.config.ts` (12.2, 39.1).
 
 ## Functions
 
@@ -45,7 +45,7 @@ A build with `-tags cardimages` embeds the English card thumbnails (ADR 038): 20
 
 ## The page
 
-`frontend/src/site/` is a small React page. It shares `t()`, `say()`, the locale files and the plain card helpers with the app, never the bridge or the store: ESLint's `no-restricted-imports` rejects them in `src/site/**`. Its texts are keys of the area `site` in `frontend/src/locales/en.json`; the unused-key check of `mise run i18n` reads `src/site/` like the rest of `src/`.
+`frontend/site/` is a small React page. It shares `t()`, `say()`, the locale files and the plain card helpers with the app, never the bridge or the store: ESLint's `no-restricted-imports` rejects them in `site/**`. Its texts are keys of the area `site` in `frontend/src/locales/en.json`; the unused-key check of `mise run i18n` reads `site/` as it reads `src/`.
 
 | File | What it does |
 |------|--------------|
@@ -169,12 +169,12 @@ Allowed or Refused, with the payload's `title`. A refusal shows `say` through `s
 
 ### Rules text
 
-Vite imports `.cache/engine/docs/rules/*.md` as text, except `README.md` and `open-questions.md`. The folder is a copy of the engine's `docs/rules/`, made by `mise run site` ([Frontend tests](Frontend-tests#engine-files)); the site build fails when it finds no rules file there (`needRules` in `frontend/vite.config.ts`). `markdown.ts` reads headings, paragraphs, numbered and bulleted lists nested by indent, tables, bold, italics, code and links; `RulesText.tsx` draws them as React elements, never as HTML. A `**R-XXX-NN**` at the start of a list item is the anchor `rule-R-XXX-NN`; any other rule ID links to it. A link to another rules file opens that file's first rule; one to a file the site lacks stays plain text. The topic index is built from each file's title, in README's order. `markdown.test.ts` checks that every rule ID in the real files has exactly one anchor and that every mentioned ID exists.
+Vite imports `.cache/engine/docs/rules/*.md` as text, except `README.md` and `open-questions.md`. The folder is a copy of the engine's `docs/rules/`, made by `mise run site` ([Frontend tests](Frontend-tests#engine-files)); the site build fails when it finds no rules file there (`needRules` in `frontend/site/vite.config.ts`). `markdown.ts` reads headings, paragraphs, numbered and bulleted lists nested by indent, tables, bold, italics, code and links; `RulesText.tsx` draws them as React elements, never as HTML. A `**R-XXX-NN**` at the start of a list item is the anchor `rule-R-XXX-NN`; any other rule ID links to it. A link to another rules file opens that file's first rule; one to a file the site lacks stays plain text. The topic index is built from each file's title, in README's order. `markdown.test.ts` checks that every rule ID in the real files has exactly one anchor and that every mentioned ID exists.
 
 ### Tests
 
-* Vitest: `src/site/**/*.test.ts` in `mise run frontend`; `src/site/draft/*.test.ts` one file per file of `draft/`, with the drafts they share in `testDrafts.ts`: `link.test.ts` covers the round trip and old links; `edit.test.ts` the changes, the characters' starting items too; `payload.test.ts` the payload of each step's answers, and that of the `b2` file `interactions/lucky-foot-bomb.json`; `model.test.ts` the copies of a card and the counts; `steps.test.ts` the step needs and the damage mark; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `buildUtil.test.ts` the option labels; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
-* Playwright: `e2e/tests/site.spec.ts` against `vite preview --mode site` on port 5197, which serves `frontend/dist-site/`. `mise run e2e` runs `mise run site` first, so it tests the current build. Run without a build, the spec skips and says to run `mise run site`. Its tests with an `FR-1xx` name cover the website findings of the frontend review (37.8).
+* Vitest: `site/**/*.test.ts` in `mise run frontend`, with the app's `vite.config.ts`; `site/draft/*.test.ts` one file per file of `draft/`, with the drafts they share in `testDrafts.ts`: `link.test.ts` covers the round trip and old links; `edit.test.ts` the changes, the characters' starting items too; `payload.test.ts` the payload of each step's answers, and that of the `b2` file `interactions/lucky-foot-bomb.json`; `model.test.ts` the copies of a card and the counts; `steps.test.ts` the step needs and the damage mark; `picker.test.ts` the picker's filter, the zones' types, trinkets too, and the table's lists; `buildUtil.test.ts` the option labels; `errorStep.test.ts` the error map; `engine.test.ts` how `seatHPs`, `monsterHPs` and `stackOf` read `hp()`, `monsterHP()` and `stack()`; `stackLink.test.ts` the stack link's round trip, its moves and its seed.
+* Playwright: `e2e/tests/site.spec.ts` against `vite preview site` on port 5197, which serves `frontend/dist-site/`. `mise run e2e` runs `mise run site` first, so it tests the current build. Run without a build, the spec skips and says to run `mise run site`. Its tests with an `FR-1xx` name cover the website findings of the frontend review (37.8).
 * `mise run screenshots` saves `screen-site-check`, `screen-site-rules`, `screen-site-build` (the constructor's Players step), `screen-site-build-characters` (the Characters step with its picker), `screen-site-build-stage` (the Stage step's windows), `screen-site-build-cards` (the Players' cards step) and their `-phone` forms (390 px wide), `screen-site-build-table` (the Table step) and its `-phone` form, `screen-site-build-cards-hp` (one seat with an HP item and a trinket), and `screen-site-build-stack`, `-goal`, `-review` with their `-phone` forms (26.9), `screen-site-stack` (the stacked example resolved down to its roll), `screen-site-stack-response` (a response and a refusal) and `screen-site-stack-phone` (26.10); `TAGS=cardimages mise run screenshots` also `screen-site-thumbs`, an event list with thumbnails.
 
 ## Build
@@ -190,7 +190,7 @@ The task first copies the engine's rules text into `.cache/engine/`. Then it:
 3. Prints the raw and gzip sizes and fails above the budget: 3,000,000 bytes of gzip.
 4. Runs `cmd/website/smoke.mjs` with Node: it loads the `.gz` with Go's `wasm_exec.js` (`$(go env GOROOT)/lib/wasm/`), calls every function, and checks one refused and one allowed payload from `internal/website/testdata/`. It checks that no card has an image path, that `image()` answers `null` for a missing or bad path, that `hp()` counts Breakfast's +1 HP, that `monsterHP()` counts Red Champions' +1 HP, that a monster has its `deck`, that Lucky Foot has its one activated ability, and that `stack()` shows the stacked example top first, asks Lucky Foot's question after a resolve, and names a move it can't make.
 5. Copies that `wasm_exec.js` into `.cache/site/`; it must match the Go that built the `.wasm`.
-6. Runs `vite build --mode site`: `base` is `/four_souls/` (the GitHub Pages path), the public folder is `.cache/site/`, the output `frontend/dist-site/`. Then `site.html` becomes `index.html`.
+6. Runs `vite build site`: `base` is `/four_souls/` (the GitHub Pages path), the public folder is `.cache/site/`, the output `frontend/dist-site/`.
 
 With images:
 
@@ -200,7 +200,7 @@ TAGS=cardimages mise run site
 
 It needs the private images submodule and fails at once without it. It runs `go generate ./pkg/card_db/images`, builds with `-tags "embed cardimages"`, and the budget is 6,000,000 bytes of gzip (ADR 038 item 4). The smoke test then wants a `b2` card with a thumbnail and reads it: the bytes must be WebP. Before building, either way, `mise run site` fails if the full images would reach the `.wasm` (see [Card images](#card-images)). `TAGS=cardimages mise run e2e` and `TAGS=cardimages mise run screenshots` test that build; the e2e tests pass on both.
 
-To work on the page: `mise run site` once, then `cd frontend && npx vite --mode site` and open `http://localhost:5173/four_souls/site.html`. `npx vite preview --mode site` serves the built `dist-site/` at `/four_souls/`. The app's build (`npm run build`, `wails build`) is unchanged.
+To work on the page: `mise run site` once, then `cd frontend && npx vite site` and open `http://localhost:5173/four_souls/`. `npx vite preview site` serves the built `dist-site/` at `/four_souls/`. The app's build (`npm run build`, `wails build`) has its own `vite.config.ts`; the plugins both use are in `vite.shared.ts`.
 
 The `.wasm` goes to `.cache/site/` because `.cache/` is git-ignored and Vite empties its own `frontend/dist-site/` on every build. CI runs `mise run site` in the `wasm` job.
 

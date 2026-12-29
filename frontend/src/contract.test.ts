@@ -16,7 +16,7 @@ import { t } from './i18n';
 import { Deck, defaultPort, plainNames, protocolVersion, Role } from './protocol';
 import { StackKind } from './stack';
 
-const sources = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.ts', '!./**/*.d.ts', '!./site/**', '!./fakeBridge.ts', '!./fakeReplay.ts'], {
+const sources = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.ts', '!./**/*.d.ts', '!./fakeBridge.ts', '!./fakeReplay.ts'], {
   query: '?raw',
   import: 'default',
   eager: true,

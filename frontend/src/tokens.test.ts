@@ -33,7 +33,7 @@ function repeats(sheets: string[]): string[] {
 }
 
 describe('colors', () => {
-  const sheets = import.meta.glob<string>(['./**/*.css', '!./tokens.css', '!./site/**'], { query: '?raw', import: 'default', eager: true });
+  const sheets = import.meta.glob<string>(['./**/*.css', '!./tokens.css'], { query: '?raw', import: 'default', eager: true });
   const named = colorsOf(tokens);
 
   it('writes no color out three times: it is a token', () => {

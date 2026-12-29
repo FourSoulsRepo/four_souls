@@ -83,3 +83,4 @@ Each sub-step is sized for one agent session.
 | 35 | [35-go-review.md](35-go-review.md) |
 | 36 | [36-engine-module.md](36-engine-module.md) |
 | 37 | [37-frontend-review.md](37-frontend-review.md) |
+| 39 | [39-website-folder.md](39-website-folder.md) |

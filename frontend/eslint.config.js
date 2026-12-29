@@ -51,7 +51,8 @@ export default defineConfig(
     ignores: ['dist/', 'dist-site/', 'dist-e2e/', 'wailsjs/'],
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'site/**/*.{ts,tsx}'],
+    ignores: ['site/vite.config.ts'],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -99,7 +100,7 @@ export default defineConfig(
   {
     // The rules website has no Wails (ADR 026, 1): it never imports the
     // bridge, nor the store, which talks to it.
-    files: ['src/site/**'],
+    files: ['site/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -138,7 +139,7 @@ export default defineConfig(
   },
   {
     // Config files run in Node and are not part of the typed project.
-    files: ['*.config.{js,ts}'],
+    files: ['*.config.{js,ts}', 'vite.shared.ts', 'site/vite.config.ts'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,

@@ -6,6 +6,8 @@
     "allowSyntheticDefaultImports": true
   },
   "include": [
-    "vite.config.ts"
+    "vite.config.ts",
+    "vite.shared.ts",
+    "site/vite.config.ts"
   ]
 }

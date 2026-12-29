@@ -6,12 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { decodeDraft, encodeDraft } from '../../frontend/src/site/draft/link';
-import type { Engine } from '../../frontend/src/site/engine';
-import type { Draft } from '../../frontend/src/site/draft/model';
-import { buildPayload } from '../../frontend/src/site/draft/payload';
-import { compact, encodePayload, maxLinkData } from '../../frontend/src/site/link';
-import { decodeStackData, encodeStackData, type StackData } from '../../frontend/src/site/stackLink';
+import { decodeDraft, encodeDraft } from '../../frontend/site/draft/link';
+import type { Engine } from '../../frontend/site/engine';
+import type { Draft } from '../../frontend/site/draft/model';
+import { buildPayload } from '../../frontend/site/draft/payload';
+import { compact, encodePayload, maxLinkData } from '../../frontend/site/link';
+import { decodeStackData, encodeStackData, type StackData } from '../../frontend/site/stackLink';
 import { expect, test } from './fixtures';
 import { sitePort } from './ports';
 import { shot, shotOf } from './shot';

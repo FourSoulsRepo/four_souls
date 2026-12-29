@@ -39,7 +39,7 @@
 | UC-35 | The host ends the game | `pkg/server`, `frontend` | Implemented | [server/uc-35-host-ends-the-game.md](server/uc-35-host-ends-the-game.md) |
 | UC-36 | See a card flip | `rules_engine`, `bindings/assets`, `frontend` | Implemented | [app/uc-36-see-a-card-flip.md](app/uc-36-see-a-card-flip.md) |
 | UC-37 | Seat the players in a random order | `pkg/server`, `frontend` | Implemented | [server/uc-37-random-seats.md](server/uc-37-random-seats.md) |
-| UC-38 | Check a situation on the website | `frontend/src/site`, `cmd/website` | Implemented | [website/uc-38-check-a-situation-on-the-website.md](website/uc-38-check-a-situation-on-the-website.md) |
+| UC-38 | Check a situation on the website | `frontend/site`, `cmd/website` | Implemented | [website/uc-38-check-a-situation-on-the-website.md](website/uc-38-check-a-situation-on-the-website.md) |
 | UC-39 | Pick a character in a draft | `frontend`, `pkg/server` | Implemented | [app/uc-39-pick-a-character-in-a-draft.md](app/uc-39-pick-a-character-in-a-draft.md) |
 | UC-40 | Rooms on the table | `frontend`, `pkg/server`, `rules_engine` | Implemented | [app/uc-40-rooms-on-the-table.md](app/uc-40-rooms-on-the-table.md) |
 | UC-41 | Host a challenge | `frontend`, `internal/settings`, `pkg/server` | Implemented | [server/uc-41-host-a-challenge.md](server/uc-41-host-a-challenge.md) |
@@ -51,8 +51,8 @@
 | UC-47 | Play with bots | `frontend`, `pkg/server` | Implemented | [app/uc-47-play-with-bots.md](app/uc-47-play-with-bots.md) |
 | UC-48 | Run the diagnostics | `internal/diag`, `bindings/probe`, `frontend` | Implemented | [app/uc-48-run-the-diagnostics.md](app/uc-48-run-the-diagnostics.md) |
 | UC-49 | See a card under an item | `rules_engine`, `frontend` | Implemented | [app/uc-49-see-a-card-under-an-item.md](app/uc-49-see-a-card-under-an-item.md) |
-| UC-50 | Build a situation on the website | `frontend/src/site` | In progress | [website/uc-50-build-a-situation-on-the-website.md](website/uc-50-build-a-situation-on-the-website.md) |
-| UC-51 | Solve a stack step by step | `frontend/src/site`, `internal/website`, `rules_engine` | Implemented | [website/uc-51-solve-a-stack-step-by-step.md](website/uc-51-solve-a-stack-step-by-step.md) |
+| UC-50 | Build a situation on the website | `frontend/site` | In progress | [website/uc-50-build-a-situation-on-the-website.md](website/uc-50-build-a-situation-on-the-website.md) |
+| UC-51 | Solve a stack step by step | `frontend/site`, `internal/website`, `rules_engine` | Implemented | [website/uc-51-solve-a-stack-step-by-step.md](website/uc-51-solve-a-stack-step-by-step.md) |
 | UC-52 | Open a server's address in a browser | `pkg/server`, `pkg/server/cmd/server` | Implemented | [server/uc-52-help-page-in-a-browser.md](server/uc-52-help-page-in-a-browser.md) |
 | UC-53 | Give ¢ to another player | `rules_engine`, `frontend` | Implemented | [app/uc-53-give-cents-to-another-player.md](app/uc-53-give-cents-to-another-player.md) |
 | UC-54 | Play 2 vs 2 | `frontend`, `internal/settings`, `pkg/server`, `bindings/records` | Implemented | [app/uc-54-play-2-vs-2.md](app/uc-54-play-2-vs-2.md) |

@@ -81,8 +81,8 @@ function taken(css: string, classes: Set<string>): string[] {
 }
 
 describe('buttons', () => {
-  const sheets = import.meta.glob<string>(['./**/*.css', '!./site/**'], { query: '?raw', import: 'default', eager: true });
-  const code = import.meta.glob<string>(['./**/*.tsx', '!./site/**'], { query: '?raw', import: 'default', eager: true });
+  const sheets = import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true });
+  const code = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });
 
   it('take no part of the shared look away', () => {
     const classes = buttonClasses(Object.values(code));

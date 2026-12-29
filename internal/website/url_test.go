@@ -17,11 +17,11 @@ func TestURLMatchesViteBase(t *testing.T) {
 	if u.Scheme != "https" || u.Host == "" || !strings.HasSuffix(u.Path, "/") {
 		t.Fatalf("URL = %q: want https, a host and a path ending in /", URL)
 	}
-	cfg, err := os.ReadFile("../../frontend/vite.config.ts")
+	cfg, err := os.ReadFile("../../frontend/site/vite.config.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := "base: '" + u.Path + "'"; !strings.Contains(string(cfg), want) {
-		t.Errorf("frontend/vite.config.ts has no %s", want)
+		t.Errorf("frontend/site/vite.config.ts has no %s", want)
 	}
 }

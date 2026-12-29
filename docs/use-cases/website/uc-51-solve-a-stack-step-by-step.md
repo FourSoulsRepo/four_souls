@@ -1,6 +1,6 @@
 # UC-51: Solve a stack step by step
 
-**Module:** `frontend/src/site`, `internal/website`, `rules_engine`
+**Module:** `frontend/site`, `internal/website`, `rules_engine`
 **Status:** Implemented
 **Actors:** Player, rules judge
 **Goal:** See how a stack resolves, one item at a time, and why

@@ -14,8 +14,8 @@ function listed(doc: string, heading: string): string[] {
 
 describe('the wiki lists each module once', () => {
   const isModule = (path: string) => !/\.(test|d)\.tsx?$/.test(path);
-  const app = Object.keys(import.meta.glob(['./**/*.{ts,tsx}', '!./site/**'])).filter(isModule);
-  const site = Object.keys(import.meta.glob('./site/**/*.{ts,tsx}')).filter(isModule);
+  const app = Object.keys(import.meta.glob('./**/*.{ts,tsx}')).filter(isModule);
+  const site = Object.keys(import.meta.glob(['../site/**/*.{ts,tsx}', '!../site/vite.config.ts'])).filter(isModule);
 
   it('Client.md, Files: the app', () => {
     const files = listed(client, 'Files').filter((f) => f !== 'src/translations.test.ts');
@@ -23,7 +23,7 @@ describe('the wiki lists each module once', () => {
   });
 
   it('Website-wasm.md, The page: the website', () => {
-    expect(listed(website, 'The page').sort()).toEqual(site.map((path) => path.replace('./site/', '')).sort());
+    expect(listed(website, 'The page').sort()).toEqual(site.map((path) => path.replace('../site/', '')).sort());
   });
 });
 

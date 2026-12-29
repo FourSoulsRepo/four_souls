@@ -14,7 +14,7 @@ const forTests = new Set([
   'frontend/src/testing.ts',
   'frontend/src/effectsFixture.ts',
   'frontend/src/history/fixture.ts',
-  'frontend/src/site/draft/testDrafts.ts',
+  'frontend/site/draft/testDrafts.ts',
   'frontend/src/animations.ts resetClaims',
   // What each event kind does, or why nothing: compared with the engine's.
   'frontend/src/effects.ts effectKinds',
@@ -124,7 +124,7 @@ function deadExports(sources: Record<string, string>): string[] {
 }
 
 describe('exports', () => {
-  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.d.ts', '../*.ts', '../../e2e/**/*.ts', '!../../e2e/node_modules/**'], {
+  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.d.ts', '../*.ts', '../site/**/*.{ts,tsx}', '../../e2e/**/*.ts', '!../../e2e/node_modules/**'], {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -134,7 +134,7 @@ describe('exports', () => {
   // It parses all the code: slow on a busy machine. An entry of forTests
   // that is not needed fails too.
   it('has none that nobody needs', () => {
-    expect(Object.keys(sources)).toEqual(expect.arrayContaining(['frontend/src/App.tsx', 'frontend/vite.config.ts', 'e2e/tests/turn.ts']));
+    expect(Object.keys(sources)).toEqual(expect.arrayContaining(['frontend/src/App.tsx', 'frontend/site/Site.tsx', 'frontend/vite.config.ts', 'e2e/tests/turn.ts']));
     expect(deadExports(sources).sort()).toEqual([...forTests].sort());
   }, 30_000);
 });

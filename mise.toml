@@ -290,8 +290,8 @@ run = "go run ./pkg/server/cmd/bot_values $BOT_VALUES"
 # Vite empties its own dist-site). The page unpacks it. Fails above the
 # budget of gzip bytes, then runs the Node smoke test on it. Then Go's
 # wasm_exec.js joins it there, and Vite builds the page into
-# frontend/dist-site with .cache/site as its public folder; the page
-# becomes index.html, as GitHub Pages wants.
+# frontend/dist-site with .cache/site as its public folder
+# (frontend/site/vite.config.ts).
 # TAGS=cardimages embeds the card thumbnails (ADR 038): it needs the
 # private images submodule, and the budget grows to 6 MB. The full
 # images must never reach the .wasm; the go list check fails if they do.
@@ -331,8 +331,7 @@ node cmd/website/smoke.mjs "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/site.w
 # install sets its own mode: the toolchain's copy is read-only (19.201).
 install -m 644 "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$dir/wasm_exec.js"
 cd frontend
-npx vite build --mode site --logLevel warn
-mv dist-site/site.html dist-site/index.html
+npx vite build site --logLevel warn
 echo "site: frontend/dist-site/index.html"
 '''
 

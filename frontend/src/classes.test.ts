@@ -63,8 +63,8 @@ function dead(css: string, { whole, parts }: Words): string[] {
 }
 
 describe('classes', () => {
-  const sheets = import.meta.glob<string>(['./**/*.css', '!./site/**'], { query: '?raw', import: 'default', eager: true });
-  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./site/**', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
+  const sheets = import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true });
+  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
 
   // It parses all the code: slow on a busy machine.
   it('has no rule for a class the code never sets', () => {

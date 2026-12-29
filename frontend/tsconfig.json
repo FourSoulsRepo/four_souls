@@ -29,7 +29,11 @@
     "jsx": "react-jsx"
   },
   "include": [
-    "src"
+    "src",
+    "site"
+  ],
+  "exclude": [
+    "site/vite.config.ts"
   ],
   "references": [
     {

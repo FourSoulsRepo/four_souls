@@ -72,7 +72,7 @@ Each module has its row: `modules.test.ts` fails on a new one without it, and on
 | `src/testing.ts` | Helpers for unit tests only: `must`, `message`. |
 | `src/skyPace.ts` | Pure: is the menu too slow for the moving sky ([Menu screens](#menu-screens)); `skyWatch.ts` feeds it and holds the sky. |
 | `src/i18n.ts` | `t()`, the language files and the chosen language ([Languages](#languages)). |
-| `src/leftovers.ts` | No page code: what a release build must not hold, for `vite.config.ts` ([Languages](#languages)). |
+| `src/leftovers.ts` | No page code: what a release build must not hold, for `vite.shared.ts` ([Languages](#languages)). |
 | `src/words.ts` | An ability's words in the chosen language, from its card's text ([Languages](#languages)). |
 | `src/locale.ts` | Pure: lookup, plural forms, the test language, the language list, the translation checks. |
 | `src/locales/` | One JSON file per language; `en.json` is the source; `glossary/` holds the game terms. |

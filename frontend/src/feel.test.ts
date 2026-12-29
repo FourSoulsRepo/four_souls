@@ -99,7 +99,7 @@ describe('the parts of an effect come in order', () => {
 });
 
 describe('CSS reads its times from here', () => {
-  const css = Object.values(import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true })).join('\n');
+  const css = Object.values(import.meta.glob<string>(['./**/*.css', '../site/**/*.css'], { query: '?raw', import: 'default', eager: true })).join('\n');
 
   it('defines every --feel variable the CSS reads, and no other', () => {
     const read = new Set([...css.matchAll(/var\((--feel-[a-z-]+)\)/g)].map(([, name]) => name));

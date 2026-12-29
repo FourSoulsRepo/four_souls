@@ -13,6 +13,6 @@ export const serverPorts: Record<string, number> = { chromium: 4799 + shift, web
 // itself (N-20), one per browser project.
 export const restartPorts: Record<string, number> = { chromium: 4795 + shift, webkit: 4793 + shift };
 
-// sitePort serves the built rules website (vite preview --mode site,
+// sitePort serves the built rules website (vite preview site,
 // 12.2); both browser projects read the same static files.
 export const sitePort = 5197 + shift;

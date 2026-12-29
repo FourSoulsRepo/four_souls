@@ -75,8 +75,8 @@ Use options 1, 3, 5, 7, 9 and 12.
 
 1. Layout
    1. `cmd/website/main.go` builds the `.wasm`.
-   2. `frontend/site.html` and `frontend/src/site/` hold the page.
-   3. `vite build --mode site` writes `frontend/dist-site/`.
+   2. `frontend/site/` holds the page and its own `vite.config.ts`.
+   3. `vite build site` writes `frontend/dist-site/`.
    4. Site code never imports `frontend/src/bridge/`; lint checks it.
    5. `mise run site` builds the `.wasm` and the page together.
 2. Wasm functions, on `globalThis.fourSouls`

@@ -71,7 +71,7 @@ export default defineConfig({
     ...(siteBuilt
       ? [
           {
-            command: `npx vite preview --mode site --host 127.0.0.1 --port ${String(sitePort)} --strictPort`,
+            command: `npx vite preview site --host 127.0.0.1 --port ${String(sitePort)} --strictPort`,
             cwd: '../frontend',
             url: `http://127.0.0.1:${String(sitePort)}/four_souls/`,
             reuseExistingServer: false,

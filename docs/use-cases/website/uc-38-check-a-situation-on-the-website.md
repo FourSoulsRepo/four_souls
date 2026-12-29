@@ -1,6 +1,6 @@
 # UC-38: Check a situation on the website
 
-**Module:** `frontend/src/site`, `cmd/website`, `internal/website`
+**Module:** `frontend/site`, `cmd/website`, `internal/website`
 **Status:** Implemented
 **Actors:** Player, rules judge, developer
 **Goal:** The engine says whether a move is allowed, and by which rule

@@ -54,7 +54,7 @@ frontend/              React + TypeScript (Vite)
 e2e/                   Playwright UI tests and screenshots
 frontend/src/bridge/   the only code that talks to Wails
 frontend/src/store/    the parts of the one store (Client wiki, "The store")
-frontend/src/site/     the rules website's page: a second Vite entry (site.html)
+frontend/site/         the rules website's page, with its own Vite config
 docs/                  ideas, roadmap, ADRs, use cases, this wiki
 release/               READMEs for the release archives; server.sh packs the servers
 .github/               CI, release workflow, shared build and card images actions
@@ -85,7 +85,7 @@ Rules enforced by the linter (see [Linters](Linters)):
 
 `frontend/src/bridge/index.ts` wraps the generated Wails bindings (`frontend/wailsjs/`). Screens import from the bridge only; ESLint rejects any other import of `wailsjs`, but the fake bridge's types. A move to Wails v3, or a browser build for the web client, replaces the bridge and nothing else.
 
-The rules website (`frontend/site.html`, `frontend/src/site/`) shares `t()`, the locale files and the plain helpers with the app, but has no Wails: ESLint rejects any import of the bridge or the store from `src/site/` ([Website wasm](Website-wasm)).
+The rules website (`frontend/site/`) shares `t()`, the locale files and the plain helpers with the app, but has no Wails: ESLint rejects any import of the bridge or the store from `site/` ([Website wasm](Website-wasm)).
 
 ## Tasks
 

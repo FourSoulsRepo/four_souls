@@ -131,7 +131,7 @@ A rollback (ADR 020, item 8.5) has no animation: its update plays no effects, an
 
 ## What the test sees
 
-The `animation inventory` test reads all code under `src/`: the app, the menus and the website (37.18). It parses the TypeScript, and reads whole CSS declarations, so a comment, a string or a broken line does not fool it. These need a tag:
+The `animation inventory` test reads all code under `src/` and `site/`: the app, the menus and the website (37.18). It parses the TypeScript, and reads whole CSS declarations, so a comment, a string or a broken line does not fool it. These need a tag:
 
 1. `.animate` of anything, also as `el['animate']` or `const { animate } = el`, a call of `animate()`, `new Animation`, `new KeyframeEffect`, and a view transition.
 2. Every use of the `motion` library, under any import name: `<motion.div>`, `useAnimate`, `useSpring`. The few parts that move nothing by themselves are in `quiet` in the test.

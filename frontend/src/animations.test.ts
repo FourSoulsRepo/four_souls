@@ -534,12 +534,12 @@ function inventoryFaults(sources: Record<string, string>, md: string): string[] 
 }
 
 describe('animation inventory', () => {
-  const globbed = import.meta.glob<string>(['./**/*.{ts,tsx,css}', '!./**/*.test.ts', '!./**/*.d.ts'], {
+  const globbed = import.meta.glob<string>(['./**/*.{ts,tsx,css}', '../site/**/*.{ts,tsx,css}', '!../**/*.test.ts', '!./**/*.d.ts'], {
     query: '?raw',
     import: 'default',
     eager: true,
   });
-  const sources = Object.fromEntries(Object.entries(globbed).map(([file, text]) => [file.slice(2), text]));
+  const sources = Object.fromEntries(Object.entries(globbed).map(([file, text]) => [file.replace(/^\.\.?\//, ''), text]));
   // Read here, as contract.test.ts does: 0.4 s, but over a test's limit
   // of 5 s on a Mac that is very busy.
   const found = inventoryFaults(sources, doc);

@@ -38,8 +38,8 @@ function scanLayers(css: string): Scan {
 }
 
 describe('layer inventory', () => {
-  const sheets = import.meta.glob<string>(['./**/*.css', '!./layers.css'], { query: '?raw', import: 'default', eager: true });
-  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
+  const sheets = import.meta.glob<string>(['./**/*.css', '../site/**/*.css', '!./layers.css'], { query: '?raw', import: 'default', eager: true });
+  const code = import.meta.glob<string>(['./**/*.{ts,tsx}', '../site/**/*.{ts,tsx}', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
   const scans = Object.entries(sheets).map(([file, css]) => ({ file, ...scanLayers(css) }));
 
   // defined are the layers in layers.css, top first, with their numbers.
