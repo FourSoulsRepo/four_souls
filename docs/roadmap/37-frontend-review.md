@@ -1257,7 +1257,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    5. The lobby asks with `list`, an old message; no protocol change.
    6. Not tried: a real sleep or a real network change in the Wails window (37.29).
 
-### [ ] 37.29 Final check
+### [x] 37.29 Final check
 
 1. Goal: the step is ready for the owner's review.
 2. Tasks:
@@ -1266,7 +1266,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    3. A look at the real app on macOS and Linux.
 3. Done when:
    1. The owner reviews.
-4. Checked (2026-12-29), on the engine `v0.5.21`; the owner's review is open.
+4. Checked (2026-12-29), on the engine `v0.5.21`.
    1. Every gate passes; full e2e: 977 passed, 27 skipped, 0 failed.
    2. `mise run e2e-games`: 12 of 12 games.
       1. A run before failed one speed check; the check was wrong (19.319).
@@ -1278,6 +1278,7 @@ Where a split would not help: `protocol.ts`, `feel.ts`, `lobby.ts`, `fakeBridge.
    6. All 5 planted motions fail; so do the new screen, effect kind and Go-only setting.
    7. macOS: `--diagnose` on the internal build says 60 fps, no late frame.
    8. Open, for the owner: a look at the app on macOS and on Linux.
+5. Owner notes (2026-12-29): the step passes the review.
 
 ### [x] 37.30 The owner's choices after the pause
 
