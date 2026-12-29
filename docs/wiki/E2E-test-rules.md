@@ -42,7 +42,7 @@ A test must give the same answer on an idle machine and on one where every page 
 14. **What ends by itself is recorded in the page.** An effect, a glow, a note or a zoom may be over before the test looks: Playwright looks again only every 0.5 to 1 s. Start `record(page, look)` or `recordEach(page, selector, read)` before the act, and read it once playback is at rest (`untilIdle`): what came, in what order, how often, with which text, from which place. That nothing came is read from the record too. (Lint)
 15. **Check order, not duration.** "The hit comes before the death", not "the death comes within 500 ms".
 16. **No upper limit on real time.** A lower limit is allowed, measured in the page from the moment the timer starts. For an animation that is `document.timeline.currentTime`, not `performance.now()` (19.324).
-17. **To look at the middle of a motion, stop it there.** Pause the animation when it is added and set its `currentTime`. Never "after n frames", never the first or last frame you happened to see.
+17. **To look at the middle of a motion, stop it there.** Pause the animation when it is added and set its `currentTime`. Never "after n frames", never the first or last frame you happened to see. A test of a whole motion, or of several in a row, owns the page's time instead (`ownTime`, `pass`, `playOut`): then the last frame is always there.
 18. **A box is read when its element stands still**, after its animations that end have ended (`untilCardsStill`). Boxes that are compared are read in one `evaluate`. (Lint, in part)
 19. **Never race an app timer.** Shorten or stop it with a test hook, a server flag or the page clock, and let a unit test hold the real value.
 

@@ -1,6 +1,7 @@
 // The shared helpers tell the truth (40.4): each one is given a page
 // with a fault, and has to see it.
 import type { Page } from '@playwright/test';
+import { ownTime, pass, playOut, withClock } from './clock';
 import { feed, record, recordEach, recordEffects, recordEvents } from './feed';
 import { expect, test } from './fixtures';
 import { setSpeed, startGame } from './game';
@@ -244,6 +245,72 @@ test('outlast ends after a shorter timer of the page, however late that one is',
   });
   await outlast(page, 300);
   expect(await page.evaluate(() => document.body.textContent)).toBe('done');
+});
+
+// ownTime (ADR 056): each way the app moves things, on the test's time.
+test('a page whose time the test owns moves by just that much, and tells each end once', async ({ browser }) => {
+  const [page] = await startGame(browser, ['Ned', 'Ora'], { url: fast(), open: withClock });
+  if (!page) {
+    throw new Error('no pages');
+  }
+  await setSpeed(page, 'normal');
+  await ownTime(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { log: string[]; loop: Animation };
+    w.log = [];
+    document.head.insertAdjacentHTML('beforeend', '<style>@keyframes slide { to { translate: 100px } } .css { animation: slide 480ms linear forwards }</style>');
+    document.body.insertAdjacentHTML('beforeend', '<i id="waapi" style="position: fixed; left: 0"></i><i id="css" class="css" style="position: fixed; left: 0"></i>');
+    const el = document.getElementById('waapi');
+    const a = el?.animate({ translate: ['0', '100px'] }, { duration: 480, fill: 'forwards' });
+    if (!el || !a) {
+      throw new Error('no element');
+    }
+    a.onfinish = () => w.log.push('motion');
+    void a.finished.then(() => w.log.push('promise'));
+    setTimeout(() => w.log.push('timer'), 480);
+    w.loop = el.animate({ opacity: [0, 1] }, { duration: 1000, iterations: Infinity });
+  });
+  const look = () =>
+    page.evaluate(() => {
+      const x = (id: string) => document.getElementById(id)?.getBoundingClientRect().x ?? -1;
+      return { log: (window as unknown as { log: string[] }).log, waapi: x('waapi'), css: x('css') };
+    });
+  // Real time does not count: a loop, which keeps it, goes on alone.
+  const real = () => page.evaluate(() => Number((window as unknown as { loop: Animation }).loop.currentTime));
+  const from = await real();
+  await expect.poll(real).toBeGreaterThan(from + 600);
+  expect(await look()).toEqual({ log: [], waapi: 0, css: 0 });
+  await pass(page, 240);
+  const half = await look();
+  expect(half.waapi).toBeCloseTo(50, 1);
+  // CSS starts at the first frame that sees it.
+  expect(Math.abs(half.css - 50)).toBeLessThan(4);
+  await pass(page, 224);
+  expect((await look()).log).toEqual([]);
+  await pass(page, 16);
+  expect((await look()).log.sort()).toEqual(['motion', 'promise', 'timer']);
+  // The browser's own event of that end, frames later, is not a second one.
+  const at = await real();
+  await expect.poll(real).toBeGreaterThan(at + 200);
+  await pass(page, 160);
+  const over = await look();
+  expect(over).toEqual({ log: over.log, waapi: 100, css: 100 });
+  expect(over.log).toHaveLength(3);
+  // Motion's: a popup stands still too, then plays to its end.
+  const popups = await recordEffects(page);
+  await feed(page, (game) => {
+    game.events = [{ kind: 'gained_cents', player: 0, amount: 1 }];
+  });
+  const popup = page.locator('.effect-popup');
+  const shows = () => popup.evaluate((el) => Number(getComputedStyle(el).opacity));
+  const before = await real();
+  await expect.poll(real).toBeGreaterThan(before + 200);
+  expect(await shows()).toBeLessThan(0.01);
+  await pass(page, 400);
+  expect(await shows()).toBe(1);
+  await playOut(page);
+  await expect(popup).toHaveCount(0);
+  expect(await popups()).toHaveLength(1);
 });
 
 test('enabled answers at once for a button that is gone', async ({ page }) => {

@@ -2,6 +2,7 @@
 // it there when __TEST_HOOKS__ is on and the page has ?fake. The tests
 // take its type (e2e/tests/app.ts), so a test that reads a field the
 // app does not have fails the typecheck (FR-94).
+import { MotionGlobalConfig, processFrame } from 'motion/react';
 import { clashes } from './animations';
 import { draws } from './draws';
 import { setLostDialogAfter } from './reconnect';
@@ -45,6 +46,9 @@ export const testHooks = {
   watchTimes,
   sounds: { load: loadSounds, play: playSound, hear: onSound, live: liveSounds },
   testGuide,
+  // A test that owns the page's time gives Motion its frames
+  // (e2e/tests/clock.ts, ADR 056).
+  motion: { config: MotionGlobalConfig, frame: processFrame },
 };
 
 export type TestHooks = typeof testHooks;

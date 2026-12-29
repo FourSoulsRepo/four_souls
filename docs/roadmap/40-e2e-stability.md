@@ -6,6 +6,25 @@ Ideas: TS-08, TS-10, TS-11; decisions: ADR 008, 032, 044.
 
 Rules for new tests: [E2E test rules](../wiki/E2E-test-rules.md).
 
+## State at the pause (owner, 2026-12-29)
+
+1. State: 40.1 to 40.7 done, on `step-40-e2e-stability`.
+   1. The worktree is `../four_souls-step-40`; `main` has none of it, nothing is pushed.
+   2. Last full run: 1,013 passed, 27 skipped, 0 failed, 13.3 min.
+2. Next: 40.8, with the clock of 40.7 (ADR 056); then 40.9 to 40.17.
+   1. Best in two parts: `playback`, `motion`, `calm`, `stack`; then the pointer specs.
+3. Still fails under `mise run e2e-stress`, until 40.8:
+   1. "a resolved stack row fades…"; "a curse flies…"; "another player's loot card rises…".
+   2. "cards that leave the game fade…"; "an attackable item that dies flies once…".
+   3. "a revealed card that stays in its deck…"; "another player's arrow glides out…", once.
+4. Waits for the owner:
+   1. The Games screen: Saved games first, from the top of the window (40.3).
+      1. Screenshots: `.cache/screenshots/19.280/` in the worktree.
+   2. Back on that screen moves as the lists come (19.327).
+      1. Recommended: keep it at the bottom of the window.
+   3. 40.10: the go-ahead to push the engine fix for card 0 (19.171).
+5. The suite is not faster yet; that is 40.11 to 40.14.
+
 ## Owner request (2026-12-29)
 
 1. Review the e2e tests with up to 10 agents.
@@ -466,7 +485,7 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
          3. Both 12 times in each browser under the load: 8 of 48 failed before this change, 6 of 48 after.
    10. Full `mise run e2e`: 1,011 passed, 27 skipped, 12.8 min. No app bug found.
 
-### [ ] 40.7 Trial: one clock for all motion (ET-05, ET-06)
+### [x] 40.7 Trial: one clock for all motion (ET-05, ET-06)
 
 1. Goal: know whether a test can drive the app's time.
 2. Tasks:
@@ -478,11 +497,70 @@ Wall time falls by about a fifth of that. The rows overlap; do not add them up.
    1. It works, and an ADR records it; or it does not, and this file says why.
    2. If not: 40.8 pauses and seeks the animations, as `holdTrail` does.
 
-### [ ] 40.8 Motion and pointer tests without a clock (ET-05, ET-06, ET-08)
+4. Result (2026-12-29)
+   1. It works: one clock can drive all motion of a page. [ADR 056](../architecture/056-one-clock-for-motion-tests.md).
+      1. `e2e/tests/clock.ts`: `withClock`, `ownTime`, `pass`, `playOut`; its test is in `helpers.spec.ts`.
+      2. In the app: one test hook, `window.fourSouls.motion`, which hands Motion its frames.
+      3. Only public parts of Playwright, Motion and the browser are used.
+   2. The second way tried, "look ahead": as a motion starts, seek it to its end, read, let it play.
+      1. Holding and seeking from the test was not measured: the guard of 4 s ends it.
+      2. Its code is gone.
+   3. Compared on the three tests; "destroyed cards…" is two, with and without reduced motion:
+
+| | Today | One clock (kept) | Look ahead |
+|---|---|---|---|
+| Stops of 300 ms, Chromium: several dice | 12 of 20 | 20 of 20 | 14 of 20 |
+| … destroyed cards | 10 of 20 | 20 of 20 | 20 of 20 |
+| … destroyed cards, reduced motion | 20 of 20 | 20 of 20 | 20 of 20 |
+| … a dead monster | 14 of 20 | 20 of 20 | 20 of 20 |
+| Stops of 300 ms, WebKit: several dice | 10 of 20 | 20 of 20 | 11 of 20 |
+| … destroyed cards | 8 of 20 | 20 of 20 | 20 of 20 |
+| … destroyed cards, reduced motion | 20 of 20 | 20 of 20 | 20 of 20 |
+| … a dead monster | 18 of 20 | 20 of 20 | 20 of 20 |
+| Stops of 1 s, both browsers | not run | 40 of 40 | not run |
+| Time of the four, calm, Chromium | 19.6 s | 12.4 s | 24.3 s |
+| Time of the four, calm, WebKit | 23.5 s | 16.8 s | 28.6 s |
+| Helper | none | 93 lines | 77 lines |
+| In the app | nothing | one test hook, 4 lines | nothing |
+| Card lands 60 px off | not run | caught | caught |
+| A clatter is missing | not run | caught | caught |
+| The card also stays in its place | not run | caught | caught |
+| The flight is cut short | not run | caught | **missed** |
+
+   4. The times are sums of medians, 5 runs each. They move by a second or two from run to run.
+      1. The look ahead was slower than today in each run; the cause was not looked for.
+   5. The faults were planted in the app, in both browsers; for the clock also with stops of 300 ms.
+   6. The stops do reach a page with the clock: 10 of 60 to 280 ms were counted in 5 s.
+   7. The helper's own test found a fault in its first version.
+      1. A CSS motion that began between two frames ran on in real time.
+      2. Planted besides: each end told twice; the test failed.
+   8. What the clock cannot see
+      1. How the browser itself ends a motion, late or never (19.315).
+      2. Real sound, dropped frames, and Motion's path through Web Animations.
+   9. Motion tests get faster, but by a third, not the 4 to 5 times hoped for: the rest is setup.
+   10. The converted tests and the helper's, 5 times each with stops of 300 ms, both browsers: 50 of 50.
+   11. Full `mise run e2e`: 1,013 passed, 27 skipped, 13.3 min. No app bug found.
+
+5. How 40.8 uses it
+   1. The clock, for a test of a whole motion, a landing, or several effects in a row.
+      1. `playback`: the flights, the fades, the loot, the coin, the reveal, the thrown die, +3¢, the End turn cue.
+      2. `motion`: the tuck and the landings. `calm`: all of it.
+      3. `stack` "a resolved stack row fades…".
+   2. Try first, as the clock is not proven there: the glide in `arrow`, the zoom in `hover`, `strip`.
+      1. A motion that starts by `:hover` alone changes nothing in the page, so it is only seen at the next frame.
+      2. Playwright's own mouse and clicks were not tried on a stopped page.
+   3. Real time stays:
+      1. `motion` "every effect ends when its motion does", without its upper limit in ms.
+      2. `sounds` and `sky`.
+      3. "a turn starts with its banner; a pass during it…", which waits for the server.
+   4. After `ownTime`, `drawn` and `outlast` wait for ever; call `pass` or `playOut`.
+   5. Then `holdThrow`, `trackBoxes`' and `watchGone`'s time limits, and some seeks can go.
+
+### [ ] 40.8 Motion and pointer tests on the test's own time (ET-05, ET-06, ET-08)
 
 1. Goal: these tests pass at any speed of the machine.
 2. Tasks:
-   1. Convert `playback`, `motion`, `calm` as `animation-timing.md` sorts them.
+   1. Convert `playback`, `motion`, `calm` as `animation-timing.md` sorts them, with the clock of 40.7.
    2. Convert `hover`, `arrow`, `aim`, `strip`, `under`, `hand` as `pointer-input.md` says.
    3. The response timer, the splash and the notes use the page clock.
    4. Boxes that are compared are read at once, after the motion ended.

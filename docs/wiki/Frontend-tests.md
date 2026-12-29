@@ -194,6 +194,10 @@ A changed helper takes every spec that imports it, which can be the whole suite.
 | `recordEach(page, selector, read, arg)` | `feed.ts` | keeps what `read` gives for each element the selector finds, once for each, in order, as it joins the page. For an effect: what came, how often, with which text, from which place |
 | `recordEffects(page)` | `feed.ts` | keeps every effect the playback plays, in order (`effects.ts`) |
 | `recordEvents(page)` | `feed.ts` | keeps the game events of every update from now on: proof that a card was played, an attack declared, or what a roll gave |
+| `withClock` | `clock.ts` | `startGame(…, { open: withClock })`: the page gets Playwright's clock, so `ownTime` can take its time over later |
+| `ownTime(page)` | `clock.ts` | stops the page's time once the table is at rest. From then on timers, frames, Motion, Web Animations and CSS motions move only as the test says; motions that loop keep real time |
+| `pass(page, ms)` | `clock.ts` | lets `ms` go by, in frames of 16 ms |
+| `playOut(page)` | `clock.ts` | lets time go by until playback is at rest and its marks are gone |
 
 `feed` hands `change` a copy of the update on screen, at the next step and with no events; `change` edits it, in the page. It can return a value, which `feed` returns for the first page. `send`, its third argument, lets the update go before `change` returns, so one feed sends several updates in one task, or watches what the update does:
 
@@ -222,6 +226,20 @@ await feed(page, …);
 await untilIdle([page]);
 expect(await coins()).toHaveLength(2);
 ```
+
+A test of where a motion ends, or of what comes at which moment, owns the page's time (40.7, [ADR 056](https://github.com/FourSoulsRepo/four_souls/blob/main/docs/architecture/056-one-clock-for-motion-tests.md)). A page that stops for a while then loses no frame and no sound:
+
+```ts
+const [page] = await startGame(browser, ['Ann', 'Bo'], { animations: true, open: withClock });
+// boxes of the table at rest are read here
+await ownTime(page);
+await feed(page, …);
+await pass(page, 800);
+// the page stands still at 0.8 s: check it, or take a picture
+await playOut(page);
+```
+
+Time never starts again by itself: `drawn`, `outlast`, `untilIdle` during a motion, and Playwright's own waits for a motion to end all hang or fail after `ownTime`; call `pass` or `playOut` first. It cannot see how the browser itself ends a motion, nor hear real sound. The hook in the app is `window.fourSouls.motion`, which hands Motion its frames.
 
 * `read` runs in the task that adds the element, before a motion moves it: its box is where the motion starts. Where a motion ends or passes is not in it (40.8).
 * An element that grows from nothing has no size yet then, so a size of 0 says nothing.

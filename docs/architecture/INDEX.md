@@ -55,3 +55,4 @@
 | [053](053-hub-and-room-handoff.md) | Hub and room handoff | Accepted |
 | [054](054-server-module.md) | The server is its own Go module | Accepted |
 | [055](055-engine-as-go-module.md) | The rules engine as a versioned Go module | Accepted |
+| [056](056-one-clock-for-motion-tests.md) | One clock for motion tests | Accepted |

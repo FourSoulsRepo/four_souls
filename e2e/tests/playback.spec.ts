@@ -9,6 +9,7 @@ import { shot, shotWhen } from './shot';
 import { tr } from './locale';
 import { activePage, click, endTurn, endTurnButton, Intent, may, otherPage, Purpose, seen, settle, tablePicks, turnAction, until, untilIdle, untilPick } from './turn';
 import { box } from './boxes';
+import { ownTime, pass, playOut, withClock } from './clock';
 import { listenSounds, playedSounds } from './spy';
 import { feed, record, recordEach, recordEffects } from './feed';
 
@@ -167,12 +168,12 @@ test('a thrown die falls, bounces and lands on the engine\'s value (15.62)', asy
 });
 
 test('a roll of several dice throws every die, each with its clatter (19.39)', async ({ browser }) => {
-  const [ola] = await startGame(browser, ['Ola', 'Pim'], { animations: true });
+  const [ola] = await startGame(browser, ['Ola', 'Pim'], { animations: true, open: withClock });
   if (!ola) {
     throw new Error('no pages');
   }
   await listenSounds(ola);
-  await holdThrow(ola);
+  await ownTime(ola);
   // Replay the view with a reroll of 4 dice, as Mutant Spider's.
   await feed(ola, (game) => {
     const s = window.fourSouls.store.getState();
@@ -180,28 +181,15 @@ test('a roll of several dice throws every die, each with its clatter (19.39)', a
     game.events = [{ kind: 'dice_rolled', player: you, amount: 2, dice: [2, 6, 3, 5], text: 'reroll' }];
   });
   const effect = ola.getByTestId('effect-dice');
-  await expect(effect).toBeAttached();
   const thrown = ola.getByTestId('thrown-die');
-  // Each die clatters as it lands, one after another, in real time.
-  await expect.poll(() => playedSounds(ola)).toEqual(Array(4).fill('/cardimg/assets/sounds/dice-roll.mp3'));
-  // At one moment the first die lies still while the last still falls.
-  await effect.evaluate((el) => {
-    for (const a of el.getAnimations({ subtree: true })) {
-      a.pause();
-      a.currentTime = 0.5 * Number(a.effect?.getTiming().duration ?? 0);
-    }
-  });
+  // Half a throw in, the first die lies still while the last still falls.
+  const ms = feel.throw.time * 1000;
+  await pass(ola, ms / 2);
   const [first, last] = await Promise.all([thrownBox(ola, 0), thrownBox(ola, 3)]);
   expect(first && last && first.y - last.y).toBeGreaterThan(20);
   await shot(ola, 'dice-many-falling');
-  // Hold every die three quarters into its own fall: all have landed.
-  await effect.evaluate((el) => {
-    for (const a of el.getAnimations({ subtree: true })) {
-      const t = a.effect?.getTiming();
-      a.pause();
-      a.currentTime = Number(t?.delay ?? 0) + 0.75 * Number(t?.duration ?? 0);
-    }
-  });
+  // As the first is about to fade, the last is down: all four lie there.
+  await pass(ola, ms * (feel.throw.fade - 1 / 2));
   await shot(ola, 'dice-many-landed');
   await expect(thrown).toHaveCount(4);
   const labels = await thrown.locator('.die').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
@@ -214,13 +202,9 @@ test('a roll of several dice throws every die, each with its clatter (19.39)', a
     expect(a && b && Math.abs(a.top - b.top)).toBeLessThan(1);
   }
   await expect(effect).toContainText(tr('dice.reroll'));
-  await effect.evaluate((el) => {
-    for (const a of el.getAnimations({ subtree: true })) {
-      a.play();
-    }
-  });
-  await expect(ola.locator('.effects')).toHaveCount(0);
-  expect(await playedSounds(ola)).toHaveLength(4);
+  await playOut(ola);
+  // Each die clattered as it landed.
+  expect(await playedSounds(ola)).toEqual(Array(4).fill('/cardimg/assets/sounds/dice-roll.mp3'));
 });
 
 // attack replays the view with one hit of the own character on the
@@ -1000,12 +984,13 @@ function near(a: { x: number; y: number } | undefined, b: { x: number; y: number
 }
 
 test('a dead monster flies from its slot to the monster discard (19.73)', async ({ browser }) => {
-  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+  const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true, open: withClock });
   if (!ari) {
     throw new Error('no pages');
   }
   const slot = await centre(ari, '[data-zone="monster-slot-0"]');
   const discard = await centre(ari, '[data-zone="discard-monster"]');
+  await ownTime(ari);
   await trackBoxes(ari, { fly: flying });
   const effects = await recordEffects(ari);
   const skulls = await recordEach(ari, '[data-testid="skull"]', spot);
@@ -1024,8 +1009,9 @@ test('a dead monster flies from its slot to the monster discard (19.73)', async 
       { kind: 'discarded', player: -1, object: 998, card: old.card, prev: 999 },
     ];
   });
-  await shotWhen(ari.getByTestId('skull'), 'death-skull');
-  await ended(ari);
+  await pass(ari, 320);
+  await shot(ari, 'death-skull');
+  await playOut(ari);
   // The skull first, then the card flies from its slot to the discard.
   expect(await kinds(effects)).toEqual(['deaths', 'fly']);
   expect((await skulls()).map((s) => near(s, slot))).toEqual([true]);
@@ -1989,7 +1975,7 @@ async function flights(page: Page): Promise<Gone[][]> {
 // flies to its discard; what no pile takes fades.
 for (const calm of [false, true]) {
   test(`destroyed cards land on their discards; a bonus soul fades${calm ? ', with reduced motion too' : ''} (37.30)`, async ({ browser }) => {
-    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true });
+    const [ari] = await startGame(browser, ['Ari', 'Bex'], { animations: true, open: withClock });
     if (!ari) {
       throw new Error('no pages');
     }
@@ -2027,6 +2013,7 @@ for (const calm of [false, true]) {
       { from: await at(shop), to: treasure },
     ];
     const cards = [1911, 1912, 1913, shop];
+    await ownTime(ari);
     await watchGone(ari, cards);
     const effects = await recordEffects(ari);
     await feed(ari, (after) => {
@@ -2055,8 +2042,9 @@ for (const calm of [false, true]) {
       ];
       after.events = events;
     });
-    await shotWhen(ari.getByTestId('effect-fly'), `destroyed-flies${calm ? '-calm' : ''}`, 200);
-    await untilIdle([ari]);
+    await pass(ari, 208);
+    await shot(ari, `destroyed-flies${calm ? '-calm' : ''}`);
+    await playOut(ari);
     await expect(ari.locator('[data-zone="obj-1914"]')).toHaveCount(0);
     const got = await flights(ari);
     expect(await kinds(effects)).toEqual(['fly', 'fly', 'fly', 'fly', 'leave']);
