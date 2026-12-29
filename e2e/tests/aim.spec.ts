@@ -227,6 +227,25 @@ async function tiltOf(page: Page): Promise<{ pitch: number; roll: number }> {
   return { pitch: deg('X'), roll: deg('Y') };
 }
 
+// watchTilt records the highest pitch and roll of the held card, frame
+// by frame in the page: it springs back at once, so a read from here
+// may come too late (19.323).
+async function watchTilt(page: Page): Promise<() => Promise<{ pitch: number; roll: number }>> {
+  await page.evaluate(() => {
+    const w = window as unknown as Window & { tiltPeak: { pitch: number; roll: number } };
+    w.tiltPeak = { pitch: 0, roll: 0 };
+    const frame = () => {
+      const style = document.querySelector<HTMLElement>('.hand-card.dragging .drag-tilt')?.style.transform ?? '';
+      const deg = (turn: RegExp) => Number(turn.exec(style)?.[1] ?? 0);
+      w.tiltPeak.pitch = Math.max(w.tiltPeak.pitch, deg(/rotateX\((-?[\d.e-]+)deg\)/));
+      w.tiltPeak.roll = Math.max(w.tiltPeak.roll, deg(/rotateY\((-?[\d.e-]+)deg\)/));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  return () => page.evaluate(() => (window as unknown as Window & { tiltPeak: { pitch: number; roll: number } }).tiltPeak);
+}
+
 test('a dragged card tilts by its motion and lies flat when still (20.6)', async ({ browser }) => {
   // Animations on: speed "off" keeps the card flat.
   const pages = await startGame(browser, ['Til', 'Ura'], { animations: true });
@@ -251,12 +270,13 @@ test('a dragged card tilts by its motion and lies flat when still (20.6)', async
   const y = from.y + 40;
   await active.mouse.move(x, y);
   await active.mouse.down();
+  const peak = await watchTilt(active);
   // Up and to the right, fast: the top edge and the right edge lean away.
   await active.mouse.move(x + 10, y - 12, { steps: 2 });
   await active.mouse.move(x + 160, y - 200, { steps: 6 });
-  await expect.poll(async () => (await tiltOf(active)).pitch).toBeGreaterThan(5);
-  const tilt = await tiltOf(active);
-  expect(tilt.roll).toBeGreaterThan(5);
+  await expect.poll(async () => (await peak()).pitch).toBeGreaterThan(5);
+  await expect.poll(async () => (await peak()).roll).toBeGreaterThan(5);
+  const tilt = await peak();
   expect(tilt.pitch).toBeLessThanOrEqual(40);
   expect(tilt.roll).toBeLessThanOrEqual(45);
   await shot(active, 'drag-tilt');
