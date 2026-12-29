@@ -6,8 +6,13 @@ Rules engine versions are in each release's notes.
 
 ## Unreleased
 
-## 0.10.0 - 2026-12-29
+## 0.10.1 - 2026-12-30
 
+Version 0.10.0 was never released; everything it had is here.
+
+- Clicks that got lost:
+  - A card whose picture fails to load no longer swallows the click on it.
+  - On a server's Games screen, saved games come first and Continue stays in place while other games come and go.
 - Connection:
   - The app notices a connection that died without a word, as after a sleep or a change of network, and reconnects by itself.
   - Leaving a game while the app reconnects no longer turns reconnecting off until a restart.
